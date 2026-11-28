@@ -1,6 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
+// Dashboard label for each stored order status spelling, matching the backend status filter aliases
+const FULFILLMENT_LABELS = {
+  pending: 'Pending', unfulfilled: 'Pending', new: 'Pending', placed: 'Pending',
+  processing: 'Processing', confirmed: 'Processing',
+  hold: 'Hold', on_hold: 'Hold', 'on hold': 'Hold',
+  shipped: 'Shipped',
+  completed: 'Completed', delivered: 'Completed',
+  cancelled: 'Cancelled', canceled: 'Cancelled',
+  fake: 'Fake',
+  return: 'Return', returned: 'Return',
+};
+
+// Label for an order status; a missing status is Pending and an unknown one is shown as stored so it is never hidden
+const fulfillmentLabel = (status) => {
+  const key = String(status ?? '').trim().toLowerCase();
+  if (!key) return 'Pending';
+  return FULFILLMENT_LABELS[key] || String(status).trim();
+};
+
 // Fetches a paginated and filtered list of orders from the backend API
 export const fetchOrders = async (params) => {
   const limit = params?.limit ?? 15;
@@ -35,22 +54,7 @@ export const fetchOrders = async (params) => {
     };
 
     const orders = orderList.map((o) => {
-      let fulfillment = 'Pending';
-      if (o.status === 'processing') {
-        fulfillment = 'Processing';
-      } else if (o.status === 'hold') {
-        fulfillment = 'Hold';
-      } else if (o.status === 'shipped') {
-        fulfillment = 'Shipped';
-      } else if (o.status === 'completed') {
-        fulfillment = 'Completed';
-      } else if (o.status === 'cancelled') {
-        fulfillment = 'Cancelled';
-      } else if (o.status === 'fake') {
-        fulfillment = 'Fake';
-      } else if (o.status === 'return' || o.status === 'returned') {
-        fulfillment = 'Return';
-      }
+      const fulfillment = fulfillmentLabel(o.status);
 
       let paymentStatus = 'Pending';
       if (o.paymentStatus) {
@@ -62,7 +66,7 @@ export const fetchOrders = async (params) => {
         else if (p === 'returned') paymentStatus = 'Returned';
         else paymentStatus = 'Pending';
       } else {
-        const isPaid = o.status === 'completed';
+        const isPaid = fulfillment === 'Completed';
         paymentStatus = isPaid ? 'Paid' : 'Pending';
       }
 

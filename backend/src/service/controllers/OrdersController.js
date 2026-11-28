@@ -279,6 +279,27 @@ export const createOrder = async (req, res, next) => {
   }
 };
 
+// Stored status spellings that mean each canonical order status, for records written outside the schema enum
+const ORDER_STATUS_ALIASES = {
+  pending: ["pending", "unfulfilled", "new", "placed"],
+  processing: ["processing", "confirmed"],
+  hold: ["hold", "on_hold", "on hold"],
+  shipped: ["shipped"],
+  completed: ["completed", "delivered"],
+  cancelled: ["cancelled", "canceled"],
+  fake: ["fake"],
+  return: ["return", "returned"],
+};
+
+// Matches orders whose stored status is any spelling of the requested statuses, ignoring case; pending also covers a missing status
+const statusFilterFor = (statuses) => {
+  const spellings = [...new Set(statuses.flatMap((s) => ORDER_STATUS_ALIASES[s] || [s]))];
+  const patterns = spellings.map((s) => new RegExp(`^\\s*${s.replace(/[^a-z_ ]/gi, "")}\\s*$`, "i"));
+  const conditions = [{ status: { $in: patterns } }];
+  if (statuses.includes("pending")) conditions.push({ status: { $in: [null, ""] } });
+  return conditions.length === 1 ? conditions[0] : { $or: conditions };
+};
+
 // List orders with pagination and optional filtering by status, paymentStatus, or customer email.
 export const listOrders = async (req, res, next) => {
   try {
@@ -301,15 +322,8 @@ export const listOrders = async (req, res, next) => {
         .map((s) => s.trim().toLowerCase())
         .filter((s) => s && s !== 'all');
 
-      if (parsedStatuses.length === 1) {
-        andConditions.push({ status: parsedStatuses[0] });
-        // If explicitly requesting 'fake', allow active: false orders to be included
-        if (parsedStatuses[0] === 'fake' && req.query.active === undefined) {
-          const activeCondIdx = andConditions.findIndex((c) => c.active === true);
-          if (activeCondIdx !== -1) andConditions.splice(activeCondIdx, 1);
-        }
-      } else if (parsedStatuses.length > 1) {
-        andConditions.push({ status: { $in: parsedStatuses } });
+      if (parsedStatuses.length) {
+        andConditions.push(statusFilterFor(parsedStatuses));
         if (parsedStatuses.includes('fake') && req.query.active === undefined) {
           const activeCondIdx = andConditions.findIndex((c) => c.active === true);
           if (activeCondIdx !== -1) andConditions.splice(activeCondIdx, 1);
@@ -784,9 +798,14 @@ export const bulkDeleteOrders = async (req, res, next) => {
 
     const orderDbIds = orders.map(o => o._id);
 
+    const actor = req.user?.name || req.user?.did || 'staff';
     for (const ord of orders) {
-      await reconcileCustomerForOrder({ order: { ...ord, active: false }, updatedBy: req.user?.name || req.user?.did || 'staff' });
-      await releaseStockForDeletedOrder(ord, req.user?.name || req.user?.did || 'staff');
+      try {
+        await reconcileCustomerForOrder({ order: { ...ord, active: false }, updatedBy: actor });
+        await releaseStockForDeletedOrder({ ...ord, active: false }, actor);
+      } catch (cleanupErr) {
+        console.error(`Cleanup failed for bulk-deleted order ${ord.orderNumber}:`, cleanupErr);
+      }
     }
 
     // Delete all linked payment documents in bulk
@@ -812,7 +831,7 @@ export const bulkDeleteOrders = async (req, res, next) => {
       console.error("Failed to create log for bulk order delete:", logErr);
     }
 
-    return res.json({ status: 'success', message: 'Orders deleted successfully' });
+    return res.json({ status: 'success', message: `${orders.length} order(s) deleted`, data: { deleted: orders.length } });
   } catch (error) {
     next(error);
   }

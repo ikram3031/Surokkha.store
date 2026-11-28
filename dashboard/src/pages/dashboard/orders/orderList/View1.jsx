@@ -224,7 +224,8 @@ const View1 = ({ list }) => {
                 </SelectContent>
               </Select>
 
-              <Button
+              {bulk.canDelete && (
+<Button
                 variant="destructive"
                 size="icon"
                 onClick={() => bulk.setDeleteOpen(true)}
@@ -233,6 +234,7 @@ const View1 = ({ list }) => {
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
+)}
             </div>
           )}
         </div>

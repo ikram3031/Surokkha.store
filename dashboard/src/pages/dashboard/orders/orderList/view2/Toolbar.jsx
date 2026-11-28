@@ -206,7 +206,8 @@ function BulkBar({ list }) {
       </Select>
 
       <div className="col-span-2 flex gap-2 sm:col-span-1">
-        <Button
+        {bulk.canDelete && (
+<Button
           variant="destructive"
           onClick={() => bulk.setDeleteOpen(true)}
           className="h-9 flex-1 gap-2 px-3 text-sm sm:flex-none"
@@ -215,6 +216,7 @@ function BulkBar({ list }) {
           <Trash2 className="size-4" />
           <span className="sm:hidden">{t('common.delete', 'Delete')}</span>
         </Button>
+)}
         <Button variant="outline" onClick={selection.clear} className="hidden h-9 gap-1.5 px-3 text-sm sm:inline-flex">
           <X className="size-4" />
           {t('common.clear', 'Clear')}

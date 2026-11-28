@@ -362,12 +362,13 @@ export function useOrderList({ fetchData = true, orderType = 'online' } = {}) {
         type: 'deleted',
         description: `${selectedIds.length} order(s) deleted by "${actorName}"`,
       });
-      toast.success(t('orders.order_updated_success', 'Selected orders deleted successfully.'));
+      toast.success(`${selectedIds.length} order(s) deleted.`);
       invalidateOrders();
       clearSelection();
       setBulkDeleteOpen(false);
-    } catch {
-      toast.error(t('common.error', 'Failed to delete some orders.'));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to delete the selected orders.'));
+      invalidateOrders();
     } finally {
       setIsBulkDeleting(false);
     }
@@ -595,6 +596,7 @@ export function useOrderList({ fetchData = true, orderType = 'online' } = {}) {
     },
 
     bulk: {
+      canDelete: String(user?.role || '').toLowerCase() === 'owner',
       deleteOpen: bulkDeleteOpen,
       setDeleteOpen: setBulkDeleteOpen,
       isDeleting: isBulkDeleting,
