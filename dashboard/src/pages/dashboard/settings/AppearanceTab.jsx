@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Palette, Check, Loader2, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -40,10 +40,10 @@ const AppearanceTab = () => {
     applyAppearance({ primaryColor: color, radius, background });
   }, [color, radius, background]);
 
-  useEffect(
-    () => () => applyAppearance({ primaryColor: savedColor, radius: savedRadius, background: savedBackground }),
-    [savedColor, savedRadius, savedBackground],
-  );
+  const savedRef = useRef({});
+  savedRef.current = { primaryColor: savedColor, radius: savedRadius, background: savedBackground };
+
+  useEffect(() => () => applyAppearance(savedRef.current), []);
 
   const save = async () => {
     if (color && !isValidColor(color)) {
