@@ -125,7 +125,22 @@ export const applyAppearance = (appearance) => {
 
   const tag = document.createElement('style');
   tag.id = STYLE_ID;
-  tag.textContent = `html:root { ${block(false)}; } html.dark { ${block(true)}; }`;
+  const shell = color
+    ? Object.entries({
+        '--primary': color,
+        '--primary-foreground': foregroundFor(color),
+        '--ring': color,
+        '--secondary': mix('#0a0a0a', color, 20),
+        '--accent': mix('#0a0a0a', color, 16),
+        '--chart-1': color,
+        '--sidebar-primary': color,
+        '--sidebar-primary-foreground': foregroundFor(color),
+        '--sidebar-ring': color,
+        '--sidebar-accent': `color-mix(in srgb, ${color} 12%, transparent)`,
+        '--sidebar-accent-foreground': color,
+      }).map(([k, v]) => `${k}: ${v} !important`).join('; ')
+    : '';
+  tag.textContent = `html:root { ${block(false)}; } html.dark { ${block(true)}; }${shell ? ` html .dark { ${shell}; }` : ''}`;
   document.head.appendChild(tag);
 };
 
