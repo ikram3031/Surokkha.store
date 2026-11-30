@@ -21,7 +21,7 @@ export const Shop = forwardRef<HTMLDivElement, ShopProps>(function Shop(
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    // An API category slug wins over the legacy condom/lube/combo buckets (the slug "combo" exists in both)
+    // An API category slug wins over the local wellness/personal-care/combo buckets (the slug "combo" exists in both)
     const bySlug = products.some((p) => p.categorySlugs?.includes(filter))
     return products.filter(
       (p) =>

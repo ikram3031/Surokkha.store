@@ -58,7 +58,7 @@ const PACKS = [
 ];
 
 const ADDONS = [
-  { key: 'care', did: '5f3afc27eaaef962', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 330, img: 'skh-i-ky', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
+  { key: 'care', did: '5f3afc27eaaef962', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 330, img: 'skh-i-care', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
   { key: 'ed1', sku: 'GC-ADDON-02', name: 'Imported Edition A', fullName: 'Imported Edition A 3 Pcs', pcs: 3, price: 120, color: '#f472b6', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
   { key: 'ed2', sku: 'GC-ADDON-03', name: 'Imported Edition B', fullName: 'Imported Edition B 3 Pcs', pcs: 3, price: 120, color: '#a855f7', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
   { key: 'ed3', sku: 'GC-ADDON-04', name: 'Imported Edition C', fullName: 'Imported Edition C 3 Pcs', pcs: 3, price: 100, color: '#eab308', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },

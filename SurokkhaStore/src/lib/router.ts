@@ -16,14 +16,10 @@ export type Route =
   | { name: 'confirmation' }
   | { name: 'faq' }
   | { name: 'policy'; page: 'terms' | 'privacy' | 'refund' }
-  | { name: 'blog' }
-  | { name: 'blog-post'; slug: string }
   | { name: 'not-found' }
 
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean)
-  if (parts[0] === 'blog' && parts[1]) return { name: 'blog-post', slug: decodeURIComponent(parts[1]) }
-  if (parts[0] === 'blog') return { name: 'blog' }
   if (parts[0] === 'product' && parts[1]) return { name: 'product', slug: decodeURIComponent(parts[1]) }
   if (parts[0] === 'offers') return { name: 'offers' }
   if (parts[0] === 'shop') return { name: 'shop' }
@@ -50,8 +46,6 @@ export const groupOfferPath = (slug: string) => `/group-offer/${encodeURICompone
 export const productPath = (slug: string) => `/product/${encodeURIComponent(slug)}`
 
 const NAV_EVENT = 'surokkha:navigate'
-
-export const blogPath = (slug?: string) => (slug ? `/blog/${encodeURIComponent(slug)}` : '/blog')
 
 // Standalone pages that main.tsx mounts outside the app, so they need a full page load
 const STANDALONE_PATHS = ['/special-offer', '/3-in-1', '/combo-offer']

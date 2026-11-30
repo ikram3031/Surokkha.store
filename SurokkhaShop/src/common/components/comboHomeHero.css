@@ -2,7 +2,7 @@
 .ch-hero .skh-i-white{background-image:url('/special-offer-img/white.webp')}
 .ch-hero .skh-i-pink{background-image:url('/special-offer-img/pink.webp')}
 .ch-hero .skh-i-blue{background-image:url('/special-offer-img/blue.webp')}
-.ch-hero .skh-i-ky{background-image:url('/special-offer-img/ky.webp')}
+.ch-hero .skh-i-care{background-image:url('/special-offer-img/care-gel.webp')}
 .ch-hero .skh-i-photo{background-image:url('/special-offer-img/photo.webp')}
 .ch-hero .skh-i-thumb{background-image:url('/special-offer-img/thumb.webp')}
 .ch-hero{
@@ -310,8 +310,8 @@
 @keyframes chh-co-bob{50%{transform:rotate(var(--t)) translateY(-8px) scale(1.04)}}
 .ch-hero .co-tile{display:grid;place-items:center;font-weight:800;color:#fff;letter-spacing:.5px;background-image:none}
 .ch-hero .co-x{background:linear-gradient(135deg,#ef4444,#9a3412 55%,#1d4ed8);font-size:34px}
-.ch-hero .co-durex{background:linear-gradient(135deg,#3b82f6,#1e3a8a);font-size:34px}
-.ch-hero .co-amore{background:linear-gradient(135deg,#3f3f46,#09090b);font-style:italic;font-size:20px}
+.ch-hero .co-premium{background:linear-gradient(135deg,#3b82f6,#1e3a8a);font-size:34px}
+.ch-hero .co-select{background:linear-gradient(135deg,#3f3f46,#09090b);font-style:italic;font-size:20px}
 .ch-hero .co-member-note{margin-top:8px;padding:8px 12px;border-radius:10px;background:#dcfce7;border:1px solid #bbf7d0;color:#166534;font-size:14px;font-weight:600;line-height:1.5}
 .ch-hero .photo{background-size:cover;background-position:center}
 .ch-hero .co-sticky-actions{display:flex;align-items:center;gap:10px}

@@ -15,6 +15,7 @@ const SPANS = ['col-span-2 md:col-span-1 md:row-span-2', '', '', '', '']
 // Generated mood photos for the main categories; others fall back to a product photo
 const TILE_IMAGES: Record<string, string> = {
   'feminine-care': '/categories/feminine-care-ai.webp',
+  'personal-care': '/categories/personal-care-ai.webp',
   combo: '/categories/combo-ai.webp',
   wellness: '/categories/wellness-ai.webp',
 }

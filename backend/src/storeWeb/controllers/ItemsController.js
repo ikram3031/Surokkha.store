@@ -21,6 +21,7 @@ export const listItems = async (req, res, next) => {
     const { limit, skip } = parsePagination(queryOptions);
 
     const items = await ItemModel.find(filter)
+      .select("-stockItem -extraStock -stockQty -variants.stockItem -variants.extraStock -variants.stockQty -createdBy -updatedBy")
       .sort(sort)
       .skip(skip)
       .limit(limit)
@@ -58,6 +59,7 @@ export const getSingleItem = async (req, res, next) => {
     filter.isActive = true;
 
     const item = await ItemModel.findOne(filter)
+      .select("-stockItem -extraStock -stockQty -variants.stockItem -variants.extraStock -variants.stockQty -createdBy -updatedBy")
       .populate("categories")
       .lean();
 
@@ -179,7 +181,9 @@ export const getMetaCatalogCsv = async (req, res, next) => {
       const quantity = p.stockAmount && p.stockAmount > 0 ? p.stockAmount : (p.stock && p.stock > 0 ? p.stock : 150);
       const productType = 'Product';
       const gender = 'unisex';
-      const ageGroup = 'adult';
+      const ageGroup = '';
+      const googleProductCategory = '"Health & Beauty > Personal Care"';
+      const fbProductCategory = '"health & beauty > personal care"';
       
       const row = [
         id,
@@ -191,16 +195,16 @@ export const getMetaCatalogCsv = async (req, res, next) => {
         imageLink,
         `"${brandName}"`,
         price,
-        '', // google_product_category
-        '', // fb_product_category
+        googleProductCategory,
+        fbProductCategory,
         productType,
         quantity,
         salePrice,
-        '', // sale_price_effective_date
-        '', // item_group_id
+        '',
+        '',
         gender,
-        '', // color
-        '', // size
+        '',
+        '',
         ageGroup,
         '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
       ];

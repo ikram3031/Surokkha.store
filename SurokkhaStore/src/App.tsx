@@ -22,8 +22,6 @@ import { CheckoutPage } from '@/components/checkout/CheckoutPage'
 import { ConfirmationPage } from '@/components/checkout/ConfirmationPage'
 import { CartProvider } from '@/context/CartContext'
 import { AccountPage } from '@/components/account/AccountPage'
-import { BlogArchive } from '@/components/blog/BlogArchive'
-import { BlogPost } from '@/components/blog/BlogPost'
 import { NotFoundPage } from '@/components/pages/NotFoundPage'
 import { categoryPath, navigate, useRoute, type Route } from '@/lib/router'
 import { pixelTrack } from '@/lib/pixel'
@@ -57,9 +55,9 @@ function AppShell() {
   // While something is typed in the header search, results replace the page (except during checkout)
   const searching = query.trim().length > 0 && route.name !== 'checkout' && route.name !== 'confirmation'
   const routeKey =
-    route.name === 'product' || route.name === 'category' || route.name === 'group-offer' || route.name === 'blog-post' ? `${route.name}:${route.slug}` : route.name === 'policy' ? `policy:${route.page}` : route.name
+    route.name === 'product' || route.name === 'category' || route.name === 'group-offer' ? `${route.name}:${route.slug}` : route.name === 'policy' ? `policy:${route.page}` : route.name
 
-  // Every page gets its own title (product, category, blog and 404 pages set theirs from their own data)
+  // Every page gets its own title (product, category and 404 pages set theirs from their own data)
   useEffect(() => {
     const title = staticRouteTitle(route)
     if (title) document.title = title
@@ -126,8 +124,6 @@ function AppShell() {
         {route.name === 'account' && <AccountPage />}
         {route.name === 'faq' && <FaqPage />}
         {route.name === 'policy' && <PolicyPage page={route.page} />}
-        {route.name === 'blog' && <BlogArchive />}
-        {route.name === 'blog-post' && <BlogPost slug={route.slug} />}
         {route.name === 'not-found' && <NotFoundPage />}
           </>
         )}

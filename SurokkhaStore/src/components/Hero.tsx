@@ -8,7 +8,7 @@ export function Hero() {
       <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 md:grid-cols-2 md:py-20">
         <div>
           <h1 className="font-display text-4xl font-extrabold leading-[1.25] text-foreground sm:text-5xl sm:leading-[1.25]">
-            {L('Safe love,', 'নিরাপদ ভালোবাসা,')}
+            {L('Everyday wellness,', 'দৈনন্দিন সুস্থতা,')}
             <br />
             {L('without hesitation', 'কোনো দ্বিধা ছাড়াই')}
           </h1>

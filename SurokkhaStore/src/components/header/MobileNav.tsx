@@ -8,7 +8,7 @@ import { NavOfferCards } from './NavOfferCards'
 
 const itemClass = 'block w-full rounded-lg px-3 py-3 text-left transition-colors hover:bg-white/5'
 
-// Same layout as the SurokkhaShop drawer: Home, Shop (collapsible categories), Offers, FAQ, Contact, Blog;
+// Same layout as the SurokkhaShop drawer: Home, Shop (collapsible categories), Offers, FAQ, Contact;
 // offer cards and Login / Register pinned to the bottom.
 export function MobileNav({
   onNavigate,
@@ -102,9 +102,6 @@ export function MobileNav({
           }}
         >
           {L('Contact', 'যোগাযোগ')}
-        </button>
-        <button type="button" className={itemClass} onClick={() => go('/blog')}>
-          {L('Blog', 'ব্লগ')}
         </button>
       </div>
 

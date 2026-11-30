@@ -24,6 +24,7 @@ export const searchProducts = async (req, res, next) => {
         { "categories.name": regex },
       ],
     })
+      .select("-stockItem -extraStock -stockQty -variants.stockItem -variants.extraStock -variants.stockQty -createdBy -updatedBy")
       .limit(limit)
       .populate("categories")
       .lean();

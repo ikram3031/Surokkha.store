@@ -16,7 +16,7 @@ const tonightEndMs = () => {
 }
 
 // Pads a number to two digits and shows it in Bangla digits when the site is in Bangla
-const two = (n: number) => L(String(n).padStart(2, '0'), String(n).padStart(2, '0').replace(/d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]))
+const two = (n: number) => L(String(n).padStart(2, '0'), String(n).padStart(2, '0').replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]))
 
 // Counts down the seconds left until 11:59 PM tonight, Bangladesh time
 const useTonightCountdown = () => {
@@ -52,7 +52,7 @@ export const HomeHero = () => {
               {L('Limited time offer', 'সীমিত সময়ের অফার')}
             </p>
             <h1 className="mt-3 font-display text-[28px] font-bold leading-tight md:text-4xl lg:text-5xl">
-              {L('November Flash Sale', 'নভেম্বর ফ্ল্যাশ সেল')}
+              {L('Flash Sale', 'ফ্ল্যাশ সেল')}
             </h1>
             <div className="mt-2 flex items-end justify-center gap-2.5 md:mt-3">
               <span className="font-display text-7xl font-bold leading-none text-amber-300 md:text-8xl">{L('30%', '৩০%')}</span>

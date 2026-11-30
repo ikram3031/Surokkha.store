@@ -2,7 +2,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useCategories } from '@/hooks/useCategories'
 import { L } from '@/lib/i18n'
 
-/** 'all', a legacy bucket ('condom' | 'lube' | 'combo'), or an API category slug. */
+/** 'all', a local bucket ('wellness' | 'personal-care' | 'combo'), or an API category slug. */
 export type ShopFilter = string
 
 export function FilterBar({

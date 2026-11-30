@@ -33,7 +33,7 @@ export function Newsletter() {
     <section className="py-16 md:py-20">
       <div className="mx-auto max-w-4xl px-4">
         <div className="dark relative grid items-center gap-8 overflow-hidden rounded-2xl bg-header px-6 py-10 text-foreground md:grid-cols-2 md:px-14 md:py-14">
-          <img src="/banners/blog-hero.webp" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+          <img src="/banners/newsletter-hero.webp" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
           <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/40" aria-hidden="true" />
           <div className="relative">
             <h2 className="font-display text-3xl font-bold leading-tight">{L('Get health tips and offers by email', 'ইমেইলে স্বাস্থ্য টিপস ও অফার পান')}</h2>

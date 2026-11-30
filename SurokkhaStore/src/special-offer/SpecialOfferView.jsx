@@ -12,9 +12,9 @@ import { placeOrder, trackAddToCart, trackInitiateCheckout, minDelay, useCheckou
 
 const OFFER = {
   did: 'd5a81e97721c8101',
-  slug: 'mo-smart-pack-18-pcs',
+  slug: 'sm-18',
   name: 'MO 3 in 1 Combo (18pcs)',
-  regularPrice: 900,
+  regularPrice: 840,
   offerPrice: 800,
   pcs: 18,
   maxQty: 5,
@@ -22,7 +22,7 @@ const OFFER = {
 
 const ADDONS = [];
 
-const MO_30 = [{ slug: 'pink-10' }, { slug: 'white-10' }, { slug: 'micro-thin-10pcs' }];
+const MO_30 = [{ slug: 'pink-10' }, { slug: 'white-10' }, { slug: 'blue-10' }];
 
 // Loads the live store price and image of each MO 10 pcs pack so the cards match the product pages
 const useMo30Products = () => {

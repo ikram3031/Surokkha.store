@@ -67,11 +67,6 @@ export function Footer() {
               </a>
             </li>
             <li>{L('Every day, 10 AM to 10 PM', 'প্রতিদিন সকাল ১০টা থেকে রাত ১০টা')}</li>
-            <li>
-              <a href="/blog" onClick={(e) => { e.preventDefault(); navigate('/blog') }} className="hover:text-white">
-                {L('Health & safety blog', 'স্বাস্থ্য ও সুরক্ষা ব্লগ')}
-              </a>
-            </li>
           </ul>
         </div>
         <div className="text-sm">

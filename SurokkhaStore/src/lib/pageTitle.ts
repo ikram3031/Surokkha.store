@@ -8,7 +8,7 @@ export const HOME_TITLE = 'সুরক্ষা স্টোর | অরিজ�
 // Builds "<page> | <site>" for any page title
 export const withSite = (page: string) => `${page} | ${SITE()}`
 
-// Title for routes that need no data; product, category, blog and 404 pages set their own
+// Title for routes that need no data; product, category and 404 pages set their own
 export const staticRouteTitle = (route: Route): string | null => {
   switch (route.name) {
     case 'home':

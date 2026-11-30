@@ -111,7 +111,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           qty,
           product: {
             id,
-            cat: 'condom',
+            cat: 'wellness',
             name: p.name,
             desc: rule.name,
             price: p.unitPrice,

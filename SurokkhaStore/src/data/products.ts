@@ -2,7 +2,7 @@ import type { ProductArt } from '@/components/icons/ArtIcons'
 import type { GroupOfferRule } from '@/lib/api/groupOffers'
 import { L } from '@/lib/i18n'
 
-export type ProductCategory = 'condom' | 'lube' | 'combo'
+export type ProductCategory = 'wellness' | 'personal-care' | 'combo'
 
 export interface Product {
   id: number
@@ -43,16 +43,16 @@ export interface Product {
 }
 
 export const products: Product[] = [
-  { id: 1, cat: 'condom', name: 'MO White Pack', desc: '10 pcs, everyday comfort', price: 450, art: 'box', c1: '#F4919F', c2: '#C9475F', badge: 'Best Seller' },
-  { id: 2, cat: 'condom', name: 'MO Blue Pack', desc: '10 pcs, lightweight comfort', price: 450, art: 'box', c1: '#F5E6D3', c2: '#948B86' },
-  { id: 3, cat: 'condom', name: 'MO Multi-Texture Pack', desc: '10 pcs, multi-texture edition', price: 450, art: 'box', c1: '#C9475F', c2: '#3A322F' },
-  { id: 4, cat: 'lube', name: 'Soothing Moisture Care', desc: '50g, gentle daily care', price: 350, art: 'bottle', c1: '#F5E6D3', c2: '#948B86', badge: 'Best Seller' },
+  { id: 1, cat: 'wellness', name: 'MO White Pack', desc: '10 pcs, everyday comfort', price: 450, art: 'box', c1: '#F4919F', c2: '#C9475F', badge: 'Best Seller' },
+  { id: 2, cat: 'wellness', name: 'MO Blue Pack', desc: '10 pcs, lightweight comfort', price: 450, art: 'box', c1: '#F5E6D3', c2: '#948B86' },
+  { id: 3, cat: 'wellness', name: 'MO Multi-Texture Pack', desc: '10 pcs, multi-texture edition', price: 450, art: 'box', c1: '#C9475F', c2: '#3A322F' },
+  { id: 4, cat: 'personal-care', name: 'Soothing Moisture Care', desc: '50g, gentle daily care', price: 350, art: 'bottle', c1: '#F5E6D3', c2: '#948B86', badge: 'Best Seller' },
   { id: 5, cat: 'combo', name: 'Ultimate 3-in-1 Pack', desc: '30 pcs, all 3 MO editions', price: 1060, art: 'combo', badge: 'Great Value' },
 ]
 
 export const catLabel: Record<ProductCategory, string> = {
-  condom: L('Wellness Care', 'ওয়েলনেস কেয়ার'),
-  lube: L('Personal Care', 'পার্সোনাল কেয়ার'),
+  wellness: L('Wellness Care', 'ওয়েলনেস কেয়ার'),
+  'personal-care': L('Personal Care', 'পার্সোনাল কেয়ার'),
   combo: L('Combo Packs', 'কম্বো প্যাক'),
 }
 
@@ -60,8 +60,8 @@ export const catLabel: Record<ProductCategory, string> = {
 // These are decorative/product-grouping colors tied to brand hues,
 // kept as theme tokens (muted/accent/secondary) so they still follow the theme.
 export const catBg: Record<ProductCategory, string> = {
-  condom: 'bg-secondary',
-  lube: 'bg-accent',
+  wellness: 'bg-secondary',
+  'personal-care': 'bg-accent',
   combo: 'bg-muted',
 }
 

@@ -28,7 +28,7 @@ const ADDONS = [
   { key: 'white', did: '091bfca429b96b19', slug: 'mo-white-5-pcs', name: 'MO White', fullName: 'MO White 3 Pcs', pcs: 3, price: 90, img: 'skh-i-white', color: '#f1f5f9' },
   { key: 'pink', did: '6bb5a600017c619b', slug: 'mo-pink-5-pcs', name: 'MO Pink', fullName: 'MO Pink 3 Pcs', pcs: 3, price: 90, img: 'skh-i-pink', color: '#f4a7c4' },
   { key: 'blue', did: '1c54b907d7a216dc', slug: 'mo-blue-5-pcs', name: 'MO Blue', fullName: 'MO Blue 3 Pcs', pcs: 3, price: 90, img: 'skh-i-blue', color: '#38bdf8' },
-  { key: 'care', did: '5f3afc27eaaef962', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 280, img: 'skh-i-ky', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
+  { key: 'care', did: '5f3afc27eaaef962', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 280, img: 'skh-i-care', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
 ];
 
 // What the gift box holds: one small box of 6 per type
@@ -431,11 +431,11 @@ const ComboOfferView = () => {
                   <div><div className="v-name"><i style={{ background: '#dc2626' }} />Classic Edition</div><p className="v-desc">ইম্পোর্টেড ক্লাসিক এডিশন, ৬ পিস।</p></div>
                 </div>
                 <div className="variant">
-                  <div className="v-img co-tile co-durex">P</div>
+                  <div className="v-img co-tile co-premium">P</div>
                   <div><div className="v-name"><i style={{ background: '#1d4ed8' }} />Premium Edition</div><p className="v-desc">ইম্পোর্টেড প্রিমিয়াম এডিশন, ৬ পিস।</p></div>
                 </div>
                 <div className="variant">
-                  <div className="v-img co-tile co-amore">Select</div>
+                  <div className="v-img co-tile co-select">Select</div>
                   <div><div className="v-name"><i style={{ background: '#18181b' }} />Select Edition</div><p className="v-desc">ইম্পোর্টেড সিলেক্ট এডিশন, ৬ পিস।</p></div>
                 </div>
                 <div className="inside-total"><span>মোট এক বক্সে</span><b>৩৬ পিস</b></div>

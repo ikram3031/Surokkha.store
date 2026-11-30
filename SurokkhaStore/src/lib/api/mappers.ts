@@ -43,8 +43,8 @@ export interface ApiProduct {
 }
 
 const DEFAULT_ART_BY_CATEGORY: Record<ProductCategory, { art: ProductArt; c1: string; c2: string }> = {
-  condom: { art: 'box', c1: '#F4919F', c2: '#C9475F' },
-  lube: { art: 'bottle', c1: '#F5E6D3', c2: '#948B86' },
+  wellness: { art: 'box', c1: '#F4919F', c2: '#C9475F' },
+  'personal-care': { art: 'bottle', c1: '#F5E6D3', c2: '#948B86' },
   combo: { art: 'combo', c1: '#F4919F', c2: '#C9475F' },
 }
 
@@ -57,9 +57,9 @@ function categoryNameOf(raw: ApiProduct['category'] | string | undefined): strin
 /** Best-effort guess at which of our three catalog buckets an API category belongs to. */
 function normalizeCategory(raw: string): ProductCategory {
   const name = raw.toLowerCase()
-  if (name.includes('condom')) return 'condom'
-  if (name.includes('lub')) return 'lube'
-  return 'combo'
+  if (name.includes('combo')) return 'combo'
+  if (name.includes('personal') || name.includes('care') || name.includes('moisture') || name.includes('skin')) return 'personal-care'
+  return 'wellness'
 }
 
 function toNumericId(raw: ApiProduct): number {
