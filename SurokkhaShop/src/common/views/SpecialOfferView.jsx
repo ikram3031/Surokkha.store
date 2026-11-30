@@ -58,10 +58,10 @@ const PACKS = [
 ];
 
 const ADDONS = [
-  { key: 'ky', did: '5f3afc27eaaef962', slug: 'ky-jelly-personal-lubricant-gel-50g', name: 'KY Gel', fullName: 'KY Jelly Personal Lubricant Gel 50g', pcs: 1, price: 330, img: 'skh-i-ky', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
-  { key: 'durex', sku: 'GC-ADDON-02', name: 'Durex Bubblegum', fullName: 'Durex Bubblegum 3 Pcs', pcs: 3, price: 120, color: '#f472b6', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
-  { key: 'skore', sku: 'GC-ADDON-03', name: 'Skore Not Out', fullName: 'Skore Not Out 3 Pcs', pcs: 3, price: 120, color: '#a855f7', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
-  { key: 'amore', sku: 'GC-ADDON-04', name: 'Amore Gold', fullName: 'Amore Gold 3 Pcs', pcs: 3, price: 100, color: '#eab308', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
+  { key: 'care', did: '5f3afc27eaaef962', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 330, img: 'skh-i-ky', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
+  { key: 'ed1', sku: 'GC-ADDON-02', name: 'Imported Edition A', fullName: 'Imported Edition A 3 Pcs', pcs: 3, price: 120, color: '#f472b6', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
+  { key: 'ed2', sku: 'GC-ADDON-03', name: 'Imported Edition B', fullName: 'Imported Edition B 3 Pcs', pcs: 3, price: 120, color: '#a855f7', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
+  { key: 'ed3', sku: 'GC-ADDON-04', name: 'Imported Edition C', fullName: 'Imported Edition C 3 Pcs', pcs: 3, price: 100, color: '#eab308', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
 ];
 
 // The neutral name and id Meta sees for every add-on, so no product names reach the pixel

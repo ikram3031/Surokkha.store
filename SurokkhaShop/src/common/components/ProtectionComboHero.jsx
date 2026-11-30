@@ -4,24 +4,25 @@ import { useTranslation } from '../i18n/useTranslation';
 
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
 
-// 20 pcs wellness pack + 50gm hydration care gel combo
-const PROTECTION_COMBO_SLUG = 'protection-combo-20-pcs-50gm-gel';
-const FALLBACK_IMAGE = '/uploads/2610/261018/product_protection_combo_20pcs_50g.webp';
+// 20 pcs wellness pack + 50gm moisture care bundle
+const CARE_BUNDLE_ID = '6ad3db40d7265af12af6aa8d';
+const CARE_BUNDLE_SLUG = 'care-bundle-20-pcs-50g';
+const FALLBACK_IMAGE = '/uploads/2611/261102/care-bundle-20-pcs-50gm_main_1793611355583.webp';
 
-// Home hero banner promoting the Protection Combo (20 pcs + 50gm gel). Same layout and theme as TrialPackHero
-// (mobile: copy → image → CTA; desktop: image on the right).
-// The image follows the product's featured image from the dashboard.
+// Home hero banner promoting the Care Bundle (20 pcs + 50gm care)
 export default function ProtectionComboHero() {
   const openProduct = useStore((state) => state.openProduct);
   const products = useStore((state) => state.products);
   const { isBn } = useTranslation();
 
-  const imagePath = products[PROTECTION_COMBO_SLUG]?.imageUrl || FALLBACK_IMAGE;
+  const bundleProd = products[CARE_BUNDLE_SLUG] || products[CARE_BUNDLE_ID] || Object.values(products).find((p) => p?.did === '11eb298f7d513e33');
+  const bundleKey = bundleProd?.slug || CARE_BUNDLE_SLUG;
+  const imagePath = bundleProd?.imageUrl || FALLBACK_IMAGE;
   const imageUrl = imagePath.startsWith('http') ? imagePath : `${API_BASE_URL}${imagePath}`;
 
   const boxChips = [
     { label: isBn ? '২০ পিস ওয়েলনেস প্যাক' : '20 pcs Wellness Pack', dot: 'bg-sky-400' },
-    { label: isBn ? '৫০ গ্রাম কেয়ার জেল' : '50gm Care Gel', dot: 'bg-pink-400' },
+    { label: isBn ? '৫০ গ্রাম ময়েশ্চার কেয়ার' : '50gm Moisture Care', dot: 'bg-pink-400' },
   ];
 
   return (
@@ -38,24 +39,24 @@ export default function ProtectionComboHero() {
         <div className="text-center md:text-left md:col-start-1 md:row-start-1 md:self-end">
           <span className="hidden md:inline-flex items-center gap-2 px-4 md:px-5 py-1.5 md:py-2 rounded-full bg-white/80 border border-rose-200 shadow-xs text-[11px] md:text-xs lg:text-sm font-bold tracking-[0.2em] text-[#b0213f] uppercase font-['Plus_Jakarta_Sans']">
             <span className="w-1.5 h-1.5 rounded-full bg-[#e05578]" />
-            Protection Combo
+            Care Bundle
           </span>
 
           <h1 className="mt-0 md:mt-5 font-['Plus_Jakarta_Sans'] font-extrabold tracking-tight leading-[0.95] whitespace-nowrap md:whitespace-normal text-[clamp(1.25rem,7.2vw,1.9rem)] sm:text-5xl lg:text-6xl">
-            <span className="text-[#4a0f1f]">Protection </span>
-            <span className="text-[#b0213f]">Combo</span>
+            <span className="text-[#4a0f1f]">Care </span>
+            <span className="text-[#b0213f]">Bundle</span>
           </h1>
 
           <p className="mt-4 md:mt-6 font-['Plus_Jakarta_Sans'] font-bold text-[11px] sm:text-sm lg:text-base tracking-[0.25em] md:tracking-[0.3em] text-[#3d0c18] uppercase hidden md:flex items-center justify-center md:justify-start gap-2 md:gap-3">
             <span>20 Pcs</span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#e05578]" />
-            <span>50gm Gel</span>
+            <span>50gm Care</span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#e05578]" />
             <span>One Pack</span>
           </p>
 
           <p className="mt-2 md:mt-3 text-base sm:text-lg lg:text-xl font-semibold text-[#5a2a35] font-bengali">
-            ২০ পিস ওয়েলনেস প্যাক ও ৫০ গ্রাম ময়েশ্চারাইজার কেয়ার জেল — সব একসাথে এক প্যাকেজে
+            ২০ পিস ওয়েলনেস প্যাক ও ৫০ গ্রাম ময়েশ্চার কেয়ার — সব একসাথে এক প্যাকেজে
           </p>
 
           {/* Boxes included */}
@@ -73,8 +74,8 @@ export default function ProtectionComboHero() {
         <div className="order-first md:order-none flex justify-center items-center md:col-start-2 md:row-start-1 md:row-span-2">
           <img
             src={imageUrl}
-            alt="Protection Combo — 20 pcs wellness pack and 50gm care gel"
-            onClick={() => openProduct(PROTECTION_COMBO_SLUG)}
+            alt="Care Bundle — 20 pcs wellness pack and 50gm moisture care"
+            onClick={() => openProduct(bundleKey)}
             className="w-full max-w-[340px] md:max-w-[min(380px,52vh)] aspect-square object-cover rounded-3xl ring-4 ring-rose-200/70 shadow-2xl shadow-rose-900/20 cursor-pointer"
             loading="eager"
             draggable="false"
@@ -86,7 +87,7 @@ export default function ProtectionComboHero() {
           <div className="flex flex-col md:flex-row items-center gap-3 md:gap-5">
             <button
               type="button"
-              onClick={() => openProduct(PROTECTION_COMBO_SLUG)}
+              onClick={() => openProduct(bundleKey)}
               className="inline-flex items-center gap-3 pl-2 pr-8 py-2 rounded-full bg-gradient-to-r from-[#5a1426] to-[#a51d3a] hover:from-[#6b1830] hover:to-[#be2446] text-white shadow-xl shadow-rose-900/20 transition cursor-pointer active:scale-95"
             >
               <span className="w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/15 flex items-center justify-center">
@@ -101,8 +102,8 @@ export default function ProtectionComboHero() {
 
             <div className="text-sm font-semibold text-[#5a2a35] leading-snug">
               {isBn
-                ? '২০ পিস ওয়েলনেস প্যাক + ৫০ গ্রাম কেয়ার জেল, একসাথে এক প্যাকেজে'
-                : '20 pcs Wellness Pack + 50gm Care Gel in one pack'}
+                ? '২০ পিস ওয়েলনেস প্যাক + ৫০ গ্রাম ময়েশ্চার কেয়ার, একসাথে এক প্যাকেজে'
+                : '20 pcs Wellness Pack + 50gm Moisture Care in one pack'}
             </div>
           </div>
         </div>

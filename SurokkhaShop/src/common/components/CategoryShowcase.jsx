@@ -8,8 +8,8 @@ const CATEGORIES = [
     icon: '🧴',
     nameBn: 'স্কিন ও বডি কেয়ার',
     nameEn: 'Skin & Body Care',
-    descBn: 'অ্যালোভেরা জেল, ময়েশ্চারাইজার ও দৈনন্দিন স্কিন কেয়ার',
-    descEn: 'Aloe vera gel, moisturizers & daily skin care',
+    descBn: 'অ্যালোভেরা, ময়েশ্চারাইজার ও দৈনন্দিন স্কিন কেয়ার',
+    descEn: 'Aloe vera, moisturizers & daily skin care',
   },
   {
     slug: 'personal-hygiene',
@@ -28,12 +28,12 @@ const CATEGORIES = [
     descEn: 'First-aid kits, pain relief & healthcare essentials',
   },
   {
-    slug: 'contraceptive',
+    slug: 'wellness',
     icon: '🛡️',
-    nameBn: 'কন্ট্রাসেপ্টিভ',
-    nameEn: 'Contraceptive',
-    descBn: 'সার্টিফাইড প্রিমিয়াম প্রোটেকশন সামগ্রী',
-    descEn: 'Certified premium protection essentials',
+    nameBn: 'ওয়েলনেস ও কেয়ার',
+    nameEn: 'Wellness & Care',
+    descBn: 'সার্টিফাইড প্রিমিয়াম পার্সোনাল কেয়ার সামগ্রী',
+    descEn: 'Certified premium personal care essentials',
   },
 ];
 

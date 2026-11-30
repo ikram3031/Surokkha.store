@@ -39,13 +39,13 @@ const FaqView = () => {
     },
     {
       category: 'products',
-      question: 'Are MO products genuine and safety certified?',
-      answer: 'Yes! All MO personal healthcare products are 100% authentic, imported in factory-sealed boxes, and comply with international quality standards with 100% electronic quality testing.'
+      question: 'Are MO products genuine and quality checked?',
+      answer: 'Yes! All MO personal care products are 100% authentic, imported in factory-sealed boxes, and comply with strict international quality standards.'
     },
     {
       category: 'products',
-      question: 'What is the difference between MO variants (Ultra Thin, Multi-Texture, and Smooth Comfort)?',
-      answer: '• Ultra Thin: Engineered for premium lightweight comfort and a natural feel.\n• Multi-Texture: Advanced textured matrix for enhanced tactile comfort.\n• Smooth Comfort: Ergonomic contoured design for a secure, smooth fit.\n• Smart Combo: Contains all 3 variants at a special discounted price!'
+      question: 'What is the difference between MO editions (MO Blue, MO Multi-Texture, and MO White)?',
+      answer: '• MO Blue: Engineered for lightweight everyday comfort.\n• MO Multi-Texture: Signature multi-texture edition for dependable comfort.\n• MO White: Ergonomic edition designed for consistent everyday quality.\n• Smart Combo: Contains all 3 editions at a special discounted price!'
     },
     {
       category: 'products',

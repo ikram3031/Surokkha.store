@@ -47,30 +47,24 @@ const HomeView = () => {
 
   const LEFT_COMBO_ID = '6ab8a664721c81cc89218856';
   const pinnedLeftProd = products[LEFT_COMBO_ID] || Object.values(products).find((p) => p?.slug?.includes('3-in-1') && p?.slug?.includes('30'));
-  // RIGHT card prefers the 30-pcs Micro-Thin combo, whenever it exists and is active.
-  const microThin30Prod = activeCombos.find((c) => {
+  const blue30Prod = activeCombos.find((c) => {
     const text = `${c.slug || ''} ${c.name || ''}`.toLowerCase();
-    return text.includes('thin') && /(^|[^0-9])30([^0-9]|$)/.test(text);
+    return (text.includes('blue') || text.includes('thin')) && /(^|[^0-9])30([^0-9]|$)/.test(text);
   }) || null;
   const smooth30Prod = Object.values(products).find((p) => isComboActive(p) && p?.slug?.startsWith('mico-') && p?.slug?.endsWith('-30-pcs')) || null;
   const combo30Prod = smooth30Prod || (isComboActive(pinnedLeftProd) ? pinnedLeftProd : null) ||
     activeCombos.find(c => (c.slug && (c.slug.includes('3-in-1') || c.slug.includes('30'))) || (c.name && c.name.includes('30'))) ||
     activeCombos[0] || null;
 
-  // RIGHT combo card = the Protection Combo (20 pcs + 50gm Gel);
-  // falls back to any other active combo different from the left card.
   const RIGHT_COMBO_ID = '6ad3db40d7265af12af6aa8d';
-  const RIGHT_COMBO_SLUG = 'protection-combo-20-pcs-50gm-gel';
+  const RIGHT_COMBO_SLUG = 'care-bundle-20-pcs-50g';
   const pinnedRightProd = products[RIGHT_COMBO_ID] || products[RIGHT_COMBO_SLUG];
-  // RIGHT card shows the Surokkha Trial Pack while it is on sale (free delivery only when a Direct Offer gives it)
   const trialPackProd = isComboActive(products[TRIAL_PACK_SLUG]) ? products[TRIAL_PACK_SLUG] : null;
-  // RIGHT card now shows the Protection Combo; the Trial Pack is only a fallback
-  const comboRibbedProd = (isComboActive(pinnedRightProd) && pinnedRightProd !== combo30Prod ? pinnedRightProd : null) || trialPackProd || (microThin30Prod && microThin30Prod !== combo30Prod ? microThin30Prod : null) ||
-    (isComboActive(pinnedRightProd) && pinnedRightProd !== combo30Prod ? pinnedRightProd : null) ||
-    activeCombos.find(c => c !== combo30Prod && ((c.slug && (c.slug.includes('thin') || c.slug.includes('30'))) || (c.name && c.name.includes('30')))) ||
+  const comboSecondProd = (isComboActive(pinnedRightProd) && pinnedRightProd !== combo30Prod ? pinnedRightProd : null) || trialPackProd || (blue30Prod && blue30Prod !== combo30Prod ? blue30Prod : null) ||
+    activeCombos.find(c => c !== combo30Prod && ((c.slug && (c.slug.includes('blue') || c.slug.includes('30'))) || (c.name && c.name.includes('30')))) ||
     activeCombos.find(c => c !== combo30Prod) || activeCombos[1] || null;
   const COMBO_30_KEY = combo30Prod?.slug || combo30Prod?.id || '';
-  const COMBO_RIBBED_KEY = comboRibbedProd?.slug || comboRibbedProd?.id || '';
+  const COMBO_SECOND_KEY = comboSecondProd?.slug || comboSecondProd?.id || '';
 
   return (
     <div className="space-y-6 sm:space-y-8 bg-gradient-to-b from-[#faf5f6]/50 via-white to-[#faf5f6]/40 pb-4">
@@ -132,7 +126,7 @@ const HomeView = () => {
                 {isBn ? '১০০% আসল প্রিমিয়াম কোয়ালিটি' : '100% Authentic MO Quality'}
               </h3>
               <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                {isBn ? 'ইলেকট্রনিক্যালি টেস্টেড আন্তর্জাতিক মানের প্রোডাক্ট।' : 'Electronically quality-tested certified wellness products.'}
+                {isBn ? 'আন্তর্জাতিক মানসম্পন্ন ও ফ্যাক্টরি কোয়ালিটি-চেকড প্রোডাক্ট।' : 'Factory quality-checked certified personal care products.'}
               </p>
             </div>
           </div>
@@ -244,8 +238,8 @@ const HomeView = () => {
                           </h3>
                           <p className="text-[11px] text-slate-300 mt-1 line-clamp-2">
                             {combo30Prod === smooth30Prod
-                              ? (isBn ? '৩টি প্রিমিয়াম স্মুথ কমফোর্ট বক্স (প্রতিটি ১০ পিস) = মোট ৩০ পিস।' : '3 Premium Smooth Comfort boxes (10 pcs each) = 30 pcs.')
-                              : (isBn ? '১টি আল্ট্রা থিন (১০ পিস) + ১টি মাল্টি-টেক্সচার (১০ পিস) + ১টি স্মুথ কমফোর্ট (১০ পিস) = মোট ৩ বক্স।' : '1x Ultra Thin + 1x Multi-Texture + 1x Smooth Comfort = 3 Full Sealed Retail Boxes.')}
+                              ? (isBn ? '৩টি প্রিমিয়াম MO হোয়াইট বক্স (প্রতিটি ১০ পিস) = মোট ৩০ পিস।' : '3 Premium MO White boxes (10 pcs each) = 30 pcs.')
+                              : (isBn ? '১টি MO ব্লু (১০ পিস) + ১টি MO মাল্টি-টেক্সচার (১০ পিস) + ১টি MO হোয়াইট (১০ পিস) = মোট ৩ বক্স।' : '1x MO Blue + 1x MO Multi-Texture + 1x MO White = 3 Full Sealed Retail Boxes.')}
                           </p>
                         </div>
                       </div>
@@ -304,24 +298,23 @@ const HomeView = () => {
                 );
               })()}
 
-              {/* COMBO 2: Protection Combo (20 Pcs + 50gm Gel) - Limited Stock Spotlight */}
               {(() => {
-                if (!comboRibbedProd) return null;
-                const cRibbedName = isBn ? (comboRibbedProd.name_bn || comboRibbedProd.name) : (comboRibbedProd.name || comboRibbedProd.name_bn);
-                const cRibbedPrice = comboRibbedProd.offerPrice || comboRibbedProd.price || 0;
-                const cRibbedRegular = comboRibbedProd.regularPrice || cRibbedPrice;
-                const cRibbedSavings = cRibbedRegular > cRibbedPrice ? cRibbedRegular - cRibbedPrice : 0;
-                const rStock = Number(comboRibbedProd.stockAmount != null ? comboRibbedProd.stockAmount : (comboRibbedProd.stock != null ? comboRibbedProd.stock : 0));
+                if (!comboSecondProd) return null;
+                const cSecondName = isBn ? (comboSecondProd.name_bn || comboSecondProd.name) : (comboSecondProd.name || comboSecondProd.name_bn);
+                const cSecondPrice = comboSecondProd.offerPrice || comboSecondProd.price || 0;
+                const cSecondRegular = comboSecondProd.regularPrice || cSecondPrice;
+                const cSecondSavings = cSecondRegular > cSecondPrice ? cSecondRegular - cSecondPrice : 0;
+                const rStock = Number(comboSecondProd.stockAmount != null ? comboSecondProd.stockAmount : (comboSecondProd.stock != null ? comboSecondProd.stock : 0));
                 const rLow = rStock > 0 && rStock <= 10;
-                const isTrial = comboRibbedProd === trialPackProd;
-                const trialFree = isTrial && comboRibbedProd.freeDelivery === true;
+                const isTrial = comboSecondProd === trialPackProd;
+                const trialFree = isTrial && comboSecondProd.freeDelivery === true;
 
                 return (
                   <div className="bg-slate-900/90 border-2 border-purple-500/80 rounded-3xl p-5 sm:p-6 text-left relative flex flex-col justify-between shadow-2xl hover:border-purple-400 transition-all duration-300 group">
                     <div className="absolute -top-3.5 right-6 z-20 bg-gradient-to-r from-rose-600 via-pink-600 to-purple-600 text-white text-[10px] sm:text-xs font-black px-3.5 py-1 rounded-full uppercase tracking-wider shadow-xl flex items-center gap-1 border border-purple-400/40">
                       <span>🔥</span>
                       <span>
-                        {trialFree ? (isBn ? '🚚 ফ্রি হোম ডেলিভারি' : '🚚 Free Home Delivery') : isTrial ? (isBn ? 'সুরক্ষা ট্রায়াল প্যাক' : 'Surokkha Trial Pack') : rLow ? (isBn ? `স্টক সীমিত: মাত্র ${formatNumber(rStock)}টি বাকি!` : `Hurry! Only ${rStock} Left!`) : (isBn ? 'প্রোটেকশন কম্বো • ২০ পিস + জেল' : 'Protection Combo • 20 Pcs + Gel')}
+                        {trialFree ? (isBn ? '🚚 ফ্রি হোম ডেলিভারি' : '🚚 Free Home Delivery') : isTrial ? (isBn ? 'সুরক্ষা ট্রায়াল প্যাক' : 'Surokkha Trial Pack') : rLow ? (isBn ? `স্টক সীমিত: মাত্র ${formatNumber(rStock)}টি বাকি!` : `Hurry! Only ${rStock} Left!`) : (isBn ? 'কেয়ার বান্ডেল • ২০ পিস + ৫০ গ্রাম' : 'Care Bundle • 20 Pcs + 50g')}
                       </span>
                     </div>
 
@@ -329,22 +322,22 @@ const HomeView = () => {
                       {/* Image & Contents Row */}
                       <div className="flex items-center gap-4">
                         <div 
-                          onClick={() => openProduct(COMBO_RIBBED_KEY)} 
+                          onClick={() => openProduct(COMBO_SECOND_KEY)} 
                           className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-950 border border-purple-500/40 flex-shrink-0 cursor-pointer p-1"
                         >
-                          <ProductArtwork productKey={comboRibbedProd} customImageUrl={comboRibbedProd?.imageUrl} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover rounded-xl" sizes="112px" />
+                          <ProductArtwork productKey={comboSecondProd} customImageUrl={comboSecondProd?.imageUrl} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover rounded-xl" sizes="112px" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <h3 
-                            onClick={() => openProduct(COMBO_RIBBED_KEY)} 
+                            onClick={() => openProduct(COMBO_SECOND_KEY)} 
                             className="text-base sm:text-lg font-bold font-heading text-white hover:text-purple-300 transition cursor-pointer mt-0.5 line-clamp-2"
                           >
-                            {cRibbedName}
+                            {cSecondName}
                           </h3>
                           <p className="text-[11px] text-slate-300 mt-1 line-clamp-2">
                             {isTrial
-                              ? (isBn ? 'MO, Durex ও Skore মিলিয়ে ৬টি ভ্যারিয়েন্ট, প্রতিটি ২ পিস = মোট ১২ পিস।' : 'MO, Durex and Skore: 6 variants, 2 pcs each = 12 pcs.')
-                              : (isBn ? '১টি মাইক্রো-থিন (১০ পিস) + ১টি মাল্টি-টেক্সচার্ড (১০ পিস) + ১টি KY জেল (৫০ গ্রাম)।' : '1x MO Micro-Thin (10 Pcs) + 1x MO Multi-Textured (10 Pcs) + 1x KY Gel (50g).')}
+                              ? (isBn ? 'MO ও সিলেক্টেড ইম্পোর্টেড এডিশন মিলিয়ে ৬টি ভ্যারিয়েন্ট, প্রতিটি ২ পিস = মোট ১২ পিস।' : 'MO and selected imported editions: 6 variants, 2 pcs each = 12 pcs.')
+                              : (isBn ? '১টি MO ব্লু (১০ পিস) + ১টি MO হোয়াইট (১০ পিস) + ১টি ময়েশ্চার কেয়ার (৫০ গ্রাম)।' : '1x MO Blue (10 Pcs) + 1x MO White (10 Pcs) + 1x Moisture Care (50g).')}
                           </p>
                         </div>
                       </div>
@@ -357,21 +350,21 @@ const HomeView = () => {
                           </div>
                           <div className="flex items-baseline gap-2 mt-0.5">
                             <span className="text-2xl sm:text-3xl font-black font-heading text-purple-400 animate-price-shake inline-block">
-                              {formatPrice(cRibbedPrice)}
+                              {formatPrice(cSecondPrice)}
                             </span>
-                            {cRibbedRegular > cRibbedPrice && (
+                            {cSecondRegular > cSecondPrice && (
                               <span className="text-xs sm:text-sm text-slate-400 line-through">
-                                {formatPrice(cRibbedRegular)}
+                                {formatPrice(cSecondRegular)}
                               </span>
                             )}
                           </div>
                         </div>
                         <div className="text-right">
                           <span className="inline-block bg-gradient-to-r from-purple-500 to-rose-500 text-white font-black text-xs px-2.5 py-1 rounded-xl shadow-xs">
-                            {trialFree ? (isBn ? 'ডেলিভারি ফ্রি' : 'Free Delivery') : isTrial ? (isBn ? '১২ পিস' : '12 Pcs') : (isBn ? `সাশ্রয় ৳${cRibbedSavings}` : `Save ৳${cRibbedSavings}`)}
+                            {trialFree ? (isBn ? 'ডেলিভারি ফ্রি' : 'Free Delivery') : isTrial ? (isBn ? '১২ পিস' : '12 Pcs') : (isBn ? `সাশ্রয় ৳${cSecondSavings}` : `Save ৳${cSecondSavings}`)}
                           </span>
                           <div className="text-[10px] text-amber-300 font-bold mt-1">
-                            {isTrial ? (isBn ? '৬ ভ্যারিয়েন্ট • ১২ পিস' : '6 Variants • 12 Pcs') : (isBn ? '২০ পিস + ৫০ গ্রাম জেল' : '20 Pcs + 50g Gel')}
+                            {isTrial ? (isBn ? '৬ ভ্যারিয়েন্ট • ১২ পিস' : '6 Variants • 12 Pcs') : (isBn ? '২০ পিস + ৫০ গ্রাম কেয়ার' : '20 Pcs + 50g Care')}
                           </div>
                         </div>
                       </div>
@@ -381,7 +374,7 @@ const HomeView = () => {
                     <div className="grid grid-cols-2 gap-2.5 pt-4">
                       <button
                         type="button"
-                        onClick={() => buyNowDirect(COMBO_RIBBED_KEY)}
+                        onClick={() => buyNowDirect(COMBO_SECOND_KEY)}
                         className="w-full bg-gradient-to-r from-purple-600 via-rose-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 border border-purple-400/40"
                       >
                         <span>⚡</span>
@@ -390,7 +383,7 @@ const HomeView = () => {
                       <button
                         type="button"
                         onClick={() => {
-                          addToCart(COMBO_RIBBED_KEY, 1, true);
+                          addToCart(COMBO_SECOND_KEY, 1, true);
                           openCartDrawer();
                         }}
                         className="w-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl border border-white/20 transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
@@ -460,7 +453,7 @@ const HomeView = () => {
                 🎯
               </div>
               <h3 className="text-base font-bold text-slate-900 mb-1.5">{t('benefit4Title', 'ভ্যারাইটি অপশন')}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{t('benefit4Desc', 'আপনার ব্যক্তিগত পছন্দ অনুযায়ী MO মাল্টি-টেক্সচার, MO আল্ট্রা থিন বা MO স্মুথ কমফোর্ট নির্বাচন করুন।')}</p>
+              <p className="text-xs text-slate-600 leading-relaxed">{t('benefit4Desc', 'আপনার পছন্দ অনুযায়ী MO মাল্টি-টেক্সচার, MO ব্লু বা MO হোয়াইট নির্বাচন করুন।')}</p>
             </div>
 
             {/* 5. Easy Checkout (Purple Accent) */}

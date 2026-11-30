@@ -21,8 +21,8 @@ const isExcluded = (p, key) => {
 const LINEUP_COMBOS = [
   'all-in-one-special',
   '3-in-1-smart-pack-18-pcs',
-  '30-piece-combo-mo-micro-ribbed',
-  '30-pieces-combo-mo-micro-thin',
+  '30-pcs-combo-mo-white',
+  '30-pcs-combo-mo-blue',
   'ultimate-3-in-1-pack-30-pcs',
 ];
 const COMBO_POSITION = 3;

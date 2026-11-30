@@ -5,9 +5,9 @@ import ProductArtwork from './ProductArtwork';
 
 // The three single 10-pc products the combo bundles; their own product photos are shown in the banner
 const COMBO_PACK_SLUGS = {
-  textured: 'mo-textured-care-10-pcs',
-  thin: 'mo-ultra-thin-care-10-pcs',
-  contour: 'mo-contour-care-10-pcs',
+  pink: 'mo-multi-texture-10-pcs',
+  blue: 'mo-blue-10-pcs',
+  white: 'mo-white-10-pcs',
 };
 
 export default function PromoComboBanner() {
@@ -64,53 +64,50 @@ export default function PromoComboBanner() {
             {/* Visual 3-Pack Stacking Showcase */}
             <div className="relative flex items-center justify-center py-4 w-full max-w-md">
               
-              {/* Box 1: Left Angled - Textured Matrix */}
               <div 
                 onClick={() => !isOutOfStock && buyNowDirect(comboKey)}
                 className="w-28 sm:w-36 -rotate-6 transform hover:rotate-0 hover:scale-105 transition-all duration-300 cursor-pointer drop-shadow-2xl z-10"
-                title={isBn ? 'MO টেক্সচার্ড ম্যাট্রিক্স (১০ পিস)' : 'MO Textured Matrix (10 pcs)'}
+                title={isBn ? 'MO মাল্টি-টেক্সচার (১০ পিস)' : 'MO Multi-Texture (10 pcs)'}
               >
                 <div className="bg-slate-900/90 rounded-2xl p-1.5 border border-rose-500/40 shadow-xl overflow-hidden">
-                  <ProductArtwork productKey={products[COMBO_PACK_SLUGS.textured] || COMBO_PACK_SLUGS.textured} sizeClass="w-full h-32 sm:h-44" imgClassName="w-full h-full object-cover object-center rounded-xl" />
+                  <ProductArtwork productKey={products[COMBO_PACK_SLUGS.pink] || COMBO_PACK_SLUGS.pink} sizeClass="w-full h-32 sm:h-44" imgClassName="w-full h-full object-cover object-center rounded-xl" />
                 </div>
                 <div className="text-center mt-1.5">
                   <span className="text-[10px] sm:text-xs font-bold text-rose-300 bg-rose-950/80 px-2 py-0.5 rounded-md border border-rose-800/60">
-                    {isBn ? 'টেক্সচার্ড (১০)' : 'Textured (10)'}
+                    {isBn ? 'MO পিংক (১০)' : 'MO Pink (10)'}
                   </span>
                 </div>
               </div>
 
-              {/* Box 2: Center Elevated - Ultra Thin */}
               <div 
                 onClick={() => !isOutOfStock && buyNowDirect(comboKey)}
                 className="w-32 sm:w-40 -mt-4 transform hover:scale-110 transition-all duration-300 cursor-pointer drop-shadow-2xl z-20"
-                title={isBn ? 'MO আল্ট্রা থিন ০.০৩ মিমি (১০ পিস)' : 'MO Ultra Thin 0.03mm (10 pcs)'}
+                title={isBn ? 'MO ব্লু প্যাক (১০ পিস)' : 'MO Blue Pack (10 pcs)'}
               >
                 <div className="bg-slate-900/95 rounded-2xl p-2 border-2 border-amber-400/80 shadow-2xl relative">
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-950 text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-md whitespace-nowrap z-30">
                     ⭐ {isBn ? 'টপ সেলার' : 'Best Seller'}
                   </div>
-                  <ProductArtwork productKey={products[COMBO_PACK_SLUGS.thin] || COMBO_PACK_SLUGS.thin} sizeClass="w-full h-36 sm:h-48" imgClassName="w-full h-full object-cover object-center rounded-xl" />
+                  <ProductArtwork productKey={products[COMBO_PACK_SLUGS.blue] || COMBO_PACK_SLUGS.blue} sizeClass="w-full h-36 sm:h-48" imgClassName="w-full h-full object-cover object-center rounded-xl" />
                 </div>
                 <div className="text-center mt-1.5">
                   <span className="text-[10px] sm:text-xs font-bold text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded-md border border-amber-800/60">
-                    {isBn ? 'আল্ট্রা থিন (১০)' : 'Ultra Thin (10)'}
+                    {isBn ? 'MO ব্লু (১০)' : 'MO Blue (10)'}
                   </span>
                 </div>
               </div>
 
-              {/* Box 3: Right Angled - Contoured Ridges */}
               <div 
                 onClick={() => !isOutOfStock && buyNowDirect(comboKey)}
                 className="w-28 sm:w-36 rotate-6 transform hover:rotate-0 hover:scale-105 transition-all duration-300 cursor-pointer drop-shadow-2xl z-10"
-                title={isBn ? 'MO কনট্যুরড রিজ (১০ পিস)' : 'MO Contoured Ridges (10 pcs)'}
+                title={isBn ? 'MO হোয়াইট প্যাক (১০ পিস)' : 'MO White Pack (10 pcs)'}
               >
                 <div className="bg-slate-900/90 rounded-2xl p-1.5 border border-purple-500/40 shadow-xl overflow-hidden">
-                  <ProductArtwork productKey={products[COMBO_PACK_SLUGS.contour] || COMBO_PACK_SLUGS.contour} sizeClass="w-full h-32 sm:h-44" imgClassName="w-full h-full object-cover object-center rounded-xl" />
+                  <ProductArtwork productKey={products[COMBO_PACK_SLUGS.white] || COMBO_PACK_SLUGS.white} sizeClass="w-full h-32 sm:h-44" imgClassName="w-full h-full object-cover object-center rounded-xl" />
                 </div>
                 <div className="text-center mt-1.5">
                   <span className="text-[10px] sm:text-xs font-bold text-purple-300 bg-purple-950/80 px-2 py-0.5 rounded-md border border-purple-800/60">
-                    {isBn ? 'কনট্যুরড (১০)' : 'Contoured (10)'}
+                    {isBn ? 'MO হোয়াইট (১০)' : 'MO White (10)'}
                   </span>
                 </div>
               </div>

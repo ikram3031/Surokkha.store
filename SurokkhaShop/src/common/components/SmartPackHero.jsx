@@ -4,13 +4,11 @@ import { useTranslation } from '../i18n/useTranslation';
 
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
 
-// 15-piece Smart Pack: 5x Ultra Thin + 5x Textured + 5x Contour.
-// The product is looked up by slug/name ("smart"), so the banner follows the dashboard product and its image.
+// 15-piece Smart Pack: 5x MO Blue + 5x MO Pink + 5x MO White
 const findSmartPack = (products) =>
   Object.values(products).find((p) => p && p.isActive !== false && `${p.slug || ''} ${p.name || ''}`.toLowerCase().includes('smart')) || null;
 
-// Home hero banner promoting the MO 3-in-1 Smart Pack. Same layout as TrialPackHero
-// (mobile: copy → image → CTA; desktop: image on the right).
+// Home hero banner promoting the MO 3-in-1 Smart Pack
 export default function SmartPackHero() {
   const openProduct = useStore((state) => state.openProduct);
   const products = useStore((state) => state.products);
@@ -22,9 +20,9 @@ export default function SmartPackHero() {
   const imageUrl = imagePath ? (imagePath.startsWith('http') ? imagePath : `${API_BASE_URL}${imagePath}`) : '';
 
   const boxChips = [
-    { label: isBn ? '৫ পিস আল্ট্রা থিন' : '5x Ultra Thin', dot: 'bg-sky-400' },
-    { label: isBn ? '৫ পিস টেক্সচার্ড' : '5x Textured', dot: 'bg-pink-400' },
-    { label: isBn ? '৫ পিস কনট্যুর' : '5x Contour', dot: 'bg-slate-400' },
+    { label: isBn ? '৫ পিস MO ব্লু' : '5x MO Blue', dot: 'bg-sky-400' },
+    { label: isBn ? '৫ পিস MO পিংক' : '5x MO Pink', dot: 'bg-pink-400' },
+    { label: isBn ? '৫ পিস MO হোয়াইট' : '5x MO White', dot: 'bg-slate-400' },
   ];
 
   return (
@@ -51,15 +49,15 @@ export default function SmartPackHero() {
           </h1>
 
           <p className="mt-4 md:mt-6 font-['Plus_Jakarta_Sans'] font-bold text-[11px] sm:text-sm lg:text-base tracking-[0.25em] md:tracking-[0.3em] text-[#3d0c18] uppercase flex items-center justify-center md:justify-start gap-2 md:gap-3">
-            <span>Ultra Thin</span>
+            <span>MO Blue</span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#e05578]" />
-            <span>Textured</span>
+            <span>MO Pink</span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#e05578]" />
-            <span>Contour</span>
+            <span>MO White</span>
           </p>
 
           <p className="mt-2 md:mt-3 text-base sm:text-lg lg:text-xl font-semibold text-[#5a2a35] font-bengali">
-            তিন ধরনের ১৫ পিস — আল্ট্রা থিন, টেক্সচার্ড ও কনট্যুর এক প্যাকে
+            তিন ধরনের ১৫ পিস — MO ব্লু, MO পিংক ও MO হোয়াইট এক প্যাকে
           </p>
 
           {/* Boxes included */}
@@ -77,7 +75,7 @@ export default function SmartPackHero() {
         <div className="flex justify-center items-center md:col-start-2 md:row-start-1 md:row-span-2">
           {imageUrl && <img
             src={imageUrl}
-            alt="MO 3-in-1 Smart Pack — Ultra Thin, Textured and Contour"
+            alt="MO 3-in-1 Smart Pack — MO Blue, MO Pink and MO White"
             onClick={() => openProduct(ULTIMATE_COMBO_SLUG)}
             className="w-full max-w-[340px] md:max-w-[480px] aspect-square object-cover rounded-3xl ring-4 ring-rose-200/70 shadow-2xl shadow-rose-900/20 cursor-pointer"
             loading="eager"

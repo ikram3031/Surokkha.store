@@ -4,8 +4,8 @@ import { useTranslation } from '../i18n/useTranslation';
 
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
 
-// 30-piece combo: 1x Ultra Thin + 1x Textured + 1x Contour retail box (10 pcs each)
-const ULTIMATE_COMBO_SLUG = 'mo-combo-pack';
+// 30-piece combo: 1x MO Blue + 1x MO Pink + 1x MO White retail box (10 pcs each)
+const ULTIMATE_COMBO_SLUG = 'ultimate-3-in-1-pack-30-pcs';
 const FALLBACK_IMAGE = '/uploads/2611/261116/mo-smart-pack-15-pcs_main_1794796181110.webp';
 
 // Home hero banner promoting the Ultimate 3-in-1 combo. Same layout as TrialPackHero
@@ -60,11 +60,11 @@ export default function UltimateComboHero() {
           </div>
 
           <p className="mt-4 md:mt-6 font-['Plus_Jakarta_Sans'] font-bold text-[11px] sm:text-sm lg:text-base tracking-[0.25em] md:tracking-[0.3em] text-[#3d0c18] uppercase hidden">
-            <span>Ultra Thin</span>
+            <span>MO Blue</span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#e05578]" />
-            <span>Textured</span>
+            <span>MO Pink</span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#e05578]" />
-            <span>Contour</span>
+            <span>MO White</span>
           </p>
 
           <p className="mt-2 text-base sm:text-lg font-semibold text-[#5a2a35] font-bengali">
@@ -76,7 +76,7 @@ export default function UltimateComboHero() {
         <div className="order-first md:order-none flex justify-center items-center md:col-start-2 md:row-start-1 md:row-span-2">
           <img
             src={imageUrl}
-            alt="MO Ultimate 3-in-1 Combo — Ultra Thin, Textured and Contour"
+            alt="MO Ultimate 3-in-1 Combo — MO Blue, MO Pink and MO White"
             onClick={() => openProduct(comboSlug)}
             className="w-full max-w-[340px] md:max-w-[min(380px,52vh)] aspect-square object-cover rounded-3xl ring-4 ring-rose-200/70 shadow-2xl shadow-rose-900/20 cursor-pointer"
             loading="eager"

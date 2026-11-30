@@ -156,8 +156,8 @@ export default function ProductArtwork({
   let classLabel = 'PREMIUM WELLNESS CARE';
 
   if (isHydrationGel) {
-    classLabel = 'PERSONAL CARE HYDRATION GEL';
-    variantLabel = prodName.includes('strawberry') ? 'STRAWBERRY FLAVOR (100ml)' : 'WATER BASED MOISTURE (50g)';
+    classLabel = 'PERSONAL MOISTURE CARE';
+    variantLabel = prodName.includes('strawberry') ? 'FRUIT EDITION (100ml)' : 'DAILY MOISTURE CARE (50g)';
     accentBadge = 'PH BALANCED • DERMA TESTED';
     foilColor = prodName.includes('strawberry') ? '#FDA4AF' : '#7DD3FC';
     badgeBg = prodName.includes('strawberry') ? '#881337' : '#0369A1';
@@ -220,8 +220,8 @@ export default function ProductArtwork({
     );
   } else if (isEndurance) {
     classLabel = 'PREMIUM WELLNESS CARE';
-    variantLabel = 'BALANCED ENDURANCE CARE';
-    accentBadge = 'LONG LASTING COMFORT CARE';
+    variantLabel = 'SMART CARE EDITION';
+    accentBadge = 'CERTIFIED COMFORT CARE';
     foilColor = '#FEF08A';
     badgeBg = '#713F12';
     boxGradient = (
@@ -262,8 +262,8 @@ export default function ProductArtwork({
     );
   } else if (isThin) {
     classLabel = 'PREMIUM WELLNESS CARE';
-    variantLabel = 'ULTRA THIN COMFORT';
-    accentBadge = 'ULTRA SOFT COMFORT CARE';
+    variantLabel = 'MO BLUE EDITION';
+    accentBadge = 'LIGHTWEIGHT COMFORT CARE';
     foilColor = '#93C5FD';
     badgeBg = '#172554';
     boxGradient = (

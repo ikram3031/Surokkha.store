@@ -25,10 +25,10 @@ const OFFER = {
 };
 
 const ADDONS = [
-  { key: 'white', did: '091bfca429b96b19', slug: 'mo-white-5-pcs', name: 'MO White', fullName: 'Mo White 3 Pcs', pcs: 3, price: 90, img: 'skh-i-white', color: '#f1f5f9' },
-  { key: 'pink', did: '6bb5a600017c619b', slug: 'mo-pink-5-pcs', name: 'MO Pink', fullName: 'Mo Pink 3 Pcs', pcs: 3, price: 90, img: 'skh-i-pink', color: '#f4a7c4' },
-  { key: 'blue', did: '1c54b907d7a216dc', slug: 'mo-blue-5-pcs', name: 'MO Blue', fullName: 'Mo Blue 3 Pcs', pcs: 3, price: 90, img: 'skh-i-blue', color: '#38bdf8' },
-  { key: 'ky', did: '5f3afc27eaaef962', slug: 'ky-jelly-personal-lubricant-gel-50g', name: 'KY Gel', fullName: 'KY Jelly Personal Lubricant Gel 50g', pcs: 1, price: 280, img: 'skh-i-ky', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
+  { key: 'white', did: '091bfca429b96b19', slug: 'mo-white-5-pcs', name: 'MO White', fullName: 'MO White 3 Pcs', pcs: 3, price: 90, img: 'skh-i-white', color: '#f1f5f9' },
+  { key: 'pink', did: '6bb5a600017c619b', slug: 'mo-pink-5-pcs', name: 'MO Pink', fullName: 'MO Pink 3 Pcs', pcs: 3, price: 90, img: 'skh-i-pink', color: '#f4a7c4' },
+  { key: 'blue', did: '1c54b907d7a216dc', slug: 'mo-blue-5-pcs', name: 'MO Blue', fullName: 'MO Blue 3 Pcs', pcs: 3, price: 90, img: 'skh-i-blue', color: '#38bdf8' },
+  { key: 'care', did: '5f3afc27eaaef962', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 280, img: 'skh-i-ky', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
 ];
 
 // What the gift box holds: one small box of 6 per type
@@ -36,9 +36,9 @@ const BOX_CONTENTS = [
   { name: 'MO White', pcs: 6 },
   { name: 'MO Pink', pcs: 6 },
   { name: 'MO Blue', pcs: 6 },
-  { name: 'Skore', pcs: 6 },
-  { name: 'Durex', pcs: 6 },
-  { name: 'Amore', pcs: 6 },
+  { name: 'Classic Edition', pcs: 6 },
+  { name: 'Premium Edition', pcs: 6 },
+  { name: 'Select Edition', pcs: 6 },
 ];
 const BOX_TOTAL = BOX_CONTENTS.reduce((s, c) => s + c.pcs, 0);
 
@@ -100,7 +100,7 @@ const EMPTY_FORM = { name: '', phone: '', email: '', district: '', thana: '', ad
 const ComboOfferView = () => {
   useCampaignFonts();
   const [qty, setQty] = useState(1);
-  const [addonQty, setAddonQty] = useState({ white: 0, pink: 0, blue: 0, ky: 0 });
+  const [addonQty, setAddonQty] = useState({ white: 0, pink: 0, blue: 0, care: 0 });
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
@@ -318,7 +318,7 @@ const ComboOfferView = () => {
       setAgree(false);
       touchedRef.current = {};
       setQty(1);
-      setAddonQty({ white: 0, pink: 0, blue: 0, ky: 0 });
+      setAddonQty({ white: 0, pink: 0, blue: 0, care: 0 });
     } catch (err) {
       setFailed(fallbackLink(v));
     } finally {
@@ -339,7 +339,7 @@ const ComboOfferView = () => {
         <div className="co-banner-text">
           <span className="co-banner-kicker">Surokkha গিফট বক্স</span>
           <h2 className="co-banner-title">একটি বক্সে <em>{bn(BOX_CONTENTS.length)} ধরনের</em> পছন্দ</h2>
-          <p className="co-banner-sub">প্রতিটি ধরন আলাদা ছোট বক্সে, {bn(BOX_CONTENTS[0].pcs)} পিস করে। মোট {bn(BOX_TOTAL)} পিস, প্রাইভেট প্যাকিংয়ে ডেলিভারি।</p>
+          <p className="co-banner-sub">প্রতিটি ধরন আলাদা ছোট বক্সে, {bn(BOX_CONTENTS[0].pcs)} পিস করে। মোট {bn(BOX_TOTAL)} পিস, নিরাপদ সিল্ড প্যাকিংয়ে ডেলিভারি।</p>
           <ul className="co-banner-list">
             {BOX_CONTENTS.map((c) => <li key={c.name}><b>{c.name}</b><span>{bn(c.pcs)} পিস</span></li>)}
           </ul>
@@ -352,19 +352,19 @@ const ComboOfferView = () => {
           <div className="hero-logo"><img src={logoImg} alt="Surokkha" /></div>
           <div className="hero-grid">
             <div>
-              <span className="eyebrow"><b>COMBO</b> চার ব্র্যান্ড, এক বক্সে</span>
+              <span className="eyebrow"><b>COMBO</b> ৪ প্রিমিয়াম এডিশন, এক বক্সে</span>
               <div className="brandline">Surokkha Store</div>
               <h1 className="hero-title">All In <em>One</em></h1>
-              <p className="hero-sub"><strong>MO, Skore, Durex আর Amore</strong>, চারটি বিশ্বস্ত ব্র্যান্ড এক বক্সে। ৬ ধরন, মোট ৩৬ পিস, বারবার অর্ডারের ঝামেলা নেই।</p>
+              <p className="hero-sub"><strong>MO ও সিলেক্টেড ইম্পোর্টেড এডিশন</strong>, চারটি বিশ্বস্ত কালেকশন এক বক্সে। ৬ ধরন, মোট ৩৬ পিস, বারবার অর্ডারের ঝামেলা নেই।</p>
 
               <div className="mix">
                 <span className="chip"><i style={{ background: 'linear-gradient(135deg,#f1f5f9 33%,#f4a7c4 33% 66%,#38bdf8 66%)' }} />MO</span>
                 <span className="op">+</span>
-                <span className="chip"><i style={{ background: '#dc2626' }} />Skore</span>
+                <span className="chip"><i style={{ background: '#dc2626' }} />Classic</span>
                 <span className="op">+</span>
-                <span className="chip"><i style={{ background: '#1d4ed8' }} />Durex</span>
+                <span className="chip"><i style={{ background: '#1d4ed8' }} />Premium</span>
                 <span className="op">+</span>
-                <span className="chip"><i style={{ background: '#18181b' }} />Amore</span>
+                <span className="chip"><i style={{ background: '#18181b' }} />Select</span>
                 <span className="op">=</span>
                 <span className="total">৩৬ <small>পিস</small></span>
               </div>
@@ -419,7 +419,7 @@ const ComboOfferView = () => {
             </div>
             <div className="inside-grid">
               <div className="photo" style={{ backgroundImage: `url('${OFFER.image}')` }} role="img" aria-label="Surokkha All In One Pack">
-                <div className="photo-badge">Surokkha All In One Pack<small>MO · Skore · Durex · Amore · ৩৬ পিস</small></div>
+                <div className="photo-badge">Surokkha All In One Pack<small>MO · Classic · Premium · Select · ৩৬ পিস</small></div>
               </div>
               <div className="variants">
                 <div className="variant">
@@ -427,16 +427,16 @@ const ComboOfferView = () => {
                   <div><div className="v-name"><i style={{ background: '#38bdf8' }} />MO</div><p className="v-desc">White, Pink আর Blue, তিন ধরন, ৬ পিস করে মোট ১৮ পিস।</p></div>
                 </div>
                 <div className="variant">
-                  <div className="v-img co-tile co-x">S</div>
-                  <div><div className="v-name"><i style={{ background: '#dc2626' }} />Skore</div><p className="v-desc">Skore, ৬ পিস।</p></div>
+                  <div className="v-img co-tile co-x">C</div>
+                  <div><div className="v-name"><i style={{ background: '#dc2626' }} />Classic Edition</div><p className="v-desc">ইম্পোর্টেড ক্লাসিক এডিশন, ৬ পিস।</p></div>
                 </div>
                 <div className="variant">
-                  <div className="v-img co-tile co-durex">D</div>
-                  <div><div className="v-name"><i style={{ background: '#1d4ed8' }} />Durex</div><p className="v-desc">Durex, ৬ পিস।</p></div>
+                  <div className="v-img co-tile co-durex">P</div>
+                  <div><div className="v-name"><i style={{ background: '#1d4ed8' }} />Premium Edition</div><p className="v-desc">ইম্পোর্টেড প্রিমিয়াম এডিশন, ৬ পিস।</p></div>
                 </div>
                 <div className="variant">
-                  <div className="v-img co-tile co-amore">Amore</div>
-                  <div><div className="v-name"><i style={{ background: '#18181b' }} />Amore</div><p className="v-desc">Amore, ৬ পিস।</p></div>
+                  <div className="v-img co-tile co-amore">Select</div>
+                  <div><div className="v-name"><i style={{ background: '#18181b' }} />Select Edition</div><p className="v-desc">ইম্পোর্টেড সিলেক্ট এডিশন, ৬ পিস।</p></div>
                 </div>
                 <div className="inside-total"><span>মোট এক বক্সে</span><b>৩৬ পিস</b></div>
               </div>
@@ -470,7 +470,7 @@ const ComboOfferView = () => {
               <aside className="summary">
                 <div className="sum-prod">
                   <div className="sum-thumb" style={{ backgroundImage: `url('${OFFER.image}')` }} />
-                  <div><h3>Surokkha All In One Pack</h3><p>৩৬ পিস · MO, Skore, Durex, Amore</p></div>
+                  <div><h3>Surokkha All In One Pack</h3><p>৩৬ পিস · MO ও ইম্পোর্টেড এডিশন</p></div>
                 </div>
                 <div className="qty">
                   <label htmlFor="qtyOut">পরিমাণ (বক্স)</label>
@@ -587,7 +587,7 @@ const ComboOfferView = () => {
               <details><summary>পেমেন্ট কীভাবে করব?</summary><p>ক্যাশ অন ডেলিভারি। প্রোডাক্ট হাতে পেয়ে ডেলিভারিম্যানকে টাকা দেবেন, আগে কিছু দিতে হবে না।</p></details>
               <details><summary>ডেলিভারি চার্জ কত?</summary><p>ঢাকা সিটিতে ৳৭০, ঢাকার আশেপাশে (সাভার, গাজীপুর, নারায়ণগঞ্জ) ৳৯০, আর ঢাকার বাইরে ৳১২০।</p></details>
               <details><summary>অর্ডারের পর কী হবে?</summary><p>আমাদের টিম আপনার দেওয়া নম্বরে কল করে অর্ডার কনফার্ম করবে এবং ডেলিভারির সময় জানিয়ে দেবে।</p></details>
-              <details><summary>এই প্যাকে কোন কোন ব্র্যান্ড আছে?</summary><p>MO (White, Pink, Blue), Skore, Durex আর Amore, প্রতিটি ৬ পিস করে মোট ৩৬ পিস। সব প্রোডাক্ট ১০০% অরিজিনাল।</p></details>
+              <details><summary>এই প্যাকে কোন কোন ভ্যারিয়েন্ট আছে?</summary><p>MO (White, Pink, Blue) এবং ৩টি সিলেক্টেড ইম্পোর্টেড এডিশন — প্রতিটি ৬ পিস করে মোট ৩৬ পিস। সব প্রোডাক্ট ১০০% অরিজিনাল।</p></details>
             </div>
           </div>
         </section>

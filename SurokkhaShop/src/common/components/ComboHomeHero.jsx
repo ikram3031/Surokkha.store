@@ -54,19 +54,19 @@ export default function ComboHomeHero() {
       <div className="container">
         <div className="hero-grid">
           <div>
-            <span className="eyebrow"><b>COMBO</b> চার ব্র্যান্ড, এক বক্সে</span>
+            <span className="eyebrow"><b>COMBO</b> ৪ প্রিমিয়াম এডিশন, এক বক্সে</span>
             <div className="brandline">Surokkha Shop</div>
             <h2 className="hero-title">All In <em>One</em></h2>
-            <p className="hero-sub"><strong>MO, Skore, Durex আর Amore</strong>, চারটি বিশ্বস্ত ব্র্যান্ড এক বক্সে। ৬ ধরন, মোট ৩৬ পিস, বারবার অর্ডারের ঝামেলা নেই।</p>
+            <p className="hero-sub"><strong>MO ও সিলেক্টেড ইম্পোর্টেড এডিশন</strong> — চারটি বিশ্বস্ত কালেকশন এক বক্সে। ৬ ধরন, মোট ৩৬ পিস, বারবার অর্ডারের ঝামেলা নেই।</p>
 
             <div className="mix">
               <span className="chip"><i style={{ background: 'linear-gradient(135deg,#f1f5f9 33%,#f4a7c4 33% 66%,#38bdf8 66%)' }} />MO</span>
               <span className="op">+</span>
-              <span className="chip"><i style={{ background: '#dc2626' }} />Skore</span>
+              <span className="chip"><i style={{ background: '#dc2626' }} />Classic</span>
               <span className="op">+</span>
-              <span className="chip"><i style={{ background: '#1d4ed8' }} />Durex</span>
+              <span className="chip"><i style={{ background: '#1d4ed8' }} />Premium</span>
               <span className="op">+</span>
-              <span className="chip"><i style={{ background: '#18181b' }} />Amore</span>
+              <span className="chip"><i style={{ background: '#18181b' }} />Select</span>
               <span className="op">=</span>
               <span className="total">৩৬ <small>পিস</small></span>
             </div>

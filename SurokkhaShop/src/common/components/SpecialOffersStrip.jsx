@@ -11,8 +11,8 @@ const discountPercent = (p) => {
   return ((regular - offer) / regular) * 100;
 };
 
-// Extra non-product items (KY Jelly, Surokkha Trial Pack) that always join the strip
-const EXTRA_KEYS = ['ky-jelly-personal-lubricant-gel-50g', 'surokkha-trial-pack'];
+// Extra featured items that always join the strip when on sale
+const EXTRA_KEYS = ['surokkha-trial-pack'];
 const MAX_PRODUCTS = 8;
 
 const isOnSale = (p) => p && p.isActive !== false && !p.groupOffer && discountPercent(p) > 0;

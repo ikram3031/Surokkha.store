@@ -2,8 +2,9 @@ import React from 'react';
 import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 
-const SMART_PACK_SLUG = 'mo-smart-pack-18-pcs';
-const PROTECTION_COMBO_SLUG = 'protection-combo-20-pcs-50gm-gel';
+const SMART_PACK_SLUG = '3-in-1-smart-pack-18-pcs';
+const CARE_BUNDLE_SLUG = 'care-bundle-20-pcs-50g';
+const CARE_BUNDLE_ID = '6ad3db40d7265af12af6aa8d';
 const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
 // Offer price, regular price, savings and discount % of a product, from its catalog prices
@@ -15,17 +16,17 @@ const priceInfo = (p) => {
   return { price, regular, save, pct: save && regular ? Math.round((save / regular) * 100) : 0 };
 };
 
-// Two offer cards for the menus (desktop Shop dropdown + mobile drawer):
-// MO Smart Pack with its discount as the main focus, and the Protection Combo.
+// Two offer cards for the menus (desktop Shop dropdown + mobile drawer)
 export default function NavOfferCards({ onNavigate, compact = false }) {
   const openProduct = useStore((state) => state.openProduct);
   const products = useStore((state) => state.products);
   const { isBn } = useTranslation();
 
-  const smart = products[SMART_PACK_SLUG];
-  const protection = products[PROTECTION_COMBO_SLUG];
+  const smart = products[SMART_PACK_SLUG] || products['mo-smart-pack-18-pcs'];
+  const careBundle = products[CARE_BUNDLE_SLUG] || products[CARE_BUNDLE_ID] || Object.values(products).find((p) => p?.did === '11eb298f7d513e33');
+  const careKey = careBundle?.slug || CARE_BUNDLE_SLUG;
   const r = priceInfo(smart);
-  const pc = priceInfo(protection);
+  const pc = priceInfo(careBundle);
 
   const open = (slug) => {
     if (onNavigate) onNavigate();
@@ -62,13 +63,12 @@ export default function NavOfferCards({ onNavigate, compact = false }) {
         )}
       </button>
 
-      {/* Protection Combo: 20 pcs + 50 g gel */}
       <button
         type="button"
-        onClick={() => open(PROTECTION_COMBO_SLUG)}
+        onClick={() => open(careKey)}
         className={`flex flex-col items-start rounded-2xl bg-gradient-to-br from-emerald-600 to-[#064e3b] text-left text-white cursor-pointer hover:brightness-110 transition ${compact ? 'p-3' : 'p-5'}`}
       >
-        {protection?.freeDelivery ? (
+        {careBundle?.freeDelivery ? (
           <span className={`rounded-full bg-white font-extrabold text-emerald-800 ${compact ? 'px-2 py-0.5 text-[11px]' : 'px-3 py-1 text-xs'}`}>
             🚚 {isBn ? 'ফ্রি ডেলিভারি' : 'Free Delivery'}
           </span>
@@ -78,7 +78,7 @@ export default function NavOfferCards({ onNavigate, compact = false }) {
           </span>
         )}
         <span className={`mt-2 font-extrabold leading-tight ${compact ? 'text-sm' : 'text-xl'}`}>
-          {isBn ? 'প্রটেকশন কম্বো' : 'Protection Combo'}
+          {isBn ? 'কেয়ার বান্ডেল' : 'Care Bundle'}
         </span>
         {pc.price > 0 && (
           <span className={`mt-1 flex items-baseline gap-1.5 ${compact ? '' : 'mt-2'}`}>
@@ -87,7 +87,7 @@ export default function NavOfferCards({ onNavigate, compact = false }) {
           </span>
         )}
         <span className={`mt-1 font-bold text-emerald-100 ${compact ? 'text-[11px]' : 'text-sm'}`}>
-          {isBn ? '২০ পিস + ৫০ গ্রাম জেল' : '20 pcs + 50 g gel'}
+          {isBn ? '২০ পিস + ৫০ গ্রাম কেয়ার' : '20 pcs + 50g care'}
         </span>
       </button>
     </div>
