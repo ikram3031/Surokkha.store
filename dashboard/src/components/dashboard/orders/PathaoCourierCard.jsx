@@ -286,10 +286,7 @@ const PathaoCourierCardInner = ({
             }
           }
 
-          if (!matchedZoneId && zList.length > 0) {
-            matchedZoneId = String(zList[0].zone_id);
-          }
-
+          // No fallback: if the thana doesn't match, leave Zone empty for manual selection
           if (matchedZoneId) {
             setSelectedZone(matchedZoneId);
 
@@ -336,10 +333,7 @@ const PathaoCourierCardInner = ({
         }
       }
 
-      if (!autoZoneId && zList.length > 0) {
-        autoZoneId = String(zList[0].zone_id);
-      }
-
+      // No fallback: if the thana doesn't match, leave Zone empty for manual selection
       if (autoZoneId) {
         handleZoneChange(autoZoneId, cityId);
       }

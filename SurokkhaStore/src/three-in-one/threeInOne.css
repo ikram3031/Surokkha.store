@@ -275,3 +275,5 @@ footer a{text-decoration:none;color:rgba(255,245,247,.8)}
 .agree input{width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:currentColor}
 .agree.err span{color:#dc2626}
 button:disabled{cursor:wait}
+
+input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled) { cursor: pointer; }
