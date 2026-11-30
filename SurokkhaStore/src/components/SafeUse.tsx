@@ -5,15 +5,15 @@ import { L } from '@/lib/i18n'
 export const tips = [
   {
     title: L('Check the expiry date', 'মেয়াদ শেষের তারিখ দেখে নিন'),
-    desc: L('Do not use a pack once the expiry date printed on it has passed.', 'প্যাকেটে ছাপা মেয়াদ শেষ হয়ে গেলে সেটি ব্যবহার করবেন না।'),
+    desc: L('Always check the expiry date printed on the factory-sealed box before use.', 'ব্যবহারের আগে ফ্যাক্টরি-সিল্ড বক্সে ছাপা মেয়াদের তারিখ দেখে নিন।'),
   },
   {
-    title: L('Choose the right lubricant', 'সঠিক লুব্রিকেন্ট বেছে নিন'),
-    desc: L('Use water or silicone based lubricant with latex condoms. Anything oil based can damage the condom.', 'ল্যাটেক্স কনডমের সাথে পানি বা সিলিকন-ভিত্তিক লুব্রিকেন্ট ব্যবহার করুন। তেল-ভিত্তিক কিছু কনডমের ক্ষতি করতে পারে।'),
+    title: L('Verify factory seal', 'ফ্যাক্টরি সিল যাচাই করুন'),
+    desc: L('Ensure every individual wrapper is completely intact and properly sealed for optimal hygiene.', 'সর্বোচ্চ স্বাস্থ্যবিধি নিশ্চিত করতে প্রতিটি প্যাক অক্ষত ও সঠিকভাবে সিল করা আছে কিনা দেখে নিন।'),
   },
   {
     title: L('Store in a cool, dry place', 'ঠান্ডা ও শুকনো জায়গায় রাখুন'),
-    desc: L('Keeping condoms in a wallet or car for long periods exposes them to heat and damages them.', 'মানিব্যাগ বা গাড়িতে দীর্ঘ সময় কনডম রাখলে তাপে নষ্ট হয়ে যায়।'),
+    desc: L('Keep personal care packs away from direct sunlight and high heat to maintain best quality.', 'সর্বোত্তম মান বজায় রাখতে পার্সোনাল কেয়ার প্যাক সরাসরি রোদ ও অতিরিক্ত তাপ থেকে দূরে রাখুন।'),
   },
 ]
 
@@ -24,8 +24,8 @@ export function SafeUse() {
       <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-14 md:grid-cols-2">
         <div>
           <SectionHeading
-            title={L('Three things to know about safe use', 'নিরাপদ ব্যবহারে যে ৩টি বিষয় জানা জরুরি')}
-            subtitle={L('Condoms only protect fully when used correctly. Keep these in mind before you buy and before you use.', 'সঠিকভাবে ব্যবহার করলেই কনডম পুরোপুরি সুরক্ষা দেয়। কেনার ও ব্যবহারের আগে এগুলো মনে রাখুন।')}
+            title={L('Three things to know about proper care', 'সঠিক যত্নে যে ৩টি বিষয় জানা জরুরি')}
+            subtitle={L('Keep these simple quality and storage guidelines in mind for the best everyday personal care experience.', 'সেরা মান ও নিরাপদ অভিজ্ঞতার জন্য কেনার ও সংরক্ষণের সময় এই তিনটি বিষয় মনে রাখুন।')}
           />
         </div>
         <ol className="space-y-4">

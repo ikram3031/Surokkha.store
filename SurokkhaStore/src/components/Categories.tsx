@@ -15,16 +15,16 @@ const tiles: {
   icon: ReactNode
 }[] = [
   {
-    cat: 'condoms',
-    title: L('Condoms', 'কনডম'),
-    desc: L('Classic, ultra thin and flavoured', 'ক্লাসিক, আল্ট্রা থিন ও ফ্লেভার্ড'),
+    cat: 'wellness',
+    title: L('Wellness Care', 'ওয়েলনেস কেয়ার'),
+    desc: L('MO Blue, MO Pink & MO White', 'MO ব্লু, MO পিংক ও MO হোয়াইট'),
     bg: 'bg-secondary hover:bg-muted',
     icon: <BoxIcon c1="#F4919F" c2="#C9475F" />,
   },
   {
-    cat: 'lubricants',
-    title: L('Lubricants', 'লুব্রিকেন্ট'),
-    desc: L('Water and silicone based', 'পানি ও সিলিকন-ভিত্তিক'),
+    cat: 'personal-care',
+    title: L('Personal Care', 'পার্সোনাল কেয়ার'),
+    desc: L('Daily soothing moisture & body care', 'দৈনন্দিন ময়েশ্চার ও বডি কেয়ার'),
     bg: 'bg-accent hover:bg-accent/80',
     icon: <BottleIcon c1="#F5E6D3" c2="#948B86" />,
   },

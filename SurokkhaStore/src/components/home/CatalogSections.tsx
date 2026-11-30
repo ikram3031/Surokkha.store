@@ -8,13 +8,12 @@ import { L } from '@/lib/i18n'
 
 const inStock = (p: Product) => p.inStock !== false
 // The MO Smart Pack sits in the "combo" category but belongs with the MO packs, shown last
-const isSmartPack = (p: Product) => !!p.slug?.includes('smart-pack')
+const isSmartPack = (p: Product) => !!p.slug?.includes('smart-pack') || /^sm-\d+$/.test(p.slug ?? '')
 const isCombo = (p: Product) => !!p.categorySlugs?.includes('combo') && !isSmartPack(p)
-// MO is Surokkha\'s own brand: single packs are in the "contraceptive" category (other brands' condoms are in
-// "condoms") or have an "mo-" slug. Combos are shown in their own section.
+// MO is Surokkha's signature brand
 const isMo = (p: Product) =>
   !isCombo(p) &&
-  (!!p.slug?.startsWith('mo-') || (!!p.categorySlugs?.includes('contraceptive') && !p.categorySlugs?.includes('condoms')))
+  (!!p.slug?.startsWith('mo-') || /^(white|pink|blue)-10$/.test(p.slug ?? '') || !!p.categorySlugs?.includes('wellness'))
 
 function useCatalogGroups() {
   const { products } = useProducts()
@@ -45,7 +44,7 @@ export function MoProducts() {
   if (items.length === 0) return null
   return (
     <section id="mo-products" className="mx-auto max-w-7xl px-4 py-8 md:py-10" aria-label={L('MO products', 'MO প্রোডাক্টস')}>
-      <SectionHeading title={L('MO products', 'MO প্রোডাক্টস')} subtitle={L("Surokkha's own latex contraceptives", 'সুরক্ষার নিজস্ব ল্যাটেক্স কন্ট্রাসেপ্টিভ')} />
+      <SectionHeading title={L('MO products', 'MO প্রোডাক্টস')} subtitle={L("Surokkha's signature personal care lineup", 'সুরক্ষার নিজস্ব পার্সোনাল কেয়ার কালেকশন')} />
       <div className="mt-8 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {items.map((product) => (
           <ProductCard key={product.id} product={product} />
@@ -66,8 +65,8 @@ export function ComboProducts() {
   )
 }
 
-/** Everything that is neither MO nor a combo: other wellness, lubricants, care. */
+/** Everything that is neither MO nor a combo: other wellness and personal care. */
 export function WellnessProducts() {
   const { rest } = useCatalogGroups()
-  return <ProductCarousel id="wellness" title={L('More wellness products', 'আরও ওয়েলনেস প্রোডাক্টস')} subtitle={L('Trusted brands for everyday intimate care', 'প্রতিদিনের ব্যক্তিগত যত্নে বিশ্বস্ত ব্র্যান্ড')} products={rest} />
+  return <ProductCarousel id="wellness" title={L('More wellness products', 'আরও ওয়েলনেস প্রোডাক্টস')} subtitle={L('Trusted brands for everyday personal care', 'প্রতিদিনের ব্যক্তিগত যত্নে বিশ্বস্ত ব্র্যান্ড')} products={rest} />
 }

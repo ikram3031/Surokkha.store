@@ -6,17 +6,14 @@ import { SectionHeading } from '@/components/SectionHeading'
 import { L } from '@/lib/i18n'
 
 // Which categories lead the mosaic, in this order; anything else from the API fills the gaps
-const PREFERRED = ['condoms', 'lubricants', 'feminine-care', 'combo', 'wellness']
+const PREFERRED = ['wellness', 'personal-care', 'feminine-care', 'combo', 'mens-care']
 
 // Three equal columns filled top to bottom: the first tile is tall, then two stacked tiles in each other column
 // On mobile: two columns, the first tile full width on top
 const SPANS = ['col-span-2 md:col-span-1 md:row-span-2', '', '', '', '']
 
-// Generated mood photos (dark slate + maroon silk, no brand packs) for the main categories;
-// others fall back to a product photo
+// Generated mood photos for the main categories; others fall back to a product photo
 const TILE_IMAGES: Record<string, string> = {
-  condoms: '/categories/condoms-ai.webp',
-  lubricants: '/categories/lubricants-ai.webp',
   'feminine-care': '/categories/feminine-care-ai.webp',
   combo: '/categories/combo-ai.webp',
   wellness: '/categories/wellness-ai.webp',

@@ -12,7 +12,7 @@ export function LearnCards() {
       <div className="relative mx-auto max-w-7xl px-4 py-16 md:py-24">
         <SectionHeading
           title={L('Learn with confidence', 'নিশ্চিন্তে জানুন')}
-          subtitle={L('Condoms only protect fully when used correctly. Keep these three things in mind before you buy and before you use.', 'সঠিকভাবে ব্যবহার করলেই কনডম পুরোপুরি সুরক্ষা দেয়। কেনার ও ব্যবহারের আগে এই ৩টি বিষয় মনে রাখুন।')}
+          subtitle={L('Keep these three simple quality and storage tips in mind before you buy and store your personal care packs.', 'সেরা মান নিশ্চিত করতে কেনার ও সংরক্ষণের আগে এই ৩টি সহজ বিষয় মনে রাখুন।')}
         />
 
         <ol className="mt-10 grid gap-6 md:grid-cols-3">

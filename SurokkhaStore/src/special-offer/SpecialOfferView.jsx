@@ -22,7 +22,7 @@ const OFFER = {
 
 const ADDONS = [];
 
-const MO_30 = [{ slug: 'multi-textured-10-pcs' }, { slug: 'micro-ribbed10-pcs' }, { slug: 'micro-thin-10pcs' }];
+const MO_30 = [{ slug: 'pink-10' }, { slug: 'white-10' }, { slug: 'micro-thin-10pcs' }];
 
 // Loads the live store price and image of each MO 10 pcs pack so the cards match the product pages
 const useMo30Products = () => {

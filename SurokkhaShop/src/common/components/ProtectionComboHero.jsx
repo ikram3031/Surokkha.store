@@ -6,7 +6,7 @@ const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha
 
 // 20 pcs wellness pack + 50gm moisture care bundle
 const CARE_BUNDLE_ID = '6ad3db40d7265af12af6aa8d';
-const CARE_BUNDLE_SLUG = 'care-bundle-20-pcs-50g';
+const CARE_BUNDLE_SLUG = 'care-bundle';
 const FALLBACK_IMAGE = '/uploads/2611/261102/care-bundle-20-pcs-50gm_main_1793611355583.webp';
 
 // Home hero banner promoting the Care Bundle (20 pcs + 50gm care)

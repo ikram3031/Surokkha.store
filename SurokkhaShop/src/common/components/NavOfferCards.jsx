@@ -2,8 +2,8 @@ import React from 'react';
 import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 
-const SMART_PACK_SLUG = '3-in-1-smart-pack-18-pcs';
-const CARE_BUNDLE_SLUG = 'care-bundle-20-pcs-50g';
+const SMART_PACK_SLUG = 'sm-18';
+const CARE_BUNDLE_SLUG = 'care-bundle';
 const CARE_BUNDLE_ID = '6ad3db40d7265af12af6aa8d';
 const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 

@@ -138,7 +138,7 @@ export const getMetaCatalogCsv = async (req, res, next) => {
       const condition = 'new';
       
       // Resolve category slug safely from populated categories or category field
-      let rawCatSlug = 'contraceptive';
+      let rawCatSlug = 'wellness';
       if (Array.isArray(p.categories) && p.categories.length > 0 && p.categories[0]) {
         rawCatSlug = p.categories[0].slug || p.categories[0].name || rawCatSlug;
       } else if (p.category && typeof p.category === 'object') {
@@ -147,7 +147,7 @@ export const getMetaCatalogCsv = async (req, res, next) => {
         rawCatSlug = p.category;
       }
 
-      const catSlug = String(rawCatSlug || 'contraceptive')
+      const catSlug = String(rawCatSlug || 'wellness')
         .toLowerCase()
         .trim()
         .replace(/[^\w\s-]/g, '')
@@ -155,7 +155,7 @@ export const getMetaCatalogCsv = async (req, res, next) => {
 
       const link = targetSite === 'store'
         ? `${baseSiteUrl}/product/${p.slug}`
-        : `${baseSiteUrl}/shop/${catSlug || 'contraceptive'}/${p.slug}`;
+        : `${baseSiteUrl}/shop/${catSlug || 'wellness'}/${p.slug}`;
       const resolveImage = (url) => (url ? (url.startsWith('http') ? url : `${config.apiBaseUrl || 'https://api.' + (config.domain || 'localhost')}${url}`) : '');
       const imageLink = resolveImage(p.imageUrl);
       const productType = 'Product';

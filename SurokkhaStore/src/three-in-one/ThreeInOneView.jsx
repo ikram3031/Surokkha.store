@@ -16,9 +16,9 @@ const OFFER = {
 };
 
 const ADDONS = [
-  { key: 'ribbed', did: '68c019a9c15c38dc', slug: 'mo-ultra-ribbed-5', name: 'MO Silver Ribbed', fullName: 'MO Silver Ribbed (5 Pcs)', pcs: 5, price: 200, badge: 'MO', bg: '#eef1f6', fg: '#334155', color: '#cbd5e1' },
-  { key: 'dotted', did: 'b9de8b186df2b554', slug: 'mo-dotted-5', name: 'MO Dotted Pink', fullName: 'MO Dotted Pink (5 Pcs)', pcs: 5, price: 200, badge: 'MO', bg: '#fde7ef', fg: '#be185d', color: '#f4a7c4' },
-  { key: 'thin', did: '788b855254ac89fa', slug: 'mo-ultra-thin-5', name: 'MO Ultra Thin', fullName: 'MO Ultra Thin Blue (5 Pcs)', pcs: 5, price: 200, badge: 'MO', bg: '#e0f2fe', fg: '#0369a1', color: '#38bdf8' },
+  { key: 'white', did: '68c019a9c15c38dc', slug: 'mo-white-5-pcs', name: 'MO White', fullName: 'MO White (5 Pcs)', pcs: 5, price: 200, badge: 'MO', bg: '#eef1f6', fg: '#334155', color: '#cbd5e1' },
+  { key: 'pink', did: 'b9de8b186df2b554', slug: 'mo-pink-5-pcs', name: 'MO Pink', fullName: 'MO Pink (5 Pcs)', pcs: 5, price: 200, badge: 'MO', bg: '#fde7ef', fg: '#be185d', color: '#f4a7c4' },
+  { key: 'blue', did: '788b855254ac89fa', slug: 'mo-blue-5-pcs', name: 'MO Blue', fullName: 'MO Blue (5 Pcs)', pcs: 5, price: 200, badge: 'MO', bg: '#e0f2fe', fg: '#0369a1', color: '#38bdf8' },
 ];
 
 const DELIVERY = {
@@ -67,7 +67,7 @@ const EMPTY_FORM = { name: '', phone: '', address: '', thana: '', area: 'inside_
 const ThreeInOneView = () => {
   useCampaignFonts();
   const [qty, setQty] = useState(1);
-  const [addonQty, setAddonQty] = useState({ ribbed: 0, dotted: 0, thin: 0 });
+  const [addonQty, setAddonQty] = useState({ white: 0, pink: 0, blue: 0 });
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
@@ -256,7 +256,7 @@ const ThreeInOneView = () => {
       setAgree(false);
       touchedRef.current = {};
       setQty(1);
-      setAddonQty({ ribbed: 0, dotted: 0, thin: 0 });
+      setAddonQty({ white: 0, pink: 0, blue: 0 });
     } catch (err) {
       setFailed(fallbackLink(v));
     } finally {
@@ -283,12 +283,12 @@ const ThreeInOneView = () => {
 
               <div className="mix">
                 <span className="chip"><i style={{ background: '#f4a7c4' }} />MO Pink <small>× ২</small></span>
-                <span className="chip"><i style={{ background: '#eab308' }} />Amore Gold <small>× ২</small></span>
-                <span className="chip"><i style={{ background: '#dc2626' }} />Skore Red <small>× ২</small></span>
+                <span className="chip"><i style={{ background: '#eab308' }} />Gold Edition <small>× ২</small></span>
+                <span className="chip"><i style={{ background: '#dc2626' }} />Red Edition <small>× ২</small></span>
                 <span className="chip"><i style={{ background: '#38bdf8' }} />MO Blue <small>× ২</small></span>
-                <span className="chip"><i style={{ background: '#1e293b' }} />Amore Black <small>× ২</small></span>
-                <span className="chip"><i style={{ background: '#f1f5f9' }} />MO Silver <small>× ২</small></span>
-                <span className="chip"><i style={{ background: '#1d4ed8' }} />Durex Blue <small>× ২</small></span>
+                <span className="chip"><i style={{ background: '#1e293b' }} />Black Edition <small>× ২</small></span>
+                <span className="chip"><i style={{ background: '#f1f5f9' }} />MO White <small>× ২</small></span>
+                <span className="chip"><i style={{ background: '#1d4ed8' }} />Classic Blue <small>× ২</small></span>
                 <span className="total">১৪ <small>পিস</small></span>
               </div>
 
@@ -307,7 +307,7 @@ const ThreeInOneView = () => {
               </div>
 
               <div className="trust">
-                <span><IconLock />গোপনীয় প্যাকেজিং</span>
+                <span><IconLock />নিরাপদ প্যাকেজিং</span>
                 <span><IconTruck />সারা দেশে হোম ডেলিভারি</span>
                 <span><IconShield />১০০% অরিজিনাল</span>
               </div>
@@ -319,7 +319,7 @@ const ThreeInOneView = () => {
               <div className="seal"><div><b>৭ in ১</b>১৪ পিস</div></div>
               <div className="ftag">
                 <div className="ic"><IconBox /></div>
-                <div><b>প্লেইন বক্সে ডেলিভারি</b><small>বাইরে থেকে কিছু বোঝা যাবে না</small></div>
+                <div><b>প্রিমিয়াম প্যাকেজিং</b><small>ডেলিভারিতে কোনো ড্যামেজ হবে না</small></div>
               </div>
             </div>
           </div>
@@ -332,48 +332,48 @@ const ThreeInOneView = () => {
             <div className="sec-head">
               <span className="kicker">বক্সে যা আছে</span>
               <h2 className="sec-title">৭ ধরনের ভ্যারিয়েন্ট, প্রতিটা ২ পিস</h2>
-              <p className="sec-sub">আলাদা আলাদা বড় প্যাক কেনার ঝুঁকি নেই। MO, Amore, Skore ও Durex-এর সেরা ৭টি ভ্যারিয়েন্ট এক বক্সে ট্রাই করে দেখুন।</p>
+              <p className="sec-sub">আলাদা আলাদা বড় প্যাক কেনার ঝুঁকি নেই। MO ও সিলেক্টেড ইম্পোর্টেড এডিশনের সেরা ৭টি ভ্যারিয়েন্ট এক বক্সে ট্রাই করে দেখুন।</p>
             </div>
             <div className="inside-grid">
               <div className="photo-wrap">
-                <div className="photo skh-i-photo" role="img" aria-label="Surokkha 7 in 1 Pack-এর ১৪টি ফয়েল">
-                  <div className="photo-badge">Surokkha 7-in-1 Combo<small>১৪ পিস · ৭ ভ্যারিয়েন্ট · ৪ ব্র্যান্ড</small></div>
+                <div className="photo skh-i-photo" role="img" aria-label="Surokkha 7 in 1 Pack-এর ১৪টি প্যাক">
+                  <div className="photo-badge">Surokkha 7-in-1 Combo<small>১৪ পিস · ৭ ভ্যারিয়েন্ট · ৪ কালেকশন</small></div>
                 </div>
               </div>
               <div className="variants">
                 <div className="variant">
                   <div className="v-swatch" style={{ background: '#fde7ef', color: '#be185d' }}>MO</div>
-                  <div><div className="v-name"><i style={{ background: '#f4a7c4' }} />MO Dotted Pink</div><p className="v-desc">মাইক্রো-ডটেড টেক্সচার ফিনিশিং, অতিরিক্ত কমফোর্টের জন্য।</p></div>
+                  <div><div className="v-name"><i style={{ background: '#f4a7c4' }} />MO Multi-Texture Pink</div><p className="v-desc">বিশেষ মাল্টি-টেক্সচার ফিনিশিং, আরামদায়ক দৈনন্দিন ব্যবহারের জন্য।</p></div>
                   <span className="v-qty">× ২ পিস</span>
                 </div>
                 <div className="variant">
-                  <div className="v-swatch" style={{ background: '#fef3c7', color: '#b45309' }}>AMORE</div>
-                  <div><div className="v-name"><i style={{ background: '#eab308' }} />Amore Gold Series</div><p className="v-desc">প্রিমিয়াম গোল্ড এডিশন, স্মুথ ও আরামদায়ক ফিট।</p></div>
+                  <div className="v-swatch" style={{ background: '#fef3c7', color: '#b45309' }}>GOLD</div>
+                  <div><div className="v-name"><i style={{ background: '#eab308' }} />Imported Gold Series</div><p className="v-desc">প্রিমিয়াম গোল্ড এডিশন, স্মুথ ও আরামদায়ক ডিজাইন।</p></div>
                   <span className="v-qty">× ২ পিস</span>
                 </div>
                 <div className="variant">
-                  <div className="v-swatch" style={{ background: '#fee2e2', color: '#b91c1c' }}>SKORE</div>
-                  <div><div className="v-name"><i style={{ background: '#dc2626' }} />Skore Long-Lasting Red</div><p className="v-desc">স্পেশাল টাইম-এক্সটেন্ড ফর্মুলা ও নিরাপদ সুরক্ষা।</p></div>
+                  <div className="v-swatch" style={{ background: '#fee2e2', color: '#b91c1c' }}>RED</div>
+                  <div><div className="v-name"><i style={{ background: '#dc2626' }} />Imported Red Edition</div><p className="v-desc">প্রিমিয়াম ইম্পোর্টেড এডিশন ও নির্ভরযোগ্য মান।</p></div>
                   <span className="v-qty">× ২ পিস</span>
                 </div>
                 <div className="variant">
                   <div className="v-swatch" style={{ background: '#e0f2fe', color: '#0369a1' }}>MO</div>
-                  <div><div className="v-name"><i style={{ background: '#38bdf8' }} />MO Ultra Thin Blue</div><p className="v-desc">অতি পাতলা ডিজাইন, ন্যাচারাল কমফোর্ট ও হালকা অনুভূতির জন্য।</p></div>
+                  <div><div className="v-name"><i style={{ background: '#38bdf8' }} />MO Blue</div><p className="v-desc">হালকা ডিজাইন, ন্যাচারাল কমফোর্টের জন্য।</p></div>
                   <span className="v-qty">× ২ পিস</span>
                 </div>
                 <div className="variant">
-                  <div className="v-swatch" style={{ background: '#1e293b', color: '#f8fafc' }}>AMORE</div>
-                  <div><div className="v-name"><i style={{ background: '#1e293b' }} />Amore Black Edition</div><p className="v-desc">কনট্যুরড রিবড গ্রিপ ও লাক্সারি ম্যাট ফিনিশিং।</p></div>
+                  <div className="v-swatch" style={{ background: '#1e293b', color: '#f8fafc' }}>BLK</div>
+                  <div><div className="v-name"><i style={{ background: '#1e293b' }} />Imported Black Edition</div><p className="v-desc">ক্লাসিক এডিশন ও প্রিমিয়াম ম্যাট ফিনিশিং।</p></div>
                   <span className="v-qty">× ২ পিস</span>
                 </div>
                 <div className="variant">
                   <div className="v-swatch" style={{ background: '#eef1f6', color: '#334155' }}>MO</div>
-                  <div><div className="v-name"><i style={{ background: '#cbd5e1' }} />MO Ultra Ribbed Silver</div><p className="v-desc">রিবড টেক্সচার প্যাটার্ন, ব্যালেন্সড ও সুরক্ষিত গ্রিপের জন্য।</p></div>
+                  <div><div className="v-name"><i style={{ background: '#cbd5e1' }} />MO White</div><p className="v-desc">ক্লাসিক হোয়াইট এডিশন, ব্যালেন্সড ও নির্ভরযোগ্য কমফোর্টের জন্য।</p></div>
                   <span className="v-qty">× ২ পিস</span>
                 </div>
                 <div className="variant">
-                  <div className="v-swatch" style={{ background: '#dbeafe', color: '#1d4ed8' }}>DUREX</div>
-                  <div><div className="v-name"><i style={{ background: '#1d4ed8' }} />Durex Classic Blue</div><p className="v-desc">আন্তর্জাতিক মানের পরীক্ষিত ও বিশ্বস্ত প্রোটেকশন প্যাক।</p></div>
+                  <div className="v-swatch" style={{ background: '#dbeafe', color: '#1d4ed8' }}>CLS</div>
+                  <div><div className="v-name"><i style={{ background: '#1d4ed8' }} />Imported Classic Blue</div><p className="v-desc">আন্তর্জাতিক মানের পরীক্ষিত ও বিশ্বস্ত পার্সোনাল কেয়ার প্যাক।</p></div>
                   <span className="v-qty">× ২ পিস</span>
                 </div>
                 <div className="inside-total"><span>মোট এক বক্সে (৭ × ২ পিস)</span><b>১৪ পিস</b></div>
@@ -386,13 +386,13 @@ const ThreeInOneView = () => {
           <div className="container">
             <div className="sec-head">
               <span className="kicker">কেন 7 in 1 Pack</span>
-              <h2 className="sec-title">সেরা ব্র্যান্ডগুলো চেনার সবচেয়ে সহজ উপায়</h2>
+              <h2 className="sec-title">সেরা এডিশনগুলো চেনার সবচেয়ে সহজ উপায়</h2>
             </div>
             <div className="why-grid">
               <div className="why-card">
                 <div className="why-ic"><IconGrid /></div>
                 <h3>এক বক্সে ৭ ভ্যারিয়েন্ট</h3>
-                <p>আলাদা আলাদা প্যাক কিনতে হবে না। MO, Amore, Skore আর Durex-এর ৭টি ভ্যারিয়েন্ট একসাথে।</p>
+                <p>আলাদা আলাদা প্যাক কিনতে হবে না। MO ও সিলেক্টেড ইম্পোর্টেড ৭টি ভ্যারিয়েন্ট একসাথে।</p>
               </div>
               <div className="why-card">
                 <div className="why-ic"><IconTag /></div>
@@ -402,7 +402,7 @@ const ThreeInOneView = () => {
               <div className="why-card">
                 <div className="why-ic"><IconShield /></div>
                 <h3>১০০% অরিজিনাল স্টক</h3>
-                <p>ISO 4074 সার্টিফাইড ও সরাসরি অনুমোদিত সোর্স থেকে সংগৃহীত আসল প্রোডাক্ট।</p>
+                <p>আন্তর্জাতিক মানসম্পন্ন ও সরাসরি অনুমোদিত সোর্স থেকে সংগৃহীত আসল প্রোডাক্ট।</p>
               </div>
               <div className="why-card">
                 <div className="why-ic"><IconCash /></div>
@@ -417,16 +417,16 @@ const ThreeInOneView = () => {
           <div className="container">
             <div className="sec-head">
               <span className="kicker">কীভাবে পাবেন</span>
-              <h2 className="sec-title">অর্ডার থেকে ডেলিভারি, পুরোটাই গোপনীয়</h2>
+              <h2 className="sec-title">অর্ডার থেকে ডেলিভারি, পুরোটাই নিরাপদ</h2>
             </div>
             <div className="steps">
               <div className="step"><div className="step-n">১</div><h3>অর্ডার করুন</h3><p>নিচের ফর্মে নাম, নম্বর আর ঠিকানা দিন। এক মিনিটও লাগবে না।</p></div>
               <div className="step"><div className="step-n">২</div><h3>কলে কনফার্ম</h3><p>আমাদের টিম আপনার নম্বরে কল করে অর্ডারটা কনফার্ম করবে।</p></div>
-              <div className="step"><div className="step-n">৩</div><h3>প্লেইন বক্সে ডেলিভারি</h3><p>সাধারণ আনলেবেলড প্যাকেটে আপনার ঠিকানায় পৌঁছাবে। হাতে পেয়ে টাকা দিন।</p></div>
+              <div className="step"><div className="step-n">৩</div><h3>প্রিমিয়াম প্যাকেজিংয়ে ডেলিভারি</h3><p>মজবুত সিল্ড প্যাকেটে আপনার ঠিকানায় পৌঁছাবে। হাতে পেয়ে টাকা দিন।</p></div>
             </div>
             <div className="privacy">
               <div className="ic"><IconLock /></div>
-              <p><b>প্যাকেটের বাইরে প্রোডাক্টের নাম বা ছবি থাকে না।</b> ডেলিভারিম্যান বা আশেপাশের কেউ বুঝবে না ভেতরে কী আছে।</p>
+              <p><b>বেস্ট প্যাকেজিং গ্যারান্টি:</b> প্রতিটি অর্ডার মজবুত ও নিরাপদ প্যাকেজিংয়ে পাঠানো হয় যাতে ডেলিভারিতে কোনো ক্ষতি না হয়।</p>
             </div>
           </div>
         </section>
@@ -443,7 +443,7 @@ const ThreeInOneView = () => {
               <aside className="summary">
                 <div className="sum-prod">
                   <div className="sum-thumb skh-i-thumb" />
-                  <div><h3>Surokkha 7 in 1 Pack</h3><p>১৪ পিস · ৭ ভ্যারিয়েন্ট (MO, Amore, Skore, Durex)</p></div>
+                  <div><h3>Surokkha 7 in 1 Pack</h3><p>১৪ পিস · ৭ ভ্যারিয়েন্ট (MO ও ইম্পোর্টেড এডিশন)</p></div>
                 </div>
                 <div className="qty">
                   <label htmlFor="qtyOut">পরিমাণ (বক্স)</label>
@@ -490,7 +490,7 @@ const ThreeInOneView = () => {
                 <div className="grand"><span>সর্বমোট</span><b>{tk(total)}</b></div>
                 <div className="sum-note">
                   <span><IconCash />পণ্য হাতে পেয়ে টাকা পরিশোধ করুন</span>
-                  <span><IconLock />প্লেইন বক্সে গোপনীয় ডেলিভারি</span>
+                  <span><IconLock />নিরাপদ সিল্ড প্যাকেজিংয়ে ডেলিভারি</span>
                 </div>
               </aside>
 
@@ -560,12 +560,8 @@ const ThreeInOneView = () => {
             </div>
             <div className="faq">
               <details open>
-                <summary>প্যাকেটের বাইরে কি লেখা থাকবে ভেতরে কী আছে?</summary>
-                <p>না। প্রোডাক্ট সাধারণ প্লেইন প্যাকেটে পাঠানো হয়, বাইরে প্রোডাক্টের নাম বা ছবি থাকে না।</p>
-              </details>
-              <details>
-                <summary>ডেলিভারিম্যান কি জানতে পারবে?</summary>
-                <p>না। ডেলিভারিম্যান শুধু একটা সাধারণ পার্সেল হাতে পায়, ভেতরে কী আছে সেটা তার জানার কথা নয়।</p>
+                <summary>প্যাকেজিং কি নিরাপদ ও সুরক্ষিত হবে?</summary>
+                <p>হ্যাঁ। প্রতিটি অর্ডার মজবুত ও প্রিমিয়াম সিল্ড প্যাকেটে পাঠানো হয় যাতে ডেলিভারিতে কোনো ড্যামেজ না হয়।</p>
               </details>
               <details>
                 <summary>পেমেন্ট কীভাবে করব?</summary>
@@ -581,7 +577,7 @@ const ThreeInOneView = () => {
               </details>
               <details>
                 <summary>এই কম্বো প্যাকে কোন কোন ভ্যারিয়েন্ট থাকছে?</summary>
-                <p>MO Dotted Pink (২ পিস), Amore Gold (২ পিস), Skore Red (২ পিস), MO Ultra Thin Blue (২ পিস), Amore Black (২ পিস), MO Ultra Ribbed Silver (২ পিস) এবং Durex Classic Blue (২ পিস) — মোট ৭ ধরনের ১৪ পিস থাকছে এক বক্সে।</p>
+                <p>MO Pink (২ পিস), MO Blue (২ পিস), MO White (২ পিস) এবং ৪টি সিলেক্টেড ইম্পোর্টেড এডিশন (প্রতিটি ২ পিস) — মোট ৭ ধরনের ১৪ পিস থাকছে এক বক্সে।</p>
               </details>
             </div>
           </div>
@@ -590,7 +586,7 @@ const ThreeInOneView = () => {
         <section className="sec final">
           <div className="container">
             <h2>৭ ধরনের প্রিমিয়াম প্যাক, ১৪ পিস, মাত্র <span>৳৫৫০</span></h2>
-            <p>ক্যাশ অন ডেলিভারি · ১০০% অরিজিনাল · গোপনীয় প্যাকেজিং</p>
+            <p>ক্যাশ অন ডেলিভারি · ১০০% অরিজিনাল · প্রিমিয়াম প্যাকেজিং</p>
             <div className="ctas">
               <a href="#order" onClick={onOrderClick} className="btn btn-primary"><IconCart />এখনই অর্ডার করুন</a>
               <a href={waOrderLink} target="_blank" rel="noopener noreferrer" className="btn btn-wa"><IconWa />WhatsApp-এ অর্ডার</a>

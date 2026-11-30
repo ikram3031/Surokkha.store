@@ -5,25 +5,28 @@ import { useTranslation } from '../i18n/useTranslation';
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
 
 // 30-piece combo: 1x MO Blue + 1x MO Pink + 1x MO White retail box (10 pcs each)
-const ULTIMATE_COMBO_SLUG = 'ultimate-3-in-1-pack-30-pcs';
-const FALLBACK_IMAGE = '/uploads/2611/261116/mo-smart-pack-15-pcs_main_1794796181110.webp';
+const ULTIMATE_COMBO_SLUG = 'ultimate-30';
+const ULTIMATE_COMBO_ID = '6ab8a664721c81cc89218856';
+const ULTIMATE_COMBO_DID = '3c9a5f2e8b1d704e';
+const FALLBACK_IMAGE = '/uploads/2611/261124/ultimate-3-in-1-pack-30-pcs_main_1795553759468.webp';
 
-// Home hero banner promoting the Ultimate 3-in-1 combo. Same layout as TrialPackHero
-// (mobile: copy → image → CTA; desktop: image on the right) in a dark berry/gold theme.
-// The image follows the product's featured image from the dashboard.
+// Home hero banner promoting the Ultimate 3-in-1 combo with live DB pricing
 export default function UltimateComboHero() {
   const openProduct = useStore((state) => state.openProduct);
   const products = useStore((state) => state.products);
   const { isBn } = useTranslation();
 
-  const prod = products[ULTIMATE_COMBO_SLUG] || products['mo-smart-pack-18-pcs'] || Object.values(products).find((p) => p && (p.slug?.includes('combo') || p.name?.toLowerCase().includes('combo'))) || null;
+  const prod = products[ULTIMATE_COMBO_SLUG]
+    || products[ULTIMATE_COMBO_ID]
+    || Object.values(products).find((p) => p && (p.did === ULTIMATE_COMBO_DID || p._id === ULTIMATE_COMBO_ID || (p.slug?.includes('3-in-1') && p.slug?.includes('30'))))
+    || null;
   const comboSlug = prod?.slug || ULTIMATE_COMBO_SLUG;
 
-  // Old price shown is the full 3-box price (৳1350); offer price comes live from the product
-  const oldPrice = Math.max(1350, Number(prod?.price || 0), Number(prod?.regularPrice || 0));
-  const offerPrice = Number(prod?.offerPrice || 950);
+  const oldPrice = Number(prod?.regularPrice || prod?.price || 0);
+  const rawOffer = Number(prod?.offerPrice || 0);
+  const offerPrice = rawOffer > 0 && rawOffer < oldPrice ? rawOffer : oldPrice;
   const savings = oldPrice > offerPrice ? oldPrice - offerPrice : 0;
-  const pct = savings ? Math.round((savings / oldPrice) * 100) : 0;
+  const pct = savings && oldPrice ? Math.round((savings / oldPrice) * 100) : 0;
   const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
   const imagePath = prod?.imageUrl || products[ULTIMATE_COMBO_SLUG]?.imageUrl || FALLBACK_IMAGE;

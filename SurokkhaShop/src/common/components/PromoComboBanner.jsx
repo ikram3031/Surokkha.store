@@ -5,9 +5,9 @@ import ProductArtwork from './ProductArtwork';
 
 // The three single 10-pc products the combo bundles; their own product photos are shown in the banner
 const COMBO_PACK_SLUGS = {
-  pink: 'mo-multi-texture-10-pcs',
-  blue: 'mo-blue-10-pcs',
-  white: 'mo-white-10-pcs',
+  pink: 'pink-10',
+  blue: 'micro-thin-10pcs',
+  white: 'white-10',
 };
 
 export default function PromoComboBanner() {

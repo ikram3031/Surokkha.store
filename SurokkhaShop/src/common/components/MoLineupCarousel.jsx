@@ -20,10 +20,10 @@ const isExcluded = (p, key) => {
 // Combos shown after the first three MO products, in this order (each only while it is active)
 const LINEUP_COMBOS = [
   'all-in-one-special',
-  '3-in-1-smart-pack-18-pcs',
-  '30-pcs-combo-mo-white',
-  '30-pcs-combo-mo-blue',
-  'ultimate-3-in-1-pack-30-pcs',
+  'sm-18',
+  'white-30',
+  '30-pieces-combo-blue',
+  'ultimate-30',
 ];
 const COMBO_POSITION = 3;
 

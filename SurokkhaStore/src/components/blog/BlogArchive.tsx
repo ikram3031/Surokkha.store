@@ -49,7 +49,7 @@ export function BlogArchive() {
         <div className="relative max-w-2xl">
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">সুরক্ষা ব্লগ</p>
           <h1 className="mt-2 font-display text-3xl font-extrabold leading-snug sm:text-4xl md:text-5xl md:leading-tight">জানুন, বুঝুন, নিরাপদ থাকুন</h1>
-          <p className="mt-3 text-lg leading-relaxed text-muted-foreground">যৌন স্বাস্থ্য ও নিরাপদ সম্পর্ক নিয়ে সহজ ভাষায় সঠিক তথ্য। কোনো লজ্জা নয়, কোনো ভুল ধারণা নয়।</p>
+          <p className="mt-3 text-lg leading-relaxed text-muted-foreground">ব্যক্তিগত যত্ন, স্বাস্থ্য ও সুস্থতা নিয়ে সহজ ভাষায় সঠিক তথ্য।</p>
           <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-muted-foreground">
             {[`${bnNum(POSTS.length)}টি লেখা`, `${bnNum(CATS.length)}টি ক্যাটাগরি`, 'চিকিৎসা-তথ্য ভিত্তিক'].map((t) => (
               <span key={t} className="inline-flex items-center gap-1.5">

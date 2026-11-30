@@ -2,33 +2,31 @@ import { navigate } from '@/lib/router'
 import { L, toBnDigits } from '@/lib/i18n'
 import { useProducts } from '@/hooks/useProducts'
 
-const FALLBACK_MEGA_COMBO_SLUG = 'mo-ultimate-3-in-1-latex-contraceptive-30-pcs-combo'
+const FALLBACK_MEGA_COMBO_SLUG = 'ultimate-30'
+const MEGA_COMBO_ID = '6ab8a664721c81cc89218856'
 
 // Two promotional offer cards shown in the navigation drawer/menu.
 export const NavOfferCards = ({ onNavigate, compact = false }: { onNavigate?: () => void; compact?: boolean }) => {
   const { products } = useProducts()
 
   const combo30 = products.find((p) => {
+    if (p.apiId === MEGA_COMBO_ID || p.slug === FALLBACK_MEGA_COMBO_SLUG) return true
     const t = `${p.slug || ''} ${p.name || ''}`.toLowerCase()
-    return t.includes('30') && (t.includes('combo') || t.includes('3-in-1'))
+    return t.includes('30') && (t.includes('3-in-1') || t.includes('ultimate'))
   })
-  const mo10Packs = products.filter((p) => {
-    const t = `${p.slug || ''} ${p.name || ''}`.toLowerCase()
-    return t.includes('mo') && /\b10\b/.test(t) && !t.includes('combo') && !t.includes('30')
-  })
-  const threePackSum = mo10Packs.length >= 3 ? mo10Packs.slice(0, 3).reduce((s, p) => s + Number(p.regularPrice || p.price || 0), 0) : 0
 
-  const megaPrice = combo30?.price || 950
-  const megaOld = Math.max(threePackSum, combo30?.regularPrice || 0) || 1350
+  const megaOld = Number(combo30?.regularPrice || combo30?.price || 0)
+  const megaPrice = Number(combo30?.price || 0)
   const megaSave = Math.max(0, megaOld - megaPrice)
-  const megaPct = megaOld > megaPrice ? Math.round((megaSave / megaOld) * 100) : 0
+  const megaPct = megaOld > megaPrice && megaOld > 0 ? Math.round((megaSave / megaOld) * 100) : 0
   const megaSlug = combo30?.slug || FALLBACK_MEGA_COMBO_SLUG
 
   const smartPack = products.find((p) => {
+    if (p.slug === 'sm-18') return true
     const t = `${p.slug || ''} ${p.name || ''}`.toLowerCase()
     return t.includes('smart-pack') || (t.includes('18') && t.includes('3-in-1'))
   })
-  const smartPrice = smartPack?.price || 720
+  const smartPrice = Number(smartPack?.price || 0)
 
   const openPath = (path: string) => {
     if (onNavigate) onNavigate()

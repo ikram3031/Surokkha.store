@@ -7,8 +7,8 @@ import type { Product } from '@/data/products'
 import { L } from '@/lib/i18n'
 
 // The two best combo deals, same picks as surokkha.shop's "Featured Combos" block
-const LEFT = { id: '6ab8a664721c81cc89218856', slug: 'mo-ultimate-3-in-1-latex-contraceptive-30-pcs-combo' }
-const RIGHT = { id: '6ad3db40d7265af12af6aa8d', slug: 'protection-combo-20-pcs-50gm-gel' }
+const LEFT = { id: '6ab8a664721c81cc89218856', slug: 'ultimate-30' }
+const RIGHT = { id: '6ad3db40d7265af12af6aa8d', slug: 'care-bundle' }
 
 const live = (p?: Product) => !!p && p.inStock !== false
 const isCombo = (p: Product) => !!p.categorySlugs?.includes('combo') || /combo/i.test(`${p.slug} ${p.name}`)
@@ -145,7 +145,7 @@ export function ComboOffers() {
                 product={left}
                 theme={GOLD}
                 badge={`⭐ ${L('Most popular deal', 'সবচেয়ে জনপ্রিয় ডিল')} (${taka(left.price)})`}
-                contents={left.slug === LEFT.slug || left.apiId === LEFT.id ? L('1x Ultra Thin + 1x Dotted + 1x Ribbed = 3 full sealed boxes.', '১টি আল্ট্রা থিন + ১টি ডটেড + ১টি রিবড = ৩টি সম্পূর্ণ সিল করা বক্স।') : left.desc}
+                contents={left.slug === LEFT.slug || left.apiId === LEFT.id ? L('1x MO Blue + 1x MO Pink + 1x MO White = 3 full sealed boxes.', '১টি MO ব্লু + ১টি MO পিংক + ১টি MO হোয়াইট = ৩টি সম্পূর্ণ সিল করা বক্স।') : left.desc}
                 note={left.slug === LEFT.slug || left.apiId === LEFT.id ? `${L('Only', 'মাত্র')} ${taka(Math.round(left.price / 30))} / ${L('piece', 'পিস')}` : L('Combo deal', 'কম্বো ডিল')}
               />
             )}

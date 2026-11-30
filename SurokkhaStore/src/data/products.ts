@@ -43,14 +43,11 @@ export interface Product {
 }
 
 export const products: Product[] = [
-  { id: 1, cat: 'condom', name: 'Surokkha Classic', desc: '3 pcs, smooth latex', price: 90, art: 'box', c1: '#F4919F', c2: '#C9475F', badge: 'Best Seller' },
-  { id: 2, cat: 'condom', name: 'Ultra Thin', desc: '10 pcs, extra thin', price: 320, art: 'box', c1: '#F5E6D3', c2: '#948B86' },
-  { id: 3, cat: 'condom', name: 'Dotted & Ribbed', desc: '12 pcs, textured', price: 420, art: 'box', c1: '#C9475F', c2: '#3A322F' },
-  { id: 4, cat: 'condom', name: 'Fruity Flavour', desc: '3 pcs, strawberry flavour', price: 120, art: 'box', c1: '#F7B3BE', c2: '#F4919F', badge: 'New' },
-  { id: 5, cat: 'lube', name: 'Water-Based Lube', desc: '100 ml, washes off easily', price: 350, art: 'bottle', c1: '#F5E6D3', c2: '#948B86', badge: 'Best Seller' },
-  { id: 6, cat: 'lube', name: 'Silicone-Based Lube', desc: '50 ml, long lasting', price: 480, art: 'bottle', c1: '#F4919F', c2: '#C9475F' },
-  { id: 7, cat: 'lube', name: 'Sensitive Skin Lube', desc: '75 ml, fragrance free', price: 390, art: 'bottle', c1: '#FBD6DB', c2: '#C9475F' },
-  { id: 8, cat: 'combo', name: 'Starter Combo', desc: 'Classic 3 pcs + water-based lube 50 ml', price: 390, art: 'combo', badge: 'Great Value' },
+  { id: 1, cat: 'condom', name: 'MO White Pack', desc: '10 pcs, everyday comfort', price: 450, art: 'box', c1: '#F4919F', c2: '#C9475F', badge: 'Best Seller' },
+  { id: 2, cat: 'condom', name: 'MO Blue Pack', desc: '10 pcs, lightweight comfort', price: 450, art: 'box', c1: '#F5E6D3', c2: '#948B86' },
+  { id: 3, cat: 'condom', name: 'MO Multi-Texture Pack', desc: '10 pcs, multi-texture edition', price: 450, art: 'box', c1: '#C9475F', c2: '#3A322F' },
+  { id: 4, cat: 'lube', name: 'Soothing Moisture Care', desc: '50g, gentle daily care', price: 350, art: 'bottle', c1: '#F5E6D3', c2: '#948B86', badge: 'Best Seller' },
+  { id: 5, cat: 'combo', name: 'Ultimate 3-in-1 Pack', desc: '30 pcs, all 3 MO editions', price: 1060, art: 'combo', badge: 'Great Value' },
 ]
 
 export const catLabel: Record<ProductCategory, string> = {
