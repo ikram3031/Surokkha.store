@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImagePlus, X } from 'lucide-react';
+import { ImagePlus, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,9 +11,13 @@ import { apiClient, resolveImageUrl } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { PageHeader } from '@/components/ui/page-header';
 
+const MAX_HEADER_PROMOS = 10;
+const EMPTY_PROMO_LINE = { text: '', link: '' };
+
 const EMPTY = {
   banner: { isActive: false, imageUrl: '', text: '', link: '' },
   newUserFreeDelivery: { isActive: false, minOrderAmount: 500 },
+  headerPromos: [{ ...EMPTY_PROMO_LINE }],
 };
 
 // Dashboard > Promotions > Promo: the promotional banner and preset offers for both storefronts
@@ -30,9 +34,13 @@ export default function PromoPage() {
 
   useEffect(() => {
     if (data) {
+      const promos = Array.isArray(data.headerPromos) && data.headerPromos.length > 0
+        ? data.headerPromos.map((p) => ({ text: p.text || '', link: p.link || '' }))
+        : [{ ...EMPTY_PROMO_LINE }];
       setForm({
         banner: { ...EMPTY.banner, ...data.banner },
         newUserFreeDelivery: { ...EMPTY.newUserFreeDelivery, ...data.newUserFreeDelivery },
+        headerPromos: promos,
       });
     }
   }, [data]);
@@ -40,12 +48,34 @@ export default function PromoPage() {
   const setBanner = (patch) => setForm((f) => ({ ...f, banner: { ...f.banner, ...patch } }));
   const setNufd = (patch) => setForm((f) => ({ ...f, newUserFreeDelivery: { ...f.newUserFreeDelivery, ...patch } }));
 
+  const updateHeaderPromo = (index, patch) =>
+    setForm((f) => ({
+      ...f,
+      headerPromos: f.headerPromos.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    }));
+
+  const addHeaderPromo = () => {
+    if (form.headerPromos.length >= MAX_HEADER_PROMOS) return;
+    if (form.headerPromos.some((item) => !item.text.trim())) {
+      toast.error('Please enter promo text before adding another line.');
+      return;
+    }
+    setForm((f) => ({ ...f, headerPromos: [...f.headerPromos, { ...EMPTY_PROMO_LINE }] }));
+  };
+
+  const removeHeaderPromo = (index) =>
+    setForm((f) => {
+      const next = f.headerPromos.filter((_, i) => i !== index);
+      return { ...f, headerPromos: next.length > 0 ? next : [{ ...EMPTY_PROMO_LINE }] };
+    });
+
   const save = async () => {
     setSaving(true);
     try {
       await apiClient.put('/api/v1/promo', {
         ...form,
         newUserFreeDelivery: { ...form.newUserFreeDelivery, minOrderAmount: Number(form.newUserFreeDelivery.minOrderAmount) || 0 },
+        headerPromos: form.headerPromos.filter((p) => p.text.trim()),
       });
       await queryClient.invalidateQueries({ queryKey: ['promo-settings'] });
       toast.success('Promo saved');
@@ -143,6 +173,58 @@ export default function PromoPage() {
               onChange={(e) => setNufd({ minOrderAmount: e.target.value })}
             />
           </div>
+        </div>
+      </div>
+
+      {/* Header Promo */}
+      <div className="bg-card text-card-foreground shadow-sm border rounded-lg p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold">Header Promo</h3>
+            <p className="text-sm text-muted-foreground">
+              Scrolling notices at the very top of surokkha.shop and surokkhastore.shop ({form.headerPromos.length}/{MAX_HEADER_PROMOS}).
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addHeaderPromo}
+            disabled={form.headerPromos.length >= MAX_HEADER_PROMOS || form.headerPromos.some((p) => !p.text.trim())}
+            className="cursor-pointer"
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            Add
+          </Button>
+        </div>
+
+        <div className="space-y-3">
+          {form.headerPromos.map((item, idx) => (
+            <div key={idx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <Input
+                value={item.text}
+                onChange={(e) => updateHeaderPromo(idx, { text: e.target.value })}
+                placeholder={`Header promo #${idx + 1} (e.g. ৫০০ টাকার উপরে যেকোনো অর্ডারে ১৫% ছাড়)`}
+                className="flex-1"
+              />
+              <Input
+                value={item.link}
+                onChange={(e) => updateHeaderPromo(idx, { link: e.target.value })}
+                placeholder="Link (optional, e.g. /shop)"
+                className="sm:w-56"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => removeHeaderPromo(idx)}
+                title="Remove"
+                className="shrink-0 cursor-pointer text-muted-foreground hover:text-destructive"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
         </div>
       </div>
 

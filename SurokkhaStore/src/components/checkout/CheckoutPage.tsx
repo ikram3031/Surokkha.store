@@ -29,6 +29,7 @@ import {
   toEnDigits,
   type Coupon,
 } from '@/lib/checkout'
+import { siteWideOfferTotals, usePromoData } from '@/lib/promoOffers'
 import { bn, taka } from '@/lib/bn'
 import { navigate } from '@/lib/router'
 import { productKeyOf } from '@/lib/api/productEvents'
@@ -79,6 +80,7 @@ const DELIVERY_TIERS = [
 
 export function CheckoutPage() {
   const { cart, count, subtotal, clear } = useCart()
+  const { siteWideOffers } = usePromoData()
   const lines = Object.values(cart)
 
   const [form, setForm] = useState({ fullName: '', phone: '', email: '', address: '', district: '', thana: '', notes: '' })
@@ -161,12 +163,13 @@ export function CheckoutPage() {
     const dest = sameAsBilling ? form : ship
     const baseFee = count > 0 ? deliveryFee(dest.district, dest.thana) : 0
     const { discount: couponOff, fee: couponFee } = couponDiscount(coupon, subtotal, baseFee, lines)
-    const offerFree = hasFreeDelivery(lines)
+    const siteWide = siteWideOfferTotals(siteWideOffers, lines)
+    const offerFree = hasFreeDelivery(lines) || siteWide.freeDelivery
     const fee = offerFree ? 0 : couponFee
     const group = groupOfferTotals(lines)
-    const discount = couponOff + group.discount
+    const discount = Math.min(subtotal, couponOff + group.discount + siteWide.discount)
     return { fee, baseFee, offerFree, discount, groupDiscount: group.discount, groupShort: group.short, total: Math.max(0, subtotal + fee - discount) }
-  }, [count, sameAsBilling, form, ship, coupon, subtotal, cart])
+  }, [count, sameAsBilling, form, ship, coupon, subtotal, cart, siteWideOffers])
 
   const freeShipping = coupon?.discountType === 'free_shipping' || totals.offerFree
   const destDistrict = (sameAsBilling ? form.district : ship.district).trim()

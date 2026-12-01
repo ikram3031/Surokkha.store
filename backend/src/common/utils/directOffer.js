@@ -14,11 +14,12 @@ export const normalizeDirectOfferPayload = (body = {}) => {
   const freeDelivery = body.freeDelivery === true;
   if (!(discountPercent > 0) && !freeDelivery) errors.push("Give a percentage discount, free delivery, or both");
 
+  const siteWide = body.siteWide === true;
+  const minOrderAmount = Math.max(0, Number(body.minOrderAmount) || 0);
   const products = [...new Set((Array.isArray(body.products) ? body.products : []).map((id) => String(id || "").trim()).filter(Boolean))];
-  if (products.length === 0) errors.push("Select at least one product");
+  const excludedProducts = [...new Set((Array.isArray(body.excludedProducts) ? body.excludedProducts : []).map((id) => String(id || "").trim()).filter(Boolean))];
+  if (!siteWide && products.length === 0) errors.push("Select at least one product");
 
-  // A date-only value (from the dashboard date picker) means the whole day in Bangladesh time,
-  // so an offer ending on the 15th still runs through the 15th instead of stopping at its midnight
   const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
   const toDate = (v, endOfDay) => {
     if (!v) return null;
@@ -32,7 +33,18 @@ export const normalizeDirectOfferPayload = (body = {}) => {
 
   return {
     errors,
-    normalized: { name, isActive: body.isActive !== false, discountPercent, freeDelivery, validFrom, validTo, products },
+    normalized: {
+      name,
+      isActive: body.isActive !== false,
+      discountPercent,
+      freeDelivery,
+      siteWide,
+      minOrderAmount,
+      validFrom,
+      validTo,
+      products: siteWide ? [] : products,
+      excludedProducts: siteWide ? excludedProducts : [],
+    },
   };
 };
 
@@ -58,7 +70,7 @@ export const getActiveDirectOffers = async () => {
 
 // Best offer for one product id: highest percentage, and free delivery when any matching offer gives it
 const offerFor = (offers, keys) => {
-  const matches = offers.filter((o) => (o.products || []).some((id) => keys.has(id)));
+  const matches = offers.filter((o) => !o.siteWide && (o.products || []).some((id) => keys.has(id)));
   if (matches.length === 0) return null;
   const best = matches.reduce((a, b) => ((b.discountPercent || 0) > (a.discountPercent || 0) ? b : a));
   return {
@@ -67,6 +79,21 @@ const offerFor = (offers, keys) => {
     discountPercent: best.discountPercent || 0,
     freeDelivery: matches.some((o) => o.freeDelivery),
   };
+};
+
+// Public shape of active site-wide Direct Offers evaluated at checkout
+export const getSiteWideDirectOffers = async () => {
+  const offers = await getActiveDirectOffers();
+  return offers
+    .filter((o) => o.siteWide)
+    .map((o) => ({
+      id: String(o._id),
+      name: o.name,
+      discountPercent: Number(o.discountPercent) || 0,
+      freeDelivery: Boolean(o.freeDelivery),
+      minOrderAmount: Number(o.minOrderAmount) || 0,
+      excludedProducts: Array.isArray(o.excludedProducts) ? o.excludedProducts : [],
+    }));
 };
 
 // Direct Offer price: the percentage comes off the regular price, and the product's own offer price is

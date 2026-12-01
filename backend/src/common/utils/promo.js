@@ -3,19 +3,31 @@ import { OrderModel } from "../models/order.model.js";
 
 export const NEW_USER_FREE_DELIVERY = "new-user-free-delivery";
 
+// Normalizes header promo entries and caps them at 10 non-empty items
+export const normalizeHeaderPromos = (list) =>
+  (Array.isArray(list) ? list : [])
+    .map((item) => ({
+      text: String(item?.text || "").trim().slice(0, 300),
+      link: String(item?.link || "").trim().slice(0, 500),
+    }))
+    .filter((item) => item.text.length > 0)
+    .slice(0, 10);
+
 export const getPromo = async () => {
   const doc = await PromoModel.findOne({ key: "main" }).lean();
   return {
     banner: { isActive: false, imageUrl: "", text: "", link: "", ...(doc?.banner || {}) },
     newUserFreeDelivery: { isActive: false, minOrderAmount: 500, ...(doc?.newUserFreeDelivery || {}) },
+    headerPromos: normalizeHeaderPromos(doc?.headerPromos),
     updatedAt: doc?.updatedAt || null,
   };
 };
 
-// Public shape for the storefronts: the banner only when it is on, and the preset's rules
+// Public shape for the storefronts: the banner only when it is on, header promos, and the preset's rules
 export const publicPromo = (p) => ({
   banner: p.banner.isActive && (p.banner.imageUrl || p.banner.text) ? { imageUrl: p.banner.imageUrl, text: p.banner.text, link: p.banner.link } : null,
   newUserFreeDelivery: p.newUserFreeDelivery.isActive ? { minOrderAmount: Number(p.newUserFreeDelivery.minOrderAmount) || 0 } : null,
+  headerPromos: normalizeHeaderPromos(p.headerPromos),
 });
 
 const digits = (v) => String(v || "").replace(/\D/g, "").slice(-10);

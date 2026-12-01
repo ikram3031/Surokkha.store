@@ -8,7 +8,7 @@ import { navigate } from '@/lib/router'
 import { L } from '@/lib/i18n'
 
 export function CartDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { cart, count, subtotal, shipping, total, freeShipNote, groupDiscount } = useCart()
+  const { cart, count, subtotal, shipping, total, freeShipNote, groupDiscount, siteWideDiscount, siteWideOfferName } = useCart()
   const lines = Object.values(cart)
 
   return (
@@ -44,6 +44,12 @@ export function CartDrawer({ open, onOpenChange }: { open: boolean; onOpenChange
               <div className="flex justify-between text-primary">
                 <dt>{L('Group Offer discount', 'গ্রুপ অফার ছাড়')}</dt>
                 <dd>-{taka(groupDiscount)}</dd>
+              </div>
+            )}
+            {siteWideDiscount > 0 && (
+              <div className="flex justify-between text-primary">
+                <dt>{siteWideOfferName || L('Offer discount', 'অফার ছাড়')}</dt>
+                <dd>-{taka(siteWideDiscount)}</dd>
               </div>
             )}
             <div className="flex justify-between">

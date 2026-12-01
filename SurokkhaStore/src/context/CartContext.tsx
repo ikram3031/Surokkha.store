@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { toast } from 'sonner'
 import { SHIP_FEE, type Product } from '@/data/products'
 import { groupOfferTotals, hasFreeDelivery } from '@/lib/checkout'
+import { siteWideOfferTotals, usePromoData } from '@/lib/promoOffers'
 import type { GroupOfferProduct, GroupOfferRule } from '@/lib/api/groupOffers'
 import { newEventId, trackAddToCart } from '@/lib/api/events'
 import { productKeyOf, trackProductEvents } from '@/lib/api/productEvents'
@@ -24,6 +25,9 @@ interface CartContextValue {
   freeShipNote: string
   /** Discount from Group Offers in the cart */
   groupDiscount: number
+  /** Discount from active site-wide Direct Offers */
+  siteWideDiscount: number
+  siteWideOfferName: string
   add: (product: Product, qty?: number) => void
   /** Replaces this Group Offer's lines in the cart with the picked pieces */
   addGroup: (rule: GroupOfferRule, picks: { product: GroupOfferProduct; qty: number }[]) => void
@@ -60,6 +64,7 @@ function loadCart(): CartState {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartState>(loadCart)
+  const { siteWideOffers } = usePromoData()
 
   useEffect(() => {
     try {
@@ -172,17 +177,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return next
     })
 
-  const { count, subtotal, shipping, total, freeShipNote, groupDiscount } = useMemo(() => {
+  const { count, subtotal, shipping, total, freeShipNote, groupDiscount, siteWideDiscount, siteWideOfferName } = useMemo(() => {
     const lines = Object.values(cart)
     const count = lines.reduce((s, line) => s + line.qty, 0)
     const subtotal = lines.reduce((s, line) => s + line.qty * line.product.price, 0)
-    const freeDelivery = hasFreeDelivery(lines)
+    const siteWide = siteWideOfferTotals(siteWideOffers, lines)
+    const freeDelivery = hasFreeDelivery(lines) || siteWide.freeDelivery
     const shipping = subtotal === 0 || freeDelivery ? 0 : SHIP_FEE
     const freeShipNote =
       subtotal > 0 && freeDelivery ? L('Delivery is free on your order.', 'আপনার অর্ডারে ডেলিভারি ফ্রি।') : ''
     const groupDiscount = groupOfferTotals(lines).discount
-    return { count, subtotal, shipping, total: subtotal + shipping - groupDiscount, freeShipNote, groupDiscount }
-  }, [cart])
+    const siteWideDiscount = Math.min(Math.max(0, subtotal - groupDiscount), siteWide.discount)
+    const total = Math.max(0, subtotal + shipping - groupDiscount - siteWideDiscount)
+    return { count, subtotal, shipping, total, freeShipNote, groupDiscount, siteWideDiscount, siteWideOfferName: siteWide.offerName }
+  }, [cart, siteWideOffers])
 
   const value: CartContextValue = {
     cart,
@@ -192,6 +200,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     total,
     freeShipNote,
     groupDiscount,
+    siteWideDiscount,
+    siteWideOfferName,
     add,
     addGroup,
     inc,

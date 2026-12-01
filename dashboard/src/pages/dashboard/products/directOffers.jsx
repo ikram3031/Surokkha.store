@@ -26,16 +26,23 @@ const toDateInput = (value) => (value ? new Date(value).toISOString().slice(0, 1
 const initialForm = (offer) => ({
   name: offer?.name || '',
   isActive: offer ? offer.isActive !== false : true,
+  siteWide: !!offer?.siteWide,
   discountPercent: offer?.discountPercent ? String(offer.discountPercent) : '',
   freeDelivery: !!offer?.freeDelivery,
+  minOrderAmount: offer?.minOrderAmount ? String(offer.minOrderAmount) : '',
   validFrom: toDateInput(offer?.validFrom),
   validTo: toDateInput(offer?.validTo),
   products: offer?.products || [],
+  excludedProducts: offer?.excludedProducts || [],
 });
 
-// Short label for what an offer gives, e.g. "10% off · Free delivery"
+// Short label for what an offer gives, e.g. "10% off · Free delivery · Min ৳500"
 const describeOffer = (o) =>
-  [o.discountPercent > 0 ? `${o.discountPercent}% off` : '', o.freeDelivery ? 'Free delivery' : ''].filter(Boolean).join(' · ');
+  [
+    o.discountPercent > 0 ? `${o.discountPercent}% off` : '',
+    o.freeDelivery ? 'Free delivery' : '',
+    o.minOrderAmount > 0 ? `Min ৳${o.minOrderAmount}` : '',
+  ].filter(Boolean).join(' · ');
 
 // One catalog row (product or item) in the shape the picker needs
 const toCatalogRow = (p, kind) => {
@@ -92,7 +99,9 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
     setOnlySelected(false);
   }, [open, offerToEdit]);
 
-  const selected = useMemo(() => new Set(form.products), [form.products]);
+  const activeList = form.siteWide ? form.excludedProducts : form.products;
+  const listKey = form.siteWide ? 'excludedProducts' : 'products';
+  const selected = useMemo(() => new Set(activeList), [activeList]);
   const categories = useMemo(() => [...new Set(catalog.flatMap((r) => r.categories))].sort(), [catalog]);
 
   const shown = useMemo(() => {
@@ -107,30 +116,35 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
 
   const allShownSelected = shown.length > 0 && shown.every((r) => selected.has(r.id));
 
-  const toggle = (id) => patch({ products: selected.has(id) ? form.products.filter((p) => p !== id) : [...form.products, id] });
+  const toggle = (id) => patch({ [listKey]: selected.has(id) ? activeList.filter((p) => p !== id) : [...activeList, id] });
 
   const toggleShown = () => {
     const ids = new Set(shown.map((r) => r.id));
-    patch({ products: allShownSelected ? form.products.filter((p) => !ids.has(p)) : [...new Set([...form.products, ...ids])] });
+    patch({ [listKey]: allShownSelected ? activeList.filter((p) => !ids.has(p)) : [...new Set([...activeList, ...ids])] });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     const discountPercent = parseFloat(form.discountPercent) || 0;
+    const minOrderAmount = parseFloat(form.minOrderAmount) || 0;
     if (!form.name.trim()) return toast.error('Name is required.');
     if (discountPercent < 0 || discountPercent > 100) return toast.error('Discount must be between 0 and 100%.');
+    if (minOrderAmount < 0) return toast.error('Minimum order amount cannot be negative.');
     if (!(discountPercent > 0) && !form.freeDelivery) return toast.error('Give a percentage discount, free delivery, or both.');
-    if (form.products.length === 0) return toast.error('Select at least one product.');
+    if (!form.siteWide && form.products.length === 0) return toast.error('Select at least one product.');
     if (form.validFrom && form.validTo && form.validTo < form.validFrom) return toast.error('End date must be after the start date.');
 
     const body = {
       name: form.name.trim(),
       isActive: form.isActive,
+      siteWide: form.siteWide,
       discountPercent,
       freeDelivery: form.freeDelivery,
+      minOrderAmount,
       validFrom: form.validFrom ? new Date(`${form.validFrom}T00:00:00`).toISOString() : null,
       validTo: form.validTo ? new Date(`${form.validTo}T23:59:59`).toISOString() : null,
-      products: form.products,
+      products: form.siteWide ? [] : form.products,
+      excludedProducts: form.siteWide ? form.excludedProducts : [],
     };
 
     setSaving(true);
@@ -173,7 +187,17 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+          <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 bg-muted/20">
+            <div>
+              <p className="text-sm font-medium">Apply throughout the site</p>
+              <p className="text-xs text-muted-foreground">
+                Applies at checkout across the whole cart (with optional minimum order and excluded products).
+              </p>
+            </div>
+            <Switch checked={form.siteWide} onCheckedChange={(v) => patch({ siteWide: v })} disabled={saving} />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
             <div className="space-y-1">
               <label className={label}>Discount (%)</label>
               <Input
@@ -184,6 +208,18 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
                 placeholder="0 = no discount"
                 value={form.discountPercent}
                 onChange={(e) => patch({ discountPercent: e.target.value })}
+                disabled={saving}
+              />
+            </div>
+            <div className="space-y-1">
+              <label className={label}>Min order (৳)</label>
+              <Input
+                type="number"
+                min="0"
+                step="any"
+                placeholder="0 = no min"
+                value={form.minOrderAmount}
+                onChange={(e) => patch({ minOrderAmount: e.target.value })}
                 disabled={saving}
               />
             </div>
@@ -206,9 +242,11 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
 
           <div className="space-y-3 border rounded-lg p-3 bg-muted/10">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-              <span className={label}>Products ({form.products.length} selected)</span>
-              {form.products.length > 0 && (
-                <Button type="button" variant="reset" size="sm" onClick={() => patch({ products: [] })} disabled={saving}>
+              <span className={label}>
+                {form.siteWide ? `Excluded products (${activeList.length} excluded)` : `Products (${activeList.length} selected)`}
+              </span>
+              {activeList.length > 0 && (
+                <Button type="button" variant="reset" size="sm" onClick={() => patch({ [listKey]: [] })} disabled={saving}>
                   Clear selection
                 </Button>
               )}
@@ -310,6 +348,8 @@ const DirectOffersPage = () => {
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
   const { data: offers = [], isLoading } = useQuery({
     queryKey: ['direct-offers'],
@@ -319,15 +359,45 @@ const DirectOffersPage = () => {
     },
   });
 
+  const allSelected = offers.length > 0 && offers.every((o) => selectedIds.includes(o.id));
+  const toggleAll = () => setSelectedIds(allSelected ? [] : offers.map((o) => o.id));
+  const toggleRow = (id) => setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  const handleToggleStatus = async (offer) => {
+    try {
+      await apiClient.put(`/api/v1/direct-offers/${offer.id}`, { isActive: !offer.isActive });
+      toast.success(`"${offer.name}" ${!offer.isActive ? 'activated' : 'deactivated'}.`);
+      queryClient.invalidateQueries({ queryKey: ['direct-offers'] });
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update status.'));
+    }
+  };
+
   const handleDelete = async () => {
     setDeleting(true);
     try {
       await apiClient.delete(`/api/v1/direct-offers/${toDelete.id}`);
       toast.success('Direct offer deleted.');
+      setSelectedIds((prev) => prev.filter((id) => id !== toDelete.id));
       queryClient.invalidateQueries({ queryKey: ['direct-offers'] });
       setToDelete(null);
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Failed to delete direct offer.'));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    setDeleting(true);
+    try {
+      await Promise.all(selectedIds.map((id) => apiClient.delete(`/api/v1/direct-offers/${id}`)));
+      toast.success(`Deleted ${selectedIds.length} direct offer(s).`);
+      setSelectedIds([]);
+      setBulkDeleteOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['direct-offers'] });
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to delete selected offers.'));
     } finally {
       setDeleting(false);
     }
@@ -339,18 +409,24 @@ const DirectOffersPage = () => {
         title="Direct Offers"
         description="Discount many products at once, or give them free delivery."
         actions={
-          <>
+          <div className="flex items-center gap-2">
+            {selectedIds.length > 0 && (
+              <Button variant="destructive" onClick={() => setBulkDeleteOpen(true)} className="shadow cursor-pointer">
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete ({selectedIds.length})
+              </Button>
+            )}
             <Button
-          onClick={() => {
-            setEditing(null);
-            setDialogOpen(true);
-          }}
-          className="shadow cursor-pointer"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Add Direct Offer
-        </Button>
-          </>
+              onClick={() => {
+                setEditing(null);
+                setDialogOpen(true);
+              }}
+              className="shadow cursor-pointer"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add Direct Offer
+            </Button>
+          </div>
         }
       />
 
@@ -363,8 +439,11 @@ const DirectOffersPage = () => {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <th className="py-2 pr-3 w-8">
+                  <input type="checkbox" className="rounded border-border" checked={allSelected} onChange={toggleAll} />
+                </th>
                 <th className="py-2">Name</th>
-                <th>Products</th>
+                <th>Scope</th>
                 <th>Offer</th>
                 <th>Dates</th>
                 <th>Status</th>
@@ -374,11 +453,20 @@ const DirectOffersPage = () => {
             <tbody>
               {offers.map((o) => (
                 <tr key={o.id} className="border-b last:border-0">
+                  <td className="py-3 pr-3">
+                    <input type="checkbox" className="rounded border-border" checked={selectedIds.includes(o.id)} onChange={() => toggleRow(o.id)} />
+                  </td>
                   <td className="py-3 font-medium">{o.name}</td>
-                  <td>{(o.products || []).length}</td>
+                  <td>
+                    {o.siteWide
+                      ? `Site-wide${(o.excludedProducts || []).length > 0 ? ` (${o.excludedProducts.length} excl.)` : ''}`
+                      : `${(o.products || []).length} product(s)`}
+                  </td>
                   <td>{describeOffer(o)}</td>
                   <td className="whitespace-nowrap">{describeDates(o)}</td>
-                  <td>{o.isActive ? 'Active' : 'Inactive'}</td>
+                  <td>
+                    <Switch checked={!!o.isActive} onCheckedChange={() => handleToggleStatus(o)} />
+                  </td>
                   <td className="text-right whitespace-nowrap">
                     <Button
                       variant="ghost"
@@ -410,6 +498,15 @@ const DirectOffersPage = () => {
         isDeleting={deleting}
         title="Delete direct offer"
         description={`Delete "${toDelete?.name ?? ''}"? This cannot be undone.`}
+      />
+
+      <ConfirmDeleteDialog
+        open={bulkDeleteOpen}
+        onOpenChange={setBulkDeleteOpen}
+        onConfirm={handleBulkDelete}
+        isDeleting={deleting}
+        title="Delete selected offers"
+        description={`Delete ${selectedIds.length} selected direct offer(s)? This cannot be undone.`}
       />
     </div>
   );

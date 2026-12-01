@@ -193,6 +193,9 @@ export const useStore = create((set, get) => ({
   // Active dashboard Group Offers (shown on the Offers page)
   groupOffers: [],
   isLoadingGroupOffers: false,
+  headerPromos: [],
+  siteWideOffers: [],
+  hasFetchedPromo: false,
   lastOrder: null,
   // Email carried from the confirmation page into the account page's "claim your bonus" step
   accountPrefillEmail: '',
@@ -1047,6 +1050,23 @@ export const useStore = create((set, get) => ({
     get().navigateTo('checkout');
   },
 
+  fetchPromo: async () => {
+    if (get().hasFetchedPromo) return;
+    set({ hasFetchedPromo: true });
+    try {
+      const cleanBase = (API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
+      const res = await fetch(`${cleanBase}/api/v1/promo`);
+      const json = res.ok ? await res.json() : null;
+      const data = json?.data || {};
+      set({
+        headerPromos: Array.isArray(data.headerPromos) ? data.headerPromos.filter((p) => p?.text?.trim()) : [],
+        siteWideOffers: Array.isArray(data.siteWideOffers) ? data.siteWideOffers : [],
+      });
+    } catch {
+      set({ hasFetchedPromo: false });
+    }
+  },
+
   fetchGroupOffers: async () => {
     if (get().isLoadingGroupOffers) return;
     set({ isLoadingGroupOffers: true });
@@ -1169,6 +1189,40 @@ export const useStore = create((set, get) => ({
     const groupBlocked = groups.find((g) => !g.eligible) || null;
     const isDirectOfferFreeDelivery = Object.entries(cart).some(([k, q]) => q > 0 && products[k.split(':::')[0]]?.freeDelivery === true);
 
+    // Site-wide Direct Offers (evaluated across cart subtotal, excluding excludedProducts)
+    const { siteWideOffers } = get();
+    let siteWideDiscount = 0;
+    let siteWideOfferName = '';
+    let siteWideFreeDelivery = false;
+    (siteWideOffers || []).forEach((offer) => {
+      const excluded = new Set((offer.excludedProducts || []).map(String));
+      let eligibleSubtotal = 0;
+      Object.entries(cart).forEach(([k, q]) => {
+        if (!(q > 0)) return;
+        const slugKey = k.split(':::')[0];
+        const prod = products[slugKey];
+        if (!prod) return;
+        const keys = [prod._id, prod.id, prod.did, slugKey].filter(Boolean).map(String);
+        if (keys.some((id) => excluded.has(id))) return;
+        const variantId = k.includes(':::') ? k.split(':::')[1] : null;
+        let price = Number(prod.offerPrice || prod.price || 0);
+        if (variantId && Array.isArray(prod.variants)) {
+          const v = prod.variants.find((vr) => String(vr._id || vr.id || vr.name) === variantId);
+          if (v) price = Number(v.offerPrice || v.price || price);
+        }
+        eligibleSubtotal += price * q;
+      });
+      if (eligibleSubtotal <= 0 || eligibleSubtotal < Number(offer.minOrderAmount || 0)) return;
+      if (offer.freeDelivery) siteWideFreeDelivery = true;
+      if (offer.discountPercent > 0) {
+        const amt = Math.round((eligibleSubtotal * offer.discountPercent) / 100);
+        if (amt > siteWideDiscount) {
+          siteWideDiscount = amt;
+          siteWideOfferName = offer.name || '';
+        }
+      }
+    });
+
     // Dynamic Coupon Discount Calculation
     let discountAmount = 0;
     let isFreeShippingCoupon = false;
@@ -1193,15 +1247,17 @@ export const useStore = create((set, get) => ({
       }
     }
 
-    if (isDirectOfferFreeDelivery) deliveryFee = 0;
+    if (isDirectOfferFreeDelivery || siteWideFreeDelivery) deliveryFee = 0;
 
     const couponDiscount = discountAmount;
-    discountAmount = Math.min(subtotal, couponDiscount + groupDiscount);
+    const clampedSiteWide = Math.min(Math.max(0, subtotal - couponDiscount - groupDiscount), siteWideDiscount);
+    discountAmount = Math.min(subtotal, couponDiscount + groupDiscount + clampedSiteWide);
     const grandTotal = Math.max(0, subtotal + deliveryFee - discountAmount);
 
     return {
       isDirectOfferFreeDelivery,
-      isFreeDelivery: isFreeShippingCoupon || isDirectOfferFreeDelivery,
+      siteWideFreeDelivery,
+      isFreeDelivery: isFreeShippingCoupon || isDirectOfferFreeDelivery || siteWideFreeDelivery,
       subtotal,
       deliveryFee,
       originalDeliveryFee,
@@ -1209,6 +1265,8 @@ export const useStore = create((set, get) => ({
       discountAmount,
       couponDiscount,
       groupDiscount,
+      siteWideDiscount: clampedSiteWide,
+      siteWideOfferName,
       groups,
       groupBlocked,
       grandTotal,

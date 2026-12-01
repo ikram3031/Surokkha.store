@@ -1,5 +1,5 @@
 import { PromoModel } from "../../common/models/promo.model.js";
-import { getPromo } from "../../common/utils/promo.js";
+import { getPromo, normalizeHeaderPromos } from "../../common/utils/promo.js";
 
 // GET /api/v1/promo — the dashboard Promo page
 export const getPromoSettings = async (_req, res, next) => {
@@ -10,7 +10,7 @@ export const getPromoSettings = async (_req, res, next) => {
   }
 };
 
-// PUT /api/v1/promo — { banner: { isActive, imageUrl, text, link }, newUserFreeDelivery: { isActive, minOrderAmount } }
+// PUT /api/v1/promo — { banner, newUserFreeDelivery, headerPromos }
 export const updatePromoSettings = async (req, res, next) => {
   try {
     const b = req.body?.banner || {};
@@ -25,6 +25,7 @@ export const updatePromoSettings = async (req, res, next) => {
         link: String(b.link || "").trim().slice(0, 500),
       },
       newUserFreeDelivery: { isActive: n.isActive === true, minOrderAmount },
+      headerPromos: normalizeHeaderPromos(req.body?.headerPromos),
       updatedBy: req.user?._id || req.user?.id || null,
     };
     await PromoModel.findOneAndUpdate({ key: "main" }, { $set: update }, { upsert: true, setDefaultsOnInsert: true });

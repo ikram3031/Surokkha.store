@@ -15,6 +15,16 @@ const promoSchema = new Schema(
       isActive: { type: Boolean, default: false },
       minOrderAmount: { type: Number, default: 500, min: 0 },
     },
+    // Top scrolling header promo notices shown on both storefronts (up to 10)
+    headerPromos: {
+      type: [
+        {
+          text: { type: String, trim: true, default: "" },
+          link: { type: String, trim: true, default: "" },
+        },
+      ],
+      default: [],
+    },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true, versionKey: false }

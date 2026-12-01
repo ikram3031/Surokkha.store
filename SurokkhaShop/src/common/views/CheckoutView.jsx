@@ -945,6 +945,12 @@ const CheckoutView = () => {
                     <span className="font-mono text-emerald-800 font-bold">-৳{totals.groupDiscount}</span>
                   </div>
                 )}
+                {totals.siteWideDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-800 font-bold bg-emerald-50 px-2.5 py-1.5 rounded-xl border border-emerald-200">
+                    <span>{totals.siteWideOfferName || (isBn ? 'অফার ডিসকাউন্ট' : 'Offer Discount')}</span>
+                    <span className="font-mono text-emerald-800 font-bold">-৳{totals.siteWideDiscount}</span>
+                  </div>
+                )}
                 {totals.couponDiscount > 0 && (
                   <div className="flex justify-between text-emerald-800 font-bold bg-emerald-50 px-2.5 py-1.5 rounded-xl border border-emerald-200">
                     <span className="flex items-center gap-1.5">

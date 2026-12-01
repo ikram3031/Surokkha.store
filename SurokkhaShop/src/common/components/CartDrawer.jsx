@@ -481,6 +481,12 @@ export default function CartDrawer() {
                     <span className="font-mono">-৳{totals.groupDiscount}</span>
                   </div>
                 )}
+                {totals.siteWideDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-bold">
+                    <span>{totals.siteWideOfferName || (isBn ? 'অফার ডিসকাউন্ট' : 'Offer Discount')}</span>
+                    <span className="font-mono">-৳{totals.siteWideDiscount}</span>
+                  </div>
+                )}
                 {totals.couponDiscount > 0 && (
                   <div className="flex justify-between text-emerald-700 font-bold">
                     <span>{isBn ? 'কুপন ডিসকাউন্ট' : 'Coupon Discount'}</span>
