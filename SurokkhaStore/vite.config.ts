@@ -9,9 +9,11 @@ const SITE_URL = 'https://surokkhastore.shop'
 // Public pages that never change between deploys
 const STATIC_PAGES = ['/', '/offer', '/faq', '/blog', '/terms-and-conditions', '/privacy-policy', '/return-and-refund-policy']
 
-// Reads blog slugs and dates straight from blogData.ts (posts are listed as `slug: "...", ... date: "..."`)
-function readBlogPosts(): { slug: string; date: string }[] {
-  const source = fs.readFileSync(path.resolve(import.meta.dirname, 'src/components/blog/blogData.ts'), 'utf8')
+// Reads blog slugs and dates from blogData.ts when present
+const readBlogPosts = (): { slug: string; date: string }[] => {
+  const file = path.resolve(import.meta.dirname, 'src/components/blog/blogData.ts')
+  if (!fs.existsSync(file)) return []
+  const source = fs.readFileSync(file, 'utf8')
   const posts: { slug: string; date: string }[] = []
   for (const match of source.matchAll(/^\s+slug:\s*["']([^"']+)["'][\s\S]*?^\s+date:\s*["']([^"']+)["']/gm)) {
     posts.push({ slug: match[1], date: match[2] })
