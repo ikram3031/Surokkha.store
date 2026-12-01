@@ -5,7 +5,7 @@ import ProtectionComboHero from './ProtectionComboHero';
 import CmsHeroSlide from './CmsHeroSlide';
 import SurokkhaTrialPackHero from './SurokkhaTrialPackHero';
 import TodayOfferHero, { isTodayOfferLive } from './TodayOfferHero';
-import ComboHomeHero from './ComboHomeHero';
+import SmartPack18Hero from './SmartPack18Hero';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useStore, TRIAL_PACK_SLUG } from '../store/useStore';
 
@@ -90,7 +90,7 @@ export default function HeroBannerSlider({ useCms = true }) {
   // Today-only MO Smart Pack offer goes first while it is live
   // The All In One combo hero leads, then the today-only offer while it is live
   const allSlides = [
-    { key: 'combo-offer', render: () => <ComboHomeHero /> },
+    { key: 'sm-18-offer', render: () => <SmartPack18Hero /> },
     ...(isTodayOfferLive() ? [{ key: 'today-offer', render: () => <TodayOfferHero /> }] : []),
     ...baseSlides,
   ];

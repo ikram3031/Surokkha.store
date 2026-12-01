@@ -52,18 +52,16 @@ export const HomeHero = () => {
               {L('Limited time offer', 'সীমিত সময়ের অফার')}
             </p>
             <h1 className="mt-3 font-display text-[28px] font-bold leading-tight md:text-4xl lg:text-5xl">
-              {L('Flash Sale', 'ফ্ল্যাশ সেল')}
+              {L('December Offer', 'ডিসেম্বর অফার')}
             </h1>
             <div className="mt-2 flex items-end justify-center gap-2.5 md:mt-3">
-              <span className="font-display text-7xl font-bold leading-none text-amber-300 md:text-8xl">{L('30%', '৩০%')}</span>
+              <span className="font-display text-7xl font-bold leading-none text-amber-300 md:text-8xl">{L('15%', '১৫%')}</span>
               <span className="pb-1.5 text-left text-lg font-semibold leading-tight md:text-2xl">
-                {L('up to', 'পর্যন্ত')}
-                <br />
                 {L('off', 'ছাড়')}
               </span>
             </div>
             <p className="mt-3 text-sm font-semibold md:text-base">
-              {L('Min 15% off on all products · ends tonight 11:59 PM', 'সকল প্রোডাক্টে কমপক্ষে ১৫% ছাড় · অফার শেষ আজ রাত ১১:৫৯')}
+              {L('On any order above ৳500 · ends tonight 11:59 PM', '৫০০ টাকার উপরে যেকোনো অর্ডারে · অফার শেষ আজ রাত ১১:৫৯')}
             </p>
             <div className="mt-3 flex items-center justify-center gap-2" role="timer" aria-label={L('Time left in the offer', 'অফার শেষ হতে বাকি')}>
               {units.map((u, i) => (
