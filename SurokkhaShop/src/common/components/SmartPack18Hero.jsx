@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useStore } from '../store/useStore';
 import './comboHomeHero.css';
-import boxImg from '../views/combo-offer/box.webp';
 
 const OFFER = { regularPrice: 810, offerPrice: 672 };
 const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
@@ -16,7 +15,14 @@ const IconBox = () => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 
 const PRODUCT_SLUG = 'sm-18';
 
-// Home hero banner for MO 3 in 1 Smart Pack (18 Pcs) mirroring the dark ComboHomeHero layout
+// Renders a 5-layer stacked packet visual matching the SpecialOffer landing hero
+const PacketStack = ({ cls, img }) => (
+  <div className={`stack ${cls}`}>
+    {[0, 1, 2, 3, 4].map((i) => <div key={i} className={`skh-img ${img}`} />)}
+  </div>
+);
+
+// Home hero banner for MO 3 in 1 Smart Pack (18 Pcs) mirroring the SpecialOffer packet stack visual
 const SmartPack18Hero = () => {
   const navigateTo = useStore((st) => st.navigateTo);
   const openProduct = (e) => {
@@ -94,14 +100,14 @@ const SmartPack18Hero = () => {
               </div>
             </div>
 
-            <div className="visual co-visual" aria-hidden="true">
+            <div className="visual" aria-hidden="true">
               <div className="glow" /><div className="ring" />
-              <div className="co-box" style={{ backgroundImage: `url('${boxImg}')` }} />
-              <div className="co-orbit">
-                <div className="co-orb" style={{ '--a': '0deg' }}><div className="co-pk"><div className="skh-img skh-i-blue" style={{ '--t': '-12deg', '--d': '0s' }} /></div></div>
-                <div className="co-orb" style={{ '--a': '120deg' }}><div className="co-pk"><div className="skh-img skh-i-pink" style={{ '--t': '10deg', '--d': '-1s' }} /></div></div>
-                <div className="co-orb" style={{ '--a': '240deg' }}><div className="co-pk"><div className="skh-img skh-i-white" style={{ '--t': '-6deg', '--d': '-2s' }} /></div></div>
-              </div>
+              <PacketStack cls="s-white" img="skh-i-white" />
+              <PacketStack cls="s-pink" img="skh-i-pink" />
+              <PacketStack cls="s-blue" img="skh-i-blue" />
+              <span className="count c-white"><i style={{ background: '#f1f5f9' }} />৬ পিস MO White</span>
+              <span className="count c-pink"><i style={{ background: '#f4a7c4' }} />৬ পিস MO Multi-Texture</span>
+              <span className="count c-blue"><i style={{ background: '#38bdf8' }} />৬ পিস MO Blue</span>
               <div className="seal"><div><b>১৮ পিস</b>স্মার্ট প্যাক</div></div>
               <div className="ftag">
                 <div className="ic"><IconBox /></div>
