@@ -1,5 +1,5 @@
 import { CheckoutLeadModel } from "../../common/models/checkoutLead.model.js";
-import { sendServerInitiateCheckoutEvent, extractClientIp } from "../../common/services/facebookCapi.service.js";
+import { sendServerInitiateCheckoutEvent, sendServerClickedPurchaseEvent, extractClientIp } from "../../common/services/facebookCapi.service.js";
 import { logger } from "../../common/config/logger.js";
 import { seenRecently } from "../../common/utils/recentEvents.js";
 import { findSpamEntry, notifySpamCheckout } from "../../common/utils/spamCheckoutAlert.js";
@@ -74,6 +74,22 @@ export const saveCheckoutLead = async (req, res) => {
     const phoneKey = phoneKeyOf(body.phone);
     const fullName = str(body.fullName, 120);
     const email = str(body.email, 160).toLowerCase();
+
+    if (body.clickedPurchase === true && !seenRecently(`cp:${sessionId}`, SIX_HOURS_MS)) {
+      sendServerClickedPurchaseEvent({
+        customData: initiateCheckoutData(body, Math.max(0, Number(body.cartTotal) || 0)),
+        req,
+        eventId: `cp_${sessionId}`,
+        eventSourceUrl: str(body.sourceUrl, 400),
+        user: {
+          name: fullName,
+          email,
+          phone: phoneKey ? `+880${phoneKey}` : str(body.phone, 30),
+          district: str(body.district, 80),
+        },
+      });
+    }
+
     // Nothing worth saving until the customer has typed a phone number or a name
     if (!phoneKey && !fullName && !email) {
       return res.json({ status: "success", saved: false });

@@ -3,7 +3,7 @@ import './threeInOne.css';
 import { STORE_WHATSAPP_NUMBER } from '@/lib/siteConfig';
 import { bn, tk, cleanPhone, phoneOk, phoneWrongSoFar } from '@/lib/offerCheckout';
 import { SITE_CONFIG, trackSitePage, trackProductEvents, pixelTrack } from '../special-offer/storeCompat.js';
-import { placeOrder, trackAddToCart, trackInitiateCheckout, minDelay, useCheckoutLead } from '@/lib/checkout-core';
+import { OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, minDelay, useCheckoutLead, validateCustomerField, validateCustomerForm } from '@/lib/checkout-core';
 
 const OFFER = {
   did: '8c5e84fa18642aa8',
@@ -61,7 +61,7 @@ const IconGrid = () => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 const IconTag = () => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>);
 const IconWa = () => (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>);
 
-const EMPTY_FORM = { name: '', phone: '', address: '', thana: '', area: 'inside_dhaka', note: '' };
+const EMPTY_FORM = { name: '', phone: '', email: '', address: '', thana: '', area: 'inside_dhaka', note: '' };
 
 // Standalone campaign page for Surokkha 7 in 1 Pack
 const ThreeInOneView = () => {
@@ -71,9 +71,9 @@ const ThreeInOneView = () => {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [failed, setFailed] = useState('');
   const [blockedPhone, setBlockedPhone] = useState(null);
-  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [honeypot, setHoneypot] = useState('');
@@ -96,7 +96,7 @@ const ThreeInOneView = () => {
   const submittingRef = useCheckoutLead(() => ({
     fullName: form.name.trim(),
     phone: cleanPhone(form.phone),
-    email: '',
+    email: form.email.trim(),
     address: form.address.trim(),
     district: form.area === 'inside_dhaka' ? 'Dhaka' : 'Outside Dhaka',
     thana: form.thana.trim(),
@@ -105,7 +105,7 @@ const ThreeInOneView = () => {
       { slug: OFFER.slug, name: OFFER.name, quantity: qty, unitPrice: OFFER.offerPrice },
       ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({ slug: a.slug, name: a.fullName, quantity: addonQty[a.key], unitPrice: a.price })),
     ],
-  }), [form.name, form.phone, form.address, form.thana, form.area, qty, addonQty]);
+  }), [form.name, form.phone, form.email, form.address, form.thana, form.area, qty, addonQty]);
 
   // Lists the current order lines for the pixel and product funnel events
   const trackLines = () => buildItems().map((i) => ({ id: i.productDid, name: i.name, price: i.unitPrice, qty: i.quantity }));
@@ -168,14 +168,34 @@ const ThreeInOneView = () => {
   const setField = (k, v) => {
     setForm((prev) => ({ ...prev, [k]: v }));
     if (k === 'phone') checkPhoneListed(v);
-    const bad = k === 'name' ? v.trim().length < 2 : k === 'phone' ? (touchedRef.current.phone ? !phoneOk(cleanPhone(v)) : phoneWrongSoFar(v)) : k === 'address' ? v.trim().length < 5 : k === 'thana' ? v.trim().length < 2 : false;
+    const bad = k === 'name'
+      ? v.trim().length < 2
+      : k === 'phone'
+        ? (touchedRef.current.phone ? !phoneOk(cleanPhone(v)) : phoneWrongSoFar(v))
+        : k === 'email'
+          ? (touchedRef.current.email ? !!validateCustomerField('email', v, { lang: 'bn' }) : false)
+          : k === 'address'
+            ? v.trim().length < 5
+            : k === 'thana'
+              ? v.trim().length < 2
+              : false;
     if (bad !== !!errors[k]) setErrors((prev) => ({ ...prev, [k]: bad }));
   };
 
   // Marks field as touched on blur and verifies value
   const onFieldBlur = (k) => {
     touchedRef.current[k] = true;
-    const bad = k === 'name' ? form.name.trim().length < 2 : k === 'phone' ? !phoneOk(cleanPhone(form.phone)) : k === 'address' ? form.address.trim().length < 5 : k === 'thana' ? form.thana.trim().length < 2 : false;
+    const bad = k === 'name'
+      ? form.name.trim().length < 2
+      : k === 'phone'
+        ? !phoneOk(cleanPhone(form.phone))
+        : k === 'email'
+          ? !!validateCustomerField('email', form.email, { lang: 'bn' })
+          : k === 'address'
+            ? form.address.trim().length < 5
+            : k === 'thana'
+              ? form.thana.trim().length < 2
+              : false;
     if (bad !== !!errors[k]) setErrors((prev) => ({ ...prev, [k]: bad }));
   };
 
@@ -187,19 +207,32 @@ const ThreeInOneView = () => {
 
   // Validates required form fields before submit
   const validate = () => {
+    const areaName = form.area === 'inside_dhaka' ? 'Dhaka' : 'Outside Dhaka';
     const v = {
       name: form.name.trim(),
       phone: cleanPhone(form.phone),
+      email: form.email.trim(),
       address: form.address.trim(),
     };
+    const coreErrors = validateCustomerForm(
+      {
+        name: form.name,
+        phone: form.phone,
+        email: form.email,
+        address: form.address,
+        district: areaName,
+        thana: form.thana,
+      },
+      { lang: 'bn' },
+    );
     const bad = {
-      name: v.name.length < 2,
-      phone: !phoneOk(v.phone) || !!phoneBlocked,
-      thana: form.thana.trim().length < 2,
-      address: v.address.length < 5,
+      name: !!coreErrors.name,
+      phone: !!coreErrors.phone || !!phoneBlocked,
+      email: !!coreErrors.email,
+      thana: !!coreErrors.thana,
+      address: !!coreErrors.address,
     };
-    ['name', 'phone', 'thana', 'address'].forEach((k) => { touchedRef.current[k] = true; });
-    bad.agree = !agree;
+    ['name', 'phone', 'email', 'thana', 'address'].forEach((k) => { touchedRef.current[k] = true; });
     setErrors(bad);
     const first = Object.keys(bad).find((k) => bad[k]);
     if (first) {
@@ -223,41 +256,65 @@ const ThreeInOneView = () => {
     `অর্ডার: Surokkha 7 in 1 Pack × ${qty}${ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => `\n+ ${a.fullName} × ${addonQty[a.key]}`).join('')}\nনাম: ${v.name}\nফোন: ${v.phone}\nঠিকানা: ${v.address}\nএলাকা: ${form.area === 'inside_dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'}\nমোট: ৳${total}`,
   );
 
-  // Submits order to backend API
-  const onSubmit = async (e) => {
+  // Validates form, fires ClickedPurchase, and opens confirmation modal
+  const onSubmit = (e) => {
     e.preventDefault();
     if (sending) return;
     setFailed('');
     const v = validate();
     if (!v) return;
     const areaName = form.area === 'inside_dhaka' ? 'Dhaka' : 'Outside Dhaka';
+    trackClickedPurchase(trackLines(), total, {
+      name: v.name,
+      phone: v.phone,
+      email: v.email,
+      address: v.address,
+      district: areaName,
+      thana: form.thana.trim(),
+    });
+    setConfirmOpen(true);
+  };
+
+  // Submits order to backend API after modal confirmation
+  const confirmPlaceOrder = async () => {
+    if (sending) return;
+    const areaName = form.area === 'inside_dhaka' ? 'Dhaka' : 'Outside Dhaka';
+    const v = {
+      name: form.name.trim(),
+      phone: cleanPhone(form.phone),
+      email: form.email.trim(),
+      address: form.address.trim(),
+    };
     setSending(true);
     submittingRef.current = true;
     try {
       const res = await placeOrder({
-        customer: { name: v.name, phone: v.phone, email: '', address: v.address, district: areaName, thana: form.thana.trim() },
+        customer: { name: v.name, phone: v.phone, email: v.email, address: v.address, district: areaName, thana: form.thana.trim() },
         items: buildItems(),
         trackLines: trackLines(),
         subtotal: sub,
         shippingFee: del,
         total,
         notes: [form.note.trim(), `Landing 3-in-1 / 7-in-1 (${form.area === 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'})`].filter(Boolean).join(' | '),
+        asLead: true,
         honeypot,
       });
       if (!res.ok && res.reason === 'contact_required') {
+        setConfirmOpen(false);
         setBlockedPhone({ phone: v.phone, message: SPAM_PHONE_MSG });
         fieldRefs.current.phone?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
       if (!res.ok) throw new Error(res.message);
       const orderNumber = res.orderNumber;
+      setConfirmOpen(false);
       setSuccess({ phone: v.phone, orderNumber });
       setForm(EMPTY_FORM);
-      setAgree(false);
       touchedRef.current = {};
       setQty(1);
       setAddonQty({ white: 0, pink: 0, blue: 0 });
     } catch (err) {
+      setConfirmOpen(false);
       setFailed(fallbackLink(v));
     } finally {
       setSending(false);
@@ -508,6 +565,11 @@ const ThreeInOneView = () => {
                     <input id="fPhone" ref={reg('phone')} onBlur={() => onFieldBlur('phone')} type="tel" inputMode="numeric" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={14} value={form.phone} onChange={(e) => setField('phone', e.target.value)} />
                     <div className="msg">{phoneBlocked ? phoneBlocked.message : 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)'}</div>
                   </div>
+                  <div className={`field${errors.email ? ' err' : ''}`}>
+                    <label htmlFor="fEmail">ইমেইল <em>*</em></label>
+                    <input id="fEmail" ref={reg('email')} onBlur={() => onFieldBlur('email')} type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(e) => setField('email', e.target.value)} />
+                    <div className="msg">সঠিক ইমেইল ঠিকানা দিন</div>
+                  </div>
                   <div className={`field${errors.thana ? ' err' : ''}`}>
                     <label htmlFor="fThana">থানা / উপজেলা <em>*</em></label>
                     <input id="fThana" ref={reg('thana')} onBlur={() => onFieldBlur('thana')} placeholder="যেমন: মিরপুর" value={form.thana} onChange={(e) => setField('thana', e.target.value)} />
@@ -532,10 +594,6 @@ const ThreeInOneView = () => {
                     <input id="fNote" placeholder="যেমন: বিকেল ৫টার পর কল দেবেন" value={form.note} onChange={(e) => setField('note', e.target.value)} />
                   </div>
                   <input className="hp-field" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
-                  <label className={`agree${errors.agree ? ' err' : ''}`}>
-                    <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); if (e.target.checked && errors.agree) setErrors((p) => ({ ...p, agree: false })); }} />
-                    <span>আমি অর্ডারের তথ্য সঠিক দিয়েছি এবং শর্তাবলীতে সম্মত আছি</span>
-                  </label>
                 </div>
 
                 <button type="submit" className={`btn btn-primary submit${sending ? ' loading' : ''}`} disabled={sending}>
@@ -626,6 +684,15 @@ const ThreeInOneView = () => {
           <button type="button" className="btn btn-primary" onClick={() => setSuccess(null)}>ঠিক আছে</button>
         </div>
       </div>
+      <OrderConfirmModal
+        open={confirmOpen}
+        onClose={() => { if (!sending) setConfirmOpen(false); }}
+        onConfirm={confirmPlaceOrder}
+        submitting={sending}
+        customer={{ name: form.name.trim(), phone: cleanPhone(form.phone) || form.phone, email: form.email.trim() }}
+        total={total}
+        lang="bn"
+      />
     </>
   );
 };

@@ -31,11 +31,11 @@ import { api } from '@/lib/api/client'
 import { checkPhone } from '@/lib/api/orders'
 import { normalizePhone, toEnDigits } from '@/lib/checkout'
 import { pixelTrack as track } from '@/lib/pixel'
-import { firstTime, noteAction, placeOrder, trackInitiateCheckout, useCheckoutLead, type TrackLine } from '@/lib/checkout-core'
+import { firstTime, noteAction, OrderConfirmModal, placeOrder, trackClickedPurchase, trackInitiateCheckout, useCheckoutLead, validateCustomerField, validateCustomerForm, type TrackLine } from '@/lib/checkout-core'
 import { newEventId, trackAddToCart, trackViewContent } from '@/lib/api/events'
 import { trackProductEvents, trackProductView } from '@/lib/api/productEvents'
 import { bn, taka } from '@/lib/bn'
-import { L } from '@/lib/i18n'
+import { L, LANG } from '@/lib/i18n'
 
 // value: Pathao spelling the thana API and orders use; label: Bangla name from the store DB
 const DISTRICTS: SelectOption[] = [
@@ -108,15 +108,6 @@ const DISTRICTS: SelectOption[] = [
 type FieldKey = 'name' | 'phone' | 'email' | 'district' | 'thana' | 'address'
 type CheckoutForm = Record<FieldKey | 'note', string>
 
-const RULES: Record<FieldKey, (v: string) => string | true> = {
-  name: (v) => v.trim().length >= 3 || L('Name must be at least 3 characters', 'নাম কমপক্ষে ৩ অক্ষরের হতে হবে'),
-  phone: (v) => /^01[3-9]\d{8}$/.test(v) || L('Enter a valid mobile number (01XXXXXXXXX, 11 digits)', '১১ ডিজিটের সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)'),
-  email: (v) => (!v.trim() ? L('Enter your email', 'ইমেইল দিন') : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) || L('Enter a valid email', 'সঠিক ইমেইল দিন')),
-  district: (v) => !!v || L('Select a district', 'জেলা নির্বাচন করুন'),
-  thana: (v) => !!v.trim() || L('Select a thana / upazila', 'থানা / উপজেলা নির্বাচন করুন'),
-  address: (v) => v.trim().length >= 5 || L('Enter your full address (house, road, area)', 'পূর্ণ ঠিকানা লিখুন (বাড়ি, রোড, এলাকা)'),
-}
-
 const inputCls = (bad: boolean) =>
   `w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#dc143c] ${
     bad ? 'border-[#dc143c]' : 'border-gray-300'
@@ -160,12 +151,15 @@ export function OfferHome() {
   const [thanas, setThanas] = useState<SelectOption[]>([])
   const [thanasLoading, setThanasLoading] = useState(false)
   const [captcha, setCaptcha] = useState('')
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const captchaRef = useRef<TurnstileHandle>(null)
 
+  // Validates a single customer field using shared checkout-core rules
   const validate = (key: FieldKey, value = form[key]) => {
-    const res = key === 'thana' && form.district && !thanasLoading && thanas.length === 0 ? true : RULES[key](value)
-    setErrors((e) => ({ ...e, [key]: res === true ? undefined : res }))
-    return res === true
+    const skipThana = !!(form.district && !thanasLoading && thanas.length === 0)
+    const msg = validateCustomerField(key, value, { lang: LANG, skipThana })
+    setErrors((e) => ({ ...e, [key]: msg }))
+    return !msg
   }
   const setField = (key: FieldKey | 'note', value: string) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -209,8 +203,6 @@ export function OfferHome() {
   const [submitting, setSubmitting] = useState(false)
   const submitLock = useRef(false)
   const [placed, setPlaced] = useState<string | null>(null)
-  const [agree, setAgree] = useState(false)
-  const [agreeErr, setAgreeErr] = useState(false)
   const [honeypot, setHoneypot] = useState('')
   const checkoutRef = useRef<HTMLElement>(null)
 
@@ -434,30 +426,26 @@ export function OfferHome() {
     ],
   }), [form.name, form.phone, form.email, form.address, form.district, form.thana, subtotal, count])
 
+  // Validates form, checks spam list and captcha, fires ClickedPurchase, and opens confirmation modal
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!count) return toast.error(L('Please select at least one product first', 'অনুগ্রহ করে আগে অন্তত একটি প্রোডাক্ট নির্বাচন করুন'))
     if (trial && trialCount > 0 && trialCount < TRIAL_MIN_PIECES)
       return toast.error(L(`Take at least ${bn(TRIAL_MIN_PIECES)} pieces of ${trial.name}, or remove them`, `${trial.name}-এর কমপক্ষে ${bn(TRIAL_MIN_PIECES)} পিস নিন, অথবা মুছে ফেলুন`))
-    const ok = (Object.keys(RULES) as FieldKey[]).map((k) => validate(k)).every(Boolean)
-    if (!ok) {
+    const skipThana = !!(form.district && !thanasLoading && thanas.length === 0)
+    const formErrors = validateCustomerForm(form, { lang: LANG, skipThana })
+    if (Object.keys(formErrors).length > 0) {
+      setErrors(formErrors)
       setTimeout(() => document.querySelector('[data-error]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0)
       return
-    }
-    if (!agree) {
-      setAgreeErr(true)
-      return toast.error(L('Please agree to the terms to place the order', 'অর্ডার করতে শর্তাবলীতে সম্মতি দিন'))
     }
     if (CHECKOUT_CAPTCHA && !captcha) return toast.error(L('Please complete the "I am not a robot" check before ordering', 'অর্ডারের আগে "আমি রোবট নই" যাচাই সম্পন্ন করুন'))
 
     const phone = normalizePhone(form.phone)
-    // Ref guard: state-based `disabled` lags a render, so a double tap could place (and track) the order twice
     if (submitLock.current) return
     submitLock.current = true
-    leadSubmitting.current = true
     setSubmitting(true)
     try {
-      // Same spam / fake-order check as the main checkout: blocked by phone or email, never by IP
       const flagged = await checkPhone(phone.slice(-10)).catch(() => null)
       if (flagged?.isFake) {
         const msg = flagged.message || L('Please use a different valid phone number.', 'অনুগ্রহ করে অন্য একটি সঠিক মোবাইল নম্বর ব্যবহার করুন।')
@@ -473,15 +461,41 @@ export function OfferHome() {
           throw new Error(msg)
         }
       }
+      submitLock.current = false
+      setSubmitting(false)
+      trackClickedPurchase(trackLines(), total, {
+        name: form.name,
+        phone,
+        email: form.email,
+        address: form.address,
+        district: form.district,
+        thana: form.thana,
+      })
+      setConfirmOpen(true)
+    } catch (err) {
+      submitLock.current = false
+      setSubmitting(false)
+      toast.error(err instanceof Error ? err.message : L('Could not place the order, please try again', 'অর্ডার সম্পন্ন করা যায়নি, আবার চেষ্টা করুন'))
+      captchaRef.current?.reset()
+    }
+  }
 
+  // Places the order after the user confirms inside the modal
+  const confirmPlaceOrder = async () => {
+    if (submitLock.current) return
+    submitLock.current = true
+    leadSubmitting.current = true
+    setSubmitting(true)
+    try {
+      const phone = normalizePhone(form.phone)
       const res = await placeOrder({
         customer: { name: form.name, phone, email: form.email, address: form.address, district: form.district, thana: form.thana },
         shipToBilling: true,
         notes: form.note,
+        asLead: true,
         trackLines: trackLines(),
         honeypot,
         extra: { orderType: 'online', turnstileToken: captcha },
-        // Real store products, so the backend checks stock and the dashboard links each line
         items: [
           ...lines.map((l) => ({
             name: l.variant ? `${l.product.name} (${l.variant.label})` : l.product.name,
@@ -495,7 +509,6 @@ export function OfferHome() {
             sku: l.variant?.sku || l.product.sku,
             image: l.product.images[0] ?? '',
           })),
-          // Trial Pack pieces, in the same format the offer site sends
           ...trialLines.map(({ product: p, qty: q }) => ({
             name: p.name,
             quantity: q,
@@ -516,18 +529,18 @@ export function OfferHome() {
       })
       if (!res.ok) throw new Error(res.reason === 'contact_required' ? 'CONTACT_REQUIRED' : res.message)
       const orderNumber = res.orderNumber
-      setAgree(false)
+      setConfirmOpen(false)
       setPlaced(orderNumber)
       setQty({})
       setTrialQty({})
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
+      setConfirmOpen(false)
       toast.error(
         err instanceof Error && err.message === 'CONTACT_REQUIRED'
           ? L('Sorry, this order cannot be placed online. Please contact us.', 'দুঃখিত, এই অর্ডারটি অনলাইনে করা যাচ্ছে না। অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।')
           : err instanceof Error ? err.message : L('Could not place the order, please try again', 'অর্ডার সম্পন্ন করা যায়নি, আবার চেষ্টা করুন'),
       )
-      // A Turnstile token is single-use, so ask for a fresh one before the next try
       captchaRef.current?.reset()
     } finally {
       submitLock.current = false
@@ -853,10 +866,6 @@ export function OfferHome() {
                     {submitting ? L('Placing order…', 'অর্ডার প্রক্রিয়াধীন…') : `${L('Confirm order', 'অর্ডার কনফার্ম করুন')} — ${taka(total)}`}
                   </button>
                   <input className="absolute -left-[9999px] size-px opacity-0" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
-                  <label className={`mt-3 flex cursor-pointer items-start gap-2 text-xs ${agreeErr ? 'text-[#dc2626]' : 'text-gray-500'}`}>
-                    <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[#dc143c]" checked={agree} onChange={(e) => { setAgree(e.target.checked); if (e.target.checked) setAgreeErr(false) }} />
-                    <span>{L('I confirm my details are correct and I agree to the terms', 'আমি অর্ডারের তথ্য সঠিক দিয়েছি এবং শর্তাবলীতে সম্মত আছি')}</span>
-                  </label>
                 </div>
               </aside>
             </form>
@@ -925,6 +934,15 @@ export function OfferHome() {
 
       <VariantDialog product={variantFor} onOpenChange={(o) => !o && setVariantFor(null)} qtyOf={qtyOf} change={change} />
       <QuickViewDialog product={quickView} onOpenChange={(o) => !o && setQuickView(null)} qtyOf={qtyOf} change={change} />
+      <OrderConfirmModal
+        open={confirmOpen}
+        onClose={() => { if (!submitting) setConfirmOpen(false) }}
+        onConfirm={confirmPlaceOrder}
+        submitting={submitting}
+        customer={{ name: form.name, phone: normalizePhone(form.phone) || form.phone, email: form.email }}
+        total={total}
+        lang={LANG}
+      />
     </>
   )
 }

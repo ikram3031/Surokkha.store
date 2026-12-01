@@ -134,9 +134,10 @@ export function initPixel() {
     })
 }
 
-export function pixelTrack(event: string, data?: Record<string, unknown>, eventId?: string) {
+// Dispatches or queues a Meta pixel track or trackCustom call safely
+const dispatchPixelEvent = (method: 'track' | 'trackCustom', event: string, data?: Record<string, unknown>, eventId?: string) => {
   try {
-    const args: unknown[] = ['track', event, data ?? {}, eventId ? { eventID: eventId } : undefined]
+    const args: unknown[] = [method, event, data ?? {}, eventId ? { eventID: eventId } : undefined]
     if (pending) {
       pending.push(args)
       initPixel()
@@ -144,8 +145,17 @@ export function pixelTrack(event: string, data?: Record<string, unknown>, eventI
       window.fbq?.(...args)
     }
   } catch {
-    /* tracking must never break the storefront */
   }
+}
+
+// Tracks a standard Meta pixel event
+export const pixelTrack = (event: string, data?: Record<string, unknown>, eventId?: string) => {
+  dispatchPixelEvent('track', event, data, eventId)
+}
+
+// Tracks a custom Meta pixel event
+export const pixelTrackCustom = (event: string, data?: Record<string, unknown>, eventId?: string) => {
+  dispatchPixelEvent('trackCustom', event, data, eventId)
 }
 
 function cookie(name: string): string {

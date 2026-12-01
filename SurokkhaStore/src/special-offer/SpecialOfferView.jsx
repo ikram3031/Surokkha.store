@@ -8,7 +8,7 @@ import { SITE_CONFIG, trackSitePage, trackProductEvents, pixelTrack } from './st
 import { getProduct } from '@/lib/api/products';
 import { mapApiProduct } from '@/lib/api/mappers';
 import StoreCards from './StoreCards.jsx';
-import { placeOrder, trackAddToCart, trackInitiateCheckout, minDelay, useCheckoutLead } from '@/lib/checkout-core';
+import { OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, minDelay, useCheckoutLead, validateCustomerForm } from '@/lib/checkout-core';
 
 const OFFER = {
   did: 'd5a81e97721c8101',
@@ -98,9 +98,9 @@ const SpecialOfferView = () => {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [failed, setFailed] = useState('');
   const [blockedPhone, setBlockedPhone] = useState(null);
-  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [honeypot, setHoneypot] = useState('');
@@ -226,10 +226,20 @@ const SpecialOfferView = () => {
       district: form.district,
       address: form.address.trim(),
     };
-    const bad = Object.fromEntries(Object.keys(FIELD_OK).map((k) => [k, !FIELD_OK[k](form[k])]));
+    const coreErrors = validateCustomerForm(
+      {
+        name: form.name,
+        phone: form.phone,
+        email: form.email,
+        address: form.address,
+        district: form.district,
+        thana: form.thana,
+      },
+      { lang: 'bn' },
+    );
+    const bad = Object.fromEntries(Object.keys(FIELD_OK).map((k) => [k, !!coreErrors[k]]));
     if (phoneBlocked) bad.phone = true;
     Object.keys(FIELD_OK).forEach((k) => { touchedRef.current[k] = true; });
-    bad.agree = !agree;
     setErrors(bad);
     const first = Object.keys(bad).find((k) => bad[k]);
     if (first) {
@@ -252,13 +262,34 @@ const SpecialOfferView = () => {
     `অর্ডার: MO 3 in 1 Combo × ${qty}${ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => `\n+ ${a.fullName} × ${addonQty[a.key]}`).join('')}\nনাম: ${v.name}\nফোন: ${v.phone}\nইমেইল: ${v.email}\nজেলা: ${v.district}\nঠিকানা: ${v.address}\nমোট: ৳${total}`,
   );
 
-  // Sends the order to the shop order API with free delivery
-  const onSubmit = async (e) => {
+  // Validates form, fires ClickedPurchase, and opens confirmation modal
+  const onSubmit = (e) => {
     e.preventDefault();
     if (sending) return;
     setFailed('');
     const v = validate();
     if (!v) return;
+    trackClickedPurchase(trackLines(), total, {
+      name: v.name,
+      phone: v.phone,
+      email: v.email,
+      address: v.address,
+      district: v.district,
+      thana: form.thana.trim(),
+    });
+    setConfirmOpen(true);
+  };
+
+  // Sends the order to the shop order API after modal confirmation
+  const confirmPlaceOrder = async () => {
+    if (sending) return;
+    const v = {
+      name: form.name.trim(),
+      phone: cleanPhone(form.phone),
+      email: form.email.trim(),
+      district: form.district,
+      address: form.address.trim(),
+    };
     setSending(true);
     submittingRef.current = true;
     try {
@@ -270,22 +301,25 @@ const SpecialOfferView = () => {
         shippingFee: 0,
         total,
         notes: [form.note.trim(), 'Special offer page (free delivery)'].filter(Boolean).join(' | '),
+        asLead: true,
         honeypot,
       });
       if (!res.ok && res.reason === 'contact_required') {
+        setConfirmOpen(false);
         setBlockedPhone({ phone: v.phone, message: SPAM_PHONE_MSG });
         fieldRefs.current.phone?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
       if (!res.ok) throw new Error(res.message);
       const orderNumber = res.orderNumber;
+      setConfirmOpen(false);
       setSuccess({ phone: v.phone, orderNumber });
       setForm(EMPTY_FORM);
-      setAgree(false);
       touchedRef.current = {};
       setQty(1);
       setAddonQty(EMPTY_ADDONS);
     } catch (err) {
+      setConfirmOpen(false);
       setFailed(fallbackLink(v));
     } finally {
       setSending(false);
@@ -507,10 +541,6 @@ const SpecialOfferView = () => {
                     <input id="fNote" value={form.note} onChange={(e) => setField('note', e.target.value)} />
                   </div>
                   <input className="hp-field" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
-                  <label className={`agree${errors.agree ? ' err' : ''}`}>
-                    <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); if (e.target.checked && errors.agree) setErrors((p) => ({ ...p, agree: false })); }} />
-                    <span>আমি অর্ডারের তথ্য সঠিক দিয়েছি এবং শর্তাবলীতে সম্মত আছি</span>
-                  </label>
                 </div>
 
                 <button type="submit" className={`btn btn-primary submit${sending ? ' loading' : ''}`} disabled={sending}>
@@ -572,6 +602,15 @@ const SpecialOfferView = () => {
           <button type="button" className="btn btn-primary" onClick={() => setSuccess(null)}>ঠিক আছে</button>
         </div>
       </div>
+      <OrderConfirmModal
+        open={confirmOpen}
+        onClose={() => { if (!sending) setConfirmOpen(false); }}
+        onConfirm={confirmPlaceOrder}
+        submitting={sending}
+        customer={{ name: form.name.trim(), phone: cleanPhone(form.phone) || form.phone, email: form.email.trim() }}
+        total={total}
+        lang="bn"
+      />
     </>
   );
 };

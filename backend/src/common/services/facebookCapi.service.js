@@ -857,8 +857,8 @@ export const sendServerAddToCartEvent = async ({
   }
 };
 
-// Sends server-side InitiateCheckout event to Meta Conversions API
-export const sendServerInitiateCheckoutEvent = async ({ customData, req = null, eventId = '', eventSourceUrl = '', user = {} }) => {
+// Sends a server-side checkout funnel event to Meta Conversions API
+const sendServerCheckoutFunnelEvent = async ({ eventName = 'InitiateCheckout', customData, req = null, eventId = '', eventSourceUrl = '', user = {} }) => {
   try {
     const metaConfig = await getMetaPixelConfig(req || eventSourceUrl);
     if (!metaConfig.isEnabled || !metaConfig.enableCapi) return;
@@ -904,7 +904,7 @@ export const sendServerInitiateCheckoutEvent = async ({ customData, req = null, 
 
     const eventData = [
       {
-        event_name: 'InitiateCheckout',
+        event_name: eventName,
         event_time: Math.floor(Date.now() / 1000),
         action_source: 'website',
         ...(eventSourceUrl ? { event_source_url: eventSourceUrl } : {}),
@@ -927,16 +927,22 @@ export const sendServerInitiateCheckoutEvent = async ({ customData, req = null, 
       .then(async (response) => {
         if (!response.ok) {
           const errData = await response.json();
-          console.warn('[Meta CAPI InitiateCheckout] Response error:', errData);
+          console.warn(`[Meta CAPI ${eventName}] Response error:`, errData);
         }
       })
       .catch((err) => {
-        console.warn('[Meta CAPI InitiateCheckout] Network error:', err.message);
+        console.warn(`[Meta CAPI ${eventName}] Network error:`, err.message);
       });
   } catch (err) {
-    console.warn('[Meta CAPI InitiateCheckout] Request builder exception:', err.message);
+    console.warn(`[Meta CAPI ${eventName}] Request builder exception:`, err.message);
   }
 };
+
+// Sends server-side InitiateCheckout event to Meta Conversions API
+export const sendServerInitiateCheckoutEvent = (params = {}) => sendServerCheckoutFunnelEvent({ ...params, eventName: 'InitiateCheckout' });
+
+// Sends server-side ClickedPurchase custom event to Meta Conversions API
+export const sendServerClickedPurchaseEvent = (params = {}) => sendServerCheckoutFunnelEvent({ ...params, eventName: 'ClickedPurchase' });
 
 // Sends server-side AddPaymentInfo event to Meta Conversions API
 export const sendServerAddPaymentInfoEvent = async ({ customData, req = null, eventId = '', eventSourceUrl = '', user = {} }) => {

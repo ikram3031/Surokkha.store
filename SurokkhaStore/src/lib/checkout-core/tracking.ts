@@ -1,6 +1,6 @@
-import { pixelTrack, setPixelUserData } from '@/lib/pixel'
+import { getFbIdentifiers, pixelTrack, pixelTrackCustom, setPixelUserData } from '@/lib/pixel'
 import { trackProductEvents } from '@/lib/api/productEvents'
-import { getCheckoutSessionId } from '@/lib/api/checkoutLeads'
+import { getCheckoutSessionId, saveCheckoutLead } from '@/lib/api/checkoutLeads'
 import { firstTime, noteAction } from './botGuard'
 
 export interface TrackLine {
@@ -46,4 +46,32 @@ export const trackOrderPlaced = (orderNumber: string, lines: TrackLine[], total:
     currency: 'BDT',
   }, orderNumber)
   trackProductEvents(lines.map((l) => ({ eventType: 'purchase', productKey: l.slug || l.id, productName: l.name, quantity: l.qty, value: l.price * l.qty })))
+}
+
+// Sends ClickedPurchase once per checkout session and persists the checkout lead with clickedPurchase flag
+export const trackClickedPurchase = (lines: TrackLine[], total: number, customer?: { name?: string; phone?: string; email?: string; address?: string; district?: string; thana?: string }) => {
+  noteAction('checkout')
+  if (!firstTime('cp')) return
+  const { fbp, fbc, externalId } = getFbIdentifiers()
+  pixelTrackCustom('ClickedPurchase', {
+    value: total,
+    currency: 'BDT',
+    content_ids: lines.map((l) => l.id),
+    content_type: 'product',
+    num_items: lines.reduce((s, l) => s + l.qty, 0),
+  }, `cp_${getCheckoutSessionId()}`)
+  saveCheckoutLead({
+    fullName: customer?.name || '',
+    phone: customer?.phone || '',
+    email: customer?.email || '',
+    address: customer?.address || '',
+    district: customer?.district || '',
+    thana: customer?.thana || '',
+    cartTotal: total,
+    items: lines.map((l) => ({ slug: l.slug || l.id, name: l.name, quantity: l.qty, unitPrice: l.price })),
+    clickedPurchase: true,
+    fbp,
+    fbc,
+    externalId,
+  })
 }

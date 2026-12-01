@@ -32,8 +32,8 @@ import {
 import { bn, taka } from '@/lib/bn'
 import { navigate } from '@/lib/router'
 import { productKeyOf } from '@/lib/api/productEvents'
-import { placeOrder, trackInitiateCheckout, useCheckoutLead, type TrackLine } from '@/lib/checkout-core'
-import { L } from '@/lib/i18n'
+import { OrderConfirmModal, placeOrder, trackClickedPurchase, trackInitiateCheckout, useCheckoutLead, validateCustomerForm, type TrackLine } from '@/lib/checkout-core'
+import { L, LANG } from '@/lib/i18n'
 // Orders above this subtotal are taken on WhatsApp (the backend caps website orders at the same amount)
 
 // Shared field styling — tighter and consistent on mobile
@@ -85,9 +85,9 @@ export function CheckoutPage() {
   const [sameAsBilling] = useState(true)
   const [ship, setShip] = useState({ fullName: '', phone: '', address: '', district: '', thana: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [agreed, setAgreed] = useState(false)
   const [honeypot, setHoneypot] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const submittingRef = useRef(false)
   const phoneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const emailTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -197,14 +197,26 @@ export function CheckoutPage() {
     }
   }
 
+  // Validates billing and optional shipping fields before opening confirmation
   const validate = () => {
+    const coreErrors = validateCustomerForm(
+      {
+        name: form.fullName,
+        phone: form.phone,
+        email: form.email,
+        address: form.address,
+        district: form.district,
+        thana: form.thana,
+      },
+      { lang: LANG, skipThana: false },
+    )
     const next: Record<string, string> = {}
-    if (!form.fullName.trim()) next.fullName = L('Enter your name', 'আপনার নাম লিখুন')
-    if (!isValidPhone(form.phone)) next.phone = L('Enter a valid mobile number (e.g. 01XXXXXXXXX)', '১১ ডিজিটের সঠিক মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)')
-    if (form.email.trim() && !isValidEmail(form.email)) next.email = L('Enter a valid email', 'সঠিক ইমেইল লিখুন')
-    if (form.address.trim().length < 5) next.address = L('Enter your full address with house, road and area', 'বাড়ি, রোড ও এলাকাসহ পূর্ণ ঠিকানা লিখুন')
-    if (!form.district) next.district = L('Select a district', 'জেলা নির্বাচন করুন')
-    if (form.thana.trim().length < 2) next.thana = L('Enter the thana / upazila', 'থানা / উপজেলার নাম লিখুন')
+    if (coreErrors.name) next.fullName = coreErrors.name
+    if (coreErrors.phone) next.phone = coreErrors.phone
+    if (coreErrors.email) next.email = coreErrors.email
+    if (coreErrors.address) next.address = coreErrors.address
+    if (coreErrors.district) next.district = coreErrors.district
+    if (coreErrors.thana) next.thana = coreErrors.thana
     if (!sameAsBilling) {
       if (!ship.fullName.trim()) next.ship_fullName = L('Enter the recipient name', 'প্রাপকের নাম লিখুন')
       if (!isValidPhone(ship.phone)) next.ship_phone = L('Enter a valid recipient mobile number', 'প্রাপকের সঠিক মোবাইল নম্বর দিন')
@@ -254,6 +266,7 @@ export function CheckoutPage() {
     }, 1000)
   }
 
+  // Validates form, checks spam list, fires ClickedPurchase, and opens confirmation modal
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (submittingRef.current) return
@@ -264,14 +277,11 @@ export function CheckoutPage() {
     }
     if (totals.groupShort)
       return toast.error(L(`${totals.groupShort.rule.name} needs at least ${taka(totals.groupShort.rule.minOrderAmount)} in pieces. Add more or remove it from your cart.`, `${totals.groupShort.rule.name}-এর জন্য কমপক্ষে ${taka(totals.groupShort.rule.minOrderAmount)} মূল্যের পিস প্রয়োজন। আরও যোগ করুন বা কার্ট থেকে মুছে ফেলুন।`))
-    if (!agreed) return toast.error(L('Please accept the terms to continue', 'অর্ডার করতে শর্তাবলীতে সম্মতি প্রদান করুন।'))
 
     submittingRef.current = true
-    leadSubmitting.current = true
     setSubmitting(true)
     try {
       const phone = normalizePhone(form.phone)
-      // Blocked only by phone or email (fake-order / spam list), never by IP
       const flagged = await checkPhone(phone.slice(-10)).catch(() => null)
       if (flagged?.isFake) {
         const msg = flagged.message || L('Please use a different valid phone number.', 'অনুগ্রহ করে অন্য একটি সঠিক মোবাইল নম্বর ব্যবহার করুন।')
@@ -287,7 +297,33 @@ export function CheckoutPage() {
           throw new Error(msg)
         }
       }
+      submittingRef.current = false
+      setSubmitting(false)
+      const district = form.district.trim()
+      trackClickedPurchase(trackLines(), totals.total, {
+        name: form.fullName,
+        phone,
+        email: form.email,
+        address: form.address,
+        district,
+        thana: form.thana,
+      })
+      setConfirmOpen(true)
+    } catch (err) {
+      submittingRef.current = false
+      setSubmitting(false)
+      toast.error(err instanceof Error ? err.message : L('Could not place the order. Please try again.', 'অর্ডার সম্পন্ন করা যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'))
+    }
+  }
 
+  // Places the order after the user confirms inside the modal
+  const confirmPlaceOrder = async () => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    leadSubmitting.current = true
+    setSubmitting(true)
+    try {
+      const phone = normalizePhone(form.phone)
       const district = form.district.trim()
       const billing = { name: form.fullName, phone, email: form.email, address: form.address, district, thana: form.thana }
       const res = await placeOrder({
@@ -311,6 +347,7 @@ export function CheckoutPage() {
         couponCode: coupon ? coupon.code : null,
         total: totals.total,
         notes: form.notes,
+        asLead: true,
         honeypot,
       })
       if (!res.ok) throw new Error(res.reason === 'contact_required' ? 'CONTACT_REQUIRED' : res.message)
@@ -328,12 +365,14 @@ export function CheckoutPage() {
         discount: totals.discount,
         total: totals.total,
       })
+      setConfirmOpen(false)
       clear()
       navigate('/order-confirmed', { replace: true })
     } catch (err) {
       submittingRef.current = false
       leadSubmitting.current = false
       setSubmitting(false)
+      setConfirmOpen(false)
       if (err instanceof Error && err.message === 'CONTACT_REQUIRED') {
         toast.error(L('Sorry, this order cannot be placed online. Please contact us.', 'দুঃখিত, এই অর্ডারটি অনলাইনে করা যাচ্ছে না। অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।'))
       } else {
@@ -383,7 +422,7 @@ export function CheckoutPage() {
                   placeholder="01XXXXXXXXX"
                 />
               </Field>
-              <Field label={`${L('Email', 'ইমেইল')} ${L('(optional)', '(ঐচ্ছিক)')}`} error={errors.email} htmlFor="email">
+              <Field label={L('Email', 'ইমেইল')} required error={errors.email} htmlFor="email">
                 <input
                   id="email"
                   type="email"
@@ -593,11 +632,7 @@ export function CheckoutPage() {
               </ol>
             </div>
 
-            <label className="flex cursor-pointer select-none items-start gap-3 text-base">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-primary" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-              <span>{L('I agree to the terms and refund policy.', 'আমি নিশ্চিত করছি যে আমি শর্তাবলী ও রিফান্ড পলিসি মেনে নিচ্ছি।')}</span>
-              <input className="absolute -left-[9999px] size-px opacity-0" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
-            </label>
+            <input className="absolute -left-[9999px] size-px opacity-0" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
 
             <Button type="submit" size="lg" className="h-12 w-full rounded-full text-lg" disabled={submitting}>
               {submitting ? (<span className="flex items-center gap-2"><span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />{L('Placing order...', 'অর্ডার প্রক্রিয়াধীন...')}</span>) : `${L('Confirm order', 'অর্ডার কনফার্ম করুন')} · ${taka(totals.total)}`}
@@ -605,6 +640,15 @@ export function CheckoutPage() {
           </aside>
         </div>
       </form>
+      <OrderConfirmModal
+        open={confirmOpen}
+        onClose={() => { if (!submitting) setConfirmOpen(false) }}
+        onConfirm={confirmPlaceOrder}
+        submitting={submitting}
+        customer={{ name: form.fullName, phone: normalizePhone(form.phone) || form.phone, email: form.email }}
+        total={totals.total}
+        lang={LANG}
+      />
     </div>
   )
 }

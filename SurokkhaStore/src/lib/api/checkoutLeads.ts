@@ -11,6 +11,7 @@ export interface CheckoutLeadPayload {
   thana: string
   cartTotal: number
   items: { slug: string; name: string; quantity: number; unitPrice: number }[]
+  clickedPurchase?: boolean
   customData?: Record<string, unknown>
   fbp?: string
   fbc?: string
