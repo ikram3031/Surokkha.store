@@ -68,9 +68,19 @@ export const getActiveDirectOffers = async () => {
   return offers;
 };
 
-// Best offer for one product id: highest percentage, and free delivery when any matching offer gives it
-const offerFor = (offers, keys) => {
-  const matches = offers.filter((o) => !o.siteWide && (o.products || []).some((id) => keys.has(id)));
+// Best offer for one product id: specific Direct Offers take priority over site-wide (minOrderAmount === 0) offers
+const offerFor = (offers, keys, isGroupOffer) => {
+  const specific = offers.filter((o) => !o.siteWide && (o.products || []).some((id) => keys.has(id)));
+  const matches = specific.length > 0
+    ? specific
+    : isGroupOffer
+      ? []
+      : offers.filter(
+          (o) =>
+            o.siteWide &&
+            !(Number(o.minOrderAmount) > 0) &&
+            !(o.excludedProducts || []).some((id) => keys.has(id)),
+        );
   if (matches.length === 0) return null;
   const best = matches.reduce((a, b) => ((b.discountPercent || 0) > (a.discountPercent || 0) ? b : a));
   return {
@@ -81,11 +91,11 @@ const offerFor = (offers, keys) => {
   };
 };
 
-// Public shape of active site-wide Direct Offers evaluated at checkout
+// Public shape of active site-wide Direct Offers with a minimum order threshold evaluated at checkout
 export const getSiteWideDirectOffers = async () => {
   const offers = await getActiveDirectOffers();
   return offers
-    .filter((o) => o.siteWide)
+    .filter((o) => o.siteWide && Number(o.minOrderAmount) > 0)
     .map((o) => ({
       id: String(o._id),
       name: o.name,
@@ -113,7 +123,7 @@ export const applyDirectOffers = async (products) => {
 
   for (const p of list) {
     const keys = new Set([p.id, p._id, p.did].filter(Boolean).map(String));
-    const offer = offerFor(offers, keys);
+    const offer = offerFor(offers, keys, Boolean(p.groupOffer));
     if (!offer) continue;
     p.directOffer = offer;
     if (offer.freeDelivery) p.freeDelivery = true;

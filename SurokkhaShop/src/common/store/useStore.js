@@ -1197,6 +1197,7 @@ export const useStore = create((set, get) => ({
     (siteWideOffers || []).forEach((offer) => {
       const excluded = new Set((offer.excludedProducts || []).map(String));
       let eligibleSubtotal = 0;
+      let discountableSubtotal = 0;
       Object.entries(cart).forEach(([k, q]) => {
         if (!(q > 0)) return;
         const slugKey = k.split(':::')[0];
@@ -1211,11 +1212,12 @@ export const useStore = create((set, get) => ({
           if (v) price = Number(v.offerPrice || v.price || price);
         }
         eligibleSubtotal += price * q;
+        if (!prod.directOffer && !prod.groupOffer) discountableSubtotal += price * q;
       });
       if (eligibleSubtotal <= 0 || eligibleSubtotal < Number(offer.minOrderAmount || 0)) return;
       if (offer.freeDelivery) siteWideFreeDelivery = true;
       if (offer.discountPercent > 0) {
-        const amt = Math.round((eligibleSubtotal * offer.discountPercent) / 100);
+        const amt = Math.round((discountableSubtotal * offer.discountPercent) / 100);
         if (amt > siteWideDiscount) {
           siteWideDiscount = amt;
           siteWideOfferName = offer.name || '';

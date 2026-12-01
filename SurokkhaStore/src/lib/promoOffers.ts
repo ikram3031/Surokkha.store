@@ -56,7 +56,7 @@ export const usePromoData = (): PromoData => {
 }
 
 type OfferLine = {
-  product: { id?: number | string; apiId?: string; did?: string; price: number }
+  product: { id?: number | string; apiId?: string; did?: string; price: number; directOffer?: unknown; groupOffer?: unknown }
   qty: number
 }
 
@@ -85,7 +85,11 @@ export const siteWideOfferTotals = (offers: SiteWideOffer[], lines: OfferLine[])
 
     if (offer.freeDelivery) freeDelivery = true
     if (offer.discountPercent > 0) {
-      const amount = Math.round((eligibleSubtotal * offer.discountPercent) / 100)
+      const discountableSubtotal = lines.reduce((sum, { product, qty }) => {
+        if (!(qty > 0) || isExcluded(product, excluded) || product.directOffer || product.groupOffer) return sum
+        return sum + Number(product.price || 0) * qty
+      }, 0)
+      const amount = Math.round((discountableSubtotal * offer.discountPercent) / 100)
       if (amount > bestDiscount) {
         bestDiscount = amount
         bestOfferName = offer.name
