@@ -12,6 +12,8 @@ export interface CheckoutLeadPayload {
   cartTotal: number
   items: { slug: string; name: string; quantity: number; unitPrice: number }[]
   clickedPurchase?: boolean
+  /** Tells the server to send its half of the InitiateCheckout pair (same ic_<sessionId> event id) */
+  initiateCheckout?: boolean
   customData?: Record<string, unknown>
   fbp?: string
   fbc?: string

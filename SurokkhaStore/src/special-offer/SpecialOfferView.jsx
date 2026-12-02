@@ -4,11 +4,11 @@ import DistrictPicker from './SpecialOfferDistrictPicker.jsx';
 import logoImg from './logo.png';
 import { STORE_WHATSAPP_NUMBER } from '@/lib/siteConfig';
 import { bn, tk, cleanPhone, phoneWrongSoFar, FIELD_OK, OFFER_DISTRICT_NAMES as DISTRICT_NAMES } from '@/lib/offerCheckout';
-import { SITE_CONFIG, trackSitePage, trackProductEvents, pixelTrack } from './storeCompat.js';
+import { SITE_CONFIG, trackSitePage, trackProductEvents } from './storeCompat.js';
 import { getProduct } from '@/lib/api/products';
 import { mapApiProduct } from '@/lib/api/mappers';
 import StoreCards from './StoreCards.jsx';
-import { OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, minDelay, useCheckoutLead, validateCustomerForm } from '@/lib/checkout-core';
+import { OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead, validateCustomerForm } from '@/lib/checkout-core';
 
 const OFFER = {
   did: 'd5a81e97721c8101',
@@ -21,6 +21,7 @@ const OFFER = {
 };
 
 const ADDONS = [];
+const EMPTY_ADDONS = Object.fromEntries(ADDONS.map((a) => [a.key, 0]));
 
 const MO_30 = [{ slug: 'pink-10' }, { slug: 'white-10' }, { slug: 'blue-10' }];
 
@@ -52,9 +53,6 @@ const trackSmartPackView = () => {
 
 // Builds a WhatsApp chat link with a prefilled message
 const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-
-// Sends a Meta pixel event through the Store pixel (it loads the pixel on first use)
-const track = (ev, data) => pixelTrack(ev, data);
 
 // Adds the template fonts to the document head once
 const useCampaignFonts = () => {
@@ -156,7 +154,7 @@ const SpecialOfferView = () => {
   useEffect(() => {
     trackSitePage('special-offer');
     trackSmartPackView();
-    track('ViewContent', { content_ids: [OFFER.did], content_type: 'product', content_name: OFFER.name, value: OFFER.offerPrice, currency: 'BDT' });
+    trackViewContent({ id: OFFER.did, name: OFFER.name, price: OFFER.offerPrice });
   }, []);
 
   useEffect(() => {

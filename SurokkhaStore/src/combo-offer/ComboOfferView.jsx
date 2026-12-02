@@ -8,8 +8,8 @@ import DistrictPicker from '../special-offer/SpecialOfferDistrictPicker.jsx';
 import logoImg from '../special-offer/logo.png';
 import { STORE_WHATSAPP_NUMBER } from '@/lib/siteConfig';
 import { bn, tk, cleanPhone, phoneWrongSoFar, FIELD_OK, OFFER_DISTRICT_NAMES as DISTRICT_NAMES } from '@/lib/offerCheckout';
-import { SITE_CONFIG, trackSitePage, trackProductEvents, pixelTrack } from '../special-offer/storeCompat.js';
-import { OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, minDelay, useCheckoutLead, validateCustomerForm } from '@/lib/checkout-core';
+import { SITE_CONFIG, trackSitePage, trackProductEvents } from '../special-offer/storeCompat.js';
+import { OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead, validateCustomerForm } from '@/lib/checkout-core';
 import { deliveryFee } from '@/lib/checkout';
 
 const OFFER = {
@@ -59,9 +59,6 @@ const trackComboView = () => {
 
 // Builds a WhatsApp chat link with a prefilled message
 const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-
-// Sends a Meta pixel event through the Store pixel (it loads the pixel on first use)
-const track = (ev, data) => pixelTrack(ev, data);
 
 // Adds the template fonts to the document head once
 const useCampaignFonts = () => {
@@ -183,7 +180,7 @@ const ComboOfferView = () => {
   useEffect(() => {
     trackSitePage('combo-offer');
     trackComboView();
-    track('ViewContent', { content_ids: [OFFER.did], content_type: 'product', content_name: OFFER.name, value: price.offer, currency: 'BDT' });
+    trackViewContent({ id: OFFER.did, name: OFFER.name, price: price.offer });
   }, []);
 
   useEffect(() => {

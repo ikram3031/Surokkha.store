@@ -79,7 +79,9 @@ function loadMatchData(): MatchData {
   } catch {
     /* storage blocked */
   }
-  return { country: 'bd', ct: 'dhaka', st: 'dhaka', ...saved }
+  // Only the country is assumed. A guessed city/state would be hashed and sent for every visitor,
+  // which lowers Meta's match quality instead of raising it: ct/st come from the checkout form.
+  return { country: 'bd', ...saved }
 }
 
 function toMatchData(c: { phone?: string; email?: string; fullName?: string; district?: string }): MatchData {

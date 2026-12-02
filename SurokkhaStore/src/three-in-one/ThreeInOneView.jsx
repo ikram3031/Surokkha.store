@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './threeInOne.css';
 import { STORE_WHATSAPP_NUMBER } from '@/lib/siteConfig';
 import { bn, tk, cleanPhone, phoneOk, phoneWrongSoFar } from '@/lib/offerCheckout';
-import { SITE_CONFIG, trackSitePage, trackProductEvents, pixelTrack } from '../special-offer/storeCompat.js';
-import { OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, minDelay, useCheckoutLead, validateCustomerField, validateCustomerForm } from '@/lib/checkout-core';
+import { SITE_CONFIG, trackSitePage, trackProductEvents } from '../special-offer/storeCompat.js';
+import { OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead, validateCustomerField, validateCustomerForm } from '@/lib/checkout-core';
 
 const OFFER = {
   did: '8c5e84fa18642aa8',
@@ -33,9 +33,6 @@ const FAKE_PHONE_MSG = 'অনুগ্রহ করে অন্য একট�
 
 // Builds a WhatsApp chat link with a prefilled message
 const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-
-// Sends a Meta pixel event
-const track = (ev, data) => pixelTrack(ev, data);
 
 // Adds the template fonts to the document head once
 const useCampaignFonts = () => {
@@ -125,7 +122,7 @@ const ThreeInOneView = () => {
 
   useEffect(() => {
     trackSitePage('3-in-1');
-    track('ViewContent', { content_ids: [OFFER.did], content_type: 'product', content_name: OFFER.name, value: OFFER.offerPrice, currency: 'BDT' });
+    trackViewContent({ id: OFFER.did, name: OFFER.name, price: OFFER.offerPrice });
   }, []);
 
   useEffect(() => {
@@ -336,7 +333,7 @@ const ThreeInOneView = () => {
               <span className="eyebrow"><b>7-IN-1 TRIAL</b> ৪টি আন্তর্জাতিক ব্র্যান্ড এক বক্সে</span>
               <div className="brandline">Multi-Brand Protection Pack</div>
               <h1 className="hero-title">Surokkha <em>7 in 1</em></h1>
-              <p className="hero-sub">এক বক্সে <strong>৭ ধরনের ১৪ পিস প্রিমিয়াম প্রোটেকশন প্যাক</strong>, প্রতিটা ভ্যারিয়েন্ট ২ পিস করে। আলাদা বক্স না কিনে সবগুলো ট্রাই করে বেছে নিন আপনার সেরা পছন্দ।</p>
+              <p className="hero-sub">এক বক্সে <strong>৭ ধরনের ১৪ পিস প্রিমিয়াম কেয়ার প্যাক</strong>, প্রতিটা ভ্যারিয়েন্ট ২ পিস করে। আলাদা বক্স না কিনে সবগুলো ট্রাই করে বেছে নিন আপনার সেরা পছন্দ।</p>
 
               <div className="mix">
                 <span className="chip"><i style={{ background: '#f4a7c4' }} />MO Pink <small>× ২</small></span>
