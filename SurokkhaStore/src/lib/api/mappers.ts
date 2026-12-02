@@ -131,7 +131,6 @@ export function mapApiProduct(raw: ApiProduct): Product {
     regularPrice: highestRegular > actualPrice ? highestRegular : undefined,
     inStock:
       raw.isOutOfStock !== true &&
-      raw.stockAmount !== 0 &&
       !['outofstock', 'out_of_stock'].includes(String(raw.stockStatus ?? 'instock').toLowerCase()),
     freeDelivery: raw.freeDelivery === true || undefined,
     directOffer: raw.directOffer || undefined,

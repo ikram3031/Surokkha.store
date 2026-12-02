@@ -7,12 +7,32 @@ import App from './App.jsx';
 import { clientConfig, applyConfigOverrides } from './clientConfig';
 import { apiClient, resolveImageUrl } from './lib/api-client';
 
-// Automatically recovers from stale chunk errors when a new deployment occurs
+// Automatically recovers from stale chunk errors and clears outdated caches when a new build deploys
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
     window.location.reload();
   });
+
+  const currentVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '';
+  const storedVersion = localStorage.getItem('app_version');
+  if (currentVersion && storedVersion && storedVersion !== currentVersion) {
+    localStorage.setItem('app_version', currentVersion);
+    if ('caches' in window) {
+      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => {});
+    }
+  } else if (currentVersion && !storedVersion) {
+    localStorage.setItem('app_version', currentVersion);
+  }
+
+  if ('serviceWorker' in navigator) {
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+  }
 }
 
 // Fetches the Site Config overrides saved from the dashboard; the cached copy is used if this fails

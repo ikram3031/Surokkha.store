@@ -94,7 +94,6 @@ export function ProductPage({ slug }: { slug: string }) {
         const raw = unwrapOne(res)
         if (!raw || raw.isActive === false) throw new Error('not found')
         const mapped = mapApiProduct(raw)
-        if (mapped.inStock === false) throw new Error('not found')
         if (cancelled) return
         setProduct(mapped)
         document.title = withSite(L(`Buy ${mapped.name} online in Bangladesh`, `${mapped.name} কিনুন অনলাইনে`))
