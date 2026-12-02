@@ -3,7 +3,7 @@ import { resolveMediaUrl } from '@/lib/api/client'
 import { navigate, productPath } from '@/lib/router'
 import { L } from '@/lib/i18n'
 
-// Ported from SurokkhaShop's HeroBannerSlider (Trial Pack, Ultimate 3-in-1, Protection Combo banners).
+// Ported from SurokkhaShop's HeroBannerSlider (Trial Pack, Ultimate 3-in-1, Care Combo banners).
 interface HeroSlide {
   key: string
   badge: string

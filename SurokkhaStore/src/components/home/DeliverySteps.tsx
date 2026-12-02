@@ -8,8 +8,8 @@ const steps = [
     text: L('Check out as a guest, no account needed. Cash on delivery is available.', 'অ্যাকাউন্ট ছাড়াই গেস্ট হিসেবে অর্ডার করুন। ক্যাশ অন ডেলিভারি সুবিধা আছে।'),
   },
   {
-    title: L('We pack it plainly', 'আমরা সাধারণ প্যাকেটে পাঠাই'),
-    text: L('A plain box with nothing on the outside about what is inside.', 'সাধারণ বক্স, বাইরে ভেতরের পণ্যের কোনো উল্লেখ থাকে না।'),
+    title: L('We pack your order', 'আমরা অর্ডার প্যাক করি'),
+    text: L('Checked and sealed in a sturdy box the same day.', 'একই দিনে যাচাই করে মজবুত বক্সে সিল করা হয়।'),
   },
   {
     title: L('Delivered to you', 'আপনার কাছে ডেলিভারি'),

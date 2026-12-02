@@ -2,11 +2,15 @@ import type { ProductArt } from '@/components/icons/ArtIcons'
 import type { GroupOfferRule } from '@/lib/api/groupOffers'
 import { L } from '@/lib/i18n'
 
-export type ProductCategory = 'wellness' | 'personal-care' | 'combo'
+/** A category slug as the dashboard defines it, e.g. 'wellness', 'perfume'. '' when a product has none. */
+export type ProductCategory = string
 
 export interface Product {
   id: number
+  /** Primary category slug, from the API. Drives the art/tint lookups. */
   cat: ProductCategory
+  /** Primary category's display name as the dashboard set it; shown on cards and the product page. */
+  catName?: string
   name: string
   desc: string
   price: number
@@ -50,19 +54,28 @@ export const products: Product[] = [
   { id: 5, cat: 'combo', name: 'Ultimate 3-in-1 Pack', desc: '30 pcs, all 3 MO editions', price: 1060, art: 'combo', badge: 'Great Value' },
 ]
 
-export const catLabel: Record<ProductCategory, string> = {
+// Fallback labels for the three buckets the hardcoded catalog below uses. API products carry
+// their own `catName`, so nothing here is consulted for them: never add a category to this map.
+const FALLBACK_LABEL: Record<string, string> = {
   wellness: L('Wellness Care', 'ওয়েলনেস কেয়ার'),
   'personal-care': L('Personal Care', 'পার্সোনাল কেয়ার'),
   combo: L('Combo Packs', 'কম্বো প্যাক'),
 }
 
+/** A product's category name for display: what the dashboard set, else a known fallback, else nothing. */
+export const categoryNameOf = (product: Pick<Product, 'cat' | 'catName'>): string =>
+  product.catName || FALLBACK_LABEL[product.cat] || ''
+
 // Soft tint behind each product's art, grouped by category.
 // These are decorative/product-grouping colors tied to brand hues,
 // kept as theme tokens (muted/accent/secondary) so they still follow the theme.
-export const catBg: Record<ProductCategory, string> = {
+const CAT_BG: Record<string, string> = {
   wellness: 'bg-secondary',
   'personal-care': 'bg-accent',
   combo: 'bg-muted',
 }
+
+/** Tint behind a product's art. Categories with no tint of their own fall back to the neutral one. */
+export const catBg = (cat: ProductCategory): string => CAT_BG[cat] || 'bg-secondary'
 
 export const SHIP_FEE = 60

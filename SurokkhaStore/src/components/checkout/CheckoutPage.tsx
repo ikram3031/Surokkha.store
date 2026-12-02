@@ -548,7 +548,7 @@ export function CheckoutPage() {
                   {product.image ? (
                     <img src={product.image} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
                   ) : (
-                    <div className={`h-14 w-14 shrink-0 rounded-xl p-2 ${catBg[product.cat]}`}>
+                    <div className={`h-14 w-14 shrink-0 rounded-xl p-2 ${catBg(product.cat)}`}>
                       <ProductArtIcon art={product.art} c1={product.c1} c2={product.c2} />
                     </div>
                   )}

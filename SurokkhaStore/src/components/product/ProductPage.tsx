@@ -3,7 +3,7 @@ import { Minus, Plus, ShieldCheck, ShoppingCart, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ProductArtIcon } from '@/components/icons/ArtIcons'
 import { ProductCard } from '@/components/shop/ProductCard'
-import { catBg, catLabel, type Product } from '@/data/products'
+import { catBg, categoryNameOf, type Product } from '@/data/products'
 import { useCart } from '@/context/CartContext'
 import { useProducts } from '@/hooks/useProducts'
 import { getProduct } from '@/lib/api/products'
@@ -174,7 +174,7 @@ export function ProductPage({ slug }: { slug: string }) {
     <div className="mx-auto max-w-7xl px-4 py-8 md:py-12">
     <div className="grid gap-8 md:grid-cols-2 md:gap-12">
       <div>
-        <div className={`flex h-80 w-full items-center justify-center overflow-hidden rounded-xl border border-border sm:h-[28rem] ${catBg[product.cat]}`}>
+        <div className={`flex h-80 w-full items-center justify-center overflow-hidden rounded-xl border border-border sm:h-[28rem] ${catBg(product.cat)}`}>
           {images.length > 0 ? (
             <img src={images[activeImage]} alt={product.name} className="h-full w-full object-cover" />
           ) : (
@@ -201,7 +201,7 @@ export function ProductPage({ slug }: { slug: string }) {
       </div>
 
       <div>
-        <p className="text-sm text-muted-foreground">{catLabel[product.cat]}</p>
+        <p className="text-sm text-muted-foreground">{categoryNameOf(product)}</p>
         <h1 className="mt-1 font-display text-2xl font-bold leading-snug md:text-3xl">{product.name}</h1>
 
         <div className="mt-4 flex items-baseline gap-3">

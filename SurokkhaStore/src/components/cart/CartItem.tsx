@@ -18,7 +18,7 @@ export function CartItem({ product, qty }: { product: Product; qty: number }) {
           className="h-16 w-16 shrink-0 rounded-xl object-cover"
         />
       ) : (
-        <div className={`h-16 w-16 shrink-0 rounded-xl p-2 ${catBg[product.cat]}`}>
+        <div className={`h-16 w-16 shrink-0 rounded-xl p-2 ${catBg(product.cat)}`}>
           <ProductArtIcon art={product.art} c1={product.c1} c2={product.c2} />
         </div>
       )}

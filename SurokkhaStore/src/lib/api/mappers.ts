@@ -42,24 +42,27 @@ export interface ApiProduct {
   [key: string]: unknown
 }
 
-const DEFAULT_ART_BY_CATEGORY: Record<ProductCategory, { art: ProductArt; c1: string; c2: string }> = {
+// Drawn art and its colours per category slug. A category with no entry gets the neutral default,
+// so a new dashboard category needs no code change to show up correctly.
+const DEFAULT_ART: { art: ProductArt; c1: string; c2: string } = { art: 'box', c1: '#F4919F', c2: '#C9475F' }
+const ART_BY_CATEGORY: Record<string, { art: ProductArt; c1: string; c2: string }> = {
   wellness: { art: 'box', c1: '#F4919F', c2: '#C9475F' },
   'personal-care': { art: 'bottle', c1: '#F5E6D3', c2: '#948B86' },
+  skincare: { art: 'bottle', c1: '#F5E6D3', c2: '#948B86' },
+  perfume: { art: 'bottle', c1: '#F5E6D3', c2: '#948B86' },
   combo: { art: 'combo', c1: '#F4919F', c2: '#C9475F' },
 }
 
-function categoryNameOf(raw: ApiProduct['category'] | string | undefined): string {
-  if (!raw) return ''
-  if (typeof raw === 'string') return raw
-  return raw.name ?? raw.slug ?? ''
-}
-
-/** Best-effort guess at which of our three catalog buckets an API category belongs to. */
-function normalizeCategory(raw: string): ProductCategory {
-  const name = raw.toLowerCase()
-  if (name.includes('combo')) return 'combo'
-  if (name.includes('personal') || name.includes('care') || name.includes('moisture') || name.includes('skin')) return 'personal-care'
-  return 'wellness'
+/** The product's primary category, exactly as the dashboard defines it: no guessing, no bucketing. */
+function primaryCategoryOf(raw: ApiProduct): { slug: ProductCategory; name: string } {
+  const first = Array.isArray(raw.categories) ? raw.categories.find((c) => c?.slug || c?.name) : undefined
+  const fromCategory =
+    typeof raw.category === 'object' && raw.category ? raw.category : undefined
+  const picked = first ?? fromCategory
+  if (picked) return { slug: picked.slug ?? '', name: picked.name ?? picked.slug ?? '' }
+  // Legacy shapes: `category` as a bare string, or a separate categoryName
+  const plain = typeof raw.category === 'string' ? raw.category : raw.categoryName || ''
+  return { slug: plain.toLowerCase().replace(/\s+/g, '-'), name: plain }
 }
 
 function toNumericId(raw: ApiProduct): number {
@@ -99,9 +102,9 @@ function htmlToText(html: string): string {
 
 /** Maps a loosely-typed API product into the shape the UI (ProductCard, cart, filters) expects. */
 export function mapApiProduct(raw: ApiProduct): Product {
-  const categoryName = categoryNameOf(raw.category) || raw.categoryName || ''
-  const cat = normalizeCategory(categoryName)
-  const visual = DEFAULT_ART_BY_CATEGORY[cat]
+  const category = primaryCategoryOf(raw)
+  const cat = category.slug
+  const visual = ART_BY_CATEGORY[cat] ?? DEFAULT_ART
   // Same rule as the backend: a sale exists when offerPrice is positive and below price. `price` comes first
   // because some products carry a stale imported `regularPrice` that hid the real offer.
   const listPrice = Number(raw.price || raw.salePrice || raw.regularPrice || 0)
@@ -114,6 +117,7 @@ export function mapApiProduct(raw: ApiProduct): Product {
   return {
     id: toNumericId(raw),
     cat,
+    catName: category.name || undefined,
     name: raw.name || raw.title || L('Product', 'প্রোডাক্ট'),
     desc: htmlToText(rawDesc),
     descHtml: HTML_TAG_RX.test(rawDesc) ? rawDesc : undefined,

@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ProductArtIcon } from '@/components/icons/ArtIcons'
-import { catBg, catLabel, type Product } from '@/data/products'
+import { catBg, categoryNameOf, type Product } from '@/data/products'
 import { bn, taka } from '@/lib/bn'
 import { useCart } from '@/context/CartContext'
 import { navigate, productPath } from '@/lib/router'
@@ -20,7 +20,7 @@ export function ProductCard({ product }: { product: Product }) {
       className={`group h-full gap-0 overflow-hidden p-0 ${product.slug ? 'cursor-pointer' : ''}`}
       onClick={product.slug ? () => navigate(productPath(product.slug!)) : undefined}
     >
-      <div className={`relative flex aspect-square items-center justify-center ${catBg[product.cat]}`}>
+      <div className={`relative flex aspect-square items-center justify-center ${catBg(product.cat)}`}>
         {product.badge && (
           <Badge className="absolute left-3 top-3 bg-card text-primary hover:bg-card">
             {product.badge}
@@ -63,7 +63,7 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       {/* Fixed-height title block + mt-auto footer keeps every card the same height, whatever the name length */}
       <CardContent className="flex flex-1 flex-col p-3 sm:p-4">
-        <p className="truncate text-xs font-medium text-zinc-800">{catLabel[product.cat]}</p>
+        <p className="truncate text-xs font-medium text-zinc-800">{categoryNameOf(product)}</p>
         <h3 className="mt-1 line-clamp-2 min-h-[2.5em] font-product text-sm font-semibold leading-snug text-zinc-950 sm:text-[15px]" title={product.name}>
           {product.name}
         </h3>

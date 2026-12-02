@@ -1,3 +1,5 @@
+import { LANG } from '@/lib/i18n'
+
 // Falls back to the live StoreWeb API: .env files are gitignored, so a server build may not have one
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://web.surokkha.store/store/v1'
 
@@ -44,8 +46,10 @@ export class ApiError extends Error {
 export type QueryParams = Record<string, string | number | boolean | undefined | null>
 
 function toQueryString(params?: QueryParams): string {
-  // The API answers in Bengali for browsers whose Accept-Language includes "bn"; the storefront is English-only
-  const search = new URLSearchParams({ lang: 'en' })
+  // Ask the API in the language the site shows, so dashboard-authored Bangla names (categories,
+  // products) come through instead of their English originals. Fields with no translation fall back
+  // to English server-side, so nothing goes blank.
+  const search = new URLSearchParams({ lang: LANG })
   if (!params) return `?${search}`
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null || value === '') continue

@@ -65,8 +65,9 @@ export function ComboProducts() {
   )
 }
 
-/** Everything that is neither MO nor a combo: other wellness and personal care. */
+/** Everything that is neither MO nor a combo. The mix depends on which categories the dashboard
+ *  holds, so the heading names no single category. */
 export function WellnessProducts() {
   const { rest } = useCatalogGroups()
-  return <ProductCarousel id="wellness" title={L('More wellness products', 'আরও ওয়েলনেস প্রোডাক্টস')} subtitle={L('Trusted brands for everyday personal care', 'প্রতিদিনের ব্যক্তিগত যত্নে বিশ্বস্ত ব্র্যান্ড')} products={rest} />
+  return <ProductCarousel id="more-products" title={L('More products', 'আরও প্রোডাক্ট')} subtitle={L('Trusted brands for everyday care', 'প্রতিদিনের যত্নে বিশ্বস্ত ব্র্যান্ড')} products={rest} />
 }

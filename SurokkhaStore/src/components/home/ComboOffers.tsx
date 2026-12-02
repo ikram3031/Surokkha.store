@@ -153,7 +153,7 @@ export function ComboOffers() {
               <ComboCard
                 product={right}
                 theme={VIOLET}
-                badge={right.slug === RIGHT.slug || right.apiId === RIGHT.id ? L('🔥 Protection combo • 20 pcs + care', '🔥 প্রোটেকশন কম্বো • ২০ পিস + কেয়ার') : L('🔥 Limited combo deal', '🔥 সীমিত কম্বো ডিল')}
+                badge={right.slug === RIGHT.slug || right.apiId === RIGHT.id ? L('🔥 Care combo • 20 pcs + care', '🔥 কেয়ার কম্বো • ২০ পিস + কেয়ার') : L('🔥 Limited combo deal', '🔥 সীমিত কম্বো ডিল')}
                 contents={right.slug === RIGHT.slug || right.apiId === RIGHT.id ? L('Two full 10-piece boxes plus a 50g personal care pack.', '১০ পিসের ২টি সম্পূর্ণ বক্স এবং ৫০ গ্রামের একটি পার্সোনাল কেয়ার প্যাক।') : right.desc}
                 note={right.slug === RIGHT.slug || right.apiId === RIGHT.id ? L('20 pcs + 50g', '২০ পিস + ৫০ গ্রাম') : L('Combo deal', 'কম্বো ডিল')}
               />

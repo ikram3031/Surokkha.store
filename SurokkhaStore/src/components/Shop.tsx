@@ -1,5 +1,5 @@
 import { forwardRef, useMemo } from 'react'
-import { catLabel } from '@/data/products'
+import { categoryNameOf } from '@/data/products'
 import { useProducts } from '@/hooks/useProducts'
 import { FilterBar, type ShopFilter } from '@/components/shop/FilterBar'
 import { ProductGrid } from '@/components/shop/ProductGrid'
@@ -26,7 +26,7 @@ export const Shop = forwardRef<HTMLDivElement, ShopProps>(function Shop(
     return products.filter(
       (p) =>
         (filter === 'all' || (bySlug ? p.categorySlugs?.includes(filter) : p.cat === filter)) &&
-        (!q || (p.name + p.desc + catLabel[p.cat]).toLowerCase().includes(q)),
+        (!q || (p.name + p.desc + categoryNameOf(p)).toLowerCase().includes(q)),
     )
   }, [products, filter, query])
 
