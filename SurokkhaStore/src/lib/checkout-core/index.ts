@@ -1,4 +1,5 @@
 export * from './config'
+export * from './fieldsConfig'
 export * from './botGuard'
 export * from './tracking'
 export * from './placeOrder'

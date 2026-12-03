@@ -33,7 +33,7 @@ import { siteWideOfferTotals, usePromoData } from '@/lib/promoOffers'
 import { bn, taka } from '@/lib/bn'
 import { navigate } from '@/lib/router'
 import { productKeyOf } from '@/lib/api/productEvents'
-import { OrderConfirmModal, placeOrder, trackClickedPurchase, trackInitiateCheckout, useCheckoutLead, validateCustomerForm, type TrackLine } from '@/lib/checkout-core'
+import { isFieldRequired, isFieldShown, OrderConfirmModal, placeOrder, trackClickedPurchase, trackInitiateCheckout, useCheckoutLead, validateCustomerForm, type TrackLine } from '@/lib/checkout-core'
 import { L, LANG } from '@/lib/i18n'
 // Orders above this subtotal are taken on WhatsApp (the backend caps website orders at the same amount)
 
@@ -211,7 +211,7 @@ export function CheckoutPage() {
         district: form.district,
         thana: form.thana,
       },
-      { lang: LANG, skipThana: false },
+      { lang: LANG },
     )
     const next: Record<string, string> = {}
     if (coreErrors.name) next.fullName = coreErrors.name
@@ -221,11 +221,11 @@ export function CheckoutPage() {
     if (coreErrors.district) next.district = coreErrors.district
     if (coreErrors.thana) next.thana = coreErrors.thana
     if (!sameAsBilling) {
-      if (!ship.fullName.trim()) next.ship_fullName = L('Enter the recipient name', 'প্রাপকের নাম লিখুন')
-      if (!isValidPhone(ship.phone)) next.ship_phone = L('Enter a valid recipient mobile number', 'প্রাপকের সঠিক মোবাইল নম্বর দিন')
-      if (ship.address.trim().length < 5) next.ship_address = L('Enter the recipient full address', 'প্রাপকের পূর্ণ ঠিকানা লিখুন')
-      if (!ship.district) next.ship_district = L('Select a district', 'জেলা নির্বাচন করুন')
-      if (ship.thana.trim().length < 2) next.ship_thana = L('Enter the thana / upazila', 'থানা / উপজেলার নাম লিখুন')
+      if (isFieldRequired('name') && !ship.fullName.trim()) next.ship_fullName = L('Enter the recipient name', 'প্রাপকের নাম লিখুন')
+      if (isFieldRequired('phone') && !isValidPhone(ship.phone)) next.ship_phone = L('Enter a valid recipient mobile number', 'প্রাপকের সঠিক মোবাইল নম্বর দিন')
+      if (isFieldRequired('address') && ship.address.trim().length < 5) next.ship_address = L('Enter the recipient full address', 'প্রাপকের পূর্ণ ঠিকানা লিখুন')
+      if (isFieldRequired('district') && !ship.district) next.ship_district = L('Select a district', 'জেলা নির্বাচন করুন')
+      if (isFieldRequired('thana') && ship.thana.trim().length < 2) next.ship_thana = L('Enter the thana / upazila', 'থানা / উপজেলার নাম লিখুন')
     }
     setErrors(next)
     return next
@@ -303,7 +303,8 @@ export function CheckoutPage() {
       submittingRef.current = false
       setSubmitting(false)
       const district = form.district.trim()
-      trackClickedPurchase(trackLines(), totals.total, {
+      // Delivery charge stays out of the tracked value
+      trackClickedPurchase(trackLines(), Math.max(0, subtotal - totals.discount), {
         name: form.fullName,
         phone,
         email: form.email,
@@ -402,7 +403,7 @@ export function CheckoutPage() {
               <span className="rounded-md bg-secondary px-2.5 py-1 text-sm font-semibold text-secondary-foreground">{L('Step 1', 'ধাপ ১')}</span>
             </div>
 
-            <Field label={L('Your name', 'আপনার নাম')} required error={errors.fullName} htmlFor="fullName">
+            <Field label={L('Your name', 'আপনার নাম')} required={isFieldRequired('name')} error={errors.fullName} htmlFor="fullName">
               <input
                 id="fullName"
                 className={fieldClass(errors.fullName)}
@@ -414,7 +415,7 @@ export function CheckoutPage() {
             </Field>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label={L('Mobile number', 'মোবাইল নম্বর')} required error={errors.phone} htmlFor="phone">
+              <Field label={L('Mobile number', 'মোবাইল নম্বর')} required={isFieldRequired('phone')} error={errors.phone} htmlFor="phone">
                 <input
                   id="phone"
                   className={`${fieldClass(errors.phone)} font-mono`}
@@ -425,20 +426,27 @@ export function CheckoutPage() {
                   placeholder="01XXXXXXXXX"
                 />
               </Field>
-              <Field label={L('Email', 'ইমেইল')} required error={errors.email} htmlFor="email">
-                <input
-                  id="email"
-                  type="email"
-                  className={fieldClass(errors.email)}
-                  value={form.email}
-                  onChange={(e) => onEmailChange(e.target.value)}
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                />
-              </Field>
+              {isFieldShown('email') && (
+                <Field
+                  label={isFieldRequired('email') ? L('Email', 'ইমেইল') : L('Email (optional)', 'ইমেইল (ঐচ্ছিক)')}
+                  required={isFieldRequired('email')}
+                  error={errors.email}
+                  htmlFor="email"
+                >
+                  <input
+                    id="email"
+                    type="email"
+                    className={fieldClass(errors.email)}
+                    value={form.email}
+                    onChange={(e) => onEmailChange(e.target.value)}
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                  />
+                </Field>
+              )}
             </div>
 
-            <Field label={L('Full address', 'বিস্তারিত ঠিকানা')} required error={errors.address} htmlFor="address">
+            <Field label={L('Full address', 'বিস্তারিত ঠিকানা')} required={isFieldRequired('address')} error={errors.address} htmlFor="address">
               <textarea
                 id="address"
                 rows={2}
@@ -451,7 +459,7 @@ export function CheckoutPage() {
             </Field>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label={L('District', 'জেলা')} required error={errors.district} htmlFor="billingDistrict">
+              <Field label={L('District', 'জেলা')} required={isFieldRequired('district')} error={errors.district} htmlFor="billingDistrict">
                 <LocationSelect
                   id="billingDistrict"
                   value={form.district}
@@ -461,16 +469,23 @@ export function CheckoutPage() {
                   error={errors.district}
                 />
               </Field>
-              <Field label={L('Thana / Upazila', 'থানা / উপজেলা')} error={errors.thana} htmlFor="billingThana">
-                <input
-                  id="billingThana"
-                  className={fieldClass(errors.thana)}
-                  value={form.thana}
-                  onChange={(e) => set('thana', e.target.value)}
-                  autoComplete="address-level3"
-                  placeholder={L('e.g. Mirpur, Savar', 'যেমন: মিরপুর, সাভার')}
-                />
-              </Field>
+              {isFieldShown('thana') && (
+                <Field
+                  label={isFieldRequired('thana') ? L('Thana / Upazila', 'থানা / উপজেলা') : L('Thana / Upazila (optional)', 'থানা / উপজেলা (ঐচ্ছিক)')}
+                  required={isFieldRequired('thana')}
+                  error={errors.thana}
+                  htmlFor="billingThana"
+                >
+                  <input
+                    id="billingThana"
+                    className={fieldClass(errors.thana)}
+                    value={form.thana}
+                    onChange={(e) => set('thana', e.target.value)}
+                    autoComplete="address-level3"
+                    placeholder={L('e.g. Mirpur, Savar', 'যেমন: মিরপুর, সাভার')}
+                  />
+                </Field>
+              )}
             </div>
 
             <Field label={L('Order note (optional)', 'অর্ডার নোট (ঐচ্ছিক)')} htmlFor="notes">

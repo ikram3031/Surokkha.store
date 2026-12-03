@@ -3,7 +3,7 @@ import './threeInOne.css';
 import { STORE_WHATSAPP_NUMBER } from '@/lib/siteConfig';
 import { bn, tk, cleanPhone, phoneOk, phoneWrongSoFar } from '@/lib/offerCheckout';
 import { SITE_CONFIG, trackSitePage, trackProductEvents } from '../special-offer/storeCompat.js';
-import { OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead, validateCustomerField, validateCustomerForm } from '@/lib/checkout-core';
+import { isFieldRequired, isFieldShown, OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead, validateCustomerField, validateCustomerForm } from '@/lib/checkout-core';
 
 const OFFER = {
   did: '8c5e84fa18642aa8',
@@ -165,34 +165,24 @@ const ThreeInOneView = () => {
   const setField = (k, v) => {
     setForm((prev) => ({ ...prev, [k]: v }));
     if (k === 'phone') checkPhoneListed(v);
-    const bad = k === 'name'
-      ? v.trim().length < 2
-      : k === 'phone'
-        ? (touchedRef.current.phone ? !phoneOk(cleanPhone(v)) : phoneWrongSoFar(v))
-        : k === 'email'
-          ? (touchedRef.current.email ? !!validateCustomerField('email', v, { lang: 'bn' }) : false)
-          : k === 'address'
-            ? v.trim().length < 5
-            : k === 'thana'
-              ? v.trim().length < 2
-              : false;
+    const bad = k === 'phone'
+      ? (touchedRef.current.phone ? !phoneOk(cleanPhone(v)) : phoneWrongSoFar(v))
+      : k === 'email'
+        ? (touchedRef.current.email ? !!validateCustomerField('email', v, { lang: 'bn' }) : false)
+        : ['name', 'address', 'thana'].includes(k)
+          ? !!validateCustomerField(k, v, { lang: 'bn' })
+          : false;
     if (bad !== !!errors[k]) setErrors((prev) => ({ ...prev, [k]: bad }));
   };
 
   // Marks field as touched on blur and verifies value
   const onFieldBlur = (k) => {
     touchedRef.current[k] = true;
-    const bad = k === 'name'
-      ? form.name.trim().length < 2
-      : k === 'phone'
-        ? !phoneOk(cleanPhone(form.phone))
-        : k === 'email'
-          ? !!validateCustomerField('email', form.email, { lang: 'bn' })
-          : k === 'address'
-            ? form.address.trim().length < 5
-            : k === 'thana'
-              ? form.thana.trim().length < 2
-              : false;
+    const bad = k === 'phone'
+      ? !phoneOk(cleanPhone(form.phone))
+      : ['name', 'email', 'address', 'thana'].includes(k)
+        ? !!validateCustomerField(k, form[k], { lang: 'bn' })
+        : false;
     if (bad !== !!errors[k]) setErrors((prev) => ({ ...prev, [k]: bad }));
   };
 
@@ -553,27 +543,31 @@ const ThreeInOneView = () => {
                 <p className="form-sub">সঠিক নম্বর দিন, এই নম্বরেই কল করে অর্ডার কনফার্ম করা হবে।</p>
                 <div className="fields">
                   <div className={`field${errors.name ? ' err' : ''}`}>
-                    <label htmlFor="fName">আপনার নাম <em>*</em></label>
+                    <label htmlFor="fName">আপনার নাম {isFieldRequired('name') && <em>*</em>}</label>
                     <input id="fName" ref={reg('name')} onBlur={() => onFieldBlur('name')} autoComplete="name" placeholder="যেমন: রাকিব হাসান" value={form.name} onChange={(e) => setField('name', e.target.value)} />
                     <div className="msg">আপনার নাম লিখুন</div>
                   </div>
                   <div className={`field${errors.phone || phoneBlocked ? ' err' : ''}`}>
-                    <label htmlFor="fPhone">মোবাইল নম্বর <em>*</em></label>
+                    <label htmlFor="fPhone">মোবাইল নম্বর {isFieldRequired('phone') && <em>*</em>}</label>
                     <input id="fPhone" ref={reg('phone')} onBlur={() => onFieldBlur('phone')} type="tel" inputMode="numeric" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={14} value={form.phone} onChange={(e) => setField('phone', e.target.value)} />
                     <div className="msg">{phoneBlocked ? phoneBlocked.message : 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)'}</div>
                   </div>
-                  <div className={`field${errors.email ? ' err' : ''}`}>
-                    <label htmlFor="fEmail">ইমেইল <em>*</em></label>
-                    <input id="fEmail" ref={reg('email')} onBlur={() => onFieldBlur('email')} type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(e) => setField('email', e.target.value)} />
-                    <div className="msg">সঠিক ইমেইল ঠিকানা দিন</div>
-                  </div>
-                  <div className={`field${errors.thana ? ' err' : ''}`}>
-                    <label htmlFor="fThana">থানা / উপজেলা <em>*</em></label>
-                    <input id="fThana" ref={reg('thana')} onBlur={() => onFieldBlur('thana')} placeholder="যেমন: মিরপুর" value={form.thana} onChange={(e) => setField('thana', e.target.value)} />
-                    <div className="msg">থানা / উপজেলার নাম লিখুন</div>
-                  </div>
+                  {isFieldShown('email') && (
+                    <div className={`field${errors.email ? ' err' : ''}`}>
+                      <label htmlFor="fEmail">ইমেইল {isFieldRequired('email') && <em>*</em>}</label>
+                      <input id="fEmail" ref={reg('email')} onBlur={() => onFieldBlur('email')} type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(e) => setField('email', e.target.value)} />
+                      <div className="msg">সঠিক ইমেইল ঠিকানা দিন</div>
+                    </div>
+                  )}
+                  {isFieldShown('thana') && (
+                    <div className={`field${errors.thana ? ' err' : ''}`}>
+                      <label htmlFor="fThana">থানা / উপজেলা {isFieldRequired('thana') && <em>*</em>}</label>
+                      <input id="fThana" ref={reg('thana')} onBlur={() => onFieldBlur('thana')} placeholder="যেমন: মিরপুর" value={form.thana} onChange={(e) => setField('thana', e.target.value)} />
+                      <div className="msg">থানা / উপজেলার নাম লিখুন</div>
+                    </div>
+                  )}
                   <div className={`field${errors.address ? ' err' : ''}`}>
-                    <label htmlFor="fAddress">সম্পূর্ণ ঠিকানা <em>*</em></label>
+                    <label htmlFor="fAddress">সম্পূর্ণ ঠিকানা {isFieldRequired('address') && <em>*</em>}</label>
                     <textarea id="fAddress" ref={reg('address')} onBlur={() => onFieldBlur('address')} autoComplete="street-address" placeholder="বাসা/রোড, এলাকা, থানা, জেলা" value={form.address} onChange={(e) => setField('address', e.target.value)} />
                     <div className="msg">ডেলিভারির ঠিকানা লিখুন</div>
                   </div>

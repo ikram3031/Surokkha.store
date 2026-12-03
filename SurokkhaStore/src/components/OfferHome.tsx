@@ -31,7 +31,7 @@ import { api } from '@/lib/api/client'
 import { checkPhone } from '@/lib/api/orders'
 import { normalizePhone, toEnDigits } from '@/lib/checkout'
 import { pixelTrack as track } from '@/lib/pixel'
-import { firstTime, noteAction, OrderConfirmModal, placeOrder, trackClickedPurchase, trackInitiateCheckout, useCheckoutLead, validateCustomerField, validateCustomerForm, type TrackLine } from '@/lib/checkout-core'
+import { firstTime, isFieldOptional, isFieldRequired, isFieldShown, noteAction, OrderConfirmModal, placeOrder, trackClickedPurchase, trackInitiateCheckout, useCheckoutLead, validateCustomerField, validateCustomerForm, type TrackLine } from '@/lib/checkout-core'
 import { newEventId, trackAddToCart, trackViewContent } from '@/lib/api/events'
 import { trackProductEvents, trackProductView } from '@/lib/api/productEvents'
 import { bn, taka } from '@/lib/bn'
@@ -463,7 +463,8 @@ export function OfferHome() {
       }
       submitLock.current = false
       setSubmitting(false)
-      trackClickedPurchase(trackLines(), total, {
+      // Delivery charge stays out of the tracked value
+      trackClickedPurchase(trackLines(), Math.max(0, subtotal - discount), {
         name: form.name,
         phone,
         email: form.email,
@@ -685,12 +686,12 @@ export function OfferHome() {
               <div className="min-w-0 space-y-4 sm:space-y-6">
                 <CheckoutCard step={1} title={L('Contact details', 'যোগাযোগের তথ্য')}>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-                    <Field label={L('Full name', 'পূর্ণ নাম')} required error={errors.name} className="sm:col-span-2">
+                    <Field label={L('Full name', 'পূর্ণ নাম')} required={isFieldRequired('name')} optional={isFieldOptional('name')} error={errors.name} className="sm:col-span-2">
                       <input value={form.name} autoComplete="name" placeholder={L('e.g. Abdur Rahman', 'যেমন: আব্দুর রহমান')}
                         onChange={(e) => setField('name', e.target.value)} onBlur={() => validate('name')}
                         className={inputCls(!!errors.name)} />
                     </Field>
-                    <Field label={L('Mobile number', 'মোবাইল নম্বর')} required error={errors.phone}>
+                    <Field label={L('Mobile number', 'মোবাইল নম্বর')} required={isFieldRequired('phone')} optional={isFieldOptional('phone')} error={errors.phone}>
                       <div className={`flex rounded-lg border bg-white transition focus-within:border-[#dc143c] ${
                         errors.phone ? 'border-[#dc143c]' : 'border-gray-300'}`}>
                         <span className="flex items-center border-r border-gray-300 px-3 text-sm text-gray-500">+88</span>
@@ -700,17 +701,19 @@ export function OfferHome() {
                           className="w-full min-w-0 bg-transparent px-3.5 py-2.5 text-sm text-gray-900 outline-none placeholder:text-gray-400" />
                       </div>
                     </Field>
-                    <Field label={L('Email', 'ইমেইল')} error={errors.email}>
-                      <input type="email" autoComplete="email" placeholder="you@example.com" value={form.email}
-                        onChange={(e) => setField('email', e.target.value)} onBlur={() => validate('email')}
-                        className={inputCls(!!errors.email)} />
-                    </Field>
+                    {isFieldShown('email') && (
+                      <Field label={L('Email', 'ইমেইল')} required={isFieldRequired('email')} optional={isFieldOptional('email')} error={errors.email}>
+                        <input type="email" autoComplete="email" placeholder="you@example.com" value={form.email}
+                          onChange={(e) => setField('email', e.target.value)} onBlur={() => validate('email')}
+                          className={inputCls(!!errors.email)} />
+                      </Field>
+                    )}
                   </div>
                 </CheckoutCard>
 
                 <CheckoutCard step={2} title={L('Delivery address', 'ডেলিভারি ঠিকানা')}>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-                    <Field label={L('District', 'জেলা')} required error={errors.district}>
+                    <Field label={L('District', 'জেলা')} required={isFieldRequired('district')} optional={isFieldOptional('district')} error={errors.district}>
                       <SearchableSelect value={form.district} options={DISTRICTS} placeholder={L('Select district', 'জেলা নির্বাচন করুন')}
                         invalid={!!errors.district}
                         onChange={(v) => {
@@ -719,15 +722,17 @@ export function OfferHome() {
                         }}
                         onClear={() => setForm((f) => ({ ...f, district: '', thana: '' }))} />
                     </Field>
-                    <Field label={L('Thana / Upazila', 'থানা / উপজেলা')} required error={errors.thana}>
-                      <SearchableSelect value={form.thana} options={thanas} invalid={!!errors.thana}
-                        disabled={!form.district || thanasLoading}
-                        placeholder={!form.district ? L('Select a district first', 'আগে জেলা নির্বাচন করুন') : thanasLoading ? L('Loading…', 'লোড হচ্ছে…') : L('Select a thana', 'থানা নির্বাচন করুন')}
-                        emptyText={thanas.length ? undefined : L('No thanas found for this district', 'এই জেলার কোনো থানা পাওয়া যায়নি')}
-                        onChange={(v) => setField('thana', v)}
-                        onClear={() => setField('thana', '')} />
-                    </Field>
-                    <Field label={L('Full address', 'বিস্তারিত ঠিকানা')} required error={errors.address} className="sm:col-span-2">
+                    {isFieldShown('thana') && (
+                      <Field label={L('Thana / Upazila', 'থানা / উপজেলা')} required={isFieldRequired('thana')} optional={isFieldOptional('thana')} error={errors.thana}>
+                        <SearchableSelect value={form.thana} options={thanas} invalid={!!errors.thana}
+                          disabled={!form.district || thanasLoading}
+                          placeholder={!form.district ? L('Select a district first', 'আগে জেলা নির্বাচন করুন') : thanasLoading ? L('Loading…', 'লোড হচ্ছে…') : L('Select a thana', 'থানা নির্বাচন করুন')}
+                          emptyText={thanas.length ? undefined : L('No thanas found for this district', 'এই জেলার কোনো থানা পাওয়া যায়নি')}
+                          onChange={(v) => setField('thana', v)}
+                          onClear={() => setField('thana', '')} />
+                      </Field>
+                    )}
+                    <Field label={L('Full address', 'বিস্তারিত ঠিকানা')} required={isFieldRequired('address')} optional={isFieldOptional('address')} error={errors.address} className="sm:col-span-2">
                       <textarea rows={3} autoComplete="street-address" placeholder={L('House no., road no., area, landmark…', 'বাড়ি নং, রোড নং, এলাকা, পরিচিত স্থান…')}
                         value={form.address} onChange={(e) => setField('address', e.target.value)} onBlur={() => validate('address')}
                         className={`${inputCls(!!errors.address)} resize-none`} />

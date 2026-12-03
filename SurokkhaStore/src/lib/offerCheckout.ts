@@ -1,5 +1,6 @@
 import { toEnDigits, isValidPhone, isValidEmail } from '@/lib/checkout'
 import { DISTRICT_NAMES } from '@/data/districts'
+import { CUSTOMER_FIELDS, isFieldRequired, isFieldShown, type CustomerField } from '@/lib/checkout-core/fieldsConfig'
 
 // Shared checkout helpers for the standalone campaign pages (/special-offer, /3-in-1,
 // /combo-offer). These pages are Bangla-only by design, so the digit helpers here always
@@ -37,8 +38,8 @@ export const phoneWrongSoFar = (value: string): boolean => {
 /** The district names the campaign pages offer, sorted for the picker. */
 export const OFFER_DISTRICT_NAMES = [...DISTRICT_NAMES].sort((a, b) => a.localeCompare(b))
 
-/** Tells whether each mandatory checkout field value is acceptable. */
-export const FIELD_OK: Record<string, (value: string) => boolean> = {
+/** Shape check for each checkout field value, used once the customer has typed something. */
+const FIELD_FORMAT: Record<CustomerField, (value: string) => boolean> = {
   name: (v) => v.trim().length >= 2,
   phone: (v) => phoneOk(v),
   email: (v) => isValidEmail(v),
@@ -46,3 +47,14 @@ export const FIELD_OK: Record<string, (value: string) => boolean> = {
   thana: (v) => v.trim().length >= 2,
   address: (v) => v.trim().length >= 5,
 }
+
+/**
+ * Field checks for the campaign pages, built from CHECKOUT_FIELDS: hidden fields are left out
+ * entirely and optional ones pass while empty, so the config alone decides what blocks an order.
+ */
+export const FIELD_OK: Record<string, (value: string) => boolean> = Object.fromEntries(
+  CUSTOMER_FIELDS.filter((field) => isFieldShown(field)).map((field) => [
+    field,
+    (value: string) => (value.trim() ? FIELD_FORMAT[field](value) : !isFieldRequired(field)),
+  ]),
+)

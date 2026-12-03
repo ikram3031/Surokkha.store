@@ -9,7 +9,7 @@ import logoImg from '../special-offer/logo.png';
 import { STORE_WHATSAPP_NUMBER } from '@/lib/siteConfig';
 import { bn, tk, cleanPhone, phoneWrongSoFar, FIELD_OK, OFFER_DISTRICT_NAMES as DISTRICT_NAMES } from '@/lib/offerCheckout';
 import { SITE_CONFIG, trackSitePage, trackProductEvents } from '../special-offer/storeCompat.js';
-import { OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead, validateCustomerForm } from '@/lib/checkout-core';
+import { isFieldRequired, isFieldShown, OrderConfirmModal, placeOrder, trackAddToCart, trackClickedPurchase, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead, validateCustomerForm } from '@/lib/checkout-core';
 import { deliveryFee } from '@/lib/checkout';
 
 const OFFER = {
@@ -549,35 +549,39 @@ const ComboOfferView = () => {
                 <p className="form-sub">সঠিক নম্বর দিন, এই নম্বরেই কল করে অর্ডার কনফার্ম করা হবে।</p>
                 <div className="fields">
                   <div className={`field${errors.name ? ' err' : ''}`}>
-                    <label htmlFor="fName">আপনার নাম <em>*</em></label>
+                    <label htmlFor="fName">আপনার নাম {isFieldRequired('name') && <em>*</em>}</label>
                     <input id="fName" ref={reg('name')} onBlur={() => onFieldBlur('name')} autoComplete="name" placeholder="যেমন: রাকিব হাসান" value={form.name} onChange={(e) => setField('name', e.target.value)} />
                     <div className="msg">আপনার নাম লিখুন</div>
                   </div>
                   <div className={`field${errors.phone || phoneBlocked ? ' err' : ''}`}>
-                    <label htmlFor="fPhone">মোবাইল নম্বর <em>*</em></label>
+                    <label htmlFor="fPhone">মোবাইল নম্বর {isFieldRequired('phone') && <em>*</em>}</label>
                     <input id="fPhone" ref={reg('phone')} onBlur={() => onFieldBlur('phone')} type="tel" inputMode="numeric" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={14} value={form.phone} onChange={(e) => setField('phone', e.target.value)} />
                     <div className="msg">{phoneBlocked ? phoneBlocked.message : 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)'}</div>
                   </div>
-                  <div className={`field${errors.email ? ' err' : ''}`}>
-                    <label htmlFor="fEmail">ইমেইল <em>*</em></label>
-                    <input id="fEmail" ref={reg('email')} onBlur={() => onFieldBlur('email')} type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(e) => setField('email', e.target.value)} />
-                    <div className="msg">সঠিক ইমেইল ঠিকানা দিন</div>
-                    <div className="co-member-note">মেম্বারশিপ রেজিস্ট্রেশন করে অতিরিক্ত ৫% ({tk(Math.round(sub * 0.05))}) ডিসকাউন্ট উপভোগ করুন</div>
-                  </div>
+                  {isFieldShown('email') && (
+                    <div className={`field${errors.email ? ' err' : ''}`}>
+                      <label htmlFor="fEmail">ইমেইল {isFieldRequired('email') && <em>*</em>}</label>
+                      <input id="fEmail" ref={reg('email')} onBlur={() => onFieldBlur('email')} type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(e) => setField('email', e.target.value)} />
+                      <div className="msg">সঠিক ইমেইল ঠিকানা দিন</div>
+                      <div className="co-member-note">মেম্বারশিপ রেজিস্ট্রেশন করে অতিরিক্ত ৫% ({tk(Math.round(sub * 0.05))}) ডিসকাউন্ট উপভোগ করুন</div>
+                    </div>
+                  )}
                   <div className="field-row">
                     <div className={`field${errors.district ? ' err' : ''}`}>
-                      <label htmlFor="fDistrict">জেলা <em>*</em></label>
+                      <label htmlFor="fDistrict">জেলা {isFieldRequired('district') && <em>*</em>}</label>
                       <DistrictPicker id="fDistrict" ref={reg('district')} value={form.district} options={DISTRICT_NAMES} onSelect={(d) => setField('district', d)} onDismiss={() => onFieldBlur('district')} />
                       <div className="msg">তালিকা থেকে আপনার জেলা নির্বাচন করুন</div>
                     </div>
-                    <div className={`field${errors.thana ? ' err' : ''}`}>
-                      <label htmlFor="fThana">থানা / উপজেলা <em>*</em></label>
-                      <input id="fThana" ref={reg('thana')} onBlur={() => onFieldBlur('thana')} placeholder="যেমন: মিরপুর" value={form.thana} onChange={(e) => setField('thana', e.target.value)} />
-                      <div className="msg">থানা / উপজেলার নাম লিখুন</div>
-                    </div>
+                    {isFieldShown('thana') && (
+                      <div className={`field${errors.thana ? ' err' : ''}`}>
+                        <label htmlFor="fThana">থানা / উপজেলা {isFieldRequired('thana') && <em>*</em>}</label>
+                        <input id="fThana" ref={reg('thana')} onBlur={() => onFieldBlur('thana')} placeholder="যেমন: মিরপুর" value={form.thana} onChange={(e) => setField('thana', e.target.value)} />
+                        <div className="msg">থানা / উপজেলার নাম লিখুন</div>
+                      </div>
+                    )}
                   </div>
                   <div className={`field${errors.address ? ' err' : ''}`}>
-                    <label htmlFor="fAddress">সম্পূর্ণ ঠিকানা <em>*</em></label>
+                    <label htmlFor="fAddress">সম্পূর্ণ ঠিকানা {isFieldRequired('address') && <em>*</em>}</label>
                     <textarea id="fAddress" ref={reg('address')} onBlur={() => onFieldBlur('address')} autoComplete="street-address" placeholder="বাসা/রোড, এলাকা, থানা" value={form.address} onChange={(e) => setField('address', e.target.value)} />
                     <div className="msg">ঠিকানা কমপক্ষে ৫ অক্ষরের লিখুন</div>
                   </div>
