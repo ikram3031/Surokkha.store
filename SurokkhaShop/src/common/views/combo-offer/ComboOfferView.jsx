@@ -8,8 +8,8 @@ import DistrictPicker from '../SpecialOfferDistrictPicker.jsx';
 import logoImg from '../../asset/surokkha_logo_dark.png';
 import {
   STORE_WHATSAPP_NUMBER, bn, tk, cleanPhone, phoneWrongSoFar, FIELD_OK, OFFER_DISTRICT_NAMES as DISTRICT_NAMES,
-  SITE_CONFIG, trackSitePage, trackProductEvents, pixelTrack,
-  placeOrder, trackAddToCart, trackInitiateCheckout, minDelay, useCheckoutLead,
+  SITE_CONFIG, trackSitePage, trackProductEvents,
+  placeOrder, trackAddToCart, trackInitiateCheckout, trackViewContent, trackClickedPurchase, minDelay, useCheckoutLead,
 } from './comboCompat.js';
 import { getDeliveryCharge as deliveryFee } from '../../utils/deliveryCharge';
 
@@ -60,9 +60,6 @@ const trackComboView = () => {
 
 // Builds a WhatsApp chat link with a prefilled message
 const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-
-// Sends a Meta pixel event through the Store pixel (it loads the pixel on first use)
-const track = (ev, data) => pixelTrack(ev, data);
 
 // Adds the template fonts to the document head once
 const useCampaignFonts = () => {
@@ -184,7 +181,7 @@ const ComboOfferView = () => {
   useEffect(() => {
     trackSitePage('combo-offer');
     trackComboView();
-    track('ViewContent', { content_ids: [OFFER.did], content_type: 'product', content_name: OFFER.name, value: price.offer, currency: 'BDT' });
+    trackViewContent({ id: OFFER.did, slug: OFFER.slug, name: OFFER.name, price: price.offer });
   }, []);
 
   useEffect(() => {
@@ -238,8 +235,9 @@ const ComboOfferView = () => {
   // Fires AddToCart for the main pack when an order button is pressed
   const onOrderClick = () => trackAddToCart({ id: OFFER.did, slug: OFFER.slug, name: OFFER.name, price: price.offer, qty: 1 });
 
-  // Fires InitiateCheckout when the form gets focus
-  const onFormFocus = () => trackInitiateCheckout(trackLines(), total);
+  // Fires InitiateCheckout when the form gets focus. The value is the product money only:
+  // the delivery charge is the courier's money, so counting it would inflate the funnel value.
+  const onFormFocus = () => trackInitiateCheckout(trackLines(), sub);
 
   // Checks every mandatory field and focuses the first invalid one
   const validate = () => {
@@ -283,6 +281,7 @@ const ComboOfferView = () => {
     setFailed('');
     const v = validate();
     if (!v) return;
+    trackClickedPurchase(trackLines(), sub, { name: v.name, phone: v.phone, email: v.email, address: v.address, district: v.district, thana: form.thana.trim() });
     setSending(true);
     submittingRef.current = true;
     try {

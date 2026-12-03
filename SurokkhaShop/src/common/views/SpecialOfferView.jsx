@@ -7,7 +7,7 @@ import { DISTRICTS } from '../data/districts';
 import { getDeliveryCharge } from '../utils/deliveryCharge';
 import { forgotPassword, verifyEmail } from '../utils/customerAuth';
 import { trackSitePage, trackProductEvents } from '../utils/analytics';
-import { sendOrder, trackOrderPlaced, useCheckoutLead } from '../checkout-core';
+import { sendOrder, trackOrderPlaced, useCheckoutLead, trackViewContent, trackAddToCart, trackInitiateCheckout, trackClickedPurchase } from '../checkout-core';
 
 const PACKS = [
   {
@@ -124,11 +124,6 @@ const trackSmartPackView = () => {
 // Builds a WhatsApp chat link with a prefilled message
 const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 
-// Sends a Meta pixel event when the pixel is loaded
-const track = (ev, data) => {
-  try { if (window.fbq) window.fbq('track', ev, data); } catch (_) { return; }
-};
-
 // Adds the template fonts to the document head once
 const useCampaignFonts = () => {
   useEffect(() => {
@@ -227,7 +222,7 @@ const SpecialOfferView = () => {
   useEffect(() => {
     trackSitePage('special-offer');
     trackSmartPackView();
-    track('ViewContent', { content_ids: [DEFAULT_PACK.did], content_type: 'product', content_name: DEFAULT_PACK.name, value: DEFAULT_PACK.offerPrice, currency: 'BDT' });
+    trackViewContent({ id: DEFAULT_PACK.did, slug: DEFAULT_PACK.slug, name: DEFAULT_PACK.name, price: DEFAULT_PACK.offerPrice });
   }, []);
 
   useEffect(() => {
@@ -244,10 +239,7 @@ const SpecialOfferView = () => {
   // Changes one add-on count within its limits and tracks additions
   const changeAddon = (a, delta) => {
     setAddonQty((prev) => ({ ...prev, [a.key]: Math.max(0, Math.min(MAX_ADDON, prev[a.key] + delta)) }));
-    if (delta > 0) {
-      track('AddToCart', { value: a.price, currency: 'BDT', content_ids: [metaAddonId(a)], content_name: META_ADDON_NAME, content_type: 'product' });
-      trackProductEvents([{ eventType: 'add_to_cart', productKey: a.slug || a.sku, productName: a.fullName, quantity: 1, value: a.price }]);
-    }
+    if (delta > 0) trackAddToCart({ id: metaAddonId(a), slug: a.slug || a.sku, name: META_ADDON_NAME, price: a.price, qty: 1 });
   };
 
   // Selects a pack option from the box breakdown section and scrolls to checkout
@@ -285,23 +277,25 @@ const SpecialOfferView = () => {
     if (bad !== !!errors[k]) setErrors((prev) => ({ ...prev, [k]: bad }));
   };
 
+  // Lists the current order lines for the pixel, Conversions API and product funnel events
+  const trackLines = () => [
+    { id: activePack.did, slug: activePack.slug, name: activePack.name, price: activePack.offerPrice, qty },
+    ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({ id: metaAddonId(a), slug: a.slug || a.sku, name: META_ADDON_NAME, price: a.price, qty: addonQty[a.key] })),
+  ];
+
   // Fires AddToCart for the main pack the first time any order button is pressed
   const onOrderClick = () => {
     if (cartedRef.current) return;
     cartedRef.current = true;
-    track('AddToCart', { value: activePack.offerPrice, currency: 'BDT', content_ids: [activePack.did], content_name: activePack.name, content_type: 'product' });
-    trackProductEvents([{ eventType: 'add_to_cart', productKey: activePack.slug, productName: activePack.name, quantity: 1, value: activePack.offerPrice }]);
+    trackAddToCart({ id: activePack.did, slug: activePack.slug, name: activePack.name, price: activePack.offerPrice, qty: 1 });
   };
 
   // Fires InitiateCheckout the first time the form gets focus
   const onFormFocus = () => {
     if (startedRef.current) return;
     startedRef.current = true;
-    track('InitiateCheckout', { value: total, currency: 'BDT', content_ids: [activePack.did], content_type: 'product' });
-    trackProductEvents([
-      { eventType: 'checkout', productKey: activePack.slug, productName: activePack.name, quantity: qty, value: qty * activePack.offerPrice },
-      ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({ eventType: 'checkout', productKey: a.slug || a.sku, productName: a.fullName, quantity: addonQty[a.key], value: addonQty[a.key] * a.price })),
-    ]);
+    // Product money only: the delivery charge is the courier's money, not a sale
+    trackInitiateCheckout(trackLines(), sub);
   };
 
   // Checks every mandatory field and focuses the first invalid one
@@ -345,6 +339,7 @@ const SpecialOfferView = () => {
     setFailed('');
     const v = validate();
     if (!v) return;
+    trackClickedPurchase(trackLines(), sub, { name: v.name, phone: v.phone, email: v.email, address: v.address, district: v.district });
     const finalDelivery = isFreeDelivery ? 0 : getDeliveryCharge(v.district, v.address);
     const finalTotal = sub + finalDelivery;
     const orderNoteTag = isFreeDelivery

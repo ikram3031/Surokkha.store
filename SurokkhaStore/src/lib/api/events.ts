@@ -32,3 +32,8 @@ export function trackAddToCart(payload: ServerEvent & { qty?: number }) {
 export function trackViewContent(payload: ServerEvent) {
   return post('/events/view-content', { ...payload })
 }
+
+/** POST /store/v1/events/add-payment-info — server-side AddPaymentInfo (Meta CAPI). Fire-and-forget. */
+export function trackAddPaymentInfo(payload: { customData: Record<string, unknown>; paymentType?: string; eventId: string; user?: Record<string, unknown> }) {
+  return post('/events/add-payment-info', { ...payload, paymentType: payload.paymentType ?? 'Cash on Delivery' })
+}

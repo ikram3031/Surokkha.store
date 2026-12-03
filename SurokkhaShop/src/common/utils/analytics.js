@@ -194,7 +194,32 @@ export function getStoredUserData() {
   };
 }
 
-let metaPixelInitialised = false;
+// Advanced-matching properties waiting for the pixel instance that index.html initialised
+let pendingUserProps = {};
+
+// Returns the live pixel instance index.html created, whichever id it was initialised with
+const livePixel = () => {
+  const byId = window.fbq?.instance?.pixelsByID;
+  if (!byId) return null;
+  return byId[META_PIXEL_ID] || byId[Object.keys(byId)[0]] || null;
+};
+
+// Merges the pending advanced-matching props into the live pixel; retries while fbevents.js loads
+let userPropsRetry = 0;
+function applyPendingUserProps() {
+  if (!isBrowser || typeof window.fbq !== 'function') return;
+  try {
+    const pixel = livePixel();
+    if (pixel) {
+      pixel.userData = { ...(pixel.userData || {}), ...pendingUserProps };
+      return;
+    }
+  } catch (_) { return; }
+  // fbevents.js has not finished loading: try again shortly, for about 10 seconds
+  if (userPropsRetry >= 20) return;
+  userPropsRetry += 1;
+  window.setTimeout(applyPendingUserProps, 500);
+}
 
 // Sync user identity to Meta Pixel Advanced Matching
 export function syncMetaUserProperties(overrideData = null) {
@@ -227,19 +252,12 @@ export function syncMetaUserProperties(overrideData = null) {
     const place = String(user.district || user.city || 'dhaka').toLowerCase().replace(/[^a-z]/g, '') || 'dhaka';
     userProps.ct = place;
     userProps.st = place;
-    // The pixel is initialised once in index.html, so a second fbq('init') would add a duplicate
-    // instance (every event sent twice). Instead merge the checkout data into the live instance's
-    // advanced-matching userData so the next browser event (Purchase) carries ph/em/fn/ln/ct/st/country.
-    try {
-      const pixel = window.fbq?.instance?.pixelsByID?.[META_PIXEL_ID];
-      if (pixel) {
-        pixel.userData = { ...(pixel.userData || {}), ...userProps };
-      } else if (!metaPixelInitialised) {
-        metaPixelInitialised = true;
-        window.fbq('set', 'autoConfig', false, META_PIXEL_ID);
-        window.fbq('init', META_PIXEL_ID, userProps);
-      }
-    } catch (_) {}
+    // The pixel is initialised once in index.html. A second fbq('init') adds a duplicate instance
+    // and every event goes out twice, so this never inits: it only merges the checkout data into the
+    // live instance's advanced-matching userData. fbevents.js may still be loading, in which case the
+    // props are kept and merged as soon as the instance exists (see applyPendingUserProps).
+    pendingUserProps = { ...pendingUserProps, ...userProps };
+    applyPendingUserProps();
   }
 }
 
@@ -398,6 +416,29 @@ export const trackProductEvents = (events = []) => {
   } catch (_) {}
 };
 
+// Posts one of the server-side Meta CAPI events the backend proxies, carrying the browser
+// identifiers and the same eventId the pixel used so Meta counts the pair once.
+// path: 'view-content' | 'add-to-cart' | 'add-payment-info'
+export const sendCapiEvent = (path, payload = {}) => {
+  if (!isBrowser) return;
+  try {
+    fetch(`${API_BASE_URL}/api/v1/events/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fbp: getFbp(),
+        fbc: getFbc(),
+        fb_login_id: getFbLoginId() || undefined,
+        externalId: getExternalId(),
+        eventSourceUrl: window.location.href,
+        user: getStoredUserData(),
+        ...payload,
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch (_) { /* tracking must never break the storefront */ }
+};
+
 const productKeyOf = (product) => product?.slug || product?.id || null;
 
 // One "view" per visitor per product per 30 minutes, so refreshes and back/forward don't inflate the count
@@ -416,6 +457,12 @@ const trackProductView = (product) => {
 // Safe helper for Meta Pixel (Browser)
 export const fbqTrack = (eventName, params = {}, eventId = null) => {
   if (isBrowser && typeof window.fbq === 'function') {
+    try {
+      // Carry whatever advanced matching is known into this event, in case the pixel finished
+      // loading after the last sync
+      const pixel = livePixel();
+      if (pixel) pixel.userData = { ...(pixel.userData || {}), ...pendingUserProps };
+    } catch (_) { /* advanced matching is optional */ }
     try {
       const options = eventId ? { eventID: eventId } : undefined;
       if (params && Object.keys(params).length > 0) {
@@ -756,6 +803,18 @@ export const resetCheckoutSession = () => safeStorageSet('_sk_checkout_sid', '')
 
 let lastInitiateCheckoutData = null;
 export const getLastInitiateCheckoutData = () => lastInitiateCheckoutData;
+// Landing pages build their own cart shape; the server CAPI events read it off the saved lead
+export const setLastInitiateCheckoutData = (customData) => { lastInitiateCheckoutData = customData || null; };
+
+// Pixel/CAPI value is the product money only: the delivery charge is the courier's money, not a sale,
+// so counting it would inflate Purchase value and ROAS.
+export const trackableValue = (totals = {}) => {
+  const deliveryFee = Number(totals.deliveryFee || 0) || 0;
+  const grand = Number(totals.grandTotal || 0) || 0;
+  if (grand > 0) return Math.max(0, grand - deliveryFee);
+  const subtotal = Number(totals.subtotal || 0) || 0;
+  return Math.max(0, subtotal - (Number(totals.discountAmount || 0) || 0));
+};
 
 export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => {
   const cartEntries = Object.entries(cart).filter(([slug, qty]) => {
@@ -768,7 +827,7 @@ export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => 
 
   if (cartEntries.length === 0) return;
 
-  const grandTotal = Number(totals.grandTotal || totals.subtotal || 0);
+  const grandTotal = trackableValue(totals);
   const itemCount = cartEntries.reduce((sum, [_, q]) => sum + q, 0);
   if (isDuplicateEvent(`InitiateCheckout|${grandTotal}|${itemCount}`)) return;
 
@@ -839,7 +898,11 @@ export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => 
 };
 
 /**
- * 6. Track AddPaymentInfo (Pixel + CAPI + GA4)
+ * 6. Track AddPaymentInfo + ClickedPurchase (Pixel + server CAPI + GA4)
+ *
+ * Fires when the customer presses the order button with Cash on Delivery chosen, not on page open.
+ * Each half shares one event id with its server twin: api_<sid> for AddPaymentInfo (the events
+ * proxy) and cp_<sid> for ClickedPurchase (sent by the checkout-lead endpoint).
  */
 export const trackAddPaymentInfo = (paymentType = 'Cash on Delivery', totals = {}, cart = {}, products = {}) => {
   // Callers pass either a cart object ({ key: qty }) or just the list of cart keys
@@ -852,31 +915,73 @@ export const trackAddPaymentInfo = (paymentType = 'Cash on Delivery', totals = {
     return true;
   }) : [];
 
-  if (cartEntries.length === 0) return;
+  if (cartEntries.length === 0) return null;
 
-  const grandTotal = Number(totals.grandTotal || totals.subtotal || 0);
-  if (isDuplicateEvent(`AddPaymentInfo|${grandTotal}|${paymentType}`)) return;
-  const eventId = generateEventId('api');
-  const catalogIds = [...new Set(cartEntries.map(([key]) => {
+  const grandTotal = trackableValue(totals);
+  if (isDuplicateEvent(`AddPaymentInfo|${grandTotal}|${paymentType}`)) return null;
+  const eventId = `api_${getCheckoutSessionId()}`;
+
+  const byCatalogId = new Map();
+  cartEntries.forEach(([key, qty]) => {
     const baseSlug = key.split(':::')[0];
-    return resolveCatalogId(products[baseSlug] || baseSlug, products);
-  }).filter(Boolean))];
+    const p = products[baseSlug];
+    const catId = resolveCatalogId(p || baseSlug, products);
+    const line = byCatalogId.get(catId);
+    if (line) line.quantity += qty || 1;
+    else byCatalogId.set(catId, { id: catId, quantity: qty || 1, item_price: Number(p?.price || 400) });
+  });
+  const contents = [...byCatalogId.values()];
 
   const customData = {
-    content_ids: catalogIds,
+    content_ids: contents.map((c) => c.id),
+    contents,
     content_type: 'product',
     value: grandTotal,
     currency: 'BDT',
-    payment_type: paymentType
+    num_items: contents.reduce((s, c) => s + c.quantity, 0),
   };
 
-  fbqTrack('AddPaymentInfo', customData, eventId);
-  sendMetaCAPI({ eventName: 'AddPaymentInfo', eventId, customData });
+  fbqTrack('AddPaymentInfo', { ...customData, payment_type: paymentType }, eventId);
+  sendCapiEvent('add-payment-info', { customData, paymentType, eventId });
 
   gtagEvent('add_payment_info', {
     currency: 'BDT',
     value: grandTotal,
-    payment_type: paymentType
+    payment_type: paymentType,
+  });
+  return { customData, value: grandTotal };
+};
+
+// Sends AddPaymentInfo and the ClickedPurchase custom event together when the order button is pressed.
+// ClickedPurchase's server twin is sent by the checkout-lead endpoint under the same cp_<sid> event id.
+export const trackCheckoutClickedPurchase = (cart = {}, products = {}, totals = {}, customer = {}) => {
+  const paid = trackAddPaymentInfo('Cash on Delivery', totals, cart, products);
+  if (!paid) return;
+  const sid = getCheckoutSessionId();
+  try {
+    syncMetaUserProperties({
+      ...getStoredUserData(),
+      phone: customer.phone || undefined,
+      email: customer.email || undefined,
+      name: customer.name || undefined,
+      district: customer.district || undefined,
+    });
+  } catch (_) { /* advanced matching is optional */ }
+  setLastInitiateCheckoutData(paid.customData);
+  try {
+    if (isBrowser && typeof window.fbq === 'function') {
+      window.fbq('trackCustom', 'ClickedPurchase', paid.customData, { eventID: `cp_${sid}` });
+    }
+  } catch (_) { /* tracking must never break the checkout */ }
+  saveCheckoutLead({
+    clickedPurchase: true,
+    cartTotal: paid.value,
+    fullName: customer.name || '',
+    phone: customer.phone || '',
+    email: customer.email || '',
+    address: customer.address || '',
+    district: customer.district || '',
+    thana: customer.thana || '',
   });
 };
 
@@ -933,7 +1038,7 @@ export const trackPurchase = (order, products = {}) => {
   });
   trackProductEvents([...purchaseLines.values()]);
 
-  const grandTotal = Number(order.totals.grandTotal || order.totals.subtotal || 0);
+  const grandTotal = trackableValue(order.totals);
   const itemCount = purchasedItems.reduce((sum, [_, q]) => sum + q, 0);
   
   // Cart keys of variant lines look like "slug:::size"; the catalog id must come from the base product,

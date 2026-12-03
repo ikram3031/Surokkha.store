@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useStore, isGroupPieceKey } from '../store/useStore';
 import { DISTRICTS } from '../data/districts';
 import LocationSelect, { useThanas } from '../components/LocationSelect';
-import { trackInitiateCheckout, trackAddPaymentInfo } from '../utils/analytics';
+import { trackInitiateCheckout, trackCheckoutClickedPurchase } from '../utils/analytics';
 import { useCheckoutLead, noteCheckoutAction } from '../checkout-core';
 import { useTranslation } from '../i18n/useTranslation';
 import { SITE_CONFIG } from '../config/siteConfig';
@@ -96,7 +96,6 @@ const CheckoutView = () => {
     if (totals.itemCount > 0) {
       noteCheckoutAction();
       trackInitiateCheckout(cart, products, totals);
-      trackAddPaymentInfo('Cash on Delivery', totals, cartKeys, products);
     }
   }, []);
 
@@ -414,6 +413,17 @@ const CheckoutView = () => {
       showToast(isBn ? `${totals.groupBlocked.rule.name}: আরও ৳${need} এর পণ্য যোগ করুন` : `${totals.groupBlocked.rule.name}: add ৳${need} more`);
       return;
     }
+
+    // The customer has committed to Cash on Delivery: AddPaymentInfo and ClickedPurchase belong here,
+    // on the action, not on page open. Both halves (pixel + Conversions API) share one event id.
+    trackCheckoutClickedPurchase(cart, products, totals, {
+      name: shippingInfo.fullName,
+      phone: shippingInfo.phone,
+      email: shippingInfo.email,
+      address: shippingInfo.address,
+      district: shippingInfo.district,
+      thana: shippingInfo.thana,
+    });
 
     isSubmittingRef.current = true;
     setIsProcessing(true);

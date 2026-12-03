@@ -1,11 +1,13 @@
 import { SITE_CONFIG } from '../../config/siteConfig';
 import { DISTRICTS } from '../../data/districts';
-import { fbqTrack, trackSitePage, trackProductEvents, getCheckoutSessionId } from '../../utils/analytics';
-import { placeOrder as sendLandingOrder, trackOrderPlaced, noteCartAction, noteCheckoutAction, firstTime, minDelay, useCheckoutLead } from '../../checkout-core';
+import { fbqTrack, trackSitePage, trackProductEvents } from '../../utils/analytics';
+import { placeOrder as sendLandingOrder, trackOrderPlaced, minDelay, useCheckoutLead } from '../../checkout-core';
 
 // Shop versions of the helpers the combo-offer page was written against in SurokkhaStore; ordering runs on the Shop checkout core
 
 export { SITE_CONFIG, trackSitePage, trackProductEvents, minDelay, useCheckoutLead };
+// The landing-page funnel events live in the shared checkout core, so both campaign pages send the same thing
+export { trackViewContent, trackAddToCart, trackInitiateCheckout, trackClickedPurchase } from '../../checkout-core';
 export { forgotPassword, verifyEmail } from '../../utils/customerAuth';
 
 export const pixelTrack = (event, data, eventId) => fbqTrack(event, data, eventId);
@@ -45,28 +47,6 @@ export const FIELD_OK = {
   district: (v) => OFFER_DISTRICT_NAMES.includes(v),
   thana: (v) => v.trim().length >= 2,
   address: (v) => v.trim().length >= 5,
-};
-
-// Sends AddToCart once per product per page session, counting every click for the bot signals
-export const trackAddToCart = (line) => {
-  noteCartAction();
-  if (!firstTime(`atc:${line.id}`)) return;
-  fbqTrack('AddToCart', { value: line.price, currency: 'BDT', content_ids: [line.id], content_name: line.name, content_type: 'product' });
-  trackProductEvents([{ eventType: 'add_to_cart', productKey: line.slug || line.id, productName: line.name, quantity: 1, value: line.price }]);
-};
-
-// Sends InitiateCheckout once per checkout session with the ic_<sessionId> event id the server dedupes on
-export const trackInitiateCheckout = (lines, total) => {
-  noteCheckoutAction();
-  if (!firstTime('ic')) return;
-  fbqTrack('InitiateCheckout', {
-    value: total,
-    currency: 'BDT',
-    content_ids: lines.map((l) => l.id),
-    content_type: 'product',
-    num_items: lines.reduce((s, l) => s + l.qty, 0),
-  }, `ic_${getCheckoutSessionId()}`);
-  trackProductEvents(lines.map((l) => ({ eventType: 'checkout', productKey: l.slug || l.id, productName: l.name, quantity: l.qty, value: l.price * l.qty })));
 };
 
 // Store-shaped placeOrder: sends through the Shop core, then fires Lead or Purchase from the track lines

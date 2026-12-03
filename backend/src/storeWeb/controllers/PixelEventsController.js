@@ -1,4 +1,4 @@
-import { sendServerAddToCartEvent, sendServerViewContentEvent } from '../../common/services/facebookCapi.service.js';
+import { sendServerAddToCartEvent, sendServerViewContentEvent, sendServerAddPaymentInfoEvent } from '../../common/services/facebookCapi.service.js';
 import { sendTikTokServerAddToCartEvent } from '../../common/services/tiktokEventsApi.service.js';
 import { seenRecently } from '../../common/utils/recentEvents.js';
 
@@ -148,5 +148,43 @@ export const trackViewContent = async (req, res) => {
     return res.json({ status: 'success', message: 'ViewContent event dispatched.' });
   } catch (err) {
     return res.status(500).json({ status: 'error', message: 'Failed to dispatch ViewContent event.' });
+  }
+};
+
+// Dispatches the server-side AddPaymentInfo CAPI event: the customer pressed the order button
+// with a payment method chosen. The browser pixel sends the same eventId, so Meta counts the pair once.
+export const trackAddPaymentInfo = async (req, res) => {
+  try {
+    const { customData, paymentType = 'Cash on Delivery', fbp, fbc, fb_login_id, fbLoginId, eventId, eventSourceUrl, user = {} } = req.body || {};
+    if (!customData || typeof customData !== 'object') {
+      return res.status(400).json({ status: 'error', message: 'customData is required to track this event.' });
+    }
+
+    // The same event id arriving twice (retry / doubled request) is acknowledged but not sent again
+    if (eventId && seenRecently(`api:${eventId}`)) {
+      return res.json({ status: 'success', message: 'AddPaymentInfo event already dispatched.' });
+    }
+
+    const resolvedFbLoginId = fb_login_id || fbLoginId || user?.fb_login_id || user?.fbLoginId || '';
+    const enrichedReq = { ...req };
+    enrichedReq.body = { ...req.body, ...(resolvedFbLoginId ? { fb_login_id: resolvedFbLoginId } : {}) };
+    if (fbp || fbc || resolvedFbLoginId) {
+      enrichedReq.cookies = enrichedReq.cookies || {};
+      if (fbp) enrichedReq.cookies._fbp = fbp;
+      if (fbc) enrichedReq.cookies._fbc = fbc;
+      if (resolvedFbLoginId) enrichedReq.cookies.fb_login_id = resolvedFbLoginId;
+    }
+
+    sendServerAddPaymentInfoEvent({
+      customData: { ...customData, payment_type: paymentType },
+      req: enrichedReq,
+      eventId,
+      eventSourceUrl,
+      user: { ...user, ...(resolvedFbLoginId ? { fb_login_id: resolvedFbLoginId } : {}) },
+    });
+
+    return res.json({ status: 'success', message: 'AddPaymentInfo event dispatched.' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: 'Failed to dispatch AddPaymentInfo event.' });
   }
 };

@@ -1,7 +1,7 @@
 import { getFbIdentifiers, pixelTrack, pixelTrackCustom, setPixelUserData } from '@/lib/pixel'
 import { trackProductEvents } from '@/lib/api/productEvents'
 import { getCheckoutSessionId, saveCheckoutLead } from '@/lib/api/checkoutLeads'
-import { newEventId, trackAddToCart as capiAddToCart, trackViewContent as capiViewContent } from '@/lib/api/events'
+import { newEventId, trackAddToCart as capiAddToCart, trackViewContent as capiViewContent, trackAddPaymentInfo as capiAddPaymentInfo } from '@/lib/api/events'
 import { firstTime, noteAction } from './botGuard'
 
 export interface TrackLine {
@@ -98,13 +98,16 @@ export const trackClickedPurchase = (lines: TrackLine[], total: number, customer
   noteAction('checkout')
   if (!firstTime('cp')) return
   const { fbp, fbc, externalId } = getFbIdentifiers()
-  pixelTrackCustom('ClickedPurchase', {
-    value: total,
-    currency: 'BDT',
-    content_ids: lines.map((l) => l.id),
-    content_type: 'product',
-    num_items: lines.reduce((s, l) => s + l.qty, 0),
-  }, `cp_${getCheckoutSessionId()}`)
+  const sid = getCheckoutSessionId()
+  const customData = cartCustomData(lines, total)
+  // The customer has committed to Cash on Delivery: AddPaymentInfo goes out with its server twin
+  pixelTrack('AddPaymentInfo', { ...customData, payment_type: 'Cash on Delivery' }, `api_${sid}`)
+  capiAddPaymentInfo({
+    customData,
+    eventId: `api_${sid}`,
+    user: { name: customer?.name, email: customer?.email, phone: customer?.phone, district: customer?.district },
+  })
+  pixelTrackCustom('ClickedPurchase', customData, `cp_${sid}`)
   saveCheckoutLead({
     fullName: customer?.name || '',
     phone: customer?.phone || '',
@@ -115,7 +118,7 @@ export const trackClickedPurchase = (lines: TrackLine[], total: number, customer
     cartTotal: total,
     items: lines.map((l) => ({ slug: l.slug || l.id, name: l.name, quantity: l.qty, unitPrice: l.price })),
     clickedPurchase: true,
-    customData: cartCustomData(lines, total),
+    customData,
     fbp,
     fbc,
     externalId,
