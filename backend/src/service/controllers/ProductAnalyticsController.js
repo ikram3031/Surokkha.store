@@ -74,7 +74,7 @@ const countWebsiteOrders = async (range) => {
         createdAt: { $gte: range.from, $lte: range.to },
       },
     },
-    { $group: { _id: null, orders: { $sum: 1 }, revenue: { $sum: "$totals.total" } } },
+    { $group: { _id: null, orders: { $sum: 1 }, revenue: { $sum: { $ifNull: ["$totals.subtotal", 0] } } } },
   ]);
   return { orders: agg?.orders || 0, revenue: agg?.revenue || 0 };
 };

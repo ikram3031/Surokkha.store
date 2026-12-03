@@ -90,7 +90,9 @@ export const placeOrder = async (input: PlaceOrderInput): Promise<PlaceOrderResu
     const data = (res?.data || {}) as Record<string, unknown>
     const orderNumber = String(data.orderNumber || data.id || '').trim()
     const asLead = data.setNewOrderAsLead === true
-    trackOrderPlaced(orderNumber, input.trackLines, input.total, asLead, {
+    // Pixel value is the product money only; the delivery charge is the courier's, so Meta never sees it
+    const trackValue = Math.max(0, input.subtotal - (input.discount || 0))
+    trackOrderPlaced(orderNumber, input.trackLines, trackValue, asLead, {
       name: input.customer.name, phone: payload.billingInfo.phone, email: input.customer.email, district: input.customer.district,
     })
     resetCheckoutSession()

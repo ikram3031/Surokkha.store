@@ -533,8 +533,15 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
 
     const contentIds = [...new Set(contents.map((c) => c.id).filter(Boolean))];
 
-    const orderTotalAmount = Number(
-      order.totals?.total ?? order.total ?? order.totalAmount ?? 0
+    // Meta gets the product value only: the delivery charge is the courier's money, so counting it
+    // would inflate Purchase value and ROAS. Falls back to the order total when no subtotal is stored.
+    const shippingFee = Number(order.totals?.shippingFee ?? order.shippingTotalAmount ?? 0) || 0;
+    const orderTotalAmount = Math.max(
+      0,
+      Number(
+        order.totals?.subtotal ??
+        (Number(order.totals?.total ?? order.total ?? order.totalAmount ?? 0) - shippingFee)
+      ) || 0
     );
 
     const customData = {

@@ -99,7 +99,7 @@ export const listMembers = async (req, res, next) => {
             email: { $toLower: "$billingInfo.email" },
           },
           totalOrders: { $sum: 1 },
-          totalSpent: { $sum: { $ifNull: ["$totals.total", 0] } },
+          totalSpent: { $sum: { $ifNull: ["$totals.subtotal", 0] } },
         },
       },
     ]);

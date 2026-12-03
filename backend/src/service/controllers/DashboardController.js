@@ -140,10 +140,34 @@ const deliveredByDate = (start, end) => OrderModel.aggregate([
   { $group: { _id: null, count: { $sum: 1 } } },
 ]);
 
-// Money actually received in a range, dated by payment date (courier orders: the Pathao payout day)
+// Money actually received in a range, dated by payment date (courier orders: the Pathao payout day).
+// The delivery charge is the courier's money, not a sale, so it is taken out of each payment in the
+// same proportion as the amount paid (a half-paid order drops half its delivery charge).
 const paidByDate = (start, end) => PaymentModel.aggregate([
   { $match: { active: { $ne: false }, paidAmount: { $gt: 0 }, status: { $nin: ['returned', 'cancelled', 'failed'] }, paymentDate: { $gte: start, $lt: end } } },
-  { $group: { _id: null, sales: { $sum: '$paidAmount' }, count: { $sum: 1 } } },
+  { $lookup: { from: 'orders', localField: 'orderId', foreignField: '_id', as: 'order', pipeline: [{ $project: { 'totals.shippingFee': 1, 'totals.total': 1 } }] } },
+  { $addFields: { orderDoc: { $first: '$order' } } },
+  {
+    $addFields: {
+      // Payments with no order (POS/manual) carry no delivery charge
+      deliveryShare: {
+        $let: {
+          vars: {
+            fee: { $ifNull: ['$orderDoc.totals.shippingFee', 0] },
+            orderTotal: { $ifNull: ['$orderDoc.totals.total', 0] },
+          },
+          in: {
+            $cond: [
+              { $and: [{ $gt: ['$$fee', 0] }, { $gt: ['$$orderTotal', 0] }] },
+              { $min: ['$$fee', { $multiply: ['$$fee', { $divide: [{ $ifNull: ['$paidAmount', 0] }, '$$orderTotal'] }] }] },
+              0,
+            ],
+          },
+        },
+      },
+    },
+  },
+  { $group: { _id: null, sales: { $sum: { $max: [0, { $subtract: [{ $ifNull: ['$paidAmount', 0] }, '$deliveryShare'] }] } }, count: { $sum: 1 } } },
 ]);
 
 export const getKpiStats = async (req, res, next) => {
@@ -209,7 +233,7 @@ export const getOrderStatusDistribution = async (req, res, next) => {
     // Fake orders are stored inactive (active: false), so include them by status; other inactive orders are deleted
     const agg = await OrderModel.aggregate([
       { $match: { createdAt: { $gte: currentStart, $lt: currentEnd }, $or: [{ active: { $ne: false } }, { status: 'fake' }] } },
-      { $group: { _id: '$status', count: { $sum: 1 }, amount: { $sum: '$totals.total' } } }
+      { $group: { _id: '$status', count: { $sum: 1 }, amount: { $sum: { $ifNull: ['$totals.subtotal', 0] } } } }
     ]);
 
     // One bucket per order status in the model (pending, processing, hold, shipped, ...)
