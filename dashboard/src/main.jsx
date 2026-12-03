@@ -9,6 +9,13 @@ import { apiClient, resolveImageUrl } from './lib/api-client';
 
 // Automatically recovers from stale chunk errors and clears outdated caches when a new build deploys
 if (typeof window !== 'undefined') {
+  sessionStorage.removeItem('asset_recovery_at');
+  if (new URLSearchParams(window.location.search).has('_r')) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('_r');
+    window.history.replaceState(null, '', url.toString());
+  }
+
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
     window.location.reload();

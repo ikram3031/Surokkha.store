@@ -12,6 +12,36 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <title>Surokkha Dashboard</title>
+    <script>
+      /* Recovers a browser stuck on a stale index.html whose build assets no longer exist */
+      (() => {
+        const KEY = 'asset_recovery_at';
+        const reloadFresh = () => {
+          const url = new URL(window.location.href);
+          url.searchParams.set('_r', String(Date.now()));
+          window.location.replace(url.toString());
+        };
+        const recover = () => {
+          if (sessionStorage.getItem(KEY)) return;
+          sessionStorage.setItem(KEY, String(Date.now()));
+          const jobs = [];
+          if ('serviceWorker' in navigator) {
+            jobs.push(navigator.serviceWorker.getRegistrations().then((regs) => Promise.all(regs.map((r) => r.unregister()))));
+          }
+          if ('caches' in window) {
+            jobs.push(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))));
+          }
+          Promise.all(jobs).catch(() => {}).then(reloadFresh, reloadFresh);
+        };
+        window.addEventListener('error', (event) => {
+          const el = event.target;
+          if (!el || !el.tagName) return;
+          const src = el.src || el.href || '';
+          if (src.indexOf('/assets/') !== -1) recover();
+        }, true);
+        window.addEventListener('vite:preloadError', recover);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
