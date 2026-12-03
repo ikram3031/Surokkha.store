@@ -22,6 +22,18 @@ export interface PromoData {
 
 const EMPTY_PROMO: PromoData = { headerPromos: [], siteWideOffers: [] }
 
+/** The parts of a catalog product the site-wide offer maths touches. */
+interface CatalogProduct {
+  id?: number | string
+  apiId?: string
+  did?: string
+  price: number
+  regularPrice?: number
+  freeDelivery?: boolean
+  directOffer?: unknown
+  groupOffer?: unknown
+}
+
 let cachedPromo: PromoData = EMPTY_PROMO
 let promoRequest: Promise<PromoData> | null = null
 
@@ -55,13 +67,48 @@ export const usePromoData = (): PromoData => {
   return data
 }
 
+/**
+ * Site-wide direct offers applied to the catalog in the browser, so a dashboard change needs no deploy.
+ *
+ * A product whose own price already meets an offer's minimum order carries that offer's discount on its card;
+ * cheaper products reach the minimum by adding up in the cart, where `siteWideOfferTotals` handles them. Products
+ * that already carry a specific direct offer or a group offer are left alone, so discounts never stack.
+ */
+export const applySiteWideOffers = <T extends CatalogProduct>(products: T[], offers: SiteWideOffer[]): T[] => {
+  if (offers.length === 0 || products.length === 0) return products
+
+  return products.map((product) => {
+    if (product.directOffer || product.groupOffer) return product
+
+    const best = offers
+      .filter((offer) => offer.discountPercent > 0)
+      .filter((offer) => product.price >= Number(offer.minOrderAmount || 0))
+      .filter((offer) => !isExcluded(product, new Set((offer.excludedProducts || []).map(String))))
+      .reduce<SiteWideOffer | null>((a, b) => (a && a.discountPercent >= b.discountPercent ? a : b), null)
+
+    if (!best) return product
+
+    const price = Math.round(product.price * (1 - best.discountPercent / 100))
+    if (!(price > 0) || price >= product.price) return product
+
+    return {
+      ...product,
+      price,
+      // Keep the price it was struck through from, so the card can show the saving
+      regularPrice: Math.max(Number(product.regularPrice || 0), product.price),
+      freeDelivery: best.freeDelivery || product.freeDelivery,
+      directOffer: { name: best.name, discountPercent: best.discountPercent, freeDelivery: best.freeDelivery },
+    }
+  })
+}
+
 type OfferLine = {
   product: { id?: number | string; apiId?: string; did?: string; price: number; directOffer?: unknown; groupOffer?: unknown }
   qty: number
 }
 
-// Checks whether a cart product is excluded from a site-wide direct offer
-const isExcluded = (product: OfferLine['product'], excluded: Set<string>) => {
+// Checks whether a product is excluded from a site-wide direct offer
+const isExcluded = (product: { id?: number | string; apiId?: string; did?: string }, excluded: Set<string>) => {
   if (excluded.size === 0) return false
   return [product.apiId, product.did, product.id != null ? String(product.id) : '']
     .filter(Boolean)
