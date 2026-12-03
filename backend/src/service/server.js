@@ -1,5 +1,6 @@
 import { initPathaoSyncScheduler, stopPathaoSyncScheduler } from "./schedulers/pathaoSync.scheduler.js";
 import { initMetaCapiRetryScheduler, stopMetaCapiRetryScheduler } from "./schedulers/metaCapiRetry.scheduler.js";
+import { resumeWhatsAppIfPaired, stopWhatsAppSession } from "./services/whatsapp.service.js";
 import { createServiceApp } from "./app.js";
 import { connectDatabase } from "../common/database/index.js";
 import { env } from "../common/config/env.js";
@@ -33,6 +34,7 @@ export const bootstrapService = async () => {
   initBackupScheduler();
   initPathaoSyncScheduler();
   initMetaCapiRetryScheduler();
+  void resumeWhatsAppIfPaired();
 
   import("../common/services/imapSync.service.js")
     .then(({ startImapIdleListener }) => {
@@ -50,6 +52,7 @@ export const bootstrapService = async () => {
     stopBackupScheduler();
     stopPathaoSyncScheduler();
     stopMetaCapiRetryScheduler();
+    stopWhatsAppSession();
     const handler = createShutdownHandler(server);
     return handler(signal);
   };

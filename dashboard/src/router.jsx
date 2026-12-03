@@ -107,6 +107,7 @@ import BulkImageResize from './pages/dashboard/tools/bulkImageResize';
 import MetaCatalog from './pages/dashboard/tools/metaCatalog';
 import SystemLogs from './pages/dashboard/tools/systemLogs';
 import SupportDesk from './pages/dashboard/tools/supportDesk';
+import WhatsappInbox from './pages/dashboard/tools/whatsappInbox';
 
 // Operations & cPanel Micro-Frontend
 import CPanelManager from './pages/dashboard/cpanel/index';
@@ -362,6 +363,14 @@ const dashboardRoutes = [
             element: (
               <RoleGuard menuKey="tools.support">
                 <SupportDesk />
+              </RoleGuard>
+            ),
+          },
+          {
+            path: 'whatsapp',
+            element: (
+              <RoleGuard menuKey="tools.support">
+                <WhatsappInbox />
               </RoleGuard>
             ),
           },

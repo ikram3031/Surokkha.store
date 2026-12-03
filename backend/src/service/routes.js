@@ -58,6 +58,7 @@ import customerRouter from "./routes/CustomerRoute.js";
 import { searchProducts } from "./controllers/SearchController.js";
 import stylesRouter from "./routes/StylesRoute.js";
 import blogRouter from "./routes/BlogRoute.js";
+import whatsappRouter from "./routes/WhatsAppRoute.js";
 
 const serviceRouter = Router();
 
@@ -100,6 +101,7 @@ serviceRouter.use("/accounts/balance", accessArea({ accounts: "admin" }), accoun
 serviceRouter.use("/balance", accessArea({ accounts: "admin" }), accountBalanceRouter, clearAccessArea);
 serviceRouter.use("/plexivia", plexiviaSyncRouter);
 serviceRouter.use("/support", accessArea({ support: "operator" }), supportRouter, clearAccessArea);
+serviceRouter.use("/whatsapp", accessArea({ support: "operator", sales: "operator" }), whatsappRouter, clearAccessArea);
 serviceRouter.use("/categories", accessArea({ catalog: "operator" }), categoriesRouter, clearAccessArea);
 serviceRouter.use("/brands", accessArea({ catalog: "operator" }), brandRouter, clearAccessArea);
 serviceRouter.use("/dashboard", accessArea({ overview: "read", analytics: "read" }), dashboardRouter, clearAccessArea);

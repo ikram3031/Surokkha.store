@@ -97,7 +97,7 @@ export const SettingsSidebar = (props) => {
 
           <NavLabel>{t("nav.marketing", "Marketing")}</NavLabel>
           {can("settings.meta-pixel") && renderGroup("meta-pixel")}
-          {can("settings.tiktok-pixel") && <NavLink to="/settings/tiktok-pixel" active={pathname.startsWith("/settings/tiktok-pixel")} icon={Megaphone} label={t("nav.tiktok_pixel", "TikTok Pixel")} />}
+          {clientConfig?.features?.tiktokPixel !== false && can("settings.tiktok-pixel") && <NavLink to="/settings/tiktok-pixel" active={pathname.startsWith("/settings/tiktok-pixel")} icon={Megaphone} label={t("nav.tiktok_pixel", "TikTok Pixel")} />}
 
           {can("settings.smtp") && <NavLabel>{t("nav.integrations", "Integrations")}</NavLabel>}
           {can("settings.couriers") && <NavLink to="/settings/couriers" active={pathname.startsWith("/settings/couriers")} icon={Truck} label={t("nav.couriers", "Couriers")} />}

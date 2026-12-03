@@ -51,6 +51,10 @@ export const NotificationBell = () => {
             } else if (msg.event === 'SUPPORT_TICKET_UPDATED') {
               // Plexivia changed a ticket: the Support Desk page refreshes itself
               window.dispatchEvent(new CustomEvent('support:updated', { detail: msg.data }));
+            } else if (msg.event === 'WHATSAPP_MESSAGE') {
+              window.dispatchEvent(new CustomEvent('whatsapp:message', { detail: msg.data }));
+            } else if (msg.event === 'WHATSAPP_STATUS') {
+              window.dispatchEvent(new CustomEvent('whatsapp:status', { detail: msg.data }));
             } else if (msg.event === 'NOTIFICATION_READ_UPDATE') {
               queryClient.invalidateQueries({ queryKey: ['notification-logs'] });
             } else if (msg.event === 'WEBMAIL_UNREAD_UPDATE') {

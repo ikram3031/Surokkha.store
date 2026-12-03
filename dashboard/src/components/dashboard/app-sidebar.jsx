@@ -43,6 +43,7 @@ import {
   Images,
   LineChart,
   LifeBuoy,
+  MessageCircle,
   Ruler,
   Store,
   Search,
@@ -375,6 +376,9 @@ export const AppSidebar = ({ ...props }) => {
           )}
           {showSupport && (
             <NavLink to="/dashboard/tools/support" active={pathname.startsWith("/dashboard/tools/support")} icon={LifeBuoy} label={t("nav.support_desk", "Support Desk")} />
+          )}
+          {showSupport && (
+            <NavLink to="/dashboard/tools/whatsapp" active={pathname.startsWith("/dashboard/tools/whatsapp")} icon={MessageCircle} label={t("nav.whatsapp_inbox", "WhatsApp Inbox")} />
           )}
           {showAdminLayout && (
             <SidebarMenuItem>

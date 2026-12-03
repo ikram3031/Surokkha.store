@@ -149,6 +149,7 @@ export const AdminSidebar = ({ ...props }) => {
     if (menuKey === "season" && features?.season === false) return false
     if ((menuKey === "tools.messages" || menuKey === "webmail") && features?.webmail === false) return false
     if (menuKey === "products.size-charts" && !features?.sizeChart) return false
+    if (menuKey === "settings.tiktok-pixel" && features?.tiktokPixel === false) return false
     if ((menuKey === "orders.instore" || menuKey === "orders.new") && features?.inStoreOrder === false) return false
     if ((menuKey === "orders.custom" || menuKey === "orders.custom-new") && !features?.customOrders) return false
     if (menuKey === "cpanel" && (clientConfig?.modules?.cpanelAccess === false || features?.cpanelAccess === false)) return false
@@ -546,6 +547,7 @@ export const AdminSidebar = ({ ...props }) => {
                     </SidebarMenuSubItem>
                   ))}
 
+                  {isAllowed("settings.tiktok-pixel") && (
                   <SidebarMenuSubItem>
                     <SidebarMenuSubButton
                       isActive={pathname.startsWith("/admin/settings/tiktok-pixel")}
@@ -555,6 +557,7 @@ export const AdminSidebar = ({ ...props }) => {
                       <span>{t("nav.tiktok_pixel", "TikTok Pixel")}</span>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
+                  )}
 
 
                   {isAllowed("settings.pathao-courier") && (
