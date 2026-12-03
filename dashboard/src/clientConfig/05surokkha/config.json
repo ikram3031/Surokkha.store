@@ -48,7 +48,8 @@
     "sizeChart": false,
     "webmail": true,
     "inStoreOrder": false,
-    "customOrders": true
+    "customOrders": true,
+    "tiktokPixel": false
   },
   "stockManagement": {
     "simpleProduct": true,
@@ -270,5 +271,10 @@
       "--font-mono": "ui-monospace, monospace",
       "--radius": "0.75rem"
     }
+  },
+  "tiktokPixel": {
+    "isEnabled": false,
+    "enableBrowserPixel": false,
+    "enableEventsApi": false
   }
 }

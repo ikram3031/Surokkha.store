@@ -24,6 +24,7 @@ const overlayStyle: CSSProperties = {
 }
 
 const cardStyle: CSSProperties = {
+  position: 'relative',
   width: '100%',
   maxWidth: 440,
   backgroundColor: '#141418',
@@ -34,8 +35,25 @@ const cardStyle: CSSProperties = {
   boxShadow: '0 24px 64px rgba(0, 0, 0, 0.65)',
 }
 
+const closeButtonStyle: CSSProperties = {
+  position: 'absolute',
+  top: 14,
+  right: 14,
+  width: 32,
+  height: 32,
+  borderRadius: '50%',
+  border: '1px solid rgba(255, 255, 255, 0.14)',
+  backgroundColor: 'rgba(255, 255, 255, 0.06)',
+  color: '#d1d5db',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+  padding: 0,
+}
+
 const titleStyle: CSSProperties = {
-  margin: '0 0 10px',
+  margin: '0 36px 10px 0',
   fontSize: 20,
   fontWeight: 700,
   lineHeight: 1.35,
@@ -170,6 +188,18 @@ export const OrderConfirmModal = ({ open, onClose, onConfirm, submitting, custom
     <div style={overlayStyle} role="dialog" aria-modal="true" aria-labelledby="sk-order-confirm-title" onClick={(e) => { if (!submitting && e.target === e.currentTarget) onClose() }}>
       <style>{'@keyframes sk-order-confirm-spin { to { transform: rotate(360deg); } }'}</style>
       <div style={cardStyle}>
+        <button
+          type="button"
+          style={{ ...closeButtonStyle, cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.5 : 1 }}
+          disabled={submitting}
+          onClick={onClose}
+          aria-label={isEn ? 'Close' : 'বন্ধ করুন'}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
         <h2 id="sk-order-confirm-title" style={titleStyle}>
           {isEn ? 'Confirm Your Order' : 'অর্ডারটি নিশ্চিত করুন'}
         </h2>
