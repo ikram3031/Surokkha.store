@@ -1,7 +1,7 @@
 import { Separator } from '@/components/ui/separator'
 import { navigate } from '@/lib/router'
-import { L } from '@/lib/i18n'
-import { STORE_WHATSAPP_URL } from '@/lib/siteConfig'
+import { L, toBnDigits } from '@/lib/i18n'
+import { STORE_WHATSAPP_DISPLAY, STORE_WHATSAPP_URL } from '@/lib/siteConfig'
 
 const QUICK_LINKS = [
   { label: L('Privacy Policy', 'প্রাইভেসি পলিসি'), path: '/privacy-policy' },
@@ -27,6 +27,8 @@ const SOCIAL_LINKS = [
     icon: 'M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4.2-8 5-8-5V6l8 5 8-5v2.2z',
   },
 ]
+
+const YEAR = new Date().getFullYear()
 
 export function Footer() {
   return (
@@ -57,7 +59,7 @@ export function Footer() {
             <li>
               {L('WhatsApp:', 'হোয়াটসঅ্যাপ:')}{' '}
               <a href={STORE_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-4 hover:underline">
-                {L('Message us on WhatsApp', 'WhatsApp-এ মেসেজ দিন')}
+                {STORE_WHATSAPP_DISPLAY}
               </a>
             </li>
             <li>
@@ -110,10 +112,12 @@ export function Footer() {
         </div>
       </div>
       <Separator className="bg-white/15" />
-      <div className="space-y-1 px-4 py-5 text-center text-xs text-white/60">
-        <p>{L('© Surokkha Store. All rights reserved.', '© সুরক্ষা স্টোর। সর্বস্বত্ব সংরক্ষিত।')}</p>
+      <div className="px-4 py-5 text-center text-xs text-white/60">
         <p>
-          {L('© 2026 Surokkha Store. Developed by', '© ২০২৬ সুরক্ষা স্টোর। ডেভেলপ করেছে')}{' '}
+          {L(
+            `© ${YEAR} Surokkha Store. All rights reserved. Developed by`,
+            `© ${toBnDigits(YEAR)} সুরক্ষা স্টোর। সর্বস্বত্ব সংরক্ষিত। ডেভেলপ করেছে`,
+          )}{' '}
           <a
             href="https://plexivia.com"
             target="_blank"
