@@ -6,6 +6,8 @@ import SurokkhaTrialPackHero from './SurokkhaTrialPackHero';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useStore, TRIAL_PACK_SLUG } from '../store/useStore';
 import { getHeroTemplate } from './heroTemplates';
+import ImageOnlySlide from './heroTemplates/ImageOnlySlide';
+import { isImageOnly } from './heroTemplates/sliderShared';
 
 const API_BASE_URL = SITE_CONFIG.apiBaseUrl.replace(/\/$/, '');
 const CACHE_KEY = 'cms_hero_slider_v1';
@@ -65,7 +67,17 @@ export default function HeroBannerSlider({ useCms = true }) {
   const settings = { ...DEFAULT_SETTINGS, ...(cms?.settings || {}) };
   const Template = getHeroTemplate(settings.template);
   const baseSlides = useCms && cms
-    ? cms.items.map((item, i) => ({ key: item._id || `cms-${i}`, render: () => <CmsHeroSlide slide={item} /> }))
+    ? cms.items.map((item, i) => ({
+        key: item._id || `cms-${i}`,
+        render: () =>
+          isImageOnly(item) ? (
+            <div className="w-full aspect-[16/7] sm:aspect-[21/8]">
+              <ImageOnlySlide slide={item} />
+            </div>
+          ) : (
+            <CmsHeroSlide slide={item} />
+          ),
+      }))
     : FALLBACK_SLIDES
         // The Trial Pack slide (free delivery) only while that product exists
         .filter(({ key }) => key !== TRIAL_PACK_SLUG || (trialPack && trialPack.isActive !== false))
