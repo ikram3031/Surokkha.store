@@ -11,22 +11,19 @@ const ShopView = () => {
   const navigateTo = useStore((state) => state.navigateTo);
   const isLoadingProducts = useStore((state) => state.isLoadingProducts);
   const products = useStore((state) => state.products);
-  const allProductKeys = useStore((state) => state.productKeys);
-  const allItemKeys = useStore((state) => state.itemKeys);
+  const productKeys = useStore((state) => state.productKeys);
   const storeCategories = useStore((state) => state.categories);
-  const shopCollection = useStore((state) => state.shopCollection);
-  const navigateToItems = () => navigateTo('items');
-  // One collection at a time: products and items are never listed in the same grid
-  const showingItems = shopCollection === 'items';
-  const productKeys = showingItems ? allItemKeys : allProductKeys;
 
-  const { t, isBn, formatNumber } = useTranslation();
+  const { t, formatNumber } = useTranslation();
 
   // Dynamic category filter ('all' or specific slug like 'combo', 'wellness', 'personal-care', etc.)
   const shopCategory = useStore((state) => state.shopCategory);
-  const [category, setCategory] = useState(shopCategory || 'all');
+  const setShopCategory = useStore((state) => state.setShopCategory);
+  const [category, setCategoryState] = useState(shopCategory || 'all');
   // Follow category picks from the menu while the shop page is already open
-  useEffect(() => { setCategory(shopCategory || 'all'); }, [shopCategory]);
+  useEffect(() => { setCategoryState(shopCategory || 'all'); }, [shopCategory]);
+  // Every category pick also goes to the store, which puts it in the address bar
+  const setCategory = (slug) => { setCategoryState(slug); setShopCategory(slug); };
   const [searchQuery, setSearchQuery] = useState('');
   // Price slider: [min, max] in taka; null means "no limit" on that side
   const [priceSel, setPriceSel] = useState([null, null]);
@@ -203,7 +200,7 @@ const ShopView = () => {
   };
 
   return (
-    <div className="bg-gradient-to-b from-[#faf5f6]/50 via-white to-[#faf5f6]/40 min-h-screen pb-16">
+    <div className="bg-page min-h-screen pb-16">
 
       {/* 1. Header Banner - EXACTLY PRESERVED AS PER SCREENSHOT RULE */}
       <div className="max-md:hidden bg-gradient-to-r from-[#200b14] via-[#15050d] to-[#200b14] text-white py-12 sm:py-16 border-b border-rose-950/80 relative overflow-hidden">
@@ -217,17 +214,15 @@ const ShopView = () => {
               {t('product_detail.breadcrumb_home', 'হোম')}
             </button>
             <span>/</span>
-            <span className="text-amber-400 font-semibold">{isBn ? 'শপ ও সকল কালেকশন' : 'Shop All Products'}</span>
+            <span className="text-amber-400 font-semibold">{'Shop All Products'}</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-heading font-extrabold text-white tracking-tight">
-            {isBn ? 'সকল প্রোডাক্ট ও কম্বো প্যাক' : 'All Products & Combos'}
+            {'All Products & Combos'}
           </h1>
 
           <p className="text-xs sm:text-sm md:text-base text-slate-300 max-w-2xl mx-auto mt-3 leading-relaxed">
-            {isBn
-              ? 'বিশ্বস্ত ব্র্যান্ডের ১০০% আসল স্বাস্থ্য ও পার্সোনাল কেয়ার পণ্য।'
-              : '100% genuine health, wellness and personal care products.'}
+            100% genuine health, wellness and personal care products.
           </p>
 
         </div>
@@ -238,29 +233,11 @@ const ShopView = () => {
 
         {/* Clean Toolbar: Dynamic Product Count from API, Search Input & Sort Dropdown */}
         <div className="flex flex-col md:flex-row md:items-center justify-between pb-5 border-b border-rose-200/70 gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            {/* Collection switch: products and items are separate lists, never one mixed grid */}
-            <div className="inline-flex rounded-full bg-rose-50 p-1 border border-rose-200/70 self-start">
-              <button
-                type="button"
-                onClick={() => navigateTo('shop', category)}
-                className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition ${!showingItems ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-              >
-                {isBn ? 'প্রোডাক্ট' : 'Products'}
-              </button>
-              <button
-                type="button"
-                onClick={navigateToItems}
-                className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition ${showingItems ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-              >
-                {isBn ? 'আইটেমস' : 'Items'}
-                {allItemKeys.length > 0 && <span className="ml-1.5 text-[11px] text-slate-500">({formatNumber(allItemKeys.length)})</span>}
-              </button>
-            </div>
+          <div className="flex items-center justify-between gap-3">
             <span className="text-xs sm:text-sm text-slate-800 font-semibold whitespace-nowrap">
-              {isBn ? 'প্রদর্শিত হচ্ছে' : 'Showing'}{' '}
-              <strong className="text-slate-900 font-bold">{formatNumber(displayedKeys.length)}</strong>{' '}
-              {showingItems ? (isBn ? 'টি আইটেম' : 'items') : (isBn ? 'টি প্রোডাক্ট' : 'products')}
+              {'Showing'}{' '}
+              <strong className="text-slate-900 font-bold">{displayedKeys.length}</strong>{' '}
+              {'products'}
             </span>
           </div>
 
@@ -271,7 +248,7 @@ const ShopView = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isBn ? 'নাম বা ক্যাটাগরি দিয়ে সার্চ করুন...' : 'Search products or items...'}
+                placeholder={'Search products or items...'}
                 className="w-full bg-white border border-rose-200 rounded-xl pl-9 pr-8 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
               />
               <svg className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -300,22 +277,22 @@ const ShopView = () => {
               <svg className="h-3.5 w-3.5 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
               </svg>
-              <span>{isBn ? 'ফিল্টার' : 'Filters'}</span>
+              <span>{'Filters'}</span>
             </button>
 
             {/* Sort Dropdown (Default: Products first, then Items) */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-slate-800 font-semibold hidden sm:inline whitespace-nowrap">
-                {isBn ? 'সাজান:' : 'Sort:'}
+                {'Sort:'}
               </span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 className="h-10 text-xs bg-white border border-rose-200 rounded-xl px-3 text-slate-800 font-semibold shadow-2xs focus:outline-none focus:border-brand-600 cursor-pointer"
               >
-                <option value="default">{isBn ? 'ডিফল্ট' : 'Default'}</option>
-                <option value="price-asc">{isBn ? 'দাম: কম থেকে বেশি' : 'Price: Low to High'}</option>
-                <option value="price-desc">{isBn ? 'দাম: বেশি থেকে কম' : 'Price: High to Low'}</option>
+                <option value="default">{'Default'}</option>
+                <option value="price-asc">{'Price: Low to High'}</option>
+                <option value="price-desc">{'Price: High to Low'}</option>
               </select>
             </div>
           </div>
@@ -334,14 +311,14 @@ const ShopView = () => {
             {mobileFilterOpen && (
               <div className="flex items-center justify-between pb-4 border-b border-slate-200 lg:hidden">
                 <h3 className="font-heading font-bold text-lg text-slate-900">
-                  {isBn ? 'ফিল্টার' : 'Filters'}
+                  {'Filters'}
                 </h3>
                 <button
                   type="button"
                   onClick={handleResetFilters}
                   className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white cursor-pointer"
                 >
-                  {isBn ? 'রিসেট' : 'Reset'}
+                  {'Reset'}
                 </button>
               </div>
             )}
@@ -355,19 +332,19 @@ const ShopView = () => {
               <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
-              <span>{isBn ? 'সকল ফিল্টার রিসেট' : 'Reset All Filters'}</span>
+              <span>{'Reset All Filters'}</span>
             </button>
 
             {/* Dynamic Categories Box (Populated from API Products & Categories) */}
             <div className="rounded-2xl bg-white p-5 border border-rose-200/60 shadow-2xs space-y-3">
               <h3 className="font-semibold text-xs uppercase tracking-wider text-slate-900 flex items-center justify-between">
-                <span>{isBn ? 'ক্যাটাগরি' : 'Categories'}</span>
+                <span>{'Categories'}</span>
                 {category !== 'all' && (
                   <button
                     onClick={() => setCategory('all')}
                     className="text-[11px] text-brand-700 font-medium lowercase hover:underline cursor-pointer"
                   >
-                    {isBn ? 'মুছুন' : 'clear'}
+                    {'clear'}
                   </button>
                 )}
               </h3>
@@ -382,8 +359,8 @@ const ShopView = () => {
                       : 'text-slate-800 hover:bg-slate-50'
                     }`}
                 >
-                  <span>{isBn ? 'সকল প্রোডাক্ট' : 'All Products'}</span>
-                  <span>{formatNumber(totalActiveCount)}</span>
+                  <span>{'All Products'}</span>
+                  <span>{totalActiveCount}</span>
                 </button>
 
                 {/* Dynamically Loaded Categories */}
@@ -397,8 +374,8 @@ const ShopView = () => {
                         : 'text-slate-800 hover:bg-slate-50'
                       }`}
                   >
-                    <span className={cat.depth ? 'pl-3' : ''}>{cat.depth ? '└ ' : ''}{isBn ? cat.name_bn : cat.name}</span>
-                    <span>{formatNumber(cat.count)}</span>
+                    <span className={cat.depth ? 'pl-3' : ''}>{cat.depth ? '└ ' : ''}{cat.name}</span>
+                    <span>{cat.count}</span>
                   </button>
                 ))}
               </div>
@@ -415,7 +392,7 @@ const ShopView = () => {
                   className="w-4 h-4 rounded text-brand-600 accent-rose-600 cursor-pointer"
                 />
                 <span className="text-xs font-semibold text-slate-700">
-                  {isBn ? 'শুধুমাত্র স্টকে থাকা প্রোডাক্ট' : 'In Stock Items Only'}
+                  {'In Stock Items Only'}
                 </span>
               </label>
             </div>
@@ -431,10 +408,10 @@ const ShopView = () => {
               return (
                 <div className="rounded-2xl bg-white p-5 border border-rose-200/60 shadow-2xs space-y-4">
                   <h3 className="font-semibold text-xs uppercase tracking-wider text-black flex items-center justify-between">
-                    <span>{isBn ? 'মূল্য সীমা' : 'Price'}</span>
+                    <span>{'Price'}</span>
                     {priceFiltered && (
                       <button onClick={() => setPriceSel([null, null])} className="text-[11px] text-brand-700 font-medium lowercase hover:underline cursor-pointer">
-                        {isBn ? 'মুছুন' : 'clear'}
+                        {'clear'}
                       </button>
                     )}
                   </h3>
@@ -461,10 +438,10 @@ const ShopView = () => {
             {brandOptions.length > 0 && (
               <div className="rounded-2xl bg-white p-5 border border-rose-200/60 shadow-2xs space-y-3">
                 <h3 className="font-semibold text-xs uppercase tracking-wider text-black flex items-center justify-between">
-                  <span>{isBn ? 'ব্র্যান্ড' : 'Brand'}</span>
+                  <span>{'Brand'}</span>
                   {selectedBrands.length > 0 && (
                     <button onClick={() => setSelectedBrands([])} className="text-[11px] text-brand-700 font-medium lowercase hover:underline cursor-pointer">
-                      {isBn ? 'মুছুন' : 'clear'}
+                      {'clear'}
                     </button>
                   )}
                 </h3>
@@ -480,7 +457,7 @@ const ShopView = () => {
                         />
                         <span className="font-semibold text-black">{b.name}</span>
                       </span>
-                      <span className="text-black">{formatNumber(b.count)}</span>
+                      <span className="text-black">{b.count}</span>
                     </label>
                   ))}
                 </div>
@@ -495,7 +472,7 @@ const ShopView = () => {
                   onClick={() => setMobileFilterOpen(false)}
                   className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-sm font-bold text-white shadow-sm cursor-pointer"
                 >
-                  {isBn ? 'প্রয়োগ করুন' : 'Apply'}
+                  {'Apply'}
                 </button>
               </div>
             )}
@@ -515,7 +492,7 @@ const ShopView = () => {
                   📦
                 </div>
                 <h3 className="text-lg font-bold text-slate-900 font-heading">
-                  {isBn ? 'কোনো প্রোডাক্ট পাওয়া যায়নি' : 'No products found'}
+                  {'No products found'}
                 </h3>
                 <p className="mt-1 text-xs text-slate-800 max-w-sm">
                   {isBn
@@ -528,7 +505,7 @@ const ShopView = () => {
                   className="mt-6 flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-brand-700 to-rose-600 text-white rounded-xl text-xs font-bold hover:opacity-95 shadow-xs cursor-pointer"
                 >
                   <span>✨</span>
-                  <span>{isBn ? 'সকল প্রোডাক্ট ব্রাউজ করুন' : 'Browse All Products'}</span>
+                  <span>{'Browse All Products'}</span>
                 </button>
               </div>
             ) : (

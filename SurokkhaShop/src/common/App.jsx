@@ -66,7 +66,7 @@ export default function App() {
   }, [navigateTo, openCartDrawer]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white antialiased text-slate-800 pb-14 md:pb-0">
+    <div className="min-h-screen flex flex-col bg-page antialiased text-slate-800 pb-14 md:pb-0">
       <SeoHead />
       <Navbar />
 

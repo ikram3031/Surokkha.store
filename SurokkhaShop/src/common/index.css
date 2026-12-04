@@ -6,16 +6,27 @@
   --header-bg: #0b0a0e;
   /* Former header tone (rosy-dark), used for cards on dark sections */
   --muted-bg: #3b2a31;
+  /* The page behind the content. A touch darker than the pure white cards sit on,
+     so a card reads as a card instead of melting into the page. */
+  --page-surface: #f3f1f2;
+}
+
+/* The page surface, for the app shell and any view that paints its own background */
+.bg-page {
+  background-color: var(--page-surface);
 }
 
 /* Smooth scroll and mobile touch refinement */
 html {
+  /* The landing pages' own stylesheet repaints body, so the surface is set here too
+     and the overscroll area past the page keeps the same colour */
+  background-color: var(--page-surface);
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background-color: #FFFFFF;
+  background-color: var(--page-surface);
   color: #1E293B;
   font-family: 'Noto Serif Bengali', 'Hind Siliguri', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overflow-x: hidden;

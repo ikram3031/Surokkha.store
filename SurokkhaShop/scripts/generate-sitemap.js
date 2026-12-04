@@ -54,6 +54,29 @@ const fetchList = async (kind) => {
   return listOf(await res.json()).filter(isCompliant);
 };
 
+// A category earns a sitemap entry only if its own wording is compliant and it holds a listed product
+const categorySlugsWithProducts = (categories, products) => {
+  const used = new Set();
+  products.forEach((p) => {
+    (Array.isArray(p.categories) && p.categories.length > 0 ? p.categories : [{ slug: p.categorySlug }])
+      .forEach((c) => { if (c?.slug) used.add(c.slug); });
+  });
+  return categories.filter((c) => {
+    if (!c?.slug || !used.has(c.slug)) return false;
+    const target = `${c.slug} ${c.name || ''} ${c.name_bn || ''}`.toLowerCase();
+    return !DISALLOWED.some((term) => target.includes(term));
+  });
+};
+
+// Fetches the store's categories; an empty list just means no category pages go in the sitemap
+const fetchCategories = async () => {
+  const res = await fetch(`${API}/api/v1/categories`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) return [];
+  const json = await res.json();
+  const data = json?.data ?? json;
+  return Array.isArray(data) ? data : (data?.categories || []);
+};
+
 // Escapes special XML characters for sitemap validity
 const escapeXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -64,12 +87,14 @@ const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : new Date().toIS
 const run = async () => {
   let entries;
   try {
-    const [products, items] = await Promise.all([fetchList('products'), fetchList('items')]);
+    const [products, items, categories] = await Promise.all([fetchList('products'), fetchList('items'), fetchCategories()]);
     const seen = new Set();
-    const productEntries = [...products, ...items]
-      .filter((p) => !seen.has(p.slug) && seen.add(p.slug))
+    const live = [...products, ...items].filter((p) => !seen.has(p.slug) && seen.add(p.slug));
+    const productEntries = live
       .map((p) => ({ path: `/product/${encodeURIComponent(p.slug)}`, lastmod: day(p.updatedAt), priority: '0.8', changefreq: 'weekly' }));
-    entries = [...PAGES.map((p) => ({ ...p, lastmod: day() })), ...productEntries];
+    const categoryEntries = categorySlugsWithProducts(categories, live)
+      .map((c) => ({ path: `/shop/${encodeURIComponent(c.slug)}`, lastmod: day(), priority: '0.7', changefreq: 'weekly' }));
+    entries = [...PAGES.map((p) => ({ ...p, lastmod: day() })), ...categoryEntries, ...productEntries];
   } catch (err) {
     if (existsSync(OUT)) {
       console.warn(`[sitemap] API unreachable (${err.message}); keeping existing sitemap.xml`);

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useStore, buildShopCategories } from '../store/useStore';
-import { useTranslation } from '../i18n/useTranslation';
+import { useStore } from '../store/useStore';
 import logoImg from '../asset/surokkha_logo_dark.png';
 import AnnouncementMarquee from './AnnouncementMarquee';
 import NavOfferCards from './NavOfferCards';
@@ -14,10 +13,6 @@ const SurokkhaNavbar = () => {
   const toggleCartDrawer = useStore((state) => state.toggleCartDrawer);
   const cart = useStore((state) => state.cart);
   const allCategories = useStore((state) => state.categories);
-  const products = useStore((state) => state.products);
-  const productKeys = useStore((state) => state.productKeys);
-  const itemKeys = useStore((state) => state.itemKeys);
-  const { isBn } = useTranslation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getCustomerToken()));
   // Keep the drawer's account buttons in sync with sign-in / sign-out
@@ -49,28 +44,35 @@ const SurokkhaNavbar = () => {
     navigateTo(view, param);
   };
 
-  // Shop categories: the real dashboard categories that have products (same list as the shop page filter)
+  // Shop menu categories: every category the dashboard publishes, parents with their children under
+  // them. Not filtered by what is in stock, so the menu does not lose a category the moment its
+  // products sell out. Labels stay in English, the language the dashboard names them in.
   const shopCategories = useMemo(() => {
-    const active = (productKeys || []).map((k) => products[k]).filter((p) => p && p.isActive !== false && p.status !== 'inactive');
+    const list = (allCategories || []).filter((c) => c && c.slug && c.isActive !== false);
+    const idOf = (c) => String(c._id || c.id || '');
+    const parentOf = (c) => (c.parent ? String(c.parent?._id || c.parent) : null);
+    const ids = new Set(list.map(idOf));
+    const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''));
+    const tops = list.filter((c) => !parentOf(c) || !ids.has(parentOf(c))).sort(byName);
     return [
-      { slug: 'all', label: isBn ? 'সব প্রোডাক্ট' : 'All Products', depth: 0 },
-      ...buildShopCategories(allCategories || [], active).map((c) => ({ slug: c.slug, label: isBn ? c.name_bn : c.name, depth: c.depth })),
+      { slug: 'all', label: 'All Products', depth: 0 },
+      ...tops.flatMap((top) => [
+        { slug: top.slug, label: top.name, depth: 0 },
+        ...list.filter((c) => parentOf(c) === idOf(top)).sort(byName).map((c) => ({ slug: c.slug, label: c.name, depth: 1 })),
+      ]),
     ];
-  }, [allCategories, products, productKeys, isBn]);
+  }, [allCategories]);
 
   const links = [
-    { view: 'home', label: isBn ? 'হোম' : 'Home' },
-    // The items collection is reachable from every page, as its own entry next to the product shop.
-    // Hidden while nothing is in stock, so the link never opens an empty page.
-    ...(itemKeys.length > 0 ? [{ view: 'items', label: isBn ? 'আইটেমস' : 'Items' }] : []),
-    { view: 'combo', label: isBn ? 'অফার' : 'Offers' },
-    { view: 'faq', label: isBn ? 'প্রশ্নোত্তর' : 'FAQ' },
-    { view: 'contact', label: isBn ? 'যোগাযোগ' : 'Contact' },
+    { view: 'home', label: 'Home' },
+    { view: 'combo', label: 'Offers' },
+    { view: 'faq', label: 'FAQ' },
+    { view: 'contact', label: 'Contact' },
   ];
 
   const megaColumns = [
     {
-      title: isBn ? 'শপ' : 'Shop',
+      title: 'Shop',
       items: shopCategories.map((c) => ({ view: 'shop', param: c.slug, label: c.label, depth: c.depth })),
     },
   ];
@@ -113,7 +115,7 @@ const SurokkhaNavbar = () => {
               onClick={() => go('home')}
               className={`flex items-center px-3 cursor-pointer ${currentView === 'home' ? 'text-rose-400' : 'hover:text-rose-400'}`}
             >
-              {isBn ? 'হোম' : 'Home'}
+              {'Home'}
             </button>
             {/* Mega trigger */}
             <div className="group flex items-stretch">
@@ -122,7 +124,7 @@ const SurokkhaNavbar = () => {
                 onClick={() => go('shop')}
                 className={`flex items-center gap-1 px-3 cursor-pointer ${currentView === 'shop' ? 'text-rose-400' : 'hover:text-rose-400'}`}
               >
-                {isBn ? 'শপ' : 'Shop'}
+                {'Shop'}
                 <svg className="h-4 w-4 transition group-hover:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
               </button>
 
@@ -211,7 +213,7 @@ const SurokkhaNavbar = () => {
               onClick={() => go('home')}
               className={`block w-full rounded-lg px-3 py-3 text-left cursor-pointer hover:bg-white/5 ${currentView === 'home' ? 'text-rose-400' : ''}`}
             >
-              {isBn ? 'হোম' : 'Home'}
+              {'Home'}
             </button>
             <details className="rounded-lg [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg font-semibold text-rose-400 hover:bg-white/5">
@@ -221,7 +223,7 @@ const SurokkhaNavbar = () => {
                   onClick={(e) => { e.preventDefault(); go('shop'); }}
                   className="flex-1 px-3 py-3 text-left cursor-pointer"
                 >
-                  {isBn ? 'শপ' : 'Shop'}
+                  {'Shop'}
                 </button>
                 <span className="px-3 py-3" aria-label="Show categories">
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
@@ -240,7 +242,7 @@ const SurokkhaNavbar = () => {
                 ))}
               </div>
             </details>
-            {[...links.filter((l) => l.view !== 'home'), { view: 'account', label: isBn ? 'অর্ডার ট্র্যাক' : 'Track Order' }].map((l) => (
+            {[...links.filter((l) => l.view !== 'home'), { view: 'account', label: 'Track Order' }].map((l) => (
               <button
                 key={l.view + l.label}
                 type="button"

@@ -11,6 +11,15 @@ import { sendOrder, trackOrderPlaced, noteCartAction } from '../checkout-core';
 
 const API_BASE_URL = SITE_CONFIG.apiBaseUrl;
 
+// Slugs the /shop/<slug> route reads as a category rather than a product.
+// The dashboard's own categories arrive later over the network, so fetchCategories adds them here;
+// these few are the ones the shop has always had, kept so a category link works before that call lands.
+const SHOP_CATEGORY_SLUGS = new Set(['all', 'wellness', 'personal-care', 'combo', 'combo-pack']);
+export const registerShopCategorySlugs = (cats = []) => {
+  cats.forEach((c) => { if (c?.slug) SHOP_CATEGORY_SLUGS.add(c.slug); });
+};
+export const isShopCategorySlug = (segment) => SHOP_CATEGORY_SLUGS.has(segment);
+
 // Parse initial view and slug from real browser URL pathname
 export const parseRouteFromLocation = () => {
   if (typeof window === 'undefined') return { view: 'home', slug: 'mo-smart-pack-18-pcs' };
@@ -60,17 +69,14 @@ export const parseRouteFromLocation = () => {
     if (slug) return { view: 'product', slug };
   }
 
-  // Items get their own address, /item/:slug, so a link says which collection it came from.
-  // The detail view is the same one products use and already falls back to the items endpoint.
+  // Items are part of the one catalogue: their pages live under /product/:slug like everything else
   if (pathname.startsWith('/item/') || pathname.startsWith('/items/')) {
     const parts = pathname.split('/').filter(Boolean);
     const slug = parts[1];
-    if (slug) return { view: 'item', slug };
+    if (slug) return { view: 'product', slug };
   }
-
-  // The items collection listing is the shop page with its collection switched over
   if (pathname === '/items' || pathname === '/item') {
-    return { view: 'shop', slug: 'all', collection: 'items' };
+    return { view: 'shop', slug: 'all' };
   }
 
   // Handle /shop/:category/:slug or /shop/:slug dynamically
@@ -81,8 +87,7 @@ export const parseRouteFromLocation = () => {
       return { view: 'product', slug };
     } else if (parts.length === 2) {
       const segment = parts[1];
-      const categories = ['all', 'wellness', 'personal-care', 'combo', 'combo-pack'];
-      if (!categories.includes(segment)) {
+      if (!isShopCategorySlug(segment)) {
         return { view: 'product', slug: segment };
       }
       return { view: 'shop', slug: segment };
@@ -198,10 +203,8 @@ export const getFeaturedCombo = (products) => {
 const missingSingleSlugs = new Set();
 
 export const useStore = create((set, get) => ({
-  currentView: initialRoute.view === 'items' ? 'shop' : initialRoute.view === 'item' ? 'product' : initialRoute.view,
+  currentView: initialRoute.view,
   shopCategory: 'all',
-  // Which collection the shop page lists: 'products' or 'items'. They are never shown in one grid.
-  shopCollection: initialRoute.collection === 'items' ? 'items' : 'products',
   selectedProductSlug: initialRoute.slug,
   currentSlide: 0,
   cart: {},
@@ -371,8 +374,6 @@ export const useStore = create((set, get) => ({
   // Dynamic Products & Categories State
   products: {},
   productKeys: [],
-  // Listing keys for the items collection, kept out of productKeys on purpose
-  itemKeys: [],
   hasFetchedAllProducts: false,
   isLoadingProducts: true,
   productsError: null,
@@ -405,7 +406,9 @@ export const useStore = create((set, get) => ({
         const json = await res.json();
         const cats = Array.isArray(json) ? json : (json.data || json.categories || []);
         if (Array.isArray(cats) && cats.length > 0) {
+          registerShopCategorySlugs(cats);
           set({ categories: cats, isLoadingCategories: false });
+          get().adoptShopCategoryRoute();
           return;
         }
       }
@@ -413,6 +416,31 @@ export const useStore = create((set, get) => ({
     } catch {
       set({ isLoadingCategories: false });
     }
+  },
+
+  // Picking a category in the shop's own filter box. It rewrites the address in place rather than
+  // pushing a new entry, so the filtered list can be copied and shared without burying the Back button.
+  setShopCategory: (slug) => {
+    const cat = slug || 'all';
+    set({ shopCategory: cat });
+    if (typeof window === 'undefined') return;
+    const targetPath = cat === 'all' ? '/shop' : `/shop/${cat}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.replaceState({ view: 'shop', param: cat }, '', targetPath);
+    }
+  },
+
+  // A /shop/<slug> address can only be told apart from a product link once the dashboard categories
+  // have arrived, so the boot route reads an unknown slug as a product. Called right after they land,
+  // this moves such an address onto the filtered shop page when the slug turns out to be a category.
+  adoptShopCategoryRoute: () => {
+    if (typeof window === 'undefined') return;
+    const parts = window.location.pathname.replace(/\/$/, '').split('/').filter(Boolean);
+    if (parts.length !== 2 || parts[0] !== 'shop') return;
+    const segment = parts[1];
+    if (!isShopCategorySlug(segment)) return;
+    if (get().currentView === 'shop' && get().shopCategory === segment) return;
+    set({ currentView: 'shop', shopCategory: segment });
   },
 
   // Fetch Dynamic Products directly from API
@@ -496,9 +524,6 @@ export const useStore = create((set, get) => ({
       if (combinedRaw.length > 0) {
         const normalized = {};
         const keys = [];
-        // Items are listed apart from products: same `products` map (cart and direct links need it),
-        // separate key list so no grid ever mixes the two collections
-        const itemKeysFound = [];
 
         // Helper to extract timestamp for sorting
         const getCreatedTimestamp = (p) => {
@@ -804,11 +829,9 @@ export const useStore = create((set, get) => ({
           if (p.id && p.id !== key) normalized[p.id] = productObj;
           if (p._id && p._id !== key) normalized[p._id] = productObj;
 
-          // List all active catalog products/items on website, each in its own collection so the two
-          // never land in one grid
+          // Products and items are one catalogue to a shopper: both go in the same listing
           if (productObj.isActive !== false) {
-            if (productObj.itemType === 'item') itemKeysFound.push(key);
-            else keys.push(key);
+            keys.push(key);
           }
         });
 
@@ -837,12 +860,9 @@ export const useStore = create((set, get) => ({
           const isOut = (p) => !p || p.isOutOfStock || p.stockStatus === 'outofstock' || p.stockStatus === 'out_of_stock' || p.stockAmount === 0;
           const allKeys = singleSlug ? Array.from(new Set([...state.productKeys, ...keys])) : keys;
           const newKeys = sortKeysByPopularity(allKeys.filter((k) => !isOut(newProducts[k])), newProducts, state.popularity);
-          const allItemKeys = singleSlug ? Array.from(new Set([...state.itemKeys, ...itemKeysFound])) : itemKeysFound;
-          const newItemKeys = sortKeysByPopularity(allItemKeys.filter((k) => !isOut(newProducts[k])), newProducts, state.popularity);
           return {
             products: newProducts,
             productKeys: newKeys,
-            itemKeys: newItemKeys,
             isLoadingProducts: false,
             selectedProductSlug: finalSelectedSlug
           };
@@ -866,20 +886,11 @@ export const useStore = create((set, get) => ({
     }
 
     set((state) => {
-      // The items listing is the shop page with its collection switched, and a single item uses the
-      // product detail view (it already falls back to the items endpoint). Neither is a view of its own.
-      const updates = { currentView: view === 'items' ? 'shop' : view === 'item' ? 'product' : view };
+      const updates = { currentView: view };
       // Shop can open on a category picked from the menu
-      if (view === 'shop') {
-        updates.shopCategory = param || 'all';
-        updates.shopCollection = 'products';
-      }
-      if (view === 'items') {
-        updates.shopCollection = 'items';
-        updates.shopCategory = 'all';
-      }
+      if (view === 'shop') updates.shopCategory = param || 'all';
       if (view === 'account') updates.accountTab = param === 'signup' || param === 'claim' ? param : 'login';
-      if ((view === 'product' || view === 'item') && param) {
+      if (view === 'product' && param) {
         updates.selectedProductSlug = param;
       }
       return updates;
@@ -899,15 +910,10 @@ export const useStore = create((set, get) => ({
         const prod = productsMap[rawSlug] || (typeof productsMap === 'object' && Object.values(productsMap).find(p => p.slug === rawSlug || p.id === rawSlug || p.did === rawSlug));
         const finalSlug = prod?.slug || rawSlug;
         targetPath = `/product/${finalSlug}`;
-      } else if (view === 'item') {
-        const rawSlug = param || get().selectedProductSlug;
-        const productsMap = get().products || {};
-        const prod = productsMap[rawSlug] || Object.values(productsMap).find((p) => p.slug === rawSlug || p.id === rawSlug || p.did === rawSlug);
-        targetPath = `/item/${prod?.slug || rawSlug}`;
-      } else if (view === 'items') {
-        targetPath = '/items';
       } else if (view === 'shop') {
-        targetPath = '/shop';
+        // The chosen category belongs in the address bar, so the filtered page can be linked and shared
+        const cat = param || get().shopCategory;
+        targetPath = cat && cat !== 'all' ? `/shop/${cat}` : '/shop';
       } else if (view === 'combo' || view === 'offers') {
         targetPath = '/offers';
       } else if (view === 'checkout') {
@@ -942,9 +948,7 @@ export const useStore = create((set, get) => ({
   },
 
   openProduct: (slug) => {
-    // An item opens at /item/:slug so the address says which collection it came from
-    const prod = (get().products || {})[slug];
-    get().navigateTo(prod?.itemType === 'item' ? 'item' : 'product', slug);
+    get().navigateTo('product', slug);
     // ViewContent is tracked by the product detail view on mount (using the
     // fully fetched product), so we intentionally do NOT fire it here to avoid
     // duplicate ViewContent events.
