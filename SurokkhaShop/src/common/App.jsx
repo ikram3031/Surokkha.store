@@ -37,10 +37,12 @@ export default function App() {
     if (fetchPopularity) fetchPopularity();
     const initial = parseRouteFromLocation();
     trackSitePage(initial.view);
+    // /item/:slug and /items are served by the product and shop views, so the initial route has to be applied
+    if (initial.view === 'item' || initial.view === 'items') navigateTo(initial.view, initial.slug, true);
     if (initial.openCart) {
       openCartDrawer();
     }
-  }, [fetchCategories, openCartDrawer]);
+  }, [fetchCategories, openCartDrawer, navigateTo]);
 
   useEffect(() => {
     const state = useStore.getState();

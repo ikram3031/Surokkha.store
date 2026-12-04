@@ -11,8 +11,14 @@ const ShopView = () => {
   const navigateTo = useStore((state) => state.navigateTo);
   const isLoadingProducts = useStore((state) => state.isLoadingProducts);
   const products = useStore((state) => state.products);
-  const productKeys = useStore((state) => state.productKeys);
+  const allProductKeys = useStore((state) => state.productKeys);
+  const allItemKeys = useStore((state) => state.itemKeys);
   const storeCategories = useStore((state) => state.categories);
+  const shopCollection = useStore((state) => state.shopCollection);
+  const navigateToItems = () => navigateTo('items');
+  // One collection at a time: products and items are never listed in the same grid
+  const showingItems = shopCollection === 'items';
+  const productKeys = showingItems ? allItemKeys : allProductKeys;
 
   const { t, isBn, formatNumber } = useTranslation();
 
@@ -26,7 +32,7 @@ const ShopView = () => {
   const [priceSel, setPriceSel] = useState([null, null]);
   const [selectedBrands, setSelectedBrands] = useState([]);
 
-  // Default sorting: Products collection first, then Items (each keeps the store's most-ordered order)
+  // Default sorting keeps the store's most-ordered order within the collection on screen
   const [sortBy, setSortBy] = useState('default');
   const [inStockOnly, setInStockOnly] = useState(false);
   const PAGE_SIZE = 8; // two rows of four on desktop
@@ -160,12 +166,9 @@ const ShopView = () => {
         case 'price-desc':
           return priceB - priceA;
         case 'default':
-        default: {
-          // Products first, then Items; within each, productKeys already arrive most-ordered first
-          const itemA = pA?.itemType === 'item' ? 1 : 0;
-          const itemB = pB?.itemType === 'item' ? 1 : 0;
-          return itemA - itemB;
-        }
+        default:
+          // The key list already arrives most-ordered first
+          return 0;
       }
     });
 
@@ -235,11 +238,29 @@ const ShopView = () => {
 
         {/* Clean Toolbar: Dynamic Product Count from API, Search Input & Sort Dropdown */}
         <div className="flex flex-col md:flex-row md:items-center justify-between pb-5 border-b border-rose-200/70 gap-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            {/* Collection switch: products and items are separate lists, never one mixed grid */}
+            <div className="inline-flex rounded-full bg-rose-50 p-1 border border-rose-200/70 self-start">
+              <button
+                type="button"
+                onClick={() => navigateTo('shop', category)}
+                className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition ${!showingItems ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                {isBn ? 'প্রোডাক্ট' : 'Products'}
+              </button>
+              <button
+                type="button"
+                onClick={navigateToItems}
+                className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition ${showingItems ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                {isBn ? 'আইটেমস' : 'Items'}
+                {allItemKeys.length > 0 && <span className="ml-1.5 text-[11px] text-slate-500">({formatNumber(allItemKeys.length)})</span>}
+              </button>
+            </div>
             <span className="text-xs sm:text-sm text-slate-800 font-semibold whitespace-nowrap">
               {isBn ? 'প্রদর্শিত হচ্ছে' : 'Showing'}{' '}
               <strong className="text-slate-900 font-bold">{formatNumber(displayedKeys.length)}</strong>{' '}
-              {isBn ? 'টি প্রোডাক্ট' : 'products'}
+              {showingItems ? (isBn ? 'টি আইটেম' : 'items') : (isBn ? 'টি প্রোডাক্ট' : 'products')}
             </span>
           </div>
 

@@ -16,6 +16,7 @@ const SurokkhaNavbar = () => {
   const allCategories = useStore((state) => state.categories);
   const products = useStore((state) => state.products);
   const productKeys = useStore((state) => state.productKeys);
+  const itemKeys = useStore((state) => state.itemKeys);
   const { isBn } = useTranslation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getCustomerToken()));
@@ -59,6 +60,9 @@ const SurokkhaNavbar = () => {
 
   const links = [
     { view: 'home', label: isBn ? 'হোম' : 'Home' },
+    // The items collection is reachable from every page, as its own entry next to the product shop.
+    // Hidden while nothing is in stock, so the link never opens an empty page.
+    ...(itemKeys.length > 0 ? [{ view: 'items', label: isBn ? 'আইটেমস' : 'Items' }] : []),
     { view: 'combo', label: isBn ? 'অফার' : 'Offers' },
     { view: 'faq', label: isBn ? 'প্রশ্নোত্তর' : 'FAQ' },
     { view: 'contact', label: isBn ? 'যোগাযোগ' : 'Contact' },

@@ -60,6 +60,19 @@ export const parseRouteFromLocation = () => {
     if (slug) return { view: 'product', slug };
   }
 
+  // Items get their own address, /item/:slug, so a link says which collection it came from.
+  // The detail view is the same one products use and already falls back to the items endpoint.
+  if (pathname.startsWith('/item/') || pathname.startsWith('/items/')) {
+    const parts = pathname.split('/').filter(Boolean);
+    const slug = parts[1];
+    if (slug) return { view: 'item', slug };
+  }
+
+  // The items collection listing is the shop page with its collection switched over
+  if (pathname === '/items' || pathname === '/item') {
+    return { view: 'shop', slug: 'all', collection: 'items' };
+  }
+
   // Handle /shop/:category/:slug or /shop/:slug dynamically
   if (pathname.startsWith('/shop/')) {
     const parts = pathname.split('/').filter(Boolean);
@@ -185,8 +198,10 @@ export const getFeaturedCombo = (products) => {
 const missingSingleSlugs = new Set();
 
 export const useStore = create((set, get) => ({
-  currentView: initialRoute.view,
+  currentView: initialRoute.view === 'items' ? 'shop' : initialRoute.view === 'item' ? 'product' : initialRoute.view,
   shopCategory: 'all',
+  // Which collection the shop page lists: 'products' or 'items'. They are never shown in one grid.
+  shopCollection: initialRoute.collection === 'items' ? 'items' : 'products',
   selectedProductSlug: initialRoute.slug,
   currentSlide: 0,
   cart: {},
@@ -356,6 +371,8 @@ export const useStore = create((set, get) => ({
   // Dynamic Products & Categories State
   products: {},
   productKeys: [],
+  // Listing keys for the items collection, kept out of productKeys on purpose
+  itemKeys: [],
   hasFetchedAllProducts: false,
   isLoadingProducts: true,
   productsError: null,
@@ -406,33 +423,39 @@ export const useStore = create((set, get) => ({
       const cleanBase = (API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
       
       let productsResult = { status: 'rejected' };
-      const itemsResult = { status: 'fulfilled', value: [] };
+      let itemsResult = { status: 'fulfilled', value: [] };
+
+      // Reads one catalog list; a failure is an empty list, so products and items never take each other down
+      const fetchList = async (path) => {
+        try {
+          const res = await fetch(`${cleanBase}${path}`, { headers: { Accept: 'application/json' } });
+          if (!res.ok) return { status: 'fulfilled', value: [] };
+          const json = await res.json();
+          const data = json?.data || json?.products || json?.items || json?.result || json;
+          return { status: 'fulfilled', value: Array.isArray(data) ? data : (data && typeof data === 'object' ? [data] : []) };
+        } catch {
+          return { status: 'rejected' };
+        }
+      };
 
       if (singleSlug) {
-        if (itemType === 'item') {
-          // Items collection is disabled; return empty
+        // A single record is looked up in the collection it belongs to
+        const endpoint = itemType === 'item' ? 'items' : 'products';
+        const pRes = await fetch(`${cleanBase}/api/v1/${endpoint}/${singleSlug}`);
+        if (pRes.ok) {
+          const one = await pRes.json().then((j) => [j?.data || j]);
+          if (itemType === 'item') itemsResult = { status: 'fulfilled', value: one };
+          else productsResult = { status: 'fulfilled', value: one };
         } else {
-          const pRes = await fetch(`${cleanBase}/api/v1/products/${singleSlug}`);
-          if (pRes.ok) {
-            productsResult = { status: 'fulfilled', value: await pRes.json().then(j => [j?.data || j]) };
-          } else {
-            missingSingleSlugs.add(singleSlug);
-          }
+          missingSingleSlugs.add(singleSlug);
         }
       } else {
         set({ hasFetchedAllProducts: true });
-        try {
-          const res = await fetch(`${cleanBase}/api/v1/products?limit=1000`, { headers: { 'Accept': 'application/json' } });
-          if (res.ok) {
-            const json = await res.json();
-            const data = json?.data || json?.products || json?.result || json;
-            productsResult = { status: 'fulfilled', value: Array.isArray(data) ? data : (data && typeof data === 'object' ? [data] : []) };
-          } else {
-            productsResult = { status: 'fulfilled', value: [] };
-          }
-        } catch {
-          productsResult = { status: 'rejected' };
-        }
+        // The items endpoint only returns in-stock items, so a new item stays off the site until its stock is set
+        [productsResult, itemsResult] = await Promise.all([
+          fetchList('/api/v1/products?limit=1000'),
+          fetchList('/api/v1/items?limit=1000'),
+        ]);
       }
 
       const rawProducts = (productsResult.status === 'fulfilled' && Array.isArray(productsResult.value))
@@ -463,11 +486,19 @@ export const useStore = create((set, get) => ({
         }
       }
 
-      const combinedRaw = [...rawProducts, ...rawItems];
+      // Some records are published in both collections (same slug as a product and as an item). The
+      // product wins: its copy is the one the products grid lists, and the item copy is dropped so the
+      // same thing never appears under both Products and Items.
+      const productSlugs = new Set(rawProducts.map((p) => p.slug || p.id || p.did).filter(Boolean));
+      const itemsOnly = rawItems.filter((i) => !productSlugs.has(i.slug || i.id || i.did));
+      const combinedRaw = [...rawProducts, ...itemsOnly];
 
       if (combinedRaw.length > 0) {
         const normalized = {};
         const keys = [];
+        // Items are listed apart from products: same `products` map (cart and direct links need it),
+        // separate key list so no grid ever mixes the two collections
+        const itemKeysFound = [];
 
         // Helper to extract timestamp for sorting
         const getCreatedTimestamp = (p) => {
@@ -773,9 +804,11 @@ export const useStore = create((set, get) => ({
           if (p.id && p.id !== key) normalized[p.id] = productObj;
           if (p._id && p._id !== key) normalized[p._id] = productObj;
 
-          // List all active catalog products/items on website
+          // List all active catalog products/items on website, each in its own collection so the two
+          // never land in one grid
           if (productObj.isActive !== false) {
-            keys.push(key);
+            if (productObj.itemType === 'item') itemKeysFound.push(key);
+            else keys.push(key);
           }
         });
 
@@ -804,9 +837,12 @@ export const useStore = create((set, get) => ({
           const isOut = (p) => !p || p.isOutOfStock || p.stockStatus === 'outofstock' || p.stockStatus === 'out_of_stock' || p.stockAmount === 0;
           const allKeys = singleSlug ? Array.from(new Set([...state.productKeys, ...keys])) : keys;
           const newKeys = sortKeysByPopularity(allKeys.filter((k) => !isOut(newProducts[k])), newProducts, state.popularity);
+          const allItemKeys = singleSlug ? Array.from(new Set([...state.itemKeys, ...itemKeysFound])) : itemKeysFound;
+          const newItemKeys = sortKeysByPopularity(allItemKeys.filter((k) => !isOut(newProducts[k])), newProducts, state.popularity);
           return {
             products: newProducts,
             productKeys: newKeys,
+            itemKeys: newItemKeys,
             isLoadingProducts: false,
             selectedProductSlug: finalSelectedSlug
           };
@@ -830,11 +866,20 @@ export const useStore = create((set, get) => ({
     }
 
     set((state) => {
-      const updates = { currentView: view };
+      // The items listing is the shop page with its collection switched, and a single item uses the
+      // product detail view (it already falls back to the items endpoint). Neither is a view of its own.
+      const updates = { currentView: view === 'items' ? 'shop' : view === 'item' ? 'product' : view };
       // Shop can open on a category picked from the menu
-      if (view === 'shop') updates.shopCategory = param || 'all';
+      if (view === 'shop') {
+        updates.shopCategory = param || 'all';
+        updates.shopCollection = 'products';
+      }
+      if (view === 'items') {
+        updates.shopCollection = 'items';
+        updates.shopCategory = 'all';
+      }
       if (view === 'account') updates.accountTab = param === 'signup' || param === 'claim' ? param : 'login';
-      if (view === 'product' && param) {
+      if ((view === 'product' || view === 'item') && param) {
         updates.selectedProductSlug = param;
       }
       return updates;
@@ -854,6 +899,13 @@ export const useStore = create((set, get) => ({
         const prod = productsMap[rawSlug] || (typeof productsMap === 'object' && Object.values(productsMap).find(p => p.slug === rawSlug || p.id === rawSlug || p.did === rawSlug));
         const finalSlug = prod?.slug || rawSlug;
         targetPath = `/product/${finalSlug}`;
+      } else if (view === 'item') {
+        const rawSlug = param || get().selectedProductSlug;
+        const productsMap = get().products || {};
+        const prod = productsMap[rawSlug] || Object.values(productsMap).find((p) => p.slug === rawSlug || p.id === rawSlug || p.did === rawSlug);
+        targetPath = `/item/${prod?.slug || rawSlug}`;
+      } else if (view === 'items') {
+        targetPath = '/items';
       } else if (view === 'shop') {
         targetPath = '/shop';
       } else if (view === 'combo' || view === 'offers') {
@@ -890,7 +942,9 @@ export const useStore = create((set, get) => ({
   },
 
   openProduct: (slug) => {
-    get().navigateTo('product', slug);
+    // An item opens at /item/:slug so the address says which collection it came from
+    const prod = (get().products || {})[slug];
+    get().navigateTo(prod?.itemType === 'item' ? 'item' : 'product', slug);
     // ViewContent is tracked by the product detail view on mount (using the
     // fully fetched product), so we intentionally do NOT fire it here to avoid
     // duplicate ViewContent events.

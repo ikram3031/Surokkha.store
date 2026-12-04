@@ -18,6 +18,9 @@ export const listItems = async (req, res, next) => {
     const filter = await buildProductFilter(queryOptions);
     // Shoppers only see active ones; trashed (isActive false) stay hidden
     filter.isActive = true;
+    // The items collection lists what can be bought right now: out of stock and preorder stay off the
+    // storefront until the stock status changes. A caller that asks for a status keeps its own filter.
+    if (!filter.stockStatus) filter.stockStatus = "instock";
     // Group products (combos) are dashboard-only for now
     filter.$and = [...(filter.$and || []), { type: { $ne: "combo" } }];
     const sort = buildProductSort(queryOptions);

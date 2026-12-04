@@ -24,6 +24,8 @@ const HomeView = () => {
   
   const products = useStore((state) => state.products);
   const productKeys = useStore((state) => state.productKeys);
+  // The items collection, listed in its own section so it never mixes with the product rows
+  const itemKeys = useStore((state) => state.itemKeys);
 
   const { 
     t, 
@@ -151,6 +153,43 @@ const HomeView = () => {
         {/* All MO-brand products, a row of 4 per page */}
         <MoLineupCarousel />
       </section>
+
+      {/* ITEMS COLLECTION: a section of its own, only what is in stock (the items API filters that) */}
+      {itemKeys.length > 0 && (
+        <section id="itemsSection" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16">
+          <div className="text-center max-w-xl mx-auto mb-8 sm:mb-12">
+            <span className="text-xs font-bold tracking-widest text-brand-800 uppercase bg-rose-50 px-3.5 py-1.5 rounded-full border border-rose-200/70">
+              {isBn ? 'আইটেমস' : 'Items'}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 mt-3">
+              {isBn ? 'একক আইটেম' : 'Single Items'}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1.5">
+              {isBn
+                ? 'স্টকে থাকা আইটেমগুলো, আলাদা করে কেনার জন্য।'
+                : 'In-stock items you can buy on their own.'}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {itemKeys.slice(0, 8).map((key) => (
+              <ProductCard key={key} productKey={key} />
+            ))}
+          </div>
+
+          {itemKeys.length > 8 && (
+            <div className="text-center mt-8">
+              <button
+                type="button"
+                onClick={() => navigateTo('items')}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition"
+              >
+                {isBn ? 'সব আইটেম দেখুন' : 'See all items'}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* HIGH-CONVERSION SPOTLIGHT COMBO SHOWCASE */}
       {activeCombos.length > 0 && (
