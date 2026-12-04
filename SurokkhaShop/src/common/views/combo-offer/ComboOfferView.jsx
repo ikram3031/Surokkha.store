@@ -293,7 +293,6 @@ const ComboOfferView = () => {
         shippingFee: shipping,
         total,
         notes: [form.note.trim(), 'Combo offer page'].filter(Boolean).join(' | '),
-        asLead: true,
         honeypot,
       });
       if (!res.ok && res.reason === 'contact_required') {
