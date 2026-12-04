@@ -3,6 +3,9 @@
 # ── Surokkha Shop Environment & Paths (Native VPS: systemd + Nginx) ──
 CLIENT := surokkha
 
+# The three backend roles; they run as containers, so a deploy rebuilds their image and recreates them
+BACKEND_SERVICES := backend-storefront backend-storeweb backend-dashboard
+
 # ── Targets ───────────────────────────────────────────────────
 
 help:
@@ -15,18 +18,18 @@ help:
 	@echo "  make build-shop         Build SurokkhaShop and deploy to /opt/clients/surokkha/shop"
 	@echo "  make build-store        Build SurokkhaStore Docker image and (re)start it on 127.0.0.1:3001"
 	@echo "  make build-dashboard    Build Admin Dashboard and deploy to /opt/clients/surokkha/dashboard"
-	@echo "  make restart-backend    Restart systemd services (surokkha-storefront, surokkha-storeweb & surokkha-dashboard)"
+	@echo "  make restart-backend    Rebuild and restart the backend containers (storefront, storeweb & dashboard)"
 	@echo ""
 	@echo "Status & Health:"
-	@echo "  make status             Check systemd service and mongo status"
-	@echo "  make logs               Tail backend systemd logs"
+	@echo "  make status             Show every Surokkha container and its state"
+	@echo "  make logs               Tail the backend container logs"
 	@echo "=========================================================="
 
 sync-config:
 	@node scripts/sync-config.js $(CLIENT) 2>/dev/null || true
 
 # ── Safe Native VPS Deployment (Default) ──────────────────────
-# Fetches Live and hard-resets to origin/Live (VPS builds dirty tracked files like package-lock.json, which makes `git pull` fail), builds the shop storefront & dashboard to their exact Nginx webroots, and restarts the backend
+# Fetches Live and hard-resets to origin/Live (VPS builds dirty tracked files like package-lock.json, which makes `git pull` fail), builds the shop storefront & dashboard to their exact Nginx webroots, and rebuilds the backend containers
 deploy:
 	@echo "🚀 Deploying Surokkha Shop [Live branch] using Native VPS Architecture..."
 	git fetch origin Live
@@ -59,13 +62,8 @@ deploy:
 		echo "✓ Admin Dashboard built and deployed"; \
 	fi
 
-	@# 3. Update Backend dependencies and restart services
-	@if [ -d "backend" ]; then \
-		echo "📦 Updating Backend dependencies..."; \
-		npm install --prefix backend; \
-		systemctl restart surokkha-storefront surokkha-storeweb surokkha-dashboard 2>/dev/null || true; \
-		echo "✓ Surokkha backend services restarted"; \
-	fi
+	@# 3. Rebuild and restart the backend containers
+	@$(MAKE) restart-backend
 
 	@# 4. Reload Nginx
 	@systemctl reload nginx 2>/dev/null || true
@@ -108,15 +106,17 @@ build-dashboard:
 	@echo "✓ Admin Dashboard deployed to /var/www/admin.surokkha.store/dist!"
 
 restart-backend:
-	systemctl restart surokkha-storefront surokkha-storeweb surokkha-dashboard 2>/dev/null || true
-	@echo "✓ Backend restarted!"
+	@echo "🐳 Rebuilding and restarting the Surokkha backend containers..."
+	docker compose -f docker-compose.prod.yml up -d --build --no-deps $(BACKEND_SERVICES)
+	@docker image prune -f >/dev/null 2>&1 || true
+	@docker compose -f docker-compose.prod.yml ps $(BACKEND_SERVICES)
+	@echo "✓ Backend containers rebuilt and running"
 
 status:
-	@systemctl status surokkha-storefront surokkha-storeweb surokkha-dashboard --no-pager 2>/dev/null || true
-	@docker ps --filter "name=surokkha-mongodb-live" --filter "name=surokkha-frontend-store-live" 2>/dev/null || true
+	@docker compose -f docker-compose.prod.yml ps
 
 logs:
-	journalctl -u surokkha-storefront -u surokkha-storeweb -u surokkha-dashboard -f --no-tail
+	docker compose -f docker-compose.prod.yml logs -f --tail=100 $(BACKEND_SERVICES)
 
 down:
-	systemctl stop surokkha-storefront surokkha-storeweb surokkha-dashboard 2>/dev/null || true
+	docker compose -f docker-compose.prod.yml stop $(BACKEND_SERVICES)
