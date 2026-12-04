@@ -41,6 +41,11 @@ const cmsContentSchema = new Schema(
       pauseOnHover: { type: Boolean, default: true },
       showArrows: { type: Boolean, default: true },
       showDots: { type: Boolean, default: true },
+      template: {
+        type: String,
+        enum: ["default", "slider1", "slider2", "slider3", "slider4", "slider5"],
+        default: "default",
+      },
     },
     items: { type: [slideSchema], default: [] },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },

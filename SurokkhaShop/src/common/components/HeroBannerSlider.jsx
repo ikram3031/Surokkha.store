@@ -8,10 +8,11 @@ import TodayOfferHero, { isTodayOfferLive } from './TodayOfferHero';
 import SmartPack18Hero from './SmartPack18Hero';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useStore, TRIAL_PACK_SLUG } from '../store/useStore';
+import { getHeroTemplate } from './heroTemplates';
 
 const API_BASE_URL = SITE_CONFIG.apiBaseUrl.replace(/\/$/, '');
 const CACHE_KEY = 'cms_hero_slider_v1';
-const DEFAULT_SETTINGS = { autoplay: true, speedMs: 5000, transitionMs: 700, pauseOnHover: true, showArrows: true, showDots: true };
+const DEFAULT_SETTINGS = { autoplay: true, speedMs: 5000, transitionMs: 700, pauseOnHover: true, showArrows: true, showDots: true, template: 'default' };
 
 // Special Combo: 30 pieces MO Wellness Pack
 const SPECIAL_COMBO_SLIDE = {
@@ -81,6 +82,7 @@ export default function HeroBannerSlider({ useCms = true }) {
   }, []);
 
   const settings = { ...DEFAULT_SETTINGS, ...(cms?.settings || {}) };
+  const Template = getHeroTemplate(settings.template);
   const baseSlides = useCms && cms
     ? cms.items.map((item, i) => ({ key: item._id || `cms-${i}`, render: () => <CmsHeroSlide slide={item} /> }))
     : FALLBACK_SLIDES
@@ -154,6 +156,11 @@ export default function HeroBannerSlider({ useCms = true }) {
   };
 
   if (!loaded) return <section className="w-full min-h-[28rem]" aria-hidden="true" />;
+
+  // A template chosen in the dashboard takes over the hero and renders the saved slides itself
+  if (Template && cms?.items?.length) {
+    return <Template slides={cms.items.filter((item) => item.isActive !== false)} settings={settings} />;
+  }
 
   return (
     <section

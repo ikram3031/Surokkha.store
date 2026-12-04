@@ -25,6 +25,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient, resolveImageUrl } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SLIDER_TEMPLATES, DEFAULT_SLIDER_TEMPLATE, getSliderTemplate } from '@/lib/slider-templates';
 
 const buttonClass =
   'cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/80 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
@@ -36,6 +38,7 @@ const DEFAULT_SETTINGS = {
   pauseOnHover: true,
   showArrows: true,
   showDots: true,
+  template: DEFAULT_SLIDER_TEMPLATE,
 };
 
 const newSlide = () => ({
@@ -262,6 +265,28 @@ const HeroSliderPage = ({ site = 'shop' }) => {
                 onChange={(e) => updateSetting({ transitionMs: Number(e.target.value || 0) })}
               />
             </Field>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Field label="Select slider" hint="Which hero layout the storefront renders" className="sm:col-span-2">
+              <Select value={settings.template || DEFAULT_SLIDER_TEMPLATE} onValueChange={(v) => updateSetting({ template: v })}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select slider" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SLIDER_TEMPLATES.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <div className="flex items-end">
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                {getSliderTemplate(settings.template).description}
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">

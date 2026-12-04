@@ -34,6 +34,7 @@ import TikTokPixelPage from './pages/dashboard/settings/tiktokPixel';
 import CMSContentPage from './pages/dashboard/settings/cmsContent';
 import HeroSliderPage from './pages/dashboard/cms/heroSlider';
 import SectionBackgroundsPage from './pages/dashboard/cms/sectionBackgrounds';
+import SliderTemplatesPage from './pages/dashboard/cms/sliderTemplates';
 import GoogleAnalyticsPage from './pages/dashboard/settings/googleAnalytics';
 import SEOSettingsPage from './pages/dashboard/settings/seoSettings';
 import PathaoCourierPage from './pages/dashboard/settings/pathaoCourier';
@@ -924,6 +925,14 @@ const settingsRoutes = [
     element: (
       <RoleGuard menuKey="settings.cms-content">
         <HeroSliderPage key="store" site="store" />
+      </RoleGuard>
+    ),
+  },
+  {
+    path: 'cms-content/slider/templates',
+    element: (
+      <RoleGuard menuKey="settings.cms-content">
+        <SliderTemplatesPage />
       </RoleGuard>
     ),
   },

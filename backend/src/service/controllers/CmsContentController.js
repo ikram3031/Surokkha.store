@@ -73,6 +73,8 @@ const clampNum = (v, min, max, fallback) => {
   return Math.min(max, Math.max(min, Math.round(n)));
 };
 
+const SLIDER_TEMPLATES = ["default", "slider1", "slider2", "slider3", "slider4", "slider5"];
+
 // Builds a safe CMSContent document body from the request payload
 const buildPayload = (body = {}) => {
   const settings = body.settings || {};
@@ -89,6 +91,7 @@ const buildPayload = (body = {}) => {
       pauseOnHover: settings.pauseOnHover !== false,
       showArrows: settings.showArrows !== false,
       showDots: settings.showDots !== false,
+      template: SLIDER_TEMPLATES.includes(settings.template) ? settings.template : "default",
     },
     items: (Array.isArray(body.items) ? body.items : []).map(sanitizeSlide),
   };

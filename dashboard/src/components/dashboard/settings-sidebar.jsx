@@ -43,7 +43,12 @@ export const SettingsSidebar = (props) => {
 
   const groups = [
     { id: "cms", icon: ImageIcon, label: t("nav.cms_content", "CMS Content"), subs: sitePair("/settings/cms-content") },
-    { id: "slider", icon: GalleryHorizontal, label: t("nav.hero_slider", "Hero Slider"), subs: sitePair("/settings/cms-content/slider") },
+    {
+      id: "slider",
+      icon: GalleryHorizontal,
+      label: t("nav.hero_slider", "Hero Slider"),
+      subs: [...sitePair("/settings/cms-content/slider"), { key: "templates", label: t("nav.slider_templates", "Templates"), to: "/settings/cms-content/slider/templates" }],
+    },
     { id: "seo", icon: Search, label: t("nav.general_seo", "General & SEO"), subs: sitePair("/settings/seo") },
     { id: "meta-pixel", icon: Share2, label: t("nav.meta_pixel", "Meta Pixel"), subs: sitePair("/settings/meta-pixel") },
   ]
