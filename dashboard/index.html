@@ -33,11 +33,21 @@
           }
           Promise.all(jobs).catch(() => {}).then(reloadFresh, reloadFresh);
         };
+        /* Only a missing build chunk means a stale index.html; images and uploads never do */
+        const isBuildAsset = (el) => {
+          const tag = el.tagName;
+          if (tag !== 'SCRIPT' && tag !== 'LINK') return false;
+          try {
+            const url = new URL(el.src || el.href || '', window.location.origin);
+            return url.origin === window.location.origin && url.pathname.indexOf('/assets/') === 0;
+          } catch (e) {
+            return false;
+          }
+        };
         window.addEventListener('error', (event) => {
           const el = event.target;
           if (!el || !el.tagName) return;
-          const src = el.src || el.href || '';
-          if (src.indexOf('/assets/') !== -1) recover();
+          if (isBuildAsset(el)) recover();
         }, true);
         window.addEventListener('vite:preloadError', recover);
       })();

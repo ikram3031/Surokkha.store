@@ -23,10 +23,8 @@ export const BrandLogo = ({
     }
   });
 
-  // Dashboard logo uploaded from Business Settings; falls back to the bundled Surokkha logo
-  const defaultLogo = '/uploads/assets/dashboard-logo.webp';
+  // Dashboard logo uploaded from Business Settings; with none set the bundled logo is used, so no request 404s
   const fallbackLogo = src ? plexiviaLogo : surokkhaLogoDark;
-  const rawUrl = src || defaultLogo;
 
   // Resolves image paths and appends version query string for real-time asset invalidation
   const resolveLogoUrl = (url, version) => {
@@ -41,7 +39,7 @@ export const BrandLogo = ({
     return finalUrl;
   };
 
-  const primaryUrl = resolveLogoUrl(rawUrl, logoVersion);
+  const primaryUrl = src ? resolveLogoUrl(src, logoVersion) : fallbackLogo;
   const [currentSrc, setCurrentSrc] = useState(primaryUrl || fallbackLogo);
   const [imageError, setImageError] = useState(false);
 
