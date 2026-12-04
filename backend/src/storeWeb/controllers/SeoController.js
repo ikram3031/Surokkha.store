@@ -1,4 +1,3 @@
-import { ProductModel } from "../../common/models/product.model.js";
 import { ItemModel } from "../../common/models/item.model.js";
 import { CategoryModel } from "../../common/models/category.model.js";
 import { logger } from "../../common/config/logger.js";
@@ -14,8 +13,7 @@ const urlEntry = (path, lastmod) =>
 // GET /store/v1/seo/sitemap-catalog.xml — active products, items, group offers and categories
 export const getCatalogSitemap = async (_req, res) => {
   try {
-    const [products, items, categories] = await Promise.all([
-      ProductModel.find({ isActive: true }).select("slug type updatedAt").lean(),
+    const [items, categories] = await Promise.all([
       ItemModel.find({ isActive: true }).select("slug type updatedAt").lean(),
       CategoryModel.find({ isActive: { $ne: false } }).select("slug updatedAt").lean(),
     ]);
@@ -29,7 +27,7 @@ export const getCatalogSitemap = async (_req, res) => {
     };
 
     categories.forEach((c) => c.slug && add(`/category/${encodeURIComponent(c.slug)}`, c.updatedAt));
-    [...products, ...items].forEach((p) => {
+    items.forEach((p) => {
       if (!p.slug) return;
       const base = p.type === "group" ? "/group-offer" : "/product";
       add(`${base}/${encodeURIComponent(p.slug)}`, p.updatedAt);

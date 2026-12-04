@@ -203,6 +203,7 @@ const restoreLedger = async (order, type, actor, note = "") => {
  * - in-store orders: quantities are taken out of stock right away (the goods leave over the counter)
  * - online / custom orders: taken out only once dispatched (shipped, completed); pending, processing and hold keep stock
  * - cancelled / fake / return: whatever the order took is put back
+ * - Store (siteKey store) orders never move stock: the Store catalog only tracks in stock / out of stock
  * Orders with no stockStage (made before tracking, or by a checkout that doesn't init) are picked up at the
  * dispatch moment (status "shipped"); otherwise they are left alone unless `init` is set.
  */
@@ -213,6 +214,7 @@ export const syncOrderStock = async (orderRef, options = {}) => {
   try {
     const order = await OrderModel.findById(orderRef._id || orderRef).lean();
     if (!order) return;
+    if (order.siteKey === "store") return;
 
     let stage = order.stockStage;
     // A completed order with no stage left the warehouse before tracking, so only "shipped" takes it out

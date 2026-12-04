@@ -1,5 +1,5 @@
 import { config } from "../../common/config/index.js";
-import { ProductModel } from "../../common/models/product.model.js";
+import { ItemModel } from "../../common/models/item.model.js";
 import {
   serializeProduct,
   attachBrandNames,
@@ -22,7 +22,7 @@ export const listProducts = async (req, res, next) => {
     const sort = buildProductSort(queryOptions);
     const { limit, skip } = parsePagination(queryOptions);
 
-    const products = await ProductModel.find(filter)
+    const products = await ItemModel.find(filter)
       .select("-stockItem -extraStock -stockQty -variants.stockItem -variants.extraStock -variants.stockQty -createdBy -updatedBy")
       .sort(sort)
       .skip(skip)
@@ -30,7 +30,7 @@ export const listProducts = async (req, res, next) => {
       .populate("categories")
       .lean();
 
-    const count = await ProductModel.countDocuments(filter);
+    const count = await ItemModel.countDocuments(filter);
 
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     res.setHeader("Pragma", "no-cache");
@@ -61,7 +61,7 @@ export const getSingleProduct = async (req, res, next) => {
       : { $or: [{ slug: identifier }, { did: identifier }] };
     filter.isActive = true;
 
-    const product = await ProductModel.findOne(filter)
+    const product = await ItemModel.findOne(filter)
       .select("-stockItem -extraStock -stockQty -variants.stockItem -variants.extraStock -variants.stockQty -createdBy -updatedBy")
       .populate("categories")
       .lean();
@@ -87,7 +87,7 @@ export const getSingleProduct = async (req, res, next) => {
 // Dynamically generates and returns a CSV file for Meta Commerce Manager Catalog Feed
 export const getMetaCatalogCsv = async (req, res, next) => {
   try {
-    const products = await ProductModel.find({
+    const products = await ItemModel.find({
       isActive: true,
       excludeFromMetaCatalog: { $ne: true }
     })

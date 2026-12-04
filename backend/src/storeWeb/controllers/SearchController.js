@@ -1,4 +1,4 @@
-import { ProductModel } from "../../common/models/product.model.js";
+import { ItemModel } from "../../common/models/item.model.js";
 import { RecentSearchModel } from "../../common/models/recentSearch.model.js";
 import { PopularSearchModel } from "../../common/models/popularSearch.model.js";
 import { serializeProduct } from "../../common/utils/productUtils.js";
@@ -15,7 +15,7 @@ export const searchProducts = async (req, res, next) => {
     }
 
     const regex = new RegExp(query, "i");
-    const products = await ProductModel.find({
+    const products = await ItemModel.find({
       isActive: true,
       $or: [
         { name: regex },
