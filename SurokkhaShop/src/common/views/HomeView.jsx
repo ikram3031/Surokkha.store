@@ -72,8 +72,8 @@ const HomeView = () => {
           To restore it, change `false` to `true` below. */}
       {false && <HeroSlider />}
 
-      {/* HERO SLIDER: coded banners — hidden for now. Change `false` to `true` to restore. */}
-      <HeroBannerSlider useCms={false} />
+      {/* HERO SLIDER: slides, layout and speed all come from the dashboard CMS */}
+      <HeroBannerSlider />
 
       <PromoBanner />
 

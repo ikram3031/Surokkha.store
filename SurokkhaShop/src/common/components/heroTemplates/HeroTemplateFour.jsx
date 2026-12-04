@@ -1,5 +1,6 @@
 import React from 'react';
-import { PALETTE, FONT_DISPLAY, FONT_PRODUCT, resolveImage, slideTitle, useSlideCta } from './sliderShared';
+import { PALETTE, FONT_DISPLAY, FONT_PRODUCT, resolveImage, slideTitle, useSlideCta, isImageOnly } from './sliderShared';
+import ImageOnlySlide from './ImageOnlySlide';
 import { useSliderEngine } from './useSliderEngine';
 
 // Side index hero: a dark table of contents on the left, the product stage on the right
@@ -54,6 +55,9 @@ const HeroTemplateFour = ({ slides, settings }) => {
                   style={{ opacity: active ? 1 : 0, visibility: active ? 'visible' : 'hidden', zIndex: active ? 1 : 0 }}
                   inert={!active}
                 >
+                  {isImageOnly(slide) ? (
+                    <ImageOnlySlide slide={slide} />
+                  ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-6 px-6 py-8 sm:px-10 md:flex-row md:gap-10 md:px-14">
                     {image && (
                       <div className="relative shrink-0">
@@ -110,6 +114,7 @@ const HeroTemplateFour = ({ slides, settings }) => {
                       </div>
                     </div>
                   </div>
+                  )}
                 </article>
               );
             })}

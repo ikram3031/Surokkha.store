@@ -1,5 +1,6 @@
 import React from 'react';
-import { PALETTE, FONT_DISPLAY, FONT_PRODUCT, resolveImage, useSlideCta } from './sliderShared';
+import { PALETTE, FONT_DISPLAY, FONT_PRODUCT, resolveImage, useSlideCta, isImageOnly } from './sliderShared';
+import ImageOnlySlide from './ImageOnlySlide';
 import { useSliderEngine } from './useSliderEngine';
 
 const CARD_THEMES = [
@@ -52,6 +53,9 @@ const HeroTemplateThree = ({ slides, settings }) => {
                   className="relative h-[420px] shrink-0 overflow-hidden rounded-[24px] transition-opacity duration-500 sm:h-[460px] md:w-[78%]"
                   style={{ width: '88%', background: theme.bg, color: theme.text, opacity: active ? 1 : 0.45 }}
                 >
+                  {isImageOnly(slide) ? (
+                    <ImageOnlySlide slide={slide} />
+                  ) : (
                   <div className="grid h-full md:grid-cols-[1.1fr_1fr]">
                     <div className="flex flex-col justify-between p-6 sm:p-10 md:p-12">
                       {slide.badge && (
@@ -101,6 +105,7 @@ const HeroTemplateThree = ({ slides, settings }) => {
                       )}
                     </div>
                   </div>
+                  )}
                 </article>
               );
             })}

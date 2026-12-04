@@ -1,5 +1,6 @@
 import React from 'react';
-import { PALETTE, FONT_DISPLAY, FONT_PRODUCT, resolveImage, useSlideCta } from './sliderShared';
+import { PALETTE, FONT_DISPLAY, FONT_PRODUCT, resolveImage, useSlideCta, isImageOnly } from './sliderShared';
+import ImageOnlySlide from './ImageOnlySlide';
 import { useSliderEngine } from './useSliderEngine';
 
 // Editorial split hero: ivory stage on the left, arch-framed product on the right
@@ -24,6 +25,9 @@ const HeroTemplateOne = ({ slides, settings }) => {
                 style={{ opacity: active ? 1 : 0, visibility: active ? 'visible' : 'hidden', zIndex: active ? 1 : 0 }}
                 inert={!active}
               >
+                {isImageOnly(slide) ? (
+                  <ImageOnlySlide slide={slide} />
+                ) : (
                 <div className="grid h-full md:grid-cols-2">
                   <div className="flex flex-col justify-center px-6 pt-8 sm:px-10 md:px-14 md:pt-0">
                     {slide.badge && (
@@ -106,6 +110,7 @@ const HeroTemplateOne = ({ slides, settings }) => {
                     )}
                   </div>
                 </div>
+                )}
               </article>
             );
           })}

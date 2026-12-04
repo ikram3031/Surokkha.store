@@ -1,5 +1,6 @@
 import React from 'react';
-import { PALETTE, FONT_DISPLAY, FONT_PRODUCT, resolveImage, slideTitle, useSlideCta } from './sliderShared';
+import { PALETTE, FONT_DISPLAY, FONT_PRODUCT, resolveImage, slideTitle, useSlideCta, isImageOnly } from './sliderShared';
+import ImageOnlySlide from './ImageOnlySlide';
 import { useSliderEngine } from './useSliderEngine';
 
 const BACKDROPS = [
@@ -26,6 +27,10 @@ const HeroTemplateTwo = ({ slides, settings }) => {
               style={{ opacity: active ? 1 : 0, visibility: active ? 'visible' : 'hidden', zIndex: active ? 1 : 0 }}
               inert={!active}
             >
+              {isImageOnly(slide) ? (
+                <ImageOnlySlide slide={slide} />
+              ) : (
+              <>
               <div className="absolute inset-0" style={{ background: BACKDROPS[i % BACKDROPS.length] }} />
               <div className="relative mx-auto grid h-full max-w-6xl grid-cols-1 items-center gap-6 px-5 pb-24 pt-10 text-center md:px-8">
                 {image && (
@@ -83,6 +88,8 @@ const HeroTemplateTwo = ({ slides, settings }) => {
                   {slide.footnote && <p className="mt-4 text-xs" style={{ color: 'rgba(250,246,239,.55)' }}>{slide.footnote}</p>}
                 </div>
               </div>
+              </>
+              )}
             </article>
           );
         })}

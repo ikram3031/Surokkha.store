@@ -1,11 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import SmartPackHero from './SmartPackHero';
 import UltimateComboHero from './UltimateComboHero';
 import ProtectionComboHero from './ProtectionComboHero';
 import CmsHeroSlide from './CmsHeroSlide';
 import SurokkhaTrialPackHero from './SurokkhaTrialPackHero';
-import TodayOfferHero, { isTodayOfferLive } from './TodayOfferHero';
-import SmartPack18Hero from './SmartPack18Hero';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useStore, TRIAL_PACK_SLUG } from '../store/useStore';
 import { getHeroTemplate } from './heroTemplates';
@@ -13,21 +10,6 @@ import { getHeroTemplate } from './heroTemplates';
 const API_BASE_URL = SITE_CONFIG.apiBaseUrl.replace(/\/$/, '');
 const CACHE_KEY = 'cms_hero_slider_v1';
 const DEFAULT_SETTINGS = { autoplay: true, speedMs: 5000, transitionMs: 700, pauseOnHover: true, showArrows: true, showDots: true, template: 'default' };
-
-// Special Combo: 30 pieces MO Wellness Pack
-const SPECIAL_COMBO_SLIDE = {
-  badge: 'Special Combo',
-  titleDark: '30 Pieces',
-  titleAccent: 'MO Wellness Pack',
-  tagline: ['3 Full Boxes', 'Bundle Price'],
-  subtitle: '৩০ পিস স্পেশাল কম্বো — বিশেষ ছাড়ে',
-  chips: [{ label: 'Contour Care', color: '#94a3b8' }, { label: '100% Authentic', color: '#e05578' }],
-  image: '/uploads/2611/261116/mo-smart-pack-15-pcs_main_1794796181110.webp',
-  imageAlt: 'Special Combo: 30 pieces MO Wellness Pack',
-  ctaLabel: 'Order Now',
-  ctaNote: '৳1000 (ছিল ৳1350)',
-  ctaLink: 'mo-smart-pack-18-pcs',
-};
 
 // Built-in coded banners, shown only when the dashboard has no slider saved (or the API is unreachable).
 const FALLBACK_SLIDES = [
@@ -53,7 +35,6 @@ const writeCache = (value) => {
 };
 
 const SWIPE_THRESHOLD_PX = 50;
-const SINGLE_SLIDE = true;
 
 // Home hero slider. Slides, speed and display options come from the dashboard (CMSContent type "slider").
 export default function HeroBannerSlider({ useCms = true }) {
@@ -89,15 +70,7 @@ export default function HeroBannerSlider({ useCms = true }) {
         // The Trial Pack slide (free delivery) only while that product exists
         .filter(({ key }) => key !== TRIAL_PACK_SLUG || (trialPack && trialPack.isActive !== false))
         .map(({ key, Component, props }) => ({ key, render: () => <Component {...props} /> }));
-  // Today-only MO Smart Pack offer goes first while it is live
-  // The All In One combo hero leads, then the today-only offer while it is live
-  const allSlides = [
-    { key: 'sm-18-offer', render: () => <SmartPack18Hero /> },
-    ...(isTodayOfferLive() ? [{ key: 'today-offer', render: () => <TodayOfferHero /> }] : []),
-    ...baseSlides,
-  ];
-  // For now the hero shows only the first (offer) slide; set SINGLE_SLIDE to false to bring the rest back
-  const slides = SINGLE_SLIDE ? allSlides.slice(0, 1) : allSlides;
+  const slides = baseSlides;
 
   const slideCount = slides.length;
   const current = pos % slideCount;

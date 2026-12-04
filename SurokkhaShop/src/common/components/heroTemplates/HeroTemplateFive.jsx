@@ -1,5 +1,6 @@
 import React from 'react';
-import { PALETTE, FONT_DISPLAY, FONT_PRODUCT, resolveImage, slideTitle, useSlideCta } from './sliderShared';
+import { PALETTE, FONT_DISPLAY, FONT_PRODUCT, resolveImage, slideTitle, useSlideCta, isImageOnly } from './sliderShared';
+import ImageOnlySlide from './ImageOnlySlide';
 import { useSliderEngine } from './useSliderEngine';
 
 const BACKDROPS = [
@@ -30,6 +31,10 @@ const HeroTemplateFive = ({ slides, settings }) => {
                 style={{ opacity: active ? 1 : 0, visibility: active ? 'visible' : 'hidden', zIndex: active ? 1 : 0, color: light ? PALETTE.wine900 : PALETTE.ivory }}
                 inert={!active}
               >
+                {isImageOnly(slide) ? (
+                  <ImageOnlySlide slide={slide} />
+                ) : (
+                <>
                 <div className="absolute inset-0" style={{ background: BACKDROPS[i % BACKDROPS.length] }} />
                 <div className="relative flex h-full flex-col justify-end p-6 sm:p-10">
                   {image && (
@@ -68,6 +73,8 @@ const HeroTemplateFive = ({ slides, settings }) => {
                     {slide.ctaNote && <span className="text-sm font-semibold">{slide.ctaNote}</span>}
                   </div>
                 </div>
+                </>
+                )}
               </article>
             );
           })}

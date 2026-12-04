@@ -53,3 +53,13 @@ export const useSlideCta = () => {
 
 // Joins a slide's two title halves into one plain string
 export const slideTitle = (slide) => [slide.titleDark, slide.titleAccent].filter(Boolean).join(' ');
+
+// A slide that carries only a banner image: no headline copy, so the picture is the banner
+export const isImageOnly = (slide) =>
+  Boolean(slide.image) &&
+  !slide.badge &&
+  !slide.titleDark &&
+  !slide.titleAccent &&
+  !slide.subtitle &&
+  !(slide.tagline || []).length &&
+  !(slide.chips || []).length;
