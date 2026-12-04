@@ -190,9 +190,10 @@ const CheckoutView = () => {
     return String(str).replace(/[০-৯]/g, (char) => bnToEn[char] || char);
   };
 
+  // Email is required: it is the order's own contact detail and what Meta matches the customer on
   const validateEmail = (value) => {
     const trimmed = (value || '').trim();
-    if (!trimmed) return ''; // email is optional
+    if (!trimmed) return t('checkout.error_email_required');
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(trimmed) ? '' : t('checkout.error_email_invalid');
   };
@@ -578,10 +579,10 @@ const CheckoutView = () => {
                   {phoneError && <p className="mt-1 text-sm text-rose-600 font-semibold">{phoneError}</p>}
                 </div>
 
-                {/* Email Address (optional) */}
+                {/* Email Address (required) */}
                 <div>
                   <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingEmail">
-                    {t('checkout.email_address')} <span className="font-medium text-zinc-500">{isBn ? '(ঐচ্ছিক)' : '(optional)'}</span>
+                    {t('checkout.email_address')} <span className="text-rose-500">*</span>
                   </label>
                   <input 
                     type="email" 

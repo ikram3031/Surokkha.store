@@ -35,6 +35,9 @@ export const sendOrder = async (payload, { honeypot = '', withToken = false } = 
     giftWrap: false,
     tax: 0,
     paymentDetails: null,
+    // Every Shop order reports Lead when it is placed; the Purchase follows once staff move it to
+    // processing, so Meta only ever counts an order that turned out to be real.
+    setNewOrderAsLead: true,
     timestamp: nowIso,
     createdAt: nowIso,
     ...payload,

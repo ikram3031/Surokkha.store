@@ -50,10 +50,9 @@ export const FIELD_OK = {
 };
 
 // Store-shaped placeOrder: sends through the Shop core, then fires Lead or Purchase from the track lines
-export const placeOrder = async ({ customer, items, trackLines = [], subtotal, shippingFee, total, notes, asLead, honeypot }) => {
+export const placeOrder = async ({ customer, items, trackLines = [], subtotal, shippingFee, total, notes, honeypot }) => {
   const res = await sendLandingOrder({
     customer, items, subtotal, shippingFee, total, notes, honeypot,
-    extra: asLead ? { setNewOrderAsLead: true } : undefined,
   });
   if (res.ok) {
     const orderItems = {};
