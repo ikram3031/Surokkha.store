@@ -346,6 +346,51 @@ const ProductDetailView = () => {
     );
   }
 
+  // Combo pack suggestion: under the gallery on desktop, after the details on mobile
+  const comboSuggestion = !product.slug?.includes('combo') && (() => {
+            const seen = new Set();
+            const activeCombos = Object.values(products).filter(p => {
+              if (!p || p.isActive === false) return false;
+              const key = p.slug || p.id;
+              if (!key || seen.has(key) || key === product.slug) return false;
+              const isOut = Boolean(p.isOutOfStock || p.stockStatus === 'outofstock' || p.stockStatus === 'out_of_stock' || p.stockAmount === 0);
+              if (isOut) return false;
+              const isCombo = p.categorySlug === 'combo' || (p.slug && p.slug.includes('combo')) || (p.name && p.name.toLowerCase().includes('combo'));
+              if (isCombo) seen.add(key);
+              return isCombo;
+            }).slice(0, 2);
+
+            if (activeCombos.length === 0) return null;
+
+            return (
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+                <p className="text-sm font-bold text-slate-900">Save more with a combo pack</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {activeCombos.map((cProd) => {
+                    const cKey = cProd.slug || cProd.id;
+                    const cPrice = cProd.offerPrice || cProd.price;
+                    return (
+                      <button
+                        key={cKey}
+                        type="button"
+                        onClick={() => openProduct(cKey)}
+                        className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 hover:border-[#E11D48] bg-slate-50 hover:bg-white px-4 py-3 text-left transition cursor-pointer"
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-slate-900 truncate">{cProd.name}</span>
+                          {cPrice ? <span className="block text-sm font-bold text-[#E11D48]">{formatPrice(cPrice)}</span> : null}
+                        </span>
+                        <svg className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-[#E11D48]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+  })();
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
 
@@ -364,7 +409,17 @@ const ProductDetailView = () => {
       )}
 
       {/* Breadcrumb Navigation */}
-      <div className="flex items-center gap-2 !mt-3 text-xs font-medium text-black">
+      <button
+        type="button"
+        onClick={() => (window.history.length > 1 ? window.history.back() : navigateTo('shop'))}
+        className="sm:hidden !mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 cursor-pointer active:scale-95"
+      >
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>Back</span>
+      </button>
+      <div className="hidden sm:flex items-center gap-2 !mt-3 text-xs font-medium text-black">
         <button onClick={() => navigateTo('home')} className="hover:text-brand-700 cursor-pointer">
           {t('product_detail.breadcrumb_home', 'Home')}
         </button>
@@ -377,11 +432,11 @@ const ProductDetailView = () => {
       </div>
 
       {/* PRODUCT DETAILS MAIN GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[40%_50%] gap-8 lg:gap-x-[10%] items-start">
 
         {/* Product Large Visual Presentation & Gallery */}
-        <div className="lg:col-span-6 space-y-3">
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden aspect-square w-full max-w-md mx-auto relative shadow-xs">
+        <div className="space-y-3">
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden aspect-square w-full sm:max-w-md lg:max-w-none mx-auto relative shadow-xs">
             <ProductArtwork
               productKey={product}
               customImageUrl={selectedImage || (galleryImages.length > 0 ? galleryImages[0] : primaryCandidate)}
@@ -399,7 +454,7 @@ const ProductDetailView = () => {
 
           {/* Thumbnail Gallery (If multiple gallery images exist) */}
           {galleryImages && galleryImages.length > 1 && (
-            <div className="flex items-center justify-center gap-2.5 overflow-x-auto pb-1 scrollbar-thin max-w-md mx-auto">
+            <div className="flex items-center justify-center gap-2.5 overflow-x-auto pb-1 scrollbar-thin max-w-md lg:max-w-none mx-auto">
               {galleryImages.map((imgUrl, idx) => {
                 const currentActive = selectedImage || galleryImages[0];
                 const isSelected = currentActive === imgUrl;
@@ -425,10 +480,11 @@ const ProductDetailView = () => {
               })}
             </div>
           )}
+          {comboSuggestion && <div className="hidden lg:block pt-3">{comboSuggestion}</div>}
         </div>
 
         {/* Product Purchase & Info Column */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <div>
             {product.brand && !/^[0-9a-f]{12,}$/i.test(String(product.brand).trim()) && (
               <div className="flex items-center gap-2 mb-2">
@@ -465,11 +521,11 @@ const ProductDetailView = () => {
           )}
 
           {/* Price display with Offer Price and struck-through Regular Price */}
-          <div className="border-y border-slate-200/80 py-4">
+          <div className="border-y border-slate-200/80 py-3">
             <div className="flex items-center justify-between gap-4">
               <div className="flex flex-wrap items-baseline gap-3 sm:gap-4">
                 <div>
-                  <span className={`text-3xl sm:text-4xl font-extrabold font-heading ${isOutOfStock ? 'text-black' : 'text-slate-900'}`}>
+                  <span className={`text-3xl sm:text-4xl font-extrabold font-heading ${isOutOfStock ? 'text-black' : 'text-[#E11D48]'}`}>
                     {hasVariants && !anySelected && isRange ? `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}` : (hasVariants && !anySelected && !isRange ? formatPrice(minPrice) : formatPrice(displayOfferPrice))}
                   </span>
                 </div>
@@ -517,11 +573,11 @@ const ProductDetailView = () => {
 
           {/* Detailed Description */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-black mb-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-black mb-1">
               {t('productDescriptionHeading', 'Product Description')}
             </h3>
             <div
-              className="text-xs sm:text-sm text-black leading-relaxed"
+              className="text-xs sm:text-sm text-black leading-relaxed [&_p]:my-1 [&_p:empty]:hidden [&_br+br]:hidden [&_h1]:my-1 [&_h2]:my-1 [&_h3]:my-1 [&_ul]:my-1"
               dangerouslySetInnerHTML={{ __html: localizedLongDescription || localizedDescription }}
             />
           </div>
@@ -653,28 +709,28 @@ const ProductDetailView = () => {
                 type="button"
                 disabled={isOutOfStock}
                 onClick={handleAddToCart}
-                aria-label={`${t('addToCart', 'Add to Cart')} - ${localizedName}`}
+                aria-label={`Add to Cart - ${localizedName}`}
                 className={`w-full text-sm font-bold py-3.5 px-4 rounded-xl border transition flex items-center justify-center gap-2 ${isOutOfStock
                     ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed shadow-none'
-                    : 'bg-brand-50 hover:bg-brand-100 text-brand-900 border-brand-200 cursor-pointer'
+                    : 'bg-[#E11D48] hover:bg-[#BE123C] text-white border-[#E11D48] shadow-md cursor-pointer'
                   }`}
               >
-                <svg className={`w-4 h-4 ${isOutOfStock ? 'text-slate-400' : 'text-brand-700'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className={`w-4 h-4 ${isOutOfStock ? 'text-slate-400' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                 </svg>
-                <span>{isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : t('addToCart', 'Add to Cart')}</span>
+                <span>{isOutOfStock ? 'Out of Stock' : 'Add to Cart'}</span>
               </button>
               <button
                 type="button"
                 disabled={isOutOfStock}
                 onClick={handleBuyNow}
-                aria-label={`${t('buyNow', 'Buy Now')} - ${localizedName}`}
+                aria-label={`Buy Now - ${localizedName}`}
                 className={`w-full text-sm font-bold py-3.5 px-4 rounded-xl transition flex items-center justify-center gap-2 ${isOutOfStock
                     ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none border border-slate-300'
-                    : 'bg-brand-700 hover:bg-brand-800 text-white shadow-md cursor-pointer'
+                    : 'bg-[#6B0F1A] hover:bg-[#4A0A12] text-white shadow-md cursor-pointer'
                   }`}
               >
-                <span>{isOutOfStock ? (isBn ? 'স্টক শেষ (অর্ডার বন্ধ)' : 'Out of Stock') : t('buyNow', 'Buy Now')}</span>
+                <span>{isOutOfStock ? 'Out of Stock' : 'Buy Now'}</span>
                 {!isOutOfStock && (
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -694,42 +750,7 @@ const ProductDetailView = () => {
             </span>
           </div>
 
-          {/* Optional Subtle Combo Recommendation */}
-          {!product.slug?.includes('combo') && (() => {
-            const activeCombos = Object.values(products).filter(p => {
-              if (!p || p.isActive === false) return false;
-              const isOut = Boolean(p.isOutOfStock || p.stockStatus === 'outofstock' || p.stockStatus === 'out_of_stock' || p.stockAmount === 0);
-              if (isOut) return false;
-              return p.categorySlug === 'combo' || (p.slug && p.slug.includes('combo')) || (p.name && p.name.toLowerCase().includes('combo'));
-            }).slice(0, 2);
-
-            if (activeCombos.length === 0) return null;
-
-            return (
-              <div className="pt-1 text-xs text-black flex flex-wrap items-center gap-2">
-                <span className="font-medium text-black">
-                  {isBn ? '💡 বেশি সাশ্রয়ে কম্বো প্যাক খুঁজছেন?' : '💡 Looking for value combo packs?'}
-                </span>
-                {activeCombos.map((cProd, idx) => {
-                  const cKey = (cProd.slug || cProd.id) + '-' + idx;
-                  const cPrice = cProd.offerPrice || cProd.price;
-                  const cName = isBn ? (cProd.name_bn || cProd.name) : cProd.name;
-                  return (
-                    <React.Fragment key={cKey}>
-                      {idx > 0 && <span className="text-slate-300">•</span>}
-                      <button
-                        type="button"
-                        onClick={() => openProduct(cKey)}
-                        className="text-brand-700 hover:text-brand-900 font-bold underline cursor-pointer"
-                      >
-                        {cPrice ? `${cName} (${formatPrice(cPrice)})` : cName}
-                      </button>
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-            );
-          })()}
+          {comboSuggestion && <div className="lg:hidden">{comboSuggestion}</div>}
 
         </div>
       </div>
@@ -922,7 +943,7 @@ const ProductDetailView = () => {
             <button
               type="button"
               onClick={addComboToCart}
-              className="text-xs sm:text-sm font-bold bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 py-1.5 px-3 sm:py-2 sm:px-4 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
+              className="text-xs sm:text-sm font-bold bg-[#E11D48] hover:bg-[#BE123C] text-white py-1.5 px-3 sm:py-2 sm:px-4 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
             >
               {isBn ? `স্পেশাল অফারটি লুফে নিন →` : `Grab the special offer →`}
             </button>

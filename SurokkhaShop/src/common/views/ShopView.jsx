@@ -14,7 +14,7 @@ const ShopView = () => {
   const productKeys = useStore((state) => state.productKeys);
   const storeCategories = useStore((state) => state.categories);
 
-  const { t, formatNumber } = useTranslation();
+  const { t, formatNumber, isBn } = useTranslation();
 
   // Dynamic category filter ('all' or specific slug like 'combo', 'wellness', 'personal-care', etc.)
   const shopCategory = useStore((state) => state.shopCategory);

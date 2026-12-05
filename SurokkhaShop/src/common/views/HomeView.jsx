@@ -68,12 +68,11 @@ const HomeView = () => {
 
   return (
     <div className="space-y-6 sm:space-y-8 bg-page pb-4">
-      {/* PURE HERO BANNER SLIDER (Dashboard CMS Uploaded) — hidden for now.
-          To restore it, change `false` to `true` below. */}
-      {false && <HeroSlider />}
+      {/* VIDEO HERO (promo-video.mp4 / promo-video-mobile.mp4) */}
+      <HeroSlider />
 
-      {/* HERO SLIDER: slides, layout and speed all come from the dashboard CMS */}
-      <HeroBannerSlider />
+      {/* HERO SLIDER (dashboard CMS) — hidden while the video hero is on */}
+      {false && <HeroBannerSlider />}
 
       <PromoBanner />
 

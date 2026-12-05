@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useStore, getFeaturedCombo } from '../store/useStore';
+import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
@@ -12,24 +12,22 @@ const HeroSlider = () => {
   const videoRef = useRef(null);
 
   const navigateTo = useStore((state) => state.navigateTo);
-  const navigateToCombo = useStore((state) => state.navigateToCombo);
   const openProduct = useStore((state) => state.openProduct);
   const products = useStore((state) => state.products);
-  const { t, isBn, formatPrice } = useTranslation();
+  const { t, isBn, formatPrice, formatNumber } = useTranslation();
 
-  // Hero combo offer shows the site-wide featured combo (Smart Pack / Combo Pack)
-  const combo30Prod = getFeaturedCombo(products);
+  // Hero combo offer points at the 30-piece Ultimate 3-in-1 pack
+  const COMBO_30_SLUG = 'ultimate-30';
+  const combo30Prod = products[COMBO_30_SLUG] || null;
 
-  const comboKey = combo30Prod?.slug || combo30Prod?.id || 'mo-combo-pack';
+  const comboKey = COMBO_30_SLUG;
   const comboPrice = combo30Prod ? (combo30Prod.offerPrice || combo30Prod.price) : null;
+  const regularPrice = Number(combo30Prod?.regularPrice) || 0;
+  const discountPct = regularPrice > comboPrice ? Math.round(((regularPrice - comboPrice) / regularPrice) * 100) : 0;
 
   // Open the pinned combo product when available, otherwise fall back to the combo view.
   const handleComboCta = () => {
-    if (combo30Prod) {
-      openProduct(comboKey);
-    } else {
-      navigateToCombo();
-    }
+    openProduct(comboKey);
   };
 
   const videoUrl = `${API_BASE_URL}/uploads/assets/promo-video.mp4`;
@@ -56,80 +54,72 @@ const HeroSlider = () => {
   return (
     <section className={`w-full relative overflow-hidden ${
       'bg-gradient-to-br from-[#200b14] via-[#12060b] to-[#200b14] text-white border-b border-rose-950/80'
-    } select-none min-h-[calc(100vh-90px)] sm:min-h-[calc(100vh-96px)] flex flex-col justify-center`}>
+    } select-none min-h-[70vh] sm:min-h-[80vh] flex flex-col justify-center`}>
       <div className="relative w-full overflow-hidden flex-1 flex flex-col justify-center">
         
         <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
           {!videoError && (
             <video
               ref={videoRef}
-              src={useMobileVideo ? mobileVideoUrl : videoUrl}
+              src={videoUrl}
               autoPlay
               loop
               muted
               playsInline
               preload="auto"
-              onError={() => (useMobileVideo ? setMobileVideoFailed(true) : setVideoError(true))}
+              onError={() => setVideoError(true)}
               className={`w-full h-full object-cover object-center scale-105 opacity-85 transition-opacity duration-1000`}
             />
           )}
 
-          <div className="absolute inset-0 bg-gradient-to-t from-[#12060b]/90 via-black/40 to-black/25 z-10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/70 to-black/60 z-10" />
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[250px] bg-rose-600/15 blur-3xl pointer-events-none z-10" />
           <div className="absolute -bottom-10 right-10 w-60 h-60 bg-amber-500/10 blur-3xl pointer-events-none z-10" />
         </div>
 
-        <div className="relative z-20 px-4 sm:px-8 md:px-12 py-16 sm:py-24 md:py-28 text-center max-w-4xl mx-auto flex flex-col items-center justify-center flex-1">
+        <div className="relative z-20 px-4 sm:px-8 md:px-12 py-10 sm:py-20 md:py-24 text-center max-w-4xl mx-auto flex flex-col items-center justify-center flex-1">
           
-          <div className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide uppercase mb-4 backdrop-blur-md shadow-md ${
-            'bg-black/60 border border-white/30 text-white'
-          }`}>
-            <span>{t('hero.top_badge', 'সার্টিফাইড স্বাস্থ্য ও পার্সোনাল কেয়ার সামগ্রী')}</span>
-          </div>
-
-          <h1 className={`text-2xl sm:text-4xl md:text-5xl lg:text-[44px] font-heading font-extrabold tracking-tight leading-snug md:leading-tight mb-4 max-w-3xl ${
-            'text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]'
-          }`}>
-            {t('hero.title', 'প্রিমিয়াম কোয়ালিটি, সারা দেশে দ্রুত ডেলিভারি')}
+          <h1 className="text-[32px] sm:text-5xl md:text-6xl lg:text-[60px] font-heading font-extrabold tracking-tight leading-snug md:leading-tight mb-3 sm:mb-4 max-w-3xl text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+            {isBn ? 'প্রিমিয়াম কোয়ালিটি' : 'Premium Quality'}
+            <br />
+            {isBn ? 'সারা দেশে দ্রুত ডেলিভারি' : 'Fast Delivery Nationwide'}
           </h1>
 
-          <p className={`text-sm sm:text-base md:text-lg max-w-2xl mx-auto leading-relaxed mb-8 sm:mb-10 ${
-            'text-white/95 font-normal drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]'
-          }`}>
-            {isBn ? (
-              <>
-                সেরা ৩টি ভ্যারিয়েন্টের ৩০ পিস কম্বো প্যাকটি নিন বিশেষ ছাড়ে —{' '}
-                <span className={`text-amber-300 font-extrabold underline decoration-rose-500/80 decoration-2 underline-offset-4`}>
-                  {comboPrice ? `মাত্র ${formatPrice(comboPrice)}` : 'সেরা সাশ্রয়ী মূল্যে'}
-                </span>
-              </>
-            ) : (
-              <>
-                Get the exclusive 30-piece combo pack of the top 3 variants at a special discount —{' '}
-                <span className={`text-amber-300 font-extrabold underline decoration-rose-500/80 decoration-2 underline-offset-4`}>
-                  {comboPrice ? `Only ${formatPrice(comboPrice)}` : 'Special Value Deal'}
-                </span>
-              </>
-            )}
+          <p className="text-lg sm:text-xl md:text-2xl max-w-2xl mx-auto leading-relaxed mt-6 mb-2 sm:mb-3 text-white font-semibold drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+            {isBn ? '৩টি ভ্যারিয়েন্টের ৩০ পিস কম্বো প্যাক নিন' : 'Get the 30-piece combo pack of 3 variants'}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 w-full sm:w-auto max-w-md sm:max-w-none mx-auto">
+          {comboPrice && (
+            <div className="flex items-center justify-center flex-wrap gap-x-3 gap-y-1 mb-6 sm:mb-8 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+              <span className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-amber-300">
+                {isBn ? `মাত্র ${formatPrice(comboPrice)}` : `Only ${formatPrice(comboPrice)}`}
+              </span>
+              {regularPrice > comboPrice && (
+                <span className="flex items-center gap-2">
+                  <span className="text-lg sm:text-2xl text-white line-through">{formatPrice(regularPrice)}</span>
+                  <span className="text-xs sm:text-sm font-bold bg-rose-600 text-white px-2 py-0.5 rounded-md">
+                    {isBn ? `${formatNumber(discountPct)}% ছাড়` : `${discountPct}% OFF`}
+                  </span>
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-row items-center justify-center gap-2.5 sm:gap-4 pt-10 sm:pt-0 w-full sm:w-auto max-w-md sm:max-w-none mx-auto">
             <button
               type="button"
               onClick={handleComboCta}
-              aria-label={isBn ? (comboPrice ? `🔥 ৩০ পিস কম্বো (${formatPrice(comboPrice)})` : '🔥 ৩০ পিস কম্বো') : (comboPrice ? `🔥 30pcs Combo (${formatPrice(comboPrice)})` : '🔥 30pcs Combo')}
-              className="w-full sm:w-64 md:w-72 bg-gradient-to-r from-[#F43F5E] via-[#E11D48] to-[#BE123C] hover:from-[#FB7185] hover:to-[#9F1239] text-white font-bold text-sm sm:text-base px-5 sm:px-6 py-3.5 sm:py-4 rounded-2xl shadow-2xl hover:shadow-rose-600/50 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 border border-rose-400/50 text-center animate-whatsapp-vibrate ring-2 ring-rose-500/40"
+              aria-label={isBn ? '🔥 ৩০ পিস কম্বো' : '🔥 30pcs Combo'}
+              className="flex-1 sm:flex-none sm:w-64 md:w-72 bg-gradient-to-r from-[#F43F5E] via-[#E11D48] to-[#BE123C] hover:from-[#FB7185] hover:to-[#9F1239] text-white font-bold text-sm sm:text-base px-3 sm:px-6 py-3.5 sm:py-4 rounded-2xl shadow-2xl hover:shadow-rose-600/50 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 border border-rose-400/50 text-center animate-whatsapp-vibrate ring-2 ring-rose-500/40"
             >
-              <span>{isBn ? (comboPrice ? `🔥 ৩০ পিস কম্বো (${formatPrice(comboPrice)})` : '🔥 ৩০ পিস কম্বো') : (comboPrice ? `🔥 30pcs Combo (${formatPrice(comboPrice)})` : '🔥 30pcs Combo')}</span>
+              <span>{isBn ? '🔥 ৩০ পিস কম্বো' : '🔥 30pcs Combo'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => navigateTo('shop')}
               aria-label={t('hero.shop_btn', 'সকল প্রোডাক্ট')}
-              className={`w-full sm:w-64 md:w-72 font-bold text-sm sm:text-base px-5 sm:px-6 py-3.5 sm:py-4 rounded-2xl shadow-lg backdrop-blur-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 text-center ${
-                'bg-black/50 hover:bg-rose-950/40 text-rose-100 hover:text-white border-2 border-rose-500/70 hover:border-rose-400'
-              }`}
+              className="flex-1 sm:flex-none sm:w-64 md:w-72 font-bold text-sm sm:text-base px-3 sm:px-6 py-3.5 sm:py-4 rounded-2xl shadow-lg backdrop-blur-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 text-center bg-black/50 hover:bg-rose-950/40 text-rose-100 hover:text-white border-2 border-rose-500/70 hover:border-rose-400"
             >
               <span>{t('hero.shop_btn', 'সকল প্রোডাক্ট')}</span>
             </button>
