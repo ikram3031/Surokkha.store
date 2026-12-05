@@ -57,7 +57,7 @@ const WhatsappInbox = () => {
   // Fetches current WhatsApp connection status from the service backend
   const fetchStatus = useCallback(async () => {
     try {
-      const res = await apiClient.get('/whatsapp/status');
+      const res = await apiClient.get('/api/v2/whatsapp/status');
       const data = res.data?.data;
       if (data) {
         setWaStatus(data);
@@ -72,7 +72,7 @@ const WhatsappInbox = () => {
   // Fetches chat threads ordered by latest message
   const fetchChats = useCallback(async (q = '') => {
     try {
-      const res = await apiClient.get('/whatsapp/chats', { params: q ? { search: q } : {} });
+      const res = await apiClient.get('/api/v2/whatsapp/chats', { params: q ? { search: q } : {} });
       setChats(res.data?.data?.chats || []);
     } catch {
       toast.error('Failed to load WhatsApp chats');
@@ -86,7 +86,7 @@ const WhatsappInbox = () => {
     if (!jid) return;
     setLoadingMessages(true);
     try {
-      const res = await apiClient.get(`/whatsapp/chats/${encodeURIComponent(jid)}/messages`);
+      const res = await apiClient.get(`/api/v2/whatsapp/chats/${encodeURIComponent(jid)}/messages`);
       setMessages(res.data?.data?.messages || []);
       setChats((prev) => prev.map((c) => (c.jid === jid ? { ...c, unreadCount: 0 } : c)));
     } catch {
@@ -173,7 +173,7 @@ const WhatsappInbox = () => {
     setConnecting(true);
     setShowQrPanel(true);
     try {
-      const res = await apiClient.post('/whatsapp/connect');
+      const res = await apiClient.post('/api/v2/whatsapp/connect');
       if (res.data?.data) setWaStatus(res.data.data);
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to start WhatsApp session');
@@ -185,7 +185,7 @@ const WhatsappInbox = () => {
   // Disconnects and clears the paired WhatsApp session
   const handleDisconnect = async () => {
     try {
-      const res = await apiClient.post('/whatsapp/disconnect');
+      const res = await apiClient.post('/api/v2/whatsapp/disconnect');
       if (res.data?.data) setWaStatus(res.data.data);
       setShowQrPanel(false);
       toast.success('WhatsApp disconnected');
@@ -203,7 +203,7 @@ const WhatsappInbox = () => {
 
     setSending(true);
     try {
-      const res = await apiClient.post('/whatsapp/send', { jidOrPhone: target, text });
+      const res = await apiClient.post('/api/v2/whatsapp/send', { jidOrPhone: target, text });
       const sentJid = res.data?.data?.jid;
       setDraft('');
       if (!selectedJid && sentJid) {
