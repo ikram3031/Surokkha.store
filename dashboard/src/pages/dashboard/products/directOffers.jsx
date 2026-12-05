@@ -59,22 +59,16 @@ const toCatalogRow = (p, kind) => {
   };
 };
 
-// Every active product and item, for picking the offer's products
+// Every active product, for picking the offer's products
 const useCatalog = (enabled) =>
   useQuery({
     queryKey: ['direct-offer-catalog'],
     enabled,
     staleTime: 1000 * 60,
     queryFn: async () => {
-      const [prodRes, itemRes] = await Promise.all([
-        apiClient.post('/api/v1/dash/products', { limit: 1000, isActive: true, sort: 'createdAt', order: 'desc' }),
-        apiClient.get('/api/v1/items', { params: { skip: 0, limit: 1000 } }).catch(() => ({ data: { data: [] } })),
-      ]);
-      const itemBody = itemRes.data;
-      const rawItems = Array.isArray(itemBody) ? itemBody : itemBody?.data || [];
+      const prodRes = await apiClient.post('/api/v1/dash/products', { limit: 1000, isActive: true, sort: 'createdAt', order: 'desc' });
       const products = (prodRes.data?.data || []).filter((p) => p.isActive !== false).map((p) => toCatalogRow(p, 'Product'));
-      const items = rawItems.filter((i) => i.isActive !== false && i.type !== 'group').map((i) => toCatalogRow(i, 'Item'));
-      return [...products, ...items].filter((r) => r.id);
+      return products.filter((r) => r.id);
     },
   });
 
