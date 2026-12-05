@@ -175,7 +175,7 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5 py-2">
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-5 py-2">
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4 items-end">
             <div className="space-y-1">
               <label className={label}>Name</label>
