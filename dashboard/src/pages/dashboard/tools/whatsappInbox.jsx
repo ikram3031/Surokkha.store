@@ -102,6 +102,16 @@ const WhatsappInbox = () => {
   }, [fetchStatus, fetchChats]);
 
   useEffect(() => {
+    if (!showQrPanel || waStatus.status === 'connected' || waStatus.status === 'disconnected') {
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      void fetchStatus();
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [showQrPanel, waStatus.status, fetchStatus]);
+
+  useEffect(() => {
     const timer = setTimeout(() => {
       void fetchChats(search);
     }, 250);

@@ -12,6 +12,7 @@ import { WhatsAppAuthModel } from "../../common/models/whatsappAuth.model.js";
 import { WhatsAppChatModel, WhatsAppMessageModel } from "../../common/models/whatsappMessage.model.js";
 
 const CREDS_KEY = "creds";
+const MAX_RECONNECT_ATTEMPTS = 5;
 const baileysLogger = pino({ level: "silent" });
 
 let sock = null;
@@ -21,6 +22,8 @@ let connectedPhone = null;
 let lastError = null;
 let reconnectTimer = null;
 let isStarting = false;
+let sessionGeneration = 0;
+let reconnectAttempts = 0;
 
 // Serializes Baileys auth objects safely using BufferJSON
 const serializeAuthData = (value) => JSON.parse(JSON.stringify(value, BufferJSON.replacer));
@@ -208,28 +211,54 @@ export const getWhatsAppStatus = () => ({
   lastError,
 });
 
+// Closes any active WhatsApp socket and clears pending reconnect timers
+const closeActiveSocket = () => {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  if (sock) {
+    try {
+      sock.end(undefined);
+    } catch {
+      sock = null;
+    }
+    sock = null;
+  }
+};
+
 // Starts or resumes the Baileys WhatsApp Web socket inside the service backend
-export const startWhatsAppSession = async () => {
+export const startWhatsAppSession = async ({ resetRetries = false } = {}) => {
+  if (resetRetries) {
+    reconnectAttempts = 0;
+  }
   if (isStarting || connectionStatus === "connected") {
     return getWhatsAppStatus();
   }
 
   isStarting = true;
   lastError = null;
+  currentQrDataUrl = null;
   connectionStatus = "connecting";
   emitStatus();
 
+  const myGen = ++sessionGeneration;
+
   try {
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = null;
-    }
+    closeActiveSocket();
 
     const { state, saveCreds } = await useMongoAuthState();
-    const { version } = await fetchLatestBaileysVersion();
+
+    let version;
+    try {
+      const latest = await fetchLatestBaileysVersion();
+      version = latest?.version;
+    } catch (err) {
+      logger.warn({ err: err.message }, "fetchLatestBaileysVersion failed, using Baileys default");
+    }
 
     sock = makeWASocket({
-      version,
+      ...(version ? { version } : {}),
       auth: state,
       logger: baileysLogger,
       printQRInTerminal: false,
@@ -238,22 +267,30 @@ export const startWhatsAppSession = async () => {
       markOnlineOnConnect: false,
     });
 
-    sock.ev.on("creds.update", saveCreds);
+    sock.ev.on("creds.update", async () => {
+      if (myGen !== sessionGeneration) return;
+      await saveCreds();
+    });
 
     sock.ev.on("connection.update", async (update) => {
+      if (myGen !== sessionGeneration) return;
       const { connection, lastDisconnect, qr } = update;
 
       if (qr) {
         try {
+          reconnectAttempts = 0;
           currentQrDataUrl = await QRCode.toDataURL(qr, { width: 280, margin: 2 });
           connectionStatus = "qr";
+          lastError = null;
           emitStatus();
+          logger.info("WhatsApp QR code generated and awaiting scan");
         } catch (err) {
           logger.error({ err: err.message }, "Failed to render WhatsApp QR data URL");
         }
       }
 
       if (connection === "open") {
+        reconnectAttempts = 0;
         currentQrDataUrl = null;
         connectionStatus = "connected";
         connectedPhone = extractPhoneFromJid(sock?.user?.id);
@@ -264,24 +301,47 @@ export const startWhatsAppSession = async () => {
 
       if (connection === "close") {
         const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const errMessage = lastDisconnect?.error?.message || "Connection closed";
         const loggedOut = statusCode === DisconnectReason.loggedOut;
+        const badSession = statusCode === DisconnectReason.badSession;
+        const restartRequired = statusCode === DisconnectReason.restartRequired;
+        const isRegistered = Boolean(state?.creds?.registered);
+
         currentQrDataUrl = null;
         connectedPhone = null;
         sock = null;
 
-        if (loggedOut) {
+        logger.warn(
+          { statusCode, errMessage, isRegistered, reconnectAttempts },
+          "WhatsApp connection closed"
+        );
+
+        if (loggedOut || ((badSession || statusCode === 405) && !isRegistered)) {
+          reconnectAttempts = 0;
           connectionStatus = "disconnected";
-          lastError = "Logged out from WhatsApp. Scan QR again to reconnect.";
+          lastError = loggedOut
+            ? "Logged out from WhatsApp. Scan QR again to reconnect."
+            : `WhatsApp rejected session (code ${statusCode || "unknown"}). Click Connect QR to retry.`;
           await WhatsAppAuthModel.deleteMany({});
           emitStatus();
-          logger.warn("WhatsApp session logged out; auth state cleared");
-        } else {
+          logger.warn({ statusCode }, "WhatsApp auth state cleared after fatal disconnect");
+        } else if (restartRequired || reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+          reconnectAttempts += 1;
           connectionStatus = "connecting";
-          lastError = lastDisconnect?.error?.message || "Connection closed, reconnecting...";
+          lastError = restartRequired
+            ? "Completing pairing, reconnecting..."
+            : `${errMessage} (retry ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`;
           emitStatus();
+          const delayMs = restartRequired ? 1000 : 5000;
           reconnectTimer = setTimeout(() => {
             void startWhatsAppSession();
-          }, 5000);
+          }, delayMs);
+        } else {
+          reconnectAttempts = 0;
+          connectionStatus = "disconnected";
+          lastError = `Connection failed after ${MAX_RECONNECT_ATTEMPTS} attempts (${errMessage}). Click Connect QR to try again.`;
+          emitStatus();
+          logger.error({ statusCode, errMessage }, "WhatsApp reconnect limit reached");
         }
       }
     });

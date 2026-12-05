@@ -21,7 +21,7 @@ export const getStatus = (req, res) => {
 // Initiates a WhatsApp Web session and returns current status or QR data URL
 export const connectSession = async (req, res, next) => {
   try {
-    const status = await startWhatsAppSession();
+    const status = await startWhatsAppSession({ resetRetries: true });
     return res.json({ status: "success", data: status });
   } catch (err) {
     return next(err);
