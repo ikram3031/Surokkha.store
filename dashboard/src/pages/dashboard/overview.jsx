@@ -7,21 +7,21 @@ import { KpiCard } from '@/components/dashboard/kpi-card';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
 import { RecentOrdersCard } from '@/components/dashboard/recent-orders-card';
 import { OrderFulfillmentChart } from '@/components/dashboard/order-fulfillment-chart';
-import { RecentMailsCard } from '@/components/dashboard/recent-mails-card';
+import { RecentCapiEventsCard } from '@/components/dashboard/recent-capi-events-card';
 import { TopProductsChart } from '@/components/dashboard/top-products-chart';
 import { DollarSign, Users, CreditCard, Activity } from 'lucide-react';
 import { useDashboardKpi } from '@/hooks/use-dashboard-kpi';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth-context';
 import { hasMenuAccess } from '@/lib/rbac';
-import { clientConfig } from '@/clientConfig';
 import { PageHeader } from '@/components/ui/page-header';
 
 // Renders the main store metrics overview page with sales charts and KPI indicators
 const DashboardPage = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const showMails = clientConfig.features?.webmail !== false && (hasMenuAccess(user, 'webmail') || hasMenuAccess(user, 'tools.messages'));
+  // The Meta events card reads the analytics API, so it is shown to whoever may see analytics
+  const showCapiEvents = hasMenuAccess(user, 'analytics');
   const [filter, setFilter] = useState(DEFAULT_RANGE_FILTER);
   const { data: stats, isLoading } = useDashboardKpi(filter);
 
@@ -92,7 +92,7 @@ const DashboardPage = () => {
       </div>
 
       <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
-        {showMails ? <RecentMailsCard /> : null}
+        {showCapiEvents ? <RecentCapiEventsCard /> : null}
         <TopProductsChart filter={filter} />
       </div>
     </div>

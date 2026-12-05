@@ -1,0 +1,68 @@
+import {
+  listCapiEvents,
+  getCapiEventById,
+  getCapiEventReport,
+  getRecentCapiEvents,
+} from "../../common/services/metaCapiLog.service.js";
+import { rangeOf } from "./ProductAnalyticsController.js";
+
+// The filters the page sends, read off the query string. The date range uses the same
+// ?preset= / ?from= / ?to= shape as the other analytics pages, so the date picker behaves the same.
+const readFilters = (query = {}) => {
+  const range = rangeOf(query);
+  return {
+    from: range?.from,
+    to: range?.to,
+    eventName: query.eventName && query.eventName !== "all" ? query.eventName : undefined,
+    status: query.status && query.status !== "all" ? query.status : undefined,
+    site: query.site && query.site !== "all" ? query.site : undefined,
+    orderNumber: query.orderNumber || undefined,
+  };
+};
+
+// GET /api/v1/capi-events — one filtered page of events, newest first
+export const getCapiEvents = async (req, res, next) => {
+  try {
+    const data = await listCapiEvents({
+      ...readFilters(req.query),
+      page: req.query.page,
+      limit: req.query.limit,
+    });
+    return res.status(200).json({ status: "success", ...data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/v1/capi-events/report — day-by-day counts and when each event last reached Meta
+export const getCapiReport = async (req, res, next) => {
+  try {
+    const data = await getCapiEventReport({ ...readFilters(req.query), timezone: req.query.timezone || "Asia/Dhaka" });
+    return res.status(200).json({ status: "success", data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/v1/capi-events/recent — the newest events, for the overview card
+export const getRecentCapi = async (req, res, next) => {
+  try {
+    const data = await getRecentCapiEvents(req.query.limit);
+    return res.status(200).json({ status: "success", data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/v1/capi-events/:id — one event in full, with the payload sent and Meta's answer
+export const getCapiEvent = async (req, res, next) => {
+  try {
+    const event = await getCapiEventById(req.params.id);
+    if (!event) {
+      return res.status(404).json({ status: "error", message: "Event not found" });
+    }
+    return res.status(200).json({ status: "success", data: event });
+  } catch (error) {
+    next(error);
+  }
+};

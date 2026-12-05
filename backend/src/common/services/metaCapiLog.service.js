@@ -183,3 +183,97 @@ export const getCapiEventSummary = async () => {
     recentFailures,
   };
 };
+
+// ---------------------------------------------------------------------------
+// Reporting: what the dashboard's Meta Events page reads
+// ---------------------------------------------------------------------------
+
+// Treats whatever was typed in the order-number box as plain text, not as a pattern
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Turns the page's filter inputs into a Mongo query. Everything is optional.
+const buildCapiQuery = ({ from, to, eventName, status, site, orderNumber } = {}) => {
+  const query = {};
+  if (from || to) {
+    query.createdAt = {};
+    if (from) query.createdAt.$gte = new Date(from);
+    if (to) query.createdAt.$lte = new Date(to);
+  }
+  if (eventName) query.eventName = eventName;
+  if (status) query.status = status;
+  if (site) query.site = site;
+  if (orderNumber) query.orderNumber = new RegExp(escapeRegex(String(orderNumber).trim()), "i");
+  return query;
+};
+
+// One page of events, newest first, with the totals for the same filter
+export const listCapiEvents = async ({ page = 1, limit = 50, ...filters } = {}) => {
+  const query = buildCapiQuery(filters);
+  const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 200);
+  const safePage = Math.max(Number(page) || 1, 1);
+  const [rows, total, statusCounts] = await Promise.all([
+    MetaCapiEventModel.find(query)
+      .sort({ createdAt: -1 })
+      .skip((safePage - 1) * safeLimit)
+      .limit(safeLimit)
+      .select("eventName eventId orderNumber site pixelId status attempts httpStatus lastError skipReason sentAt nextRetryAt createdAt updatedAt")
+      .lean(),
+    MetaCapiEventModel.countDocuments(query),
+    MetaCapiEventModel.aggregate([{ $match: query }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
+  ]);
+  return {
+    rows,
+    total,
+    page: safePage,
+    limit: safeLimit,
+    totals: statusCounts.reduce((acc, s) => ({ ...acc, [s._id]: s.count }), { sent: 0, failed: 0, skipped: 0, pending: 0 }),
+  };
+};
+
+// One event in full, including what was sent to Meta and what Meta answered
+export const getCapiEventById = (id) => MetaCapiEventModel.findById(id).lean();
+
+// Day-by-day counts for the filtered range, plus when each event last reached Meta.
+// Days are grouped in the shop's own timezone so "today" means today here, not in UTC.
+export const getCapiEventReport = async ({ timezone = "Asia/Dhaka", ...filters } = {}) => {
+  const query = buildCapiQuery(filters);
+  const [daily, byEvent, lastSent] = await Promise.all([
+    MetaCapiEventModel.aggregate([
+      { $match: query },
+      {
+        $group: {
+          _id: {
+            day: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone } },
+            eventName: "$eventName",
+            status: "$status",
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { "_id.day": -1 } },
+    ]),
+    MetaCapiEventModel.aggregate([
+      { $match: query },
+      { $group: { _id: { eventName: "$eventName", status: "$status" }, count: { $sum: 1 } } },
+    ]),
+    // Not limited by the date filter: "last sent" means the last one ever, whatever range is on screen
+    MetaCapiEventModel.aggregate([
+      { $match: { status: "sent" } },
+      { $group: { _id: { eventName: "$eventName", site: "$site" }, sentAt: { $max: "$sentAt" }, total: { $sum: 1 } } },
+      { $sort: { sentAt: -1 } },
+    ]),
+  ]);
+  return {
+    daily: daily.map((d) => ({ day: d._id.day, eventName: d._id.eventName, status: d._id.status, count: d.count })),
+    byEvent: byEvent.map((e) => ({ eventName: e._id.eventName, status: e._id.status, count: e.count })),
+    lastSent: lastSent.map((e) => ({ eventName: e._id.eventName, site: e._id.site, sentAt: e.sentAt, total: e.total })),
+  };
+};
+
+// The newest events, for the overview card
+export const getRecentCapiEvents = (limit = 6) =>
+  MetaCapiEventModel.find({})
+    .sort({ createdAt: -1 })
+    .limit(Math.min(Math.max(Number(limit) || 6, 1), 20))
+    .select("eventName orderNumber site status httpStatus sentAt createdAt")
+    .lean();
