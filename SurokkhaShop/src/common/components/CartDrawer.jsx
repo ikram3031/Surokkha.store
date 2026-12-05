@@ -175,7 +175,7 @@ export default function CartDrawer() {
                 <h2 className="text-base sm:text-lg font-heading font-extrabold text-slate-900 leading-tight">
                   {isBn ? 'আপনার শপিং কার্ট' : 'Shopping Cart'}
                 </h2>
-                <span className="text-xs text-slate-600">
+                <span className="text-xs text-black">
                   {isBn ? `${totals.itemCount}টি আইটেম যোগ করা হয়েছে` : `${totals.itemCount} items in cart`}
                 </span>
               </div>
@@ -186,7 +186,7 @@ export default function CartDrawer() {
               type="button"
               onClick={closeCartDrawer}
               aria-label="Close Cart Drawer"
-              className="p-2 rounded-xl text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer border border-transparent hover:border-slate-200 active:scale-95 max-md:bg-rose-600 max-md:text-white max-md:hover:bg-rose-700 max-md:hover:text-white max-md:hover:border-transparent"
+              className="p-2 rounded-xl text-black hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer border border-transparent hover:border-slate-200 active:scale-95 max-md:bg-rose-600 max-md:text-white max-md:hover:bg-rose-700 max-md:hover:text-white max-md:hover:border-transparent"
             >
               <svg className="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -207,7 +207,7 @@ export default function CartDrawer() {
                   <h3 className="text-lg font-heading font-bold text-slate-900">
                     {isBn ? 'আপনার কার্ট বর্তমানে খালি' : 'Your cart is empty'}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 max-w-xs mx-auto leading-relaxed">
+                  <p className="text-xs sm:text-sm text-black max-w-xs mx-auto leading-relaxed">
                     {isBn 
                       ? 'অর্ডার করতে আপনার পছন্দসই আসল MO পার্সোনাল কেয়ার পণ্য কার্টে যোগ করুন।'
                       : 'Explore our authentic MO lineup and add items to your cart.'}
@@ -294,7 +294,7 @@ export default function CartDrawer() {
                             {formatPrice(item.price)}
                           </span>
                           {item.regularPrice > item.price && (
-                            <span className="text-[11px] text-slate-500 line-through font-medium">
+                            <span className="text-[11px] text-black line-through font-medium">
                               {formatPrice(item.regularPrice)}
                             </span>
                           )}
@@ -470,7 +470,7 @@ export default function CartDrawer() {
 
               {/* Price Breakdown */}
               <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between text-slate-700 font-medium">
+                <div className="flex justify-between text-black font-medium">
                   <span>{isBn ? 'আইটেম সাবটোটাল' : 'Subtotal'} ({totals.itemCount} {isBn ? 'টি' : 'items'})</span>
                   <span className="font-bold text-slate-900 font-mono">৳{totals.subtotal}</span>
                 </div>
@@ -494,7 +494,7 @@ export default function CartDrawer() {
                   </div>
                 )}
 
-                <div className="flex justify-between text-slate-700 font-medium">
+                <div className="flex justify-between text-black font-medium">
                   <span>{isBn ? 'ডেলিভারি চার্জ' : 'Delivery Charge'}</span>
                   <span>
                     {totals.isFreeDelivery ? (
@@ -527,7 +527,7 @@ export default function CartDrawer() {
               </button>
 
               {/* Reassurance Footer */}
-              <p className="text-[11px] text-slate-700 font-medium text-center flex items-center justify-center gap-1.5 pt-0.5">
+              <p className="text-[11px] text-black font-medium text-center flex items-center justify-center gap-1.5 pt-0.5">
                 <svg className="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
                 </svg>

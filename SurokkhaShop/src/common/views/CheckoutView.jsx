@@ -462,14 +462,14 @@ const CheckoutView = () => {
               type="button"
               onClick={() => setContactModal(null)}
               aria-label="Close"
-              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100"
+              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-black hover:bg-zinc-100"
             >
               ✕
             </button>
             <h3 className="mb-2 text-lg font-bold text-zinc-900">
               {contactModal.reason === 'spam' ? 'Sorry!' : 'Contact Us'}
             </h3>
-            <p className="mb-5 text-sm text-zinc-600">{contactModal.message}</p>
+            <p className="mb-5 text-sm text-black">{contactModal.message}</p>
             <a
               href={`https://wa.me/8801600905774?text=${encodeURIComponent('Hello Surokkha, I want to place an order.')}`}
               target="_blank"
@@ -511,7 +511,7 @@ const CheckoutView = () => {
           </button>
         </div>
         <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-zinc-900 mt-1">{t('checkout.title')}</h1>
-        <p className="text-xs sm:text-sm text-zinc-600 max-w-2xl mt-1">
+        <p className="text-xs sm:text-sm text-black max-w-2xl mt-1">
           {t('checkout.subtitle')}
         </p>
       </div>
@@ -530,7 +530,7 @@ const CheckoutView = () => {
                   <h3 className="text-sm font-heading font-bold text-zinc-900 uppercase tracking-wider">
                     {t('checkout.billing_title')}
                   </h3>
-                  <p className="text-[11px] text-zinc-600 font-medium mt-0.5">
+                  <p className="text-[11px] text-black font-medium mt-0.5">
                     {t('checkout.fields_required_note')}
                   </p>
                 </div>
@@ -659,7 +659,7 @@ const CheckoutView = () => {
                 {/* Thana: typed by the customer; the thana list is offered as suggestions (optional on mobile) */}
                 <div>
                   <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingThana">
-                    {t('checkout.thana')} {isMobile ? <span className="font-medium text-zinc-500">{isBn ? '(ঐচ্ছিক)' : '(optional)'}</span> : <span className="text-rose-500">*</span>}
+                    {t('checkout.thana')} {isMobile ? <span className="font-medium text-black">{isBn ? '(ঐচ্ছিক)' : '(optional)'}</span> : <span className="text-rose-500">*</span>}
                   </label>
                   <input
                     type="text"
@@ -687,7 +687,7 @@ const CheckoutView = () => {
                 <h4 className="text-xs font-heading font-bold text-zinc-900 uppercase tracking-wider flex items-center gap-1.5">
                   <span>📦</span> {t('checkout.delivery_tier_title')}
                 </h4>
-                <span className="text-[11px] text-zinc-500">{t('checkout.auto_calculated')}</span>
+                <span className="text-[11px] text-black">{t('checkout.auto_calculated')}</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -699,7 +699,7 @@ const CheckoutView = () => {
                 }`}>
                   <div>
                     <span className="text-xs font-bold block">{t('checkout.inside_dhaka')}</span>
-                    <span className="text-[10px] text-zinc-500">{t('checkout.inside_dhaka_time')}</span>
+                    <span className="text-[10px] text-black">{t('checkout.inside_dhaka_time')}</span>
                   </div>
                   {totals.isFreeDelivery && (totals.originalDeliveryFee ?? totals.deliveryFee) === 70 ? (
                     <span className="text-xs font-mono font-bold text-emerald-700">
@@ -719,7 +719,7 @@ const CheckoutView = () => {
                 }`}>
                   <div>
                     <span className="text-xs font-bold block">{t('checkout.dhaka_suburbs')}</span>
-                    <span className="text-[10px] text-zinc-500">{t('checkout.dhaka_suburbs_time')}</span>
+                    <span className="text-[10px] text-black">{t('checkout.dhaka_suburbs_time')}</span>
                   </div>
                   {totals.isFreeDelivery && (totals.originalDeliveryFee ?? totals.deliveryFee) === 90 ? (
                     <span className="text-xs font-mono font-bold text-emerald-700">
@@ -739,7 +739,7 @@ const CheckoutView = () => {
                 }`}>
                   <div>
                     <span className="text-xs font-bold block">{t('checkout.outside_dhaka')}</span>
-                    <span className="text-[10px] text-zinc-500">{t('checkout.outside_dhaka_time')}</span>
+                    <span className="text-[10px] text-black">{t('checkout.outside_dhaka_time')}</span>
                   </div>
                   {totals.isFreeDelivery && (totals.originalDeliveryFee ?? totals.deliveryFee) === 120 ? (
                     <span className="text-xs font-mono font-bold text-emerald-700">
@@ -793,7 +793,7 @@ const CheckoutView = () => {
                   <div className="w-5 h-5 rounded-full bg-brand-800 text-white flex items-center justify-center text-xs font-bold">✓</div>
                   <div>
                     <span className="text-xs sm:text-sm font-bold text-zinc-900 block">{t('checkout.cod')}</span>
-                    <span className="text-[11px] text-zinc-500">{t('checkout.cod_desc')}</span>
+                    <span className="text-[11px] text-black">{t('checkout.cod_desc')}</span>
                   </div>
                 </div>
                 <span className="text-xs font-bold text-brand-900 bg-brand-100 px-2 py-0.5 rounded">{t('checkout.primary')}</span>
@@ -844,12 +844,12 @@ const CheckoutView = () => {
                     <div key={cartKey} className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-zinc-900">{itemName}</span>
-                        <span className="text-zinc-600 font-bold">× {qty}</span>
+                        <span className="text-black font-bold">× {qty}</span>
                       </div>
                       <div className="flex items-baseline gap-1.5 font-mono">
                         <span className="font-bold text-zinc-900">৳{itemPrice * qty}</span>
                         {regularPrice > itemPrice && (
-                          <span className="text-[11px] text-zinc-500 line-through">৳{regularPrice * qty}</span>
+                          <span className="text-[11px] text-black line-through">৳{regularPrice * qty}</span>
                         )}
                       </div>
                     </div>
@@ -945,7 +945,7 @@ const CheckoutView = () => {
               </div>
 
               <div className="border-t border-zinc-200 pt-3 space-y-2 text-xs">
-                <div className="flex justify-between text-zinc-700 font-medium">
+                <div className="flex justify-between text-black font-medium">
                   <span>{t('checkout.subtotal')}</span>
                   <span className="font-bold text-zinc-900 font-mono">৳{totals.subtotal}</span>
                 </div>
@@ -972,7 +972,7 @@ const CheckoutView = () => {
                   </div>
                 )}
 
-                <div className="flex justify-between text-zinc-700 font-medium">
+                <div className="flex justify-between text-black font-medium">
                   <span>{t('checkout.delivery_charge', { area: activeDistrict ? activeDistrict.toUpperCase() : 'STANDARD' })}</span>
                   {totals.isFreeDelivery ? (
                     <span className="font-bold text-emerald-700 font-mono flex items-center gap-1">

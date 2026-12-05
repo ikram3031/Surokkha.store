@@ -99,7 +99,7 @@ const ContactView = () => {
                 <div>
                   <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Fastest Response</span>
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">WhatsApp Support</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Instant chat assistance & order inquiries</p>
+                  <p className="text-xs text-black mt-0.5">Instant chat assistance & order inquiries</p>
                   <p className="text-xs font-bold text-slate-800 mt-2 font-mono">01600-905774</p>
                 </div>
               </div>
@@ -117,7 +117,7 @@ const ContactView = () => {
                 <div>
                   <span className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">Helpline</span>
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">Direct Phone Line</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Available 10:00 AM – 10:00 PM (Daily)</p>
+                  <p className="text-xs text-black mt-0.5">Available 10:00 AM – 10:00 PM (Daily)</p>
                   <p className="text-xs font-bold text-slate-800 mt-2 font-mono">01600-905774</p>
                 </div>
               </div>
@@ -135,7 +135,7 @@ const ContactView = () => {
                 <div>
                   <span className="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Email Inquiry</span>
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">Customer Support</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Replies within 12 business hours</p>
+                  <p className="text-xs text-black mt-0.5">Replies within 12 business hours</p>
                   <p className="text-xs font-bold text-slate-800 mt-2">{supportEmail}</p>
                 </div>
               </div>
@@ -176,7 +176,7 @@ const ContactView = () => {
           <div className="lg:col-span-7">
             <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/90 shadow-sm">
               <h2 className="text-lg sm:text-xl font-bold text-slate-900">Send a Message</h2>
-              <p className="text-xs text-slate-500 mt-1 mb-6">
+              <p className="text-xs text-black mt-1 mb-6">
                 We will never share your inquiry with third parties.
               </p>
 
@@ -203,7 +203,7 @@ const ContactView = () => {
                 <form onSubmit={handleSubmit} className="space-y-4 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
+                      <label className="block font-semibold text-black mb-1">
                         Your Name <span className="text-rose-500">*</span>
                       </label>
                       <input
@@ -216,7 +216,7 @@ const ContactView = () => {
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
+                      <label className="block font-semibold text-black mb-1">
                         Mobile Phone Number <span className="text-rose-500">*</span>
                       </label>
                       <input
@@ -232,7 +232,7 @@ const ContactView = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
+                      <label className="block font-semibold text-black mb-1">
                         Email Address (Optional)
                       </label>
                       <input
@@ -244,7 +244,7 @@ const ContactView = () => {
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
+                      <label className="block font-semibold text-black mb-1">
                         Subject
                       </label>
                       <input
@@ -258,7 +258,7 @@ const ContactView = () => {
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-black mb-1">
                       Your Message <span className="text-rose-500">*</span>
                     </label>
                     <textarea

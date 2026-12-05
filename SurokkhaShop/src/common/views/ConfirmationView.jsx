@@ -38,7 +38,7 @@ const ConfirmationView = () => {
       <div className="space-y-2">
         <span className="text-xs font-bold text-brand-800 tracking-wider uppercase bg-brand-50 px-3 py-1 rounded-full border border-brand-200">{t('confirmation.order_confirmed')}</span>
         <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-slate-900">{t('confirmation.thank_you')}</h1>
-        <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+        <p className="text-xs sm:text-sm text-black max-w-md mx-auto leading-relaxed">
           {t('confirmation.description')}
         </p>
       </div>
@@ -74,19 +74,19 @@ const ConfirmationView = () => {
         
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-2">
           <div>
-            <span className="text-[10px] text-slate-600 font-bold uppercase tracking-wider block">{t('confirmation.order_reference')}</span>
+            <span className="text-[10px] text-black font-bold uppercase tracking-wider block">{t('confirmation.order_reference')}</span>
             <span className="text-base font-bold text-slate-900 font-mono">{lastOrder.orderId}</span>
-            <span className="text-[10px] text-slate-600 block font-mono mt-0.5">{lastOrder.timestamp || lastOrder.date}</span>
+            <span className="text-[10px] text-black block font-mono mt-0.5">{lastOrder.timestamp || lastOrder.date}</span>
           </div>
           <div className="sm:text-right">
-            <span className="text-[10px] text-slate-600 font-bold uppercase tracking-wider block">{t('confirmation.payment_method')}</span>
+            <span className="text-[10px] text-black font-bold uppercase tracking-wider block">{t('confirmation.payment_method')}</span>
             <span className="text-xs font-semibold text-brand-800 bg-brand-50 px-2.5 py-1 rounded-md inline-block mt-0.5">{t('confirmation.cod')}</span>
           </div>
         </div>
 
         {/* Ordered Products */}
         <div>
-          <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">{t('confirmation.ordered_items')}</h4>
+          <h4 className="text-xs font-bold text-black uppercase tracking-wider mb-3">{t('confirmation.ordered_items')}</h4>
           <div className="space-y-2.5">
             {Object.keys(lastOrder.items).map((slug) => {
               const p = products[slug] || { name: slug, price: 0 };
@@ -97,7 +97,7 @@ const ConfirmationView = () => {
                   <div className="flex items-baseline gap-1.5 font-mono">
                     <span className="font-bold text-slate-900">৳{p.price * q}</span>
                     {p.regularPrice > p.price && (
-                      <span className="text-[11px] text-slate-500 line-through font-medium">৳{p.regularPrice * q}</span>
+                      <span className="text-[11px] text-black line-through font-medium">৳{p.regularPrice * q}</span>
                     )}
                   </div>
                 </div>
@@ -108,11 +108,11 @@ const ConfirmationView = () => {
 
         {/* Total Amount */}
         <div className="border-t border-slate-200 pt-3 space-y-1.5 text-xs">
-          <div className="flex justify-between text-slate-700 font-medium">
+          <div className="flex justify-between text-black font-medium">
             <span>{t('confirmation.subtotal')}</span>
             <span className="font-mono text-slate-900 font-bold">৳{lastOrder.totals.subtotal}</span>
           </div>
-          <div className="flex justify-between text-slate-700 font-medium">
+          <div className="flex justify-between text-black font-medium">
             <span>{t('confirmation.delivery_charge')}</span>
             <span className="font-mono text-slate-900 font-bold">৳{lastOrder.totals.deliveryFee}</span>
           </div>

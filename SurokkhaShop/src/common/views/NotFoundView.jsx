@@ -20,7 +20,7 @@ export default function NotFoundView() {
           404
         </p>
         <h1 className="mt-4 text-2xl sm:text-3xl font-bold text-slate-900">পেজটি খুঁজে পাওয়া যায়নি</h1>
-        <p className="mt-3 text-slate-600">
+        <p className="mt-3 text-black">
           আপনি যে পেজটি খুঁজছেন সেটি সরিয়ে ফেলা হয়েছে অথবা লিংকটি ভুল। নিচের যেকোনো অপশন থেকে আবার শুরু করুন।
         </p>
 
@@ -41,7 +41,7 @@ export default function NotFoundView() {
 
         <button
           onClick={() => navigateTo('contact')}
-          className="mt-6 text-sm text-slate-500 hover:text-rose-700 underline underline-offset-4 cursor-pointer"
+          className="mt-6 text-sm text-black hover:text-rose-700 underline underline-offset-4 cursor-pointer"
         >
           সাহায্য দরকার? যোগাযোগ করুন
         </button>

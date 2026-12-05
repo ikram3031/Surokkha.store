@@ -37,7 +37,7 @@ const PrivacyView = () => {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-        <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-sm space-y-8 text-sm leading-relaxed text-slate-700">
+        <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-sm space-y-8 text-sm leading-relaxed text-black">
 
           <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 flex items-start gap-3">
             <span className="text-xl">🛡️</span>
@@ -57,7 +57,7 @@ const PrivacyView = () => {
             <p>
               When you place an order or interact with Surokkha.shop, we collect only the minimal essential information required to fulfill your order:
             </p>
-            <ul className="list-disc list-inside space-y-1 pl-2 text-slate-600">
+            <ul className="list-disc list-inside space-y-1 pl-2 text-black">
               <li><strong>Contact Information:</strong> Full name, mobile phone number, and optional email address.</li>
               <li><strong>Delivery Coordinates:</strong> Street address, District, and Thana / Upazila for courier dispatch.</li>
               <li><strong>Order Data:</strong> Selected items, order quantity, and optional order delivery notes.</li>
@@ -71,7 +71,7 @@ const PrivacyView = () => {
               How We Use Your Information
             </h2>
             <p>Your details are used strictly for:</p>
-            <ul className="list-disc list-inside space-y-1 pl-2 text-slate-600">
+            <ul className="list-disc list-inside space-y-1 pl-2 text-black">
               <li>Processing and dispatching your order to your destination.</li>
               <li>Sending SMS or WhatsApp delivery tracking updates regarding parcel movement.</li>
               <li>Contacting you if there are address ambiguities or courier routing issues.</li>
@@ -90,7 +90,7 @@ const PrivacyView = () => {
             <p>
               We partner with trusted nationwide courier services (e.g. Steadfast Courier). To protect your privacy:
             </p>
-            <ul className="list-disc list-inside space-y-1.5 pl-2 text-slate-600">
+            <ul className="list-disc list-inside space-y-1.5 pl-2 text-black">
               <li>Courier waybills display only your Name, Phone Number, and Address alongside a neutral generic merchant identifier.</li>
               <li>No sensitive item descriptions, product names or variant details, or brand logos appear on courier invoices.</li>
               <li>Delivery riders are strictly bound to deliver sealed packages without opening or inspecting inner contents.</li>

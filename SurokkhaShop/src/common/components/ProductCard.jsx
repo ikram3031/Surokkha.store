@@ -194,11 +194,11 @@ export default function ProductCard({ productKey, className = '' }) {
           <div className="flex items-end justify-between mb-2">
             <div>
               <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className={`text-base sm:text-lg font-extrabold font-heading tracking-tight ${isOutOfStock ? 'text-slate-500' : 'text-brand-800'}`}>
+                <span className={`text-base sm:text-lg font-extrabold font-heading tracking-tight ${isOutOfStock ? 'text-black' : 'text-brand-800'}`}>
                   {hasVariants ? (minPrice !== maxPrice ? `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}` : formatPrice(minPrice)) : formatPrice(currentOfferPrice)}
                 </span>
                 {hasDiscount && (
-                  <span className="text-xs text-slate-700 line-through font-normal">
+                  <span className="text-xs text-black line-through font-normal">
                     {formatPrice(currentRegularPrice)}
                   </span>
                 )}

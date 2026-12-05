@@ -142,7 +142,7 @@ const HomeView = () => {
           <h2 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 mt-3">
             {t('theMoLineup', 'The MO Lineup')}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1.5">
+          <p className="text-xs sm:text-sm text-black mt-1.5">
             {t('home.lineup_desc', 'Authentic quality-tested health and wellness essentials engineered for everyday care.')}
           </p>
         </div>
@@ -415,62 +415,62 @@ const HomeView = () => {
             <h2 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 mt-3">
               {t('serviceStandardsTitle', 'কেন Surokkha.shop থেকে কিনবেন?')}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1.5">
+            <p className="text-xs sm:text-sm text-black mt-1.5">
               {t('serviceStandardsSubtitle', 'সারা বাংলাদেশে নির্ভরযোগ্য ও নিরাপদ অনলাইন শপিং।')}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div className="bg-white p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
+            <div className="bg-rose-500/10 p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
               <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-500 border border-sky-100/80 flex items-center justify-center mb-3.5 text-lg font-bold">
                 🛡️
               </div>
               <h3 className="text-base font-bold text-slate-900 mb-1.5">{t('benefit1Title', '১০০% আসল প্রোডাক্ট')}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{t('benefit1Desc', 'সরাসরি আসল MO পণ্য যা আন্তর্জাতিক মানের কোয়ালিটি পরীক্ষায় উত্তীর্ণ।')}</p>
+              <p className="text-xs text-black leading-relaxed">{t('benefit1Desc', 'সরাসরি আসল MO পণ্য যা আন্তর্জাতিক মানের কোয়ালিটি পরীক্ষায় উত্তীর্ণ।')}</p>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
+            <div className="bg-sky-500/10 p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
               <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-100/80 flex items-center justify-center mb-3.5 text-lg font-bold">
                 📦
               </div>
               <h3 className="text-base font-bold text-slate-900 mb-1.5">{t('benefit2Title', 'দ্রুত ও নিরাপদ ডেলিভারি')}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{t('benefit2Desc', 'সারা বাংলাদেশে যত্নসহকারে নিরাপদ প্যাকেজিংয়ে দ্রুত হোম ডেলিভারি।')}</p>
+              <p className="text-xs text-black leading-relaxed">{t('benefit2Desc', 'সারা বাংলাদেশে যত্নসহকারে নিরাপদ প্যাকেজিংয়ে দ্রুত হোম ডেলিভারি।')}</p>
             </div>
 
             {/* 3. Easy Online Order (Orange Accent) */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
+            <div className="bg-rose-500/10 p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
               <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-500 border border-orange-100/80 flex items-center justify-center mb-3.5 text-lg font-bold">
                 ⚡
               </div>
               <h3 className="text-base font-bold text-slate-900 mb-1.5">{t('benefit3Title', 'সহজ অনলাইন অর্ডার')}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{t('benefit3Desc', 'কোনো ঝামেলা বা বাধ্যতামূলক অ্যাকাউন্ট তৈরি ছাড়াই কয়েক সেকেন্ডে সরাসরি অর্ডার সম্পন্ন করুন।')}</p>
+              <p className="text-xs text-black leading-relaxed">{t('benefit3Desc', 'কোনো ঝামেলা বা বাধ্যতামূলক অ্যাকাউন্ট তৈরি ছাড়াই কয়েক সেকেন্ডে সরাসরি অর্ডার সম্পন্ন করুন।')}</p>
             </div>
 
             {/* 4. Variety Options (Pink Accent) */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
+            <div className="bg-sky-500/10 p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
               <div className="w-10 h-10 rounded-xl bg-pink-50 text-pink-500 border border-pink-100/80 flex items-center justify-center mb-3.5 text-lg font-bold">
                 🎯
               </div>
               <h3 className="text-base font-bold text-slate-900 mb-1.5">{t('benefit4Title', 'ভ্যারাইটি অপশন')}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{t('benefit4Desc', 'আপনার পছন্দ অনুযায়ী MO মাল্টি-টেক্সচার, MO ব্লু বা MO হোয়াইট নির্বাচন করুন।')}</p>
+              <p className="text-xs text-black leading-relaxed">{t('benefit4Desc', 'আপনার পছন্দ অনুযায়ী MO মাল্টি-টেক্সচার, MO ব্লু বা MO হোয়াইট নির্বাচন করুন।')}</p>
             </div>
 
             {/* 5. Easy Checkout (Purple Accent) */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
+            <div className="bg-rose-500/10 p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
               <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 border border-purple-100/80 flex items-center justify-center mb-3.5 text-lg font-bold">
                 📝
               </div>
               <h3 className="text-base font-bold text-slate-900 mb-1.5">{t('benefit5Title', 'সহজ চেকআউট পদ্ধতি')}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{t('benefit5Desc', 'বাংলাদেশের জন্য বিশেষ উপযোগী সহজ ঠিকানা ও দ্রুততম অর্ডার নিশ্চিতকরণ প্রক্রিয়া।')}</p>
+              <p className="text-xs text-black leading-relaxed">{t('benefit5Desc', 'বাংলাদেশের জন্য বিশেষ উপযোগী সহজ ঠিকানা ও দ্রুততম অর্ডার নিশ্চিতকরণ প্রক্রিয়া।')}</p>
             </div>
 
             {/* 6. Cash on Delivery (Rose Accent) */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
+            <div className="bg-sky-500/10 p-6 rounded-2xl border border-slate-100/90 shadow-2xs hover:shadow-md transition-all text-left">
               <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-100/80 flex items-center justify-center mb-3.5 text-lg font-bold">
                 ৳
               </div>
               <h3 className="text-base font-bold text-slate-900 mb-1.5">{t('benefit6Title', 'ক্যাশ অন ডেলিভারি')}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{t('benefit6Desc', 'পার্সেল হাতে পেয়ে ডেলিভারিম্যানের কাছে সরাসরি মূল্য (৳) পরিশোধের সুবিধা।')}</p>
+              <p className="text-xs text-black leading-relaxed">{t('benefit6Desc', 'পার্সেল হাতে পেয়ে ডেলিভারিম্যানের কাছে সরাসরি মূল্য (৳) পরিশোধের সুবিধা।')}</p>
             </div>
           </div>
         </div>

@@ -44,7 +44,7 @@ export default function TodayOfferCartCard() {
             </span>
           )}
           <p className="text-sm font-extrabold text-[#4a0f1f] leading-tight">MO Smart Pack</p>
-          <p className="text-xs font-bold text-slate-700">
+          <p className="text-xs font-bold text-black">
             শুধু আজ <span className="text-rose-600 font-extrabold">৳{toBn(TODAY_OFFER.price)}</span>
           </p>
         </div>

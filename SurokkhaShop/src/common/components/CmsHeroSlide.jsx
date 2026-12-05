@@ -81,7 +81,7 @@ export default function CmsHeroSlide({ slide }) {
           {chips.length > 0 && (
             <div className="mt-4 md:mt-6 hidden md:flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-2.5">
               {chips.map((chip, i) => (
-                <span key={`${chip.label}-${i}`} className="inline-flex items-center gap-2 px-3 md:px-3.5 py-1 md:py-1.5 rounded-full bg-white/80 border border-rose-100 text-xs lg:text-sm font-semibold text-slate-700 shadow-2xs">
+                <span key={`${chip.label}-${i}`} className="inline-flex items-center gap-2 px-3 md:px-3.5 py-1 md:py-1.5 rounded-full bg-white/80 border border-rose-100 text-xs lg:text-sm font-semibold text-black shadow-2xs">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: chip.color || '#e05578' }} />
                   {chip.label}
                 </span>
@@ -129,7 +129,7 @@ export default function CmsHeroSlide({ slide }) {
             </div>
           )}
 
-          {slide.footnote && <p className="mt-4 md:mt-6 text-xs text-slate-500">{slide.footnote}</p>}
+          {slide.footnote && <p className="mt-4 md:mt-6 text-xs text-black">{slide.footnote}</p>}
         </div>
       </div>
     </section>

@@ -120,8 +120,8 @@ export default function LocationSelect({
           error ? 'border-rose-500' : isOpen ? 'border-brand-700 ring-2 ring-brand-700/30' : 'border-zinc-300'
         }`}
       >
-        <span className={`truncate ${value ? 'font-semibold text-zinc-900' : 'text-zinc-500'}`}>{value ? label(value) : placeholder}</span>
-        <svg className={`w-5 h-5 shrink-0 text-zinc-600 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <span className={`truncate ${value ? 'font-semibold text-zinc-900' : 'text-black'}`}>{value ? label(value) : placeholder}</span>
+        <svg className={`w-5 h-5 shrink-0 text-black transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
         </svg>
       </button>
@@ -155,7 +155,7 @@ export default function LocationSelect({
           </div>
           <div ref={listRef} role="listbox" className="max-h-64 overflow-y-auto overscroll-contain py-1">
             {filtered.length === 0 ? (
-              <div className="px-4 py-3 text-sm text-zinc-600">{emptyText}</div>
+              <div className="px-4 py-3 text-sm text-black">{emptyText}</div>
             ) : (
               filtered.map((option, i) => (
                 <button

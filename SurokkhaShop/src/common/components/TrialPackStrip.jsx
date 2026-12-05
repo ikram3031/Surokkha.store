@@ -58,7 +58,7 @@ export default function TrialPackStrip() {
             <p className="mt-2 text-sm sm:text-base text-slate-800">
               {isBn ? 'পুরো বক্স কেনার আগে আলাদা আলাদা পিস ট্রাই করে দেখুন' : 'Try single pieces before buying a full box'}
             </p>
-            <p className="mt-2 text-xs sm:text-sm text-slate-700">
+            <p className="mt-2 text-xs sm:text-sm text-black">
               {isBn
                 ? `যেকোনো পিস বেছে নিন — প্রতিটা কমপক্ষে ${formatNumber(MIN_PIECES)} পিস করে।`
                 : `Pick any pieces you like — at least ${MIN_PIECES} of each one you take.`}
@@ -89,7 +89,7 @@ export default function TrialPackStrip() {
                   )}
                 </div>
                 <p className="mt-2 text-sm font-bold text-slate-900 leading-snug line-clamp-2">{v.size}</p>
-                <p className="text-xs text-slate-700">
+                <p className="text-xs text-black">
                   {n > 0 ? (
                     <>
                       {formatNumber(n)} × {formatPrice(price)} = <b className="text-[#b0213f]">{formatPrice(n * price)}</b>

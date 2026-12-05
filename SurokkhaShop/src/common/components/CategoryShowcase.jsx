@@ -52,7 +52,7 @@ const CategoryShowcase = () => {
         <h2 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 mt-3">
           {isBn ? 'প্রয়োজন অনুযায়ী পণ্য বেছে নিন' : 'Shop by Category'}
         </h2>
-        <p className="text-xs sm:text-sm text-slate-600 mt-1.5">
+        <p className="text-xs sm:text-sm text-black mt-1.5">
           {isBn ? 'স্বাস্থ্য, সুস্থতা ও পার্সোনাল কেয়ারের সেরা কালেকশন।' : 'Explore our curated health, wellness & personal care collections.'}
         </p>
       </div>
@@ -72,7 +72,7 @@ const CategoryShowcase = () => {
               <h3 className="mt-4 text-sm sm:text-base font-bold font-heading text-slate-900 group-hover:text-brand-700 transition-colors">
                 {isBn ? cat.nameBn : cat.nameEn}
               </h3>
-              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+              <p className="mt-1 text-xs text-black leading-relaxed">
                 {isBn ? cat.descBn : cat.descEn}
               </p>
             </div>

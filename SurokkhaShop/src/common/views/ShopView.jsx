@@ -259,7 +259,7 @@ const ShopView = () => {
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear Search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold p-0.5 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-black text-xs font-bold p-0.5 cursor-pointer"
                 >
                   ✕
                 </button>
@@ -391,7 +391,7 @@ const ShopView = () => {
                   onChange={(e) => setInStockOnly(e.target.checked)}
                   className="w-4 h-4 rounded text-brand-600 accent-rose-600 cursor-pointer"
                 />
-                <span className="text-xs font-semibold text-slate-700">
+                <span className="text-xs font-semibold text-black">
                   {'In Stock Items Only'}
                 </span>
               </label>

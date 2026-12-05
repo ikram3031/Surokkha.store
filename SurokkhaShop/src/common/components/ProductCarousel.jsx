@@ -189,7 +189,7 @@ const ProductCarousel = ({ maxItems = 10, mode = 'default' }) => {
                 ? (isBn ? 'কম্বো প্যাক কালেকশন' : 'Combo Pack Collection')
                 : (isBn ? 'অন্যান্য প্রোডাক্টস' : 'Other Products')}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+            <p className="text-xs sm:text-sm text-black mt-1 leading-relaxed">
               {isComboMode
                 ? (isBn
                     ? 'একাধিক ভ্যারিয়েন্ট একসাথে — বেশি পরিমাণ ও নিশ্চিত সাশ্রয়।'
@@ -217,7 +217,7 @@ const ProductCarousel = ({ maxItems = 10, mode = 'default' }) => {
               aria-label="Scroll left"
               className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer ${
                 canScrollLeft 
-                  ? 'bg-white text-slate-700 border-slate-300 hover:bg-rose-50 hover:text-brand-700 hover:border-brand-300 shadow-xs active:scale-95' 
+                  ? 'bg-white text-black border-slate-300 hover:bg-rose-50 hover:text-brand-700 hover:border-brand-300 shadow-xs active:scale-95' 
                   : 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed opacity-50'
               }`}
             >
@@ -233,7 +233,7 @@ const ProductCarousel = ({ maxItems = 10, mode = 'default' }) => {
               aria-label="Scroll right"
               className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer ${
                 canScrollRight 
-                  ? 'bg-white text-slate-700 border-slate-300 hover:bg-rose-50 hover:text-brand-700 hover:border-brand-300 shadow-xs active:scale-95' 
+                  ? 'bg-white text-black border-slate-300 hover:bg-rose-50 hover:text-brand-700 hover:border-brand-300 shadow-xs active:scale-95' 
                   : 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed opacity-50'
               }`}
             >

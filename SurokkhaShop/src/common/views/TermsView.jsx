@@ -37,7 +37,7 @@ const TermsView = () => {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-        <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-sm space-y-8 text-sm leading-relaxed text-slate-700">
+        <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-sm space-y-8 text-sm leading-relaxed text-black">
 
           <div className="p-3.5 bg-rose-50/60 rounded-xl border border-rose-100 flex items-center justify-between text-xs text-rose-900">
             <span><strong>Effective Date:</strong> October 2026</span>
@@ -75,7 +75,7 @@ const TermsView = () => {
             <p>
               All prices are displayed in Bangladeshi Taka (BDT ৳) and are inclusive of applicable taxes unless specified otherwise. We reserve the right to correct any typographical pricing errors.
             </p>
-            <ul className="list-disc list-inside space-y-1.5 pl-2 text-slate-600">
+            <ul className="list-disc list-inside space-y-1.5 pl-2 text-black">
               <li><strong>Inside Dhaka:</strong> Delivery within 24 to 48 hours (৳70).</li>
               <li><strong>Dhaka Suburbs (Savar, Gazipur, Narayanganj):</strong> Delivery within 24 to 72 hours (৳90).</li>
               <li><strong>Outside Dhaka (Nationwide):</strong> Delivery within 48 to 72 hours (৳120).</li>

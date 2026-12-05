@@ -1,10 +1,10 @@
 import React, { useEffect } from 'react';
-import { useStore, isTrialPackSlug } from '../store/useStore';
+import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 import ProductCard from '../components/ProductCard';
 import GroupOfferCard from '../components/GroupOfferCard';
 import ProductCardSkeleton from '../components/ProductCardSkeleton';
-import MoLineupCarousel from '../components/MoLineupCarousel';
+import { useShowcaseIds, keysForIds } from '../components/MoLineupCarousel';
 import TestimonialCarousel from '../components/TestimonialCarousel';
 import { trackViewContent } from '../utils/analytics';
 
@@ -21,25 +21,23 @@ const ComboView = () => {
   useEffect(() => { fetchGroupOffers(); }, [fetchGroupOffers]);
   const { t, isBn, formatPrice, getLocalizedName, getLocalizedTagline, getLocalizedDescription } = useTranslation();
 
-  const comboList = productKeys
+  // On Sale products picked in the dashboard (Settings → Products Showcases), in that order
+  const onSaleIds = useShowcaseIds('onSale');
+  // Biggest discount first (same percent the card badge shows)
+  const discountPct = (p) => {
+    const regular = Number(p.regularPrice || p.price || 0);
+    const offer = Number(p.offerPrice);
+    return regular > 0 && offer > 0 && offer < regular ? Math.round(((regular - offer) / regular) * 100) : 0;
+  };
+  const comboList = keysForIds(onSaleIds, productKeys, products)
     .map((k) => products[k])
-    .filter((p) => {
-      if (!p) return false;
-      const isOutOfStock = Boolean(p.isOutOfStock || p.stockStatus === 'outofstock' || p.stockStatus === 'out_of_stock' || p.stockAmount === 0);
-      if (isOutOfStock) return false;
-      return Boolean(p.directOffer) || isTrialPackSlug(p.slug);
-    })
-    .sort((a, b) => {
-      const aItem = a.itemType === 'item' ? 1 : 0;
-      const bItem = b.itemType === 'item' ? 1 : 0;
-      return aItem - bItem;
-    });
+    .sort((a, b) => discountPct(b) - discountPct(a));
 
   useEffect(() => {
     if (comboList[0]) {
       trackViewContent(comboList[0]);
     }
-  }, [comboList]);
+  }, [comboList[0]?.id]);
 
   return (
     <div className="bg-gradient-to-b from-[#faf5f6]/50 via-white to-[#faf5f6]/40 min-h-screen text-slate-800 pb-16">
@@ -85,10 +83,10 @@ const ComboView = () => {
         </section>
       )}
 
-      {(isLoadingProducts || comboList.length > 0) && (
+      {(isLoadingProducts || onSaleIds === null || comboList.length > 0) && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-12">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-6">
-            {isLoadingProducts ? (
+            {isLoadingProducts || onSaleIds === null ? (
               Array.from({ length: 4 }).map((_, idx) => (
                 <ProductCardSkeleton key={`skeleton-combo-${idx}`} />
               ))
@@ -100,19 +98,6 @@ const ComboView = () => {
           </div>
         </section>
       )}
-
-      <section id="offerMoLineup" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="text-center max-w-xl mx-auto mb-8 sm:mb-12">
-          <h2 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">
-            {t('theMoLineup', 'The MO Lineup')}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1.5">
-            {t('home.lineup_desc', 'Authentic quality-tested health and wellness essentials engineered for everyday care.')}
-          </p>
-        </div>
-
-        <MoLineupCarousel />
-      </section>
 
       <div className="mt-8">
         <TestimonialCarousel theme="light" />

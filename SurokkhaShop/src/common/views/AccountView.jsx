@@ -99,7 +99,7 @@ const Field = ({ label, hint, children }) => {
     <label className="block space-y-1.5">
       <span className="text-sm font-semibold text-slate-800">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="block text-xs text-black">{hint}</span>}
     </label>
   );
 };
@@ -119,7 +119,7 @@ const PasswordInput = ({ value, onChange, autoComplete, t }) => {
       <button
         type="button"
         onClick={() => setShown((s) => !s)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-900 cursor-pointer"
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-black hover:text-slate-900 cursor-pointer"
       >
         {shown ? t.hide : t.show}
       </button>
@@ -292,7 +292,7 @@ const AccountView = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-6 lg:pt-8">
-      <nav aria-label="Breadcrumb" className="hidden lg:flex items-center gap-2 text-sm text-slate-500">
+      <nav aria-label="Breadcrumb" className="hidden lg:flex items-center gap-2 text-sm text-black">
         <button type="button" onClick={() => navigateTo('home')} className="hover:text-rose-700 cursor-pointer">{t.home}</button>
         <span aria-hidden="true">/</span>
         <span className="font-semibold text-slate-900" aria-current="page">{crumb}</span>
@@ -338,7 +338,7 @@ const AccountView = () => {
                     aria-selected={view === tab}
                     onClick={() => go(tab)}
                     className={`rounded-full py-2 transition-colors cursor-pointer ${
-                      view === tab ? 'bg-rose-700 text-white' : 'text-slate-600 hover:text-slate-900'
+                      view === tab ? 'bg-rose-700 text-white' : 'text-black hover:text-slate-900'
                     }`}
                   >
                     {tab === 'login' ? t.login : t.signup}
@@ -348,7 +348,7 @@ const AccountView = () => {
             )}
 
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{heading[0]}</h1>
-            <p className="mt-1 text-slate-600">{heading[1]}</p>
+            <p className="mt-1 text-black">{heading[1]}</p>
             {notice && <p className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-slate-800">{notice}</p>}
 
             {view === 'login' && (
@@ -363,7 +363,7 @@ const AccountView = () => {
                   <button type="button" className={linkBtn} onClick={() => go('forgot')}>{t.forgotLink}</button>
                 </div>
                 <button type="submit" className={primaryBtn} disabled={busy}>{busy ? t.wait : t.login}</button>
-                <p className="text-center text-sm text-slate-600">
+                <p className="text-center text-sm text-black">
                   {t.newHere}{' '}
                   <button type="button" className={linkBtn} onClick={() => go('signup')}>{t.createLink}</button>
                 </p>
@@ -399,7 +399,7 @@ const AccountView = () => {
                   <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" t={t} />
                 </Field>
                 <button type="submit" className={`${primaryBtn} sm:col-span-2`} disabled={busy}>{busy ? t.wait : t.createBtn}</button>
-                <p className="text-center text-sm text-slate-600 sm:col-span-2">
+                <p className="text-center text-sm text-black sm:col-span-2">
                   {t.haveAccount}{' '}
                   <button type="button" className={linkBtn} onClick={() => go('login')}>{t.login}</button>
                 </p>
@@ -475,16 +475,16 @@ const AccountView = () => {
               <div className="mt-6 space-y-4">
                 <dl className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm">
                   <div className="flex justify-between gap-4">
-                    <dt className="text-slate-500">{t.name}</dt>
+                    <dt className="text-black">{t.name}</dt>
                     <dd className="font-semibold text-slate-900">{customer.name}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-slate-500">{t.email}</dt>
+                    <dt className="text-black">{t.email}</dt>
                     <dd className="font-semibold text-slate-900 break-all">{customer.email}</dd>
                   </div>
                   {customer.phone && (
                     <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500">{t.mobile}</dt>
+                      <dt className="text-black">{t.mobile}</dt>
                       <dd className="font-semibold text-slate-900">{customer.phone}</dd>
                     </div>
                   )}

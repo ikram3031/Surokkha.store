@@ -55,7 +55,7 @@ export default function TrialPackHero() {
           {/* Variants included */}
           <div className="mt-4 md:mt-6 flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-2.5">
             {variantChips.map((chip) => (
-              <span key={chip.label} className="inline-flex items-center gap-2 px-3 md:px-3.5 py-1 md:py-1.5 rounded-full bg-white/80 border border-rose-100 text-xs lg:text-sm font-semibold text-slate-700 shadow-2xs">
+              <span key={chip.label} className="inline-flex items-center gap-2 px-3 md:px-3.5 py-1 md:py-1.5 rounded-full bg-white/80 border border-rose-100 text-xs lg:text-sm font-semibold text-black shadow-2xs">
                 <span className={`w-2.5 h-2.5 rounded-full ${chip.dot}`} />
                 {chip.label}
               </span>

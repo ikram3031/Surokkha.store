@@ -37,7 +37,7 @@ const RefundView = () => {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-        <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-sm space-y-8 text-sm leading-relaxed text-slate-700">
+        <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-sm space-y-8 text-sm leading-relaxed text-black">
 
           <div className="p-4 bg-amber-50/80 rounded-xl border border-amber-200 flex items-start gap-3">
             <span className="text-xl">⚠️</span>
@@ -57,7 +57,7 @@ const RefundView = () => {
             <p>
               We stand behind 100% product authenticity and quality. You are entitled to a <strong>free immediate replacement</strong> or <strong>100% refund</strong> under the following conditions:
             </p>
-            <ul className="list-disc list-inside space-y-1.5 pl-2 text-slate-600">
+            <ul className="list-disc list-inside space-y-1.5 pl-2 text-black">
               <li><strong>Damaged in Transit:</strong> The retail packaging is crushed, torn, or compromised upon delivery handoff.</li>
               <li><strong>Incorrect Product Delivered:</strong> You received a different variant or quantity than what was ordered.</li>
               <li><strong>Manufacturing Defect / Broken Factory Seal:</strong> The inner factory safety seal is compromised upon initial inspection.</li>
@@ -82,13 +82,13 @@ const RefundView = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                 <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide">📦 Free Replacement</h4>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-black">
                   We will dispatch the correct replacement item immediately at zero additional shipping cost to your address.
                 </p>
               </div>
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                 <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide">💸 Full Refund</h4>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-black">
                   If replacement is unavailable or declined, a 100% refund will be processed to your bKash, Nagad, or Bank Account within 2–5 business days.
                 </p>
               </div>
@@ -100,7 +100,7 @@ const RefundView = () => {
               <span className="w-6 h-6 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs font-black shrink-0">4</span>
               Non-Refundable Items
             </h2>
-            <ul className="list-disc list-inside space-y-1 pl-2 text-slate-600">
+            <ul className="list-disc list-inside space-y-1 pl-2 text-black">
               <li>Individual inner packs or items that have been opened, unsealed, or used.</li>
               <li>Products returned without prior notification after the 48-hour window.</li>
               <li>Change of mind after breaking the product factory safety seal.</li>

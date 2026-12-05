@@ -72,8 +72,8 @@ export default function AccountMenu() {
         <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 text-slate-900 shadow-xl">
           <div className="border-b border-slate-200 px-3 pb-3 pt-2">
             <p className="truncate font-bold">{customer.name}</p>
-            <p className="truncate text-sm text-slate-500">{customer.email}</p>
-            {customer.phone && <p className="text-sm text-slate-500">{customer.phone}</p>}
+            <p className="truncate text-sm text-black">{customer.email}</p>
+            {customer.phone && <p className="text-sm text-black">{customer.phone}</p>}
           </div>
           <div className="pt-2">
             <button type="button" className={itemClass} onClick={() => go('account')}>

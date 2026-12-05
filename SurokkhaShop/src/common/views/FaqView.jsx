@@ -113,7 +113,7 @@ const FaqView = () => {
               className={'px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ' + (
                 activeCategory === cat.id
                   ? 'bg-rose-900 text-white shadow-sm'
-                  : 'bg-white text-slate-700 hover:bg-rose-50 border border-slate-200'
+                  : 'bg-white text-black hover:bg-rose-50 border border-slate-200'
               )}
             >
               {cat.label}
@@ -138,13 +138,13 @@ const FaqView = () => {
                     {faq.question}
                   </span>
                   <span className={'w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold transition-transform duration-200 ' + (
-                    isOpen ? 'bg-rose-100 text-rose-700 rotate-180' : 'bg-slate-100 text-slate-600'
+                    isOpen ? 'bg-rose-100 text-rose-700 rotate-180' : 'bg-slate-100 text-black'
                   )}>
                     ▼
                   </span>
                 </button>
                 {isOpen && (
-                  <div className="px-4 pb-5 sm:px-5 sm:pb-5 pt-0 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 whitespace-pre-line mt-1">
+                  <div className="px-4 pb-5 sm:px-5 sm:pb-5 pt-0 text-xs sm:text-sm text-black leading-relaxed border-t border-slate-100 whitespace-pre-line mt-1">
                     {faq.answer}
                   </div>
                 )}

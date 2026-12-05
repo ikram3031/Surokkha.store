@@ -121,7 +121,7 @@ export default function TestimonialCarousel({ theme = 'light' }) {
       <div className={`border rounded-2xl p-3 sm:p-3.5 mb-5 sm:mb-6 shadow-xs max-w-4xl mx-auto flex flex-wrap items-center justify-around gap-3 sm:gap-4 text-center ${
         isDark 
           ? 'bg-slate-900/90 border-slate-800 text-slate-200' 
-          : 'bg-white border-slate-200/80 text-slate-700'
+          : 'bg-white border-slate-200/80 text-black'
       }`}>
         <div className="flex items-center gap-2">
           <div className="flex text-amber-400 text-base">
@@ -143,7 +143,7 @@ export default function TestimonialCarousel({ theme = 'light' }) {
 
         <div className="flex items-center gap-2 text-xs font-semibold">
           <span className="text-emerald-400">✓</span>
-          <span className={isDark ? 'text-slate-200' : 'text-slate-700'}>
+          <span className={isDark ? 'text-slate-200' : 'text-black'}>
             {isBn ? '১০০% ভেরিফায়েড ডেলিভারি' : '100% Verified Delivery'}
           </span>
         </div>
@@ -184,7 +184,7 @@ export default function TestimonialCarousel({ theme = 'light' }) {
                   
                   {/* Decorative Quote Icon Background */}
                   <div className={`absolute top-5 right-6 transition-colors pointer-events-none ${
-                    isDark ? 'text-slate-800 group-hover:text-slate-700/60' : 'text-rose-100 group-hover:text-rose-200/70'
+                    isDark ? 'text-slate-800 group-hover:text-black' : 'text-rose-100 group-hover:text-rose-200/70'
                   }`}>
                     <svg className="w-10 h-10" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" />
@@ -211,7 +211,7 @@ export default function TestimonialCarousel({ theme = 'light' }) {
 
                     {/* Review Quote Body */}
                     <p className={`text-xs sm:text-sm leading-relaxed font-normal italic relative z-10 mb-6 ${
-                      isDark ? 'text-slate-200' : 'text-slate-700'
+                      isDark ? 'text-slate-200' : 'text-black'
                     }`}>
                       “{comment}”
                     </p>
@@ -282,7 +282,7 @@ export default function TestimonialCarousel({ theme = 'light' }) {
           className={`w-10 h-10 rounded-full border shadow-2xs transition-all flex items-center justify-center cursor-pointer active:scale-95 ${
             isDark 
               ? 'bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border-slate-700 hover:border-slate-600' 
-              : 'bg-white hover:bg-rose-50 text-slate-700 hover:text-brand-800 border-slate-200 hover:border-rose-300'
+              : 'bg-white hover:bg-rose-50 text-black hover:text-brand-800 border-slate-200 hover:border-rose-300'
           }`}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -315,7 +315,7 @@ export default function TestimonialCarousel({ theme = 'light' }) {
           className={`w-10 h-10 rounded-full border shadow-2xs transition-all flex items-center justify-center cursor-pointer active:scale-95 ${
             isDark 
               ? 'bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border-slate-700 hover:border-slate-600' 
-              : 'bg-white hover:bg-rose-50 text-slate-700 hover:text-brand-800 border-slate-200 hover:border-rose-300'
+              : 'bg-white hover:bg-rose-50 text-black hover:text-brand-800 border-slate-200 hover:border-rose-300'
           }`}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
