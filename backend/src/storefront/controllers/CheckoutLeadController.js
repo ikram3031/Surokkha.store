@@ -113,7 +113,7 @@ export const saveCheckoutLead = async (req, res) => {
       items,
       cartTotal: Math.max(0, Number(body.cartTotal) || 0),
       fbp: str(body.fbp, 120),
-      fbc: str(body.fbc, 200),
+      fbc: str(body.fbc, 512),
       ipAddress: extractClientIp(req) || "",
       userAgent: str(req.headers?.["user-agent"], 400),
       sourceUrl: str(body.sourceUrl, 400),

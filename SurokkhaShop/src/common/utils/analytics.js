@@ -16,26 +16,36 @@ function getCookie(name) {
   return match ? decodeURIComponent(match[3]) : null;
 }
 
-// Helper: Get _fbc cookie, localStorage, or build from URL fbclid parameter
+// Meta ignores a click id older than 90 days, so an fbc older than that is not worth sending
+const FBC_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+
+// An fbc is "fb.1.<click time ms>.<fbclid>"; it is usable only while that click is under 90 days old
+function isFreshFbc(fbc) {
+  const clickedAt = Number(String(fbc || '').split('.')[2]);
+  return Number.isFinite(clickedAt) && Date.now() - clickedAt < FBC_MAX_AGE_MS;
+}
+
+// Helper: Get the click id Meta should attribute this visit to.
+// The fbclid in the URL is the visitor's latest ad click, so it wins over a cookie left by an earlier
+// click; sending the older one is what Meta reports as a "modified fbclid value in fbc parameter".
 export function getFbc() {
+  const fbclid = isBrowser && window.location.search ? new URLSearchParams(window.location.search).get('fbclid') : '';
   const fbcCookie = getCookie('_fbc');
-  if (fbcCookie) return fbcCookie;
 
-  const storedFbc = safeStorageGet('_sk_fbc');
-  if (storedFbc) return storedFbc;
-
-  if (isBrowser && window.location.search) {
-    const urlParams = new URLSearchParams(window.location.search);
-    const fbclid = urlParams.get('fbclid');
-    if (fbclid) {
-      const generatedFbc = `fb.1.${Date.now()}.${fbclid}`;
-      safeStorageSet('_sk_fbc', generatedFbc);
-      try {
-        document.cookie = `_fbc=${encodeURIComponent(generatedFbc)}; path=/; max-age=7776000; SameSite=Lax`;
-      } catch (_) {}
-      return generatedFbc;
-    }
+  if (fbclid) {
+    // Same click as the cookie already holds (e.g. the Meta pixel wrote it): keep its original click time
+    if (fbcCookie && fbcCookie.endsWith(`.${fbclid}`)) return fbcCookie;
+    const generatedFbc = `fb.1.${Date.now()}.${fbclid}`;
+    safeStorageSet('_sk_fbc', generatedFbc);
+    try {
+      document.cookie = `_fbc=${encodeURIComponent(generatedFbc)}; path=/; max-age=7776000; SameSite=Lax`;
+    } catch (_) {}
+    return generatedFbc;
   }
+
+  if (fbcCookie && isFreshFbc(fbcCookie)) return fbcCookie;
+  const storedFbc = safeStorageGet('_sk_fbc');
+  if (storedFbc && isFreshFbc(storedFbc)) return storedFbc;
   return null;
 }
 

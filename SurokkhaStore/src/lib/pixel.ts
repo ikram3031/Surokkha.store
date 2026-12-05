@@ -168,13 +168,20 @@ function cookie(name: string): string {
 /** _fbp / _fbc / external_id let the server-side event match this browser session. */
 export function getFbIdentifiers(): { fbp?: string; fbc?: string; externalId?: string } {
   try {
+    // The fbclid in the URL is the visitor's latest ad click, so it wins over a cookie left by an earlier
+    // click; sending the older one is what Meta reports as a "modified fbclid value in fbc parameter".
     let fbc = cookie('_fbc')
-    if (!fbc) {
-      const fbclid = new URLSearchParams(window.location.search).get('fbclid')
-      if (fbclid) {
+    const fbclid = new URLSearchParams(window.location.search).get('fbclid')
+    if (fbclid) {
+      // Same click the cookie already holds (e.g. the Meta pixel wrote it): keep its original click time
+      if (!fbc.endsWith(`.${fbclid}`)) {
         fbc = `fb.1.${Date.now()}.${fbclid}`
         document.cookie = `_fbc=${encodeURIComponent(fbc)}; path=/; max-age=7776000; SameSite=Lax`
       }
+    } else if (fbc) {
+      // Meta ignores a click id older than 90 days
+      const clickedAt = Number(fbc.split('.')[2])
+      if (!Number.isFinite(clickedAt) || Date.now() - clickedAt >= 90 * 24 * 60 * 60 * 1000) fbc = ''
     }
     return { fbp: cookie('_fbp') || undefined, fbc: fbc || undefined, externalId: getExternalId() }
   } catch {
