@@ -24,6 +24,7 @@ let reconnectTimer = null;
 let isStarting = false;
 let sessionGeneration = 0;
 let reconnectAttempts = 0;
+const labelNameMap = new Map();
 
 // Serializes Baileys auth objects safely using BufferJSON
 const serializeAuthData = (value) => JSON.parse(JSON.stringify(value, BufferJSON.replacer));
@@ -66,6 +67,54 @@ const extractPlainText = (msg) => {
   if (content.videoMessage) return "[Video]";
   if (content.audioMessage) return "[Voice / Audio]";
   if (content.documentMessage) return "[Document]";
+  return "";
+};
+
+// Extracts quoted reply text and sender label from Baileys contextInfo
+const extractQuotedInfo = (msg) => {
+  const content = msg?.message;
+  const ctx =
+    content?.extendedTextMessage?.contextInfo ||
+    content?.imageMessage?.contextInfo ||
+    content?.videoMessage?.contextInfo ||
+    content?.audioMessage?.contextInfo ||
+    content?.documentMessage?.contextInfo;
+  if (!ctx?.quotedMessage) return { quotedBody: "", quotedSender: "" };
+  const quotedBody = extractPlainText({ message: ctx.quotedMessage }) || "[Message]";
+  const quotedSender = ctx.participant ? `+${extractPhoneFromJid(ctx.participant)}` : "Quoted";
+  return { quotedBody, quotedSender };
+};
+
+// Resolves a Baileys message JID to its canonical phone JID when LID mapping is available
+const resolveCanonicalJid = async (msg) => {
+  const rawJid = msg?.key?.remoteJid || "";
+  if (!rawJid || rawJid === "status@broadcast" || rawJid.endsWith("@g.us")) return "";
+  if (rawJid.endsWith("@s.whatsapp.net")) return rawJid;
+  const alt = msg?.key?.remoteJidAlt;
+  if (alt && alt.endsWith("@s.whatsapp.net")) return alt;
+  if (rawJid.endsWith("@lid") && sock?.signalRepository?.lidMapping?.getPNForLID) {
+    try {
+      const pn = await sock.signalRepository.lidMapping.getPNForLID(rawJid);
+      if (pn) return normalizeWhatsAppJid(pn);
+    } catch {
+      return rawJid;
+    }
+  }
+  return rawJid;
+};
+
+// Fetches and caches the WhatsApp profile picture URL for a JID when connected
+export const fetchWhatsAppAvatar = async (jid) => {
+  if (!sock || connectionStatus !== "connected" || !jid) return "";
+  try {
+    const url = await sock.profilePictureUrl(jid, "image");
+    if (url) {
+      await WhatsAppChatModel.updateOne({ jid }, { $set: { avatarUrl: url } });
+      return url;
+    }
+  } catch {
+    return "";
+  }
   return "";
 };
 
@@ -148,8 +197,19 @@ const useMongoAuthState = async () => {
   };
 };
 
-// Persists incoming or outgoing plain-text WhatsApp messages and notifies dashboard
-const persistMessage = async ({ jid, messageId, direction, body, pushName, senderName, timestamp }) => {
+// Persists incoming or outgoing WhatsApp messages and notifies dashboard
+const persistMessage = async ({
+  jid,
+  messageId,
+  direction,
+  body,
+  pushName,
+  senderName,
+  timestamp,
+  messageType = "text",
+  quotedBody = "",
+  quotedSender = "",
+}) => {
   const phone = extractPhoneFromJid(jid);
   const ts = timestamp ? new Date(timestamp) : new Date();
 
@@ -163,6 +223,9 @@ const persistMessage = async ({ jid, messageId, direction, body, pushName, sende
           direction,
           body,
           senderName: senderName || "",
+          messageType,
+          quotedBody,
+          quotedSender,
           timestamp: ts,
         },
       },
@@ -198,6 +261,9 @@ const persistMessage = async ({ jid, messageId, direction, body, pushName, sende
       direction,
       body,
       senderName: senderName || "",
+      messageType,
+      quotedBody,
+      quotedSender,
       timestamp: ts.toISOString(),
     },
   });
@@ -347,14 +413,16 @@ export const startWhatsAppSession = async ({ resetRetries = false } = {}) => {
     });
 
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
+      if (myGen !== sessionGeneration) return;
       if (type !== "notify" && type !== "append") return;
       for (const msg of messages || []) {
-        const jid = msg?.key?.remoteJid;
-        if (!jid || jid === "status@broadcast" || jid.endsWith("@g.us")) continue;
+        const jid = await resolveCanonicalJid(msg);
+        if (!jid) continue;
         const body = extractPlainText(msg);
         if (!body) continue;
         const direction = msg.key.fromMe ? "out" : "in";
         const tsMs = Number(msg.messageTimestamp || 0) * 1000 || Date.now();
+        const { quotedBody, quotedSender } = extractQuotedInfo(msg);
         await persistMessage({
           jid,
           messageId: msg.key.id || `${tsMs}-${Math.random().toString(36).slice(2, 8)}`,
@@ -363,7 +431,50 @@ export const startWhatsAppSession = async ({ resetRetries = false } = {}) => {
           pushName: direction === "in" ? msg.pushName || "" : "",
           senderName: direction === "in" ? msg.pushName || "" : "You",
           timestamp: tsMs,
+          quotedBody,
+          quotedSender,
         });
+      }
+    });
+
+    sock.ev.on("call", async (calls) => {
+      if (myGen !== sessionGeneration) return;
+      for (const call of calls || []) {
+        if (call.status !== "offer") continue;
+        const jid = normalizeWhatsAppJid(call.from || call.chatId);
+        if (!jid) continue;
+        const body = call.isVideo ? "Incoming Video Call" : "Incoming Voice Call";
+        await persistMessage({
+          jid,
+          messageId: `call-${call.id || Date.now()}`,
+          direction: "in",
+          body,
+          senderName: "",
+          messageType: "call",
+          timestamp: Date.now(),
+        });
+      }
+    });
+
+    sock.ev.on("labels.edit", (label) => {
+      if (myGen !== sessionGeneration || !label?.id) return;
+      if (label.deleted) {
+        labelNameMap.delete(label.id);
+      } else if (label.name) {
+        labelNameMap.set(label.id, label.name);
+      }
+    });
+
+    sock.ev.on("labels.association", async ({ association, type }) => {
+      if (myGen !== sessionGeneration) return;
+      if (!association || association.type !== "chat") return;
+      const jid = normalizeWhatsAppJid(association.chatId);
+      const labelName = labelNameMap.get(association.labelId);
+      if (!jid || !labelName) return;
+      const op = type === "remove" ? { $pull: { tags: labelName } } : { $addToSet: { tags: labelName } };
+      const updated = await WhatsAppChatModel.findOneAndUpdate({ jid }, op, { new: true }).lean();
+      if (updated) {
+        broadcastEvent("WHATSAPP_CHAT_UPDATED", { chat: updated });
       }
     });
 
@@ -433,7 +544,14 @@ export const stopWhatsAppSession = () => {
 };
 
 // Sends a plain-text WhatsApp message and persists it to the inbox
-export const sendWhatsAppText = async ({ jidOrPhone, text, senderName }) => {
+export const sendWhatsAppText = async ({
+  jidOrPhone,
+  text,
+  senderName,
+  pushName = "",
+  quotedBody = "",
+  quotedSender = "",
+}) => {
   if (!sock || connectionStatus !== "connected") {
     const err = new Error("WhatsApp is not connected. Pair a session first.");
     err.statusCode = 503;
@@ -455,7 +573,10 @@ export const sendWhatsAppText = async ({ jidOrPhone, text, senderName }) => {
     messageId,
     direction: "out",
     body: text,
+    pushName,
     senderName: senderName || "Staff",
+    quotedBody,
+    quotedSender,
     timestamp: Date.now(),
   });
 

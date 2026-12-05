@@ -55,6 +55,8 @@ export const NotificationBell = () => {
               window.dispatchEvent(new CustomEvent('whatsapp:message', { detail: msg.data }));
             } else if (msg.event === 'WHATSAPP_STATUS') {
               window.dispatchEvent(new CustomEvent('whatsapp:status', { detail: msg.data }));
+            } else if (msg.event === 'WHATSAPP_CHAT_UPDATED') {
+              window.dispatchEvent(new CustomEvent('whatsapp:chat_updated', { detail: msg.data }));
             } else if (msg.event === 'NOTIFICATION_READ_UPDATE') {
               queryClient.invalidateQueries({ queryKey: ['notification-logs'] });
             } else if (msg.event === 'WEBMAIL_UNREAD_UPDATE') {

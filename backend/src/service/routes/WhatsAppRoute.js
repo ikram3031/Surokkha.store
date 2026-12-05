@@ -7,7 +7,9 @@ import {
   getChatMessages,
   getStatus,
   listChats,
+  searchContacts,
   sendMessage,
+  updateChatTags,
 } from "../controllers/WhatsAppController.js";
 
 const router = Router();
@@ -35,7 +37,9 @@ router.post("/connect", authorizeRoles(ADMINS), connectLimiter, connectSession);
 router.post("/disconnect", authorizeRoles(ADMINS), disconnectSession);
 
 router.get("/chats", authorizeRoles(MANAGERS), listChats);
+router.get("/contacts", authorizeRoles(MANAGERS), searchContacts);
 router.get("/chats/:jid/messages", authorizeRoles(MANAGERS), getChatMessages);
+router.patch("/chats/:jid/tags", authorizeRoles(MANAGERS), updateChatTags);
 router.post("/send", authorizeRoles(MANAGERS), sendLimiter, sendMessage);
 
 export default router;

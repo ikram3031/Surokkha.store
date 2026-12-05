@@ -73,9 +73,8 @@ export const Header = () => {
 
       <div className="flex flex-1 items-center justify-end gap-1.5 sm:gap-3 min-w-0">
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          {/* Kept off the mobile navbar to save space */}
+          <CacheCleanButton />
           <div className="hidden md:flex items-center gap-2">
-            <CacheCleanButton />
             <LanguageToggle />
             <ThemeToggle />
           </div>

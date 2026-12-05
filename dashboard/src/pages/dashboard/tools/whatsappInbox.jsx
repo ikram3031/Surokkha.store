@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  MessageCircle,
-  QrCode,
   Send,
   Search,
   RefreshCw,
@@ -10,16 +8,38 @@ import {
   AlertCircle,
   Loader2,
   Phone,
+  Plus,
+  ArrowLeft,
+  CheckCheck,
+  Tag,
+  X,
+  Reply,
+  PhoneIncoming,
+  QrCode,
+  UserPlus,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { PageHeader } from '@/components/ui/page-header';
 import { apiClient } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { toast } from 'sonner';
 
-// Formats ISO timestamps into readable short time or date labels
+const TAG_STYLES = {
+  'New Order': 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+  Paid: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+  'New Customer': 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+  'Follow Up': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+};
+
+// Renders the familiar WhatsApp phone-in-bubble brand glyph
+const WhatsAppGlyph = ({ className = 'h-5 w-5' }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.08c-.25.7-1.44 1.34-2 1.42-.51.08-1.15.11-1.86-.11-.43-.14-.98-.32-1.69-.62-2.98-1.29-4.92-4.29-5.07-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.6.85 2.08.92 2.23.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.31.31-.13.62.18.3.79 1.31 1.7 2.12 1.17 1.04 2.15 1.37 2.46 1.52.3.15.48.13.66-.08.18-.2.76-.89.96-1.19.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43z" />
+  </svg>
+);
+
+// Formats ISO timestamps into WhatsApp-style time or short date labels
 const formatTime = (iso) => {
   if (!iso) return '';
   const date = new Date(iso);
@@ -32,26 +52,86 @@ const formatTime = (iso) => {
   if (sameDay) {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (
+    date.getDate() === yesterday.getDate() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getFullYear() === yesterday.getFullYear()
+  ) {
+    return 'Yesterday';
+  }
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 };
 
-// Renders the real-time WhatsApp Inbox and QR pairing workspace
+// Computes deterministic avatar initials from a display name or phone
+const getInitials = (name, phone) => {
+  const clean = String(name || '').trim();
+  if (clean && !clean.startsWith('+')) {
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return clean.slice(0, 2).toUpperCase();
+  }
+  const digits = String(phone || '').replace(/\D/g, '');
+  return digits.slice(-2) || 'WA';
+};
+
+// Normalizes raw local phone input into a WhatsApp JID
+const toWhatsAppJid = (input) => {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  if (raw.includes('@s.whatsapp.net') || raw.includes('@lid')) return raw;
+  let digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('01') && digits.length === 11) {
+    digits = `88${digits}`;
+  }
+  return digits.length >= 10 ? `${digits}@s.whatsapp.net` : '';
+};
+
+// Renders a circular contact avatar with profile image fallback to initials
+const ContactAvatar = ({ avatarUrl, name, phone, sizeClass = 'h-10 w-10' }) => (
+  <div
+    className={`${sizeClass} rounded-full shrink-0 overflow-hidden bg-[#00a884]/20 text-[#00a884] border border-[#00a884]/30 flex items-center justify-center font-semibold text-xs select-none`}
+  >
+    {avatarUrl ? (
+      <img src={avatarUrl} alt={name || phone} className="h-full w-full object-cover" />
+    ) : (
+      <span>{getInitials(name, phone)}</span>
+    )}
+  </div>
+);
+
+// Renders the WhatsApp-style Inbox with live customer search, tags, and QR pairing
 const WhatsappInbox = () => {
   const { user } = useAuth();
   const isAdmin = ['Owner', 'Admin'].includes(user?.role);
 
-  const [waStatus, setWaStatus] = useState({ status: 'disconnected', connectedPhone: null, qrDataUrl: null, lastError: null });
+  const [waStatus, setWaStatus] = useState({
+    status: 'disconnected',
+    connectedPhone: null,
+    qrDataUrl: null,
+    lastError: null,
+  });
   const [chats, setChats] = useState([]);
+  const [availableTags, setAvailableTags] = useState(['New Customer', 'New Order', 'Paid', 'Follow Up']);
   const [selectedJid, setSelectedJid] = useState(null);
+  const [activeChatMeta, setActiveChatMeta] = useState(null);
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState('all');
   const [draft, setDraft] = useState('');
-  const [newPhone, setNewPhone] = useState('');
+  const [replyTo, setReplyTo] = useState(null);
   const [loadingChats, setLoadingChats] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [showQrPanel, setShowQrPanel] = useState(false);
+  const [newChatOpen, setNewChatOpen] = useState(false);
+  const [contactQuery, setContactQuery] = useState('');
+  const [contacts, setContacts] = useState([]);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [tagMenuOpen, setTagMenuOpen] = useState(false);
+  const [customTag, setCustomTag] = useState('');
   const messagesEndRef = useRef(null);
 
   // Fetches current WhatsApp connection status from the service backend
@@ -69,15 +149,37 @@ const WhatsappInbox = () => {
     }
   }, []);
 
-  // Fetches chat threads ordered by latest message
-  const fetchChats = useCallback(async (q = '') => {
+  // Fetches chat threads with optional search and tag/unread filters
+  const fetchChats = useCallback(async (q = '', filter = 'all') => {
     try {
-      const res = await apiClient.get('/api/v2/whatsapp/chats', { params: q ? { search: q } : {} });
+      const params = {};
+      if (q) params.search = q;
+      if (filter === 'unread') params.unreadOnly = 'true';
+      else if (filter !== 'all') params.tag = filter;
+      const res = await apiClient.get('/api/v2/whatsapp/chats', { params });
       setChats(res.data?.data?.chats || []);
+      if (Array.isArray(res.data?.data?.availableTags)) {
+        setAvailableTags(res.data.data.availableTags);
+      }
     } catch {
       toast.error('Failed to load WhatsApp chats');
     } finally {
       setLoadingChats(false);
+    }
+  }, []);
+
+  // Fetches live customer and WhatsApp contact results for the New Chat drawer
+  const fetchContacts = useCallback(async (q = '') => {
+    setLoadingContacts(true);
+    try {
+      const res = await apiClient.get('/api/v2/whatsapp/contacts', {
+        params: q ? { search: q } : {},
+      });
+      setContacts(res.data?.data?.contacts || []);
+    } catch {
+      toast.error('Failed to search contacts');
+    } finally {
+      setLoadingContacts(false);
     }
   }, []);
 
@@ -88,6 +190,9 @@ const WhatsappInbox = () => {
     try {
       const res = await apiClient.get(`/api/v2/whatsapp/chats/${encodeURIComponent(jid)}/messages`);
       setMessages(res.data?.data?.messages || []);
+      if (res.data?.data?.chat) {
+        setActiveChatMeta(res.data.data.chat);
+      }
       setChats((prev) => prev.map((c) => (c.jid === jid ? { ...c, unreadCount: 0 } : c)));
     } catch {
       toast.error('Failed to load messages');
@@ -98,8 +203,7 @@ const WhatsappInbox = () => {
 
   useEffect(() => {
     void fetchStatus();
-    void fetchChats();
-  }, [fetchStatus, fetchChats]);
+  }, [fetchStatus]);
 
   useEffect(() => {
     if (!showQrPanel || waStatus.status === 'connected' || waStatus.status === 'disconnected') {
@@ -113,13 +217,23 @@ const WhatsappInbox = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      void fetchChats(search);
-    }, 250);
+      void fetchChats(search, activeFilter);
+    }, 220);
     return () => clearTimeout(timer);
-  }, [search, fetchChats]);
+  }, [search, activeFilter, fetchChats]);
+
+  useEffect(() => {
+    if (!newChatOpen) return undefined;
+    const timer = setTimeout(() => {
+      void fetchContacts(contactQuery);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [newChatOpen, contactQuery, fetchContacts]);
 
   useEffect(() => {
     if (selectedJid) {
+      setTagMenuOpen(false);
+      setReplyTo(null);
       void fetchMessages(selectedJid);
     }
   }, [selectedJid, fetchMessages]);
@@ -127,6 +241,15 @@ const WhatsappInbox = () => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  useEffect(() => {
+    const onFocusSync = () => {
+      void fetchChats(search, activeFilter);
+      if (selectedJid) void fetchMessages(selectedJid);
+    };
+    window.addEventListener('focus', onFocusSync);
+    return () => window.removeEventListener('focus', onFocusSync);
+  }, [search, activeFilter, selectedJid, fetchChats, fetchMessages]);
 
   useEffect(() => {
     // Handles incoming real-time WhatsApp status events
@@ -153,6 +276,7 @@ const WhatsappInbox = () => {
       });
 
       if (selectedJid === message.jid) {
+        setActiveChatMeta((prev) => ({ ...(prev || {}), ...chat, unreadCount: 0 }));
         setMessages((prev) => {
           if (prev.some((m) => m.messageId === message.messageId)) return prev;
           return [...prev, message];
@@ -160,11 +284,23 @@ const WhatsappInbox = () => {
       }
     };
 
+    // Handles real-time tag or avatar updates for a chat
+    const onChatUpdated = (e) => {
+      const updated = e.detail?.chat;
+      if (!updated?.jid) return;
+      setChats((prev) => prev.map((c) => (c.jid === updated.jid ? { ...c, ...updated } : c)));
+      if (selectedJid === updated.jid) {
+        setActiveChatMeta((prev) => ({ ...(prev || {}), ...updated }));
+      }
+    };
+
     window.addEventListener('whatsapp:status', onStatus);
     window.addEventListener('whatsapp:message', onMessage);
+    window.addEventListener('whatsapp:chat_updated', onChatUpdated);
     return () => {
       window.removeEventListener('whatsapp:status', onStatus);
       window.removeEventListener('whatsapp:message', onMessage);
+      window.removeEventListener('whatsapp:chat_updated', onChatUpdated);
     };
   }, [selectedJid]);
 
@@ -194,22 +330,71 @@ const WhatsappInbox = () => {
     }
   };
 
-  // Sends a plain-text reply to the active chat or entered phone number
+  // Opens an existing or new contact chat from the live search drawer
+  const handleSelectContact = (contact) => {
+    if (!contact?.jid) return;
+    setActiveChatMeta({
+      jid: contact.jid,
+      phone: contact.phone,
+      pushName: contact.name,
+      avatarUrl: contact.avatarUrl || '',
+      tags: contact.tags || [],
+    });
+    setSelectedJid(contact.jid);
+    setNewChatOpen(false);
+    setContactQuery('');
+  };
+
+  // Toggles or adds a tag on the active chat thread
+  const handleToggleTag = async (tagName) => {
+    const clean = String(tagName || '').trim();
+    if (!selectedJid || !clean) return;
+    const currentTags = activeChat?.tags || [];
+    const nextTags = currentTags.includes(clean)
+      ? currentTags.filter((t) => t !== clean)
+      : [...currentTags, clean];
+
+    try {
+      const res = await apiClient.patch(`/api/v2/whatsapp/chats/${encodeURIComponent(selectedJid)}/tags`, {
+        tags: nextTags,
+      });
+      const updated = res.data?.data?.chat;
+      if (updated) {
+        setActiveChatMeta((prev) => ({ ...(prev || {}), ...updated }));
+        setChats((prev) => {
+          const exists = prev.some((c) => c.jid === updated.jid);
+          if (exists) return prev.map((c) => (c.jid === updated.jid ? { ...c, ...updated } : c));
+          return [updated, ...prev];
+        });
+        if (!availableTags.includes(clean)) {
+          setAvailableTags((prev) => [...prev, clean]);
+        }
+      }
+    } catch {
+      toast.error('Failed to update tag');
+    }
+  };
+
+  // Sends a plain-text reply to the active chat
   const handleSend = async (e) => {
     e.preventDefault();
-    const target = selectedJid || newPhone.trim();
     const text = draft.trim();
-    if (!target || !text || sending) return;
+    if (!selectedJid || !text || sending) return;
 
     setSending(true);
     try {
-      const res = await apiClient.post('/api/v2/whatsapp/send', { jidOrPhone: target, text });
-      const sentJid = res.data?.data?.jid;
+      await apiClient.post('/api/v2/whatsapp/send', {
+        jidOrPhone: selectedJid,
+        text,
+        ...(replyTo
+          ? {
+              quotedBody: replyTo.body,
+              quotedSender: replyTo.direction === 'out' ? 'You' : activeName,
+            }
+          : {}),
+      });
       setDraft('');
-      if (!selectedJid && sentJid) {
-        setNewPhone('');
-        setSelectedJid(sentJid);
-      }
+      setReplyTo(null);
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to send message');
     } finally {
@@ -218,67 +403,31 @@ const WhatsappInbox = () => {
   };
 
   const selectedChat = chats.find((c) => c.jid === selectedJid);
+  const activeChat = selectedChat || (activeChatMeta?.jid === selectedJid ? activeChatMeta : null);
+  const activePhone = activeChat?.phone || String(selectedJid || '').split('@')[0];
+  const activeName = activeChat?.pushName || (activePhone ? `+${activePhone}` : 'WhatsApp Chat');
+  const directDialJid = toWhatsAppJid(contactQuery);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] p-4 md:p-6 gap-4">
-      <PageHeader
-        title="WhatsApp Inbox"
-        description="Customer support chat via dedicated WhatsApp Web session"
-        actions={
-          <div className="flex items-center gap-2 flex-wrap">
-            {waStatus.status === 'connected' ? (
-              <Badge variant="outline" className="gap-1.5 border-emerald-500/40 text-emerald-500 bg-emerald-500/10 py-1 px-2.5">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Connected {waStatus.connectedPhone ? `(+${waStatus.connectedPhone})` : ''}
-              </Badge>
-            ) : waStatus.status === 'connecting' || waStatus.status === 'qr' ? (
-              <Badge variant="outline" className="gap-1.5 border-amber-500/40 text-amber-500 bg-amber-500/10 py-1 px-2.5">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                {waStatus.status === 'qr' ? 'Scan QR to Pair' : 'Connecting...'}
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="gap-1.5 border-destructive/40 text-destructive bg-destructive/10 py-1 px-2.5">
-                <AlertCircle className="h-3.5 w-3.5" />
-                Disconnected
-              </Badge>
-            )}
-
-            {isAdmin && waStatus.status !== 'connected' && (
-              <Button size="sm" onClick={handleConnect} disabled={connecting} className="gap-1.5">
-                <QrCode className="h-4 w-4" />
-                {connecting ? 'Starting...' : 'Connect QR'}
-              </Button>
-            )}
-
-            {isAdmin && waStatus.status === 'connected' && (
-              <Button size="sm" variant="outline" onClick={handleDisconnect} className="gap-1.5 text-destructive">
-                <Power className="h-4 w-4" />
-                Disconnect
-              </Button>
-            )}
-
-            <Button size="icon" variant="ghost" onClick={() => { void fetchStatus(); void fetchChats(search); }} title="Refresh">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
-          </div>
-        }
-      />
-
+    <div className="flex flex-col h-[calc(100vh-4.5rem)] p-2 sm:p-4 gap-2.5">
       {showQrPanel && waStatus.status !== 'connected' && (
-        <div className="rounded-xl border bg-card p-5 flex flex-col sm:flex-row items-center gap-6">
-          <div className="flex h-56 w-56 shrink-0 items-center justify-center rounded-lg border bg-white p-2">
+        <div className="rounded-xl border bg-card p-4 flex flex-col sm:flex-row items-center gap-5 shrink-0">
+          <div className="flex h-44 w-44 shrink-0 items-center justify-center rounded-lg border bg-white p-2">
             {waStatus.qrDataUrl ? (
               <img src={waStatus.qrDataUrl} alt="WhatsApp Pairing QR" className="h-full w-full object-contain" />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground text-xs text-center">
-                <Loader2 className="h-6 w-6 animate-spin" />
+                <Loader2 className="h-6 w-6 animate-spin text-[#00a884]" />
                 <span>Generating QR code...</span>
               </div>
             )}
           </div>
-          <div className="space-y-2 text-sm">
-            <h3 className="font-semibold text-base">Pair Secondary WhatsApp Account</h3>
-            <p className="text-muted-foreground">
+          <div className="space-y-2 text-sm flex-1">
+            <div className="flex items-center gap-2">
+              <WhatsAppGlyph className="h-5 w-5 text-[#00a884]" />
+              <h3 className="font-semibold text-base">Link WhatsApp Business Account</h3>
+            </div>
+            <p className="text-muted-foreground text-xs sm:text-sm">
               Open WhatsApp on your phone → Linked Devices → Link a Device → Scan this QR code.
             </p>
             {waStatus.lastError && <p className="text-xs text-destructive">{waStatus.lastError}</p>}
@@ -289,124 +438,500 @@ const WhatsappInbox = () => {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 rounded-xl border bg-card overflow-hidden">
-        <div className="md:col-span-4 border-r flex flex-col min-h-0">
-          <div className="p-3 border-b space-y-2">
-            <div className="relative">
-              <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search phone or message..."
-                className="pl-9"
-              />
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 rounded-xl border bg-card overflow-hidden shadow-sm">
+        <div
+          className={`md:col-span-4 lg:col-span-4 border-r flex-col min-h-0 ${
+            selectedJid ? 'hidden md:flex' : 'flex'
+          }`}
+        >
+          <div className="px-3 py-2.5 border-b bg-muted/20 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              {newChatOpen ? (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 shrink-0"
+                  onClick={() => {
+                    setNewChatOpen(false);
+                    setContactQuery('');
+                  }}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+              ) : (
+                <div className="h-8 w-8 rounded-full bg-[#00a884]/15 text-[#00a884] flex items-center justify-center shrink-0">
+                  <WhatsAppGlyph className="h-4 w-4" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <h2 className="font-semibold text-sm leading-tight truncate">
+                  {newChatOpen ? 'New Chat' : 'Chats'}
+                </h2>
+                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  {waStatus.status === 'connected' ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-500 font-medium">
+                      <CheckCircle2 className="h-3 w-3" />
+                      {waStatus.connectedPhone ? `+${waStatus.connectedPhone}` : 'Connected'}
+                    </span>
+                  ) : waStatus.status === 'connecting' || waStatus.status === 'qr' ? (
+                    <span className="inline-flex items-center gap-1 text-amber-500">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      {waStatus.status === 'qr' ? 'Scan QR' : 'Connecting...'}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-destructive">
+                      <AlertCircle className="h-3 w-3" />
+                      Disconnected
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
-            <div className="flex gap-1.5">
-              <Input
-                value={newPhone}
-                onChange={(e) => setNewPhone(e.target.value)}
-                placeholder="New chat: 01XXXXXXXXX"
-                className="h-8 text-xs"
-              />
+
+            <div className="flex items-center gap-1 shrink-0">
               <Button
                 type="button"
-                size="sm"
-                variant="secondary"
-                className="h-8 text-xs shrink-0"
-                disabled={!newPhone.trim()}
-                onClick={() => setSelectedJid(null)}
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 text-[#00a884] hover:bg-[#00a884]/10"
+                onClick={() => setNewChatOpen((prev) => !prev)}
+                title="New Chat"
               >
-                <Phone className="h-3.5 w-3.5 mr-1" />
-                Start
+                <Plus className="h-4 w-4" />
+              </Button>
+              {isAdmin && waStatus.status !== 'connected' && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleConnect}
+                  disabled={connecting}
+                  className="h-8 px-2.5 text-xs bg-[#00a884] hover:bg-[#008f72] text-white gap-1"
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{connecting ? 'Starting...' : 'Connect'}</span>
+                </Button>
+              )}
+              {isAdmin && waStatus.status === 'connected' && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  onClick={handleDisconnect}
+                  className="h-8 w-8 text-destructive"
+                  title="Disconnect WhatsApp"
+                >
+                  <Power className="h-4 w-4" />
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8"
+                onClick={() => {
+                  void fetchStatus();
+                  void fetchChats(search, activeFilter);
+                }}
+                title="Refresh"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
               </Button>
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y">
-            {loadingChats ? (
-              <div className="p-4 text-sm text-muted-foreground">Loading chats...</div>
-            ) : chats.length === 0 ? (
-              <div className="p-6 text-center text-sm text-muted-foreground">
-                No WhatsApp conversations yet.
+          {newChatOpen ? (
+            <div className="flex-1 flex flex-col min-h-0">
+              <div className="p-2.5 border-b">
+                <div className="relative">
+                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    autoFocus
+                    value={contactQuery}
+                    onChange={(e) => setContactQuery(e.target.value)}
+                    placeholder="Search customer name or phone..."
+                    className="pl-9 h-9 text-sm bg-muted/40 border-0 focus-visible:ring-1 focus-visible:ring-[#00a884]"
+                  />
+                </div>
               </div>
-            ) : (
-              chats.map((chat) => {
-                const active = selectedJid === chat.jid;
-                return (
+
+              <div className="flex-1 overflow-y-auto divide-y">
+                {directDialJid && (
                   <button
-                    key={chat.jid}
                     type="button"
-                    onClick={() => setSelectedJid(chat.jid)}
-                    className={`w-full text-left p-3 hover:bg-muted/50 transition-colors flex items-start justify-between gap-2 ${
-                      active ? 'bg-muted' : ''
-                    }`}
+                    onClick={() =>
+                      handleSelectContact({
+                        jid: directDialJid,
+                        phone: directDialJid.split('@')[0],
+                        name: `+${directDialJid.split('@')[0]}`,
+                        avatarUrl: '',
+                        tags: [],
+                      })
+                    }
+                    className="w-full text-left px-3 py-2.5 hover:bg-muted/50 flex items-center gap-3 transition-colors"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm truncate">
-                          {chat.pushName || `+${chat.phone}`}
-                        </span>
-                        {chat.pushName && (
-                          <span className="text-xs text-muted-foreground truncate">+{chat.phone}</span>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">{chat.lastMessage}</p>
+                    <div className="h-10 w-10 rounded-full bg-[#00a884] text-white flex items-center justify-center shrink-0">
+                      <UserPlus className="h-4 w-4" />
                     </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className="text-[11px] text-muted-foreground">{formatTime(chat.lastMessageAt)}</span>
-                      {chat.unreadCount > 0 && (
-                        <Badge className="h-5 min-w-5 px-1.5 text-[10px] justify-center">
-                          {chat.unreadCount}
-                        </Badge>
-                      )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">Message +{directDialJid.split('@')[0]}</p>
+                      <p className="text-xs text-muted-foreground">Start chat with new number</p>
                     </div>
                   </button>
-                );
-              })
-            )}
-          </div>
+                )}
+
+                {loadingContacts ? (
+                  <div className="p-4 text-xs text-muted-foreground flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Searching customers...
+                  </div>
+                ) : contacts.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-muted-foreground">
+                    No matching customers or contacts found.
+                  </div>
+                ) : (
+                  contacts.map((contact) => (
+                    <button
+                      key={contact.jid}
+                      type="button"
+                      onClick={() => handleSelectContact(contact)}
+                      className="w-full text-left px-3 py-2.5 hover:bg-muted/50 flex items-center gap-3 transition-colors"
+                    >
+                      <ContactAvatar
+                        avatarUrl={contact.avatarUrl}
+                        name={contact.name}
+                        phone={contact.phone}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium truncate">{contact.name}</span>
+                          {contact.isCustomer && (
+                            <Badge variant="secondary" className="text-[10px] h-4 px-1.5 shrink-0">
+                              {contact.totalOrders > 0 ? `${contact.totalOrders} orders` : 'Customer'}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">+{contact.phone}</p>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="p-2.5 border-b space-y-2">
+                <div className="relative">
+                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search or start a new chat"
+                    className="pl-9 h-9 text-sm bg-muted/40 border-0 focus-visible:ring-1 focus-visible:ring-[#00a884]"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                  {['all', 'unread', ...availableTags].map((filterKey) => {
+                    const active = activeFilter === filterKey;
+                    const label =
+                      filterKey === 'all' ? 'All' : filterKey === 'unread' ? 'Unread' : filterKey;
+                    return (
+                      <button
+                        key={filterKey}
+                        type="button"
+                        onClick={() => setActiveFilter(filterKey)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors border ${
+                          active
+                            ? 'bg-[#00a884]/20 text-[#00a884] border-[#00a884]/40'
+                            : 'bg-muted/40 text-muted-foreground border-transparent hover:bg-muted'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto divide-y">
+                {loadingChats ? (
+                  <div className="p-4 text-sm text-muted-foreground">Loading chats...</div>
+                ) : chats.length === 0 ? (
+                  <div className="p-6 text-center space-y-2 text-sm text-muted-foreground">
+                    <p>No conversations found.</p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="gap-1.5 text-xs"
+                      onClick={() => setNewChatOpen(true)}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Find Customer & Message
+                    </Button>
+                  </div>
+                ) : (
+                  chats.map((chat) => {
+                    const active = selectedJid === chat.jid;
+                    const displayName = chat.pushName || `+${chat.phone}`;
+                    return (
+                      <button
+                        key={chat.jid}
+                        type="button"
+                        onClick={() => setSelectedJid(chat.jid)}
+                        className={`w-full text-left px-3 py-2.5 hover:bg-muted/50 transition-colors flex items-start gap-3 ${
+                          active ? 'bg-muted' : ''
+                        }`}
+                      >
+                        <ContactAvatar
+                          avatarUrl={chat.avatarUrl}
+                          name={chat.pushName}
+                          phone={chat.phone}
+                          sizeClass="h-11 w-11 mt-0.5"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium text-sm truncate">{displayName}</span>
+                            <span className="text-[11px] text-muted-foreground shrink-0">
+                              {formatTime(chat.lastMessageAt)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 mt-0.5">
+                            <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
+                              {chat.lastDirection === 'out' && (
+                                <CheckCheck className="h-3.5 w-3.5 text-[#53bdeb] shrink-0" />
+                              )}
+                              <span className="truncate">{chat.lastMessage}</span>
+                            </p>
+                            {chat.unreadCount > 0 && (
+                              <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#00a884] text-white text-[10px] font-semibold flex items-center justify-center shrink-0">
+                                {chat.unreadCount}
+                              </span>
+                            )}
+                          </div>
+                          {Array.isArray(chat.tags) && chat.tags.length > 0 && (
+                            <div className="flex items-center gap-1 flex-wrap mt-1.5">
+                              {chat.tags.map((tagName) => (
+                                <span
+                                  key={tagName}
+                                  className={`text-[9px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded border ${
+                                    TAG_STYLES[tagName] || 'bg-muted text-muted-foreground border-border'
+                                  }`}
+                                >
+                                  {tagName}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          )}
         </div>
 
-        <div className="md:col-span-8 flex flex-col min-h-0">
-          {selectedJid || newPhone.trim() ? (
+        <div
+          className={`md:col-span-8 lg:col-span-8 flex-col min-h-0 ${
+            selectedJid ? 'flex' : 'hidden md:flex'
+          }`}
+        >
+          {!selectedJid ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-muted-foreground gap-3 bg-muted/10">
+              <div className="h-14 w-14 rounded-full bg-[#00a884]/15 text-[#00a884] flex items-center justify-center">
+                <WhatsAppGlyph className="h-7 w-7" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-medium text-foreground">Surokkha WhatsApp Inbox</p>
+                <p className="text-xs max-w-sm">
+                  Select a conversation on the left or click the + button to search your customers and start a new chat.
+                </p>
+              </div>
+            </div>
+          ) : (
             <>
-              <div className="p-3.5 border-b flex items-center justify-between bg-muted/20">
-                <div>
-                  <div className="font-semibold text-sm">
-                    {selectedChat?.pushName || (selectedChat ? `+${selectedChat.phone}` : newPhone.trim())}
+              <div className="px-3 sm:px-4 py-2.5 border-b bg-muted/20 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8 md:hidden shrink-0"
+                    onClick={() => setSelectedJid(null)}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </Button>
+                  <ContactAvatar
+                    avatarUrl={activeChat?.avatarUrl}
+                    name={activeChat?.pushName}
+                    phone={activePhone}
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-sm truncate">{activeName}</p>
+                      {Array.isArray(activeChat?.tags) &&
+                        activeChat.tags.slice(0, 3).map((t) => (
+                          <span
+                            key={t}
+                            className={`hidden sm:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
+                              TAG_STYLES[t] || 'bg-muted text-muted-foreground border-border'
+                            }`}
+                          >
+                            {t}
+                          </span>
+                        ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">+{activePhone}</p>
                   </div>
-                  {selectedChat?.pushName && (
-                    <div className="text-xs text-muted-foreground">+{selectedChat.phone}</div>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={tagMenuOpen ? 'secondary' : 'ghost'}
+                    className="h-8 gap-1.5 text-xs"
+                    onClick={() => setTagMenuOpen((prev) => !prev)}
+                    title="Manage Tags"
+                  >
+                    <Tag className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Tags</span>
+                  </Button>
+                  {activePhone && (
+                    <Button
+                      asChild
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8 text-[#00a884] hover:bg-[#00a884]/10"
+                      title={`Call +${activePhone}`}
+                    >
+                      <a href={`tel:+${activePhone}`}>
+                        <Phone className="h-4 w-4" />
+                      </a>
+                    </Button>
                   )}
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-muted/10">
+              {tagMenuOpen && (
+                <div className="px-4 py-2.5 border-b bg-muted/30 flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground font-medium">Tags:</span>
+                  {availableTags.map((tagName) => {
+                    const hasTag = (activeChat?.tags || []).includes(tagName);
+                    return (
+                      <button
+                        key={tagName}
+                        type="button"
+                        onClick={() => handleToggleTag(tagName)}
+                        className={`px-2 py-0.5 rounded-full text-xs border transition-colors ${
+                          hasTag
+                            ? 'bg-[#00a884] text-white border-[#00a884]'
+                            : 'bg-background text-muted-foreground border-border hover:border-[#00a884]'
+                        }`}
+                      >
+                        {hasTag ? `✓ ${tagName}` : `+ ${tagName}`}
+                      </button>
+                    );
+                  })}
+                  <form
+                    className="flex items-center gap-1 ml-auto"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!customTag.trim()) return;
+                      void handleToggleTag(customTag);
+                      setCustomTag('');
+                    }}
+                  >
+                    <Input
+                      value={customTag}
+                      onChange={(e) => setCustomTag(e.target.value)}
+                      placeholder="Custom tag..."
+                      className="h-7 w-28 text-xs"
+                    />
+                    <Button type="submit" size="sm" variant="secondary" className="h-7 text-xs px-2">
+                      Add
+                    </Button>
+                  </form>
+                </div>
+              )}
+
+              <div
+                className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-2.5 bg-muted/15"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(circle at 1px 1px, rgba(128, 128, 128, 0.12) 1px, transparent 0)',
+                  backgroundSize: '20px 20px',
+                }}
+              >
                 {loadingMessages ? (
                   <div className="text-sm text-muted-foreground">Loading messages...</div>
                 ) : messages.length === 0 ? (
-                  <div className="text-sm text-muted-foreground text-center py-8">
-                    No messages in this thread yet. Send a message below.
+                  <div className="text-center text-xs text-muted-foreground py-8">
+                    No messages yet. Type below to start chatting.
                   </div>
                 ) : (
                   messages.map((msg) => {
-                    const isOut = msg.direction === 'out';
-                    return (
-                      <div key={msg.messageId} className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
-                        <div
-                          className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap break-words ${
-                            isOut ? 'bg-primary text-primary-foreground' : 'bg-muted border'
-                          }`}
-                        >
-                          <div>{msg.body}</div>
-                          <div
-                            className={`text-[10px] mt-1 text-right ${
-                              isOut ? 'text-primary-foreground/70' : 'text-muted-foreground'
-                            }`}
-                          >
-                            {formatTime(msg.timestamp)}
+                    if (msg.messageType === 'call') {
+                      return (
+                        <div key={msg.messageId} className="flex justify-center">
+                          <div className="inline-flex items-center gap-2 rounded-full bg-card border px-3 py-1 text-xs text-muted-foreground shadow-xs">
+                            <PhoneIncoming className="h-3.5 w-3.5 text-[#00a884]" />
+                            <span>{msg.body}</span>
+                            <span className="text-[10px] opacity-75">{formatTime(msg.timestamp)}</span>
                           </div>
                         </div>
+                      );
+                    }
+
+                    const isOut = msg.direction === 'out';
+                    return (
+                      <div
+                        key={msg.messageId}
+                        className={`group flex items-end gap-1.5 ${isOut ? 'justify-end' : 'justify-start'}`}
+                      >
+                        {isOut && (
+                          <button
+                            type="button"
+                            onClick={() => setReplyTo(msg)}
+                            className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted text-muted-foreground transition-opacity"
+                            title="Reply"
+                          >
+                            <Reply className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        <div
+                          className={`max-w-[80%] sm:max-w-[70%] rounded-xl px-3 py-2 text-sm shadow-xs ${
+                            isOut
+                              ? 'bg-[#d9fdd3] text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef] rounded-tr-xs'
+                              : 'bg-white text-[#111b21] dark:bg-[#202c33] dark:text-[#e9edef] border border-border/40 rounded-tl-xs'
+                          }`}
+                        >
+                          {msg.quotedBody && (
+                            <div className="mb-1.5 rounded bg-black/5 dark:bg-black/25 border-l-3 border-[#00a884] px-2 py-1 text-xs opacity-90">
+                              <p className="font-semibold text-[11px] text-[#00a884]">
+                                {msg.quotedSender || 'Quoted'}
+                              </p>
+                              <p className="truncate">{msg.quotedBody}</p>
+                            </div>
+                          )}
+                          <p className="whitespace-pre-wrap wrap-break-word leading-relaxed">{msg.body}</p>
+                          <div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
+                            <span>{formatTime(msg.timestamp)}</span>
+                            {isOut && <CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" />}
+                          </div>
+                        </div>
+                        {!isOut && (
+                          <button
+                            type="button"
+                            onClick={() => setReplyTo(msg)}
+                            className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted text-muted-foreground transition-opacity"
+                            title="Reply"
+                          >
+                            <Reply className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     );
                   })
@@ -414,31 +939,48 @@ const WhatsappInbox = () => {
                 <div ref={messagesEndRef} />
               </div>
 
-              <form onSubmit={handleSend} className="p-3 border-t flex gap-2 bg-card">
+              {replyTo && (
+                <div className="px-4 py-2 border-t bg-muted/40 flex items-center justify-between gap-2">
+                  <div className="border-l-3 border-[#00a884] pl-2.5 min-w-0">
+                    <p className="text-[11px] font-semibold text-[#00a884]">
+                      Replying to {replyTo.direction === 'out' ? 'You' : activeName}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">{replyTo.body}</p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7 shrink-0"
+                    onClick={() => setReplyTo(null)}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
+
+              <form onSubmit={handleSend} className="p-2.5 sm:p-3 border-t bg-muted/20 flex gap-2 items-center">
                 <Input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
                     waStatus.status === 'connected'
-                      ? 'Type a WhatsApp reply...'
-                      : 'Connect WhatsApp first to send replies...'
+                      ? 'Type a message...'
+                      : 'Connect WhatsApp QR to send messages'
                   }
-                  disabled={waStatus.status !== 'connected' || sending}
-                  maxLength={4096}
+                  disabled={sending || waStatus.status !== 'connected'}
+                  className="h-10 rounded-full bg-background px-4"
                 />
-                <Button type="submit" disabled={waStatus.status !== 'connected' || !draft.trim() || sending}>
+                <Button
+                  type="submit"
+                  size="icon"
+                  disabled={sending || !draft.trim() || waStatus.status !== 'connected'}
+                  className="h-10 w-10 rounded-full bg-[#00a884] hover:bg-[#008f72] text-white shrink-0"
+                >
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
               </form>
             </>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground p-6 text-center gap-2">
-              <MessageCircle className="h-10 w-10 opacity-40" />
-              <p className="text-sm font-medium">Select a conversation or enter a phone number</p>
-              <p className="text-xs max-w-sm">
-                Incoming WhatsApp messages appear here in real time once your secondary WhatsApp is paired.
-              </p>
-            </div>
           )}
         </div>
       </div>

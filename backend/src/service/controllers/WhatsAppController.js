@@ -1,16 +1,27 @@
 import { z } from "zod";
+import { CustomerModel } from "../../common/models/customer.model.js";
 import { WhatsAppChatModel, WhatsAppMessageModel } from "../../common/models/whatsappMessage.model.js";
+import { broadcastEvent } from "../../common/websocket.js";
 import {
   disconnectWhatsAppSession,
+  fetchWhatsAppAvatar,
   getWhatsAppStatus,
   normalizeWhatsAppJid,
   sendWhatsAppText,
   startWhatsAppSession,
 } from "../services/whatsapp.service.js";
 
+const DEFAULT_TAGS = ["New Customer", "New Order", "Paid", "Follow Up"];
+
 const sendMessageSchema = z.object({
   jidOrPhone: z.string().trim().min(7).max(80),
   text: z.string().trim().min(1).max(4096),
+  quotedBody: z.string().trim().max(500).optional(),
+  quotedSender: z.string().trim().max(120).optional(),
+});
+
+const updateTagsSchema = z.object({
+  tags: z.array(z.string().trim().min(1).max(32)).max(10),
 });
 
 // Returns current WhatsApp session connection status and QR code if awaiting scan
@@ -42,6 +53,8 @@ export const disconnectSession = async (req, res, next) => {
 export const listChats = async (req, res, next) => {
   try {
     const search = String(req.query.search || "").trim();
+    const tag = String(req.query.tag || "").trim();
+    const unreadOnly = req.query.unreadOnly === "true";
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit || "50", 10), 1), 100);
 
     const filter = {};
@@ -53,23 +66,135 @@ export const listChats = async (req, res, next) => {
         { lastMessage: { $regex: escaped, $options: "i" } },
       ];
     }
+    if (tag) {
+      filter.tags = tag;
+    }
+    if (unreadOnly) {
+      filter.unreadCount = { $gt: 0 };
+    }
 
-    const chats = await WhatsAppChatModel.find(filter)
-      .sort({ lastMessageAt: -1 })
-      .limit(limit)
-      .lean();
-
-    const unreadTotal = await WhatsAppChatModel.aggregate([
-      { $group: { _id: null, total: { $sum: "$unreadCount" } } },
+    const [chats, unreadTotal, usedTags] = await Promise.all([
+      WhatsAppChatModel.find(filter).sort({ lastMessageAt: -1 }).limit(limit).lean(),
+      WhatsAppChatModel.aggregate([{ $group: { _id: null, total: { $sum: "$unreadCount" } } }]),
+      WhatsAppChatModel.distinct("tags"),
     ]);
+
+    const availableTags = Array.from(new Set([...DEFAULT_TAGS, ...(usedTags || []).filter(Boolean)]));
 
     return res.json({
       status: "success",
       data: {
         chats,
         unreadTotal: unreadTotal[0]?.total || 0,
+        availableTags,
       },
     });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+// Searches customers and existing WhatsApp chats in real time for starting a new conversation
+export const searchContacts = async (req, res, next) => {
+  try {
+    const search = String(req.query.search || "").trim();
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit || "20", 10), 1), 40);
+
+    const customerFilter = {};
+    const chatFilter = {};
+    if (search) {
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      customerFilter.$or = [
+        { firstName: { $regex: escaped, $options: "i" } },
+        { lastName: { $regex: escaped, $options: "i" } },
+        { phone: { $regex: escaped, $options: "i" } },
+      ];
+      chatFilter.$or = [
+        { pushName: { $regex: escaped, $options: "i" } },
+        { phone: { $regex: escaped, $options: "i" } },
+      ];
+    }
+
+    const [customers, existingChats] = await Promise.all([
+      CustomerModel.find(customerFilter)
+        .select("firstName lastName phone totalOrders")
+        .sort({ totalOrders: -1, updatedAt: -1 })
+        .limit(limit)
+        .lean(),
+      WhatsAppChatModel.find(chatFilter)
+        .select("jid phone pushName avatarUrl tags")
+        .sort({ lastMessageAt: -1 })
+        .limit(limit)
+        .lean(),
+    ]);
+
+    const contactMap = new Map();
+
+    for (const chat of existingChats) {
+      if (!chat.jid) continue;
+      contactMap.set(chat.jid, {
+        jid: chat.jid,
+        phone: chat.phone,
+        name: chat.pushName || `+${chat.phone}`,
+        avatarUrl: chat.avatarUrl || "",
+        tags: chat.tags || [],
+        totalOrders: 0,
+        isCustomer: false,
+      });
+    }
+
+    for (const customer of customers) {
+      const jid = normalizeWhatsAppJid(customer.phone);
+      if (!jid) continue;
+      const fullName = `${customer.firstName || ""} ${customer.lastName || ""}`.trim();
+      const existing = contactMap.get(jid);
+      contactMap.set(jid, {
+        jid,
+        phone: existing?.phone || jid.split("@")[0],
+        name: fullName || existing?.name || customer.phone,
+        avatarUrl: existing?.avatarUrl || "",
+        tags: existing?.tags || (customer.totalOrders > 0 ? ["Customer"] : []),
+        totalOrders: customer.totalOrders || 0,
+        isCustomer: true,
+      });
+    }
+
+    return res.json({
+      status: "success",
+      data: {
+        contacts: Array.from(contactMap.values()).slice(0, limit),
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+// Updates custom or business tags on a WhatsApp chat thread
+export const updateChatTags = async (req, res, next) => {
+  try {
+    const jid = normalizeWhatsAppJid(decodeURIComponent(req.params.jid || ""));
+    if (!jid) {
+      return res.status(400).json({ status: "error", message: "Invalid chat JID." });
+    }
+
+    const parsed = updateTagsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ status: "error", message: "Valid tags array is required." });
+    }
+
+    const cleanTags = Array.from(new Set(parsed.data.tags.map((t) => t.trim()).filter(Boolean)));
+    const phone = jid.split("@")[0].replace(/\D/g, "");
+
+    const chat = await WhatsAppChatModel.findOneAndUpdate(
+      { jid },
+      { $set: { tags: cleanTags }, $setOnInsert: { phone } },
+      { upsert: true, new: true }
+    ).lean();
+
+    broadcastEvent("WHATSAPP_CHAT_UPDATED", { chat });
+
+    return res.json({ status: "success", data: { chat } });
   } catch (err) {
     return next(err);
   }
@@ -85,15 +210,24 @@ export const getChatMessages = async (req, res, next) => {
 
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit || "100", 10), 1), 200);
 
-    const [messages] = await Promise.all([
+    const [messages, chat] = await Promise.all([
       WhatsAppMessageModel.find({ jid }).sort({ timestamp: -1 }).limit(limit).lean(),
-      WhatsAppChatModel.updateOne({ jid }, { $set: { unreadCount: 0 } }),
+      WhatsAppChatModel.findOneAndUpdate(
+        { jid },
+        { $set: { unreadCount: 0 } },
+        { new: true }
+      ).lean(),
     ]);
+
+    if (chat && !chat.avatarUrl) {
+      void fetchWhatsAppAvatar(jid);
+    }
 
     return res.json({
       status: "success",
       data: {
         jid,
+        chat,
         messages: messages.reverse(),
       },
     });
@@ -114,10 +248,24 @@ export const sendMessage = async (req, res, next) => {
     }
 
     const senderName = req.user?.name || req.user?.email || "Staff";
+    const digits = parsed.data.jidOrPhone.replace(/\D/g, "");
+    const localDigits = digits.startsWith("880") ? digits.slice(2) : digits;
+    const customer = localDigits
+      ? await CustomerModel.findOne({ phone: { $in: [digits, localDigits, `+${digits}`] } })
+          .select("firstName lastName")
+          .lean()
+      : null;
+    const customerName = customer
+      ? `${customer.firstName || ""} ${customer.lastName || ""}`.trim()
+      : "";
+
     const result = await sendWhatsAppText({
       jidOrPhone: parsed.data.jidOrPhone,
       text: parsed.data.text,
       senderName,
+      pushName: customerName,
+      quotedBody: parsed.data.quotedBody || "",
+      quotedSender: parsed.data.quotedSender || "",
     });
 
     return res.json({ status: "success", data: result });

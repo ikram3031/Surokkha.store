@@ -42,6 +42,16 @@ const whatsappChatSchema = new Schema(
       default: 0,
       min: 0,
     },
+    tags: {
+      type: [String],
+      default: [],
+      index: true,
+    },
+    avatarUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
   },
   {
     timestamps: true,
@@ -73,6 +83,21 @@ const whatsappMessageSchema = new Schema(
       trim: true,
     },
     senderName: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    messageType: {
+      type: String,
+      enum: ["text", "call"],
+      default: "text",
+    },
+    quotedBody: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    quotedSender: {
       type: String,
       default: "",
       trim: true,
