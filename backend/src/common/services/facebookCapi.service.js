@@ -711,24 +711,18 @@ export const sendServerViewContentEvent = async ({
       ...(testEventCode ? { test_event_code: testEventCode } : {}),
     };
 
-    const endpoint = `https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${accessToken}`;
-
-    fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(requestBody),
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          const errData = await res.text();
-          console.warn("[Meta CAPI ViewContent] Response error:", errData);
-        }
-      })
-      .catch((err) => {
-        console.warn("[Meta CAPI ViewContent] Network error:", err.message);
-      });
+    const site = isStoreRequest(req || eventSourceUrl) ? "store" : "shop";
+    dispatchCapiEvent({
+      eventName: "ViewContent",
+      eventId: eventPayload.event_id,
+      orderNumber: "",
+      site,
+      pixelId,
+      accessToken,
+      requestBody,
+    }).catch((err) => {
+      console.warn("[Meta CAPI ViewContent] Dispatch error:", err.message);
+    });
   } catch (err) {
     console.warn("[Meta CAPI ViewContent] Request builder exception:", err.message);
   }
@@ -841,24 +835,18 @@ export const sendServerAddToCartEvent = async ({
       ...(testEventCode ? { test_event_code: testEventCode } : {}),
     };
 
-    const endpoint = `https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${accessToken}`;
-
-    fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(requestBody),
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          const errData = await res.text();
-          console.warn("[Meta CAPI AddToCart] Response error:", errData);
-        }
-      })
-      .catch((err) => {
-        console.warn("[Meta CAPI AddToCart] Network error:", err.message);
-      });
+    const site = isStoreRequest(req || eventSourceUrl) ? "store" : "shop";
+    dispatchCapiEvent({
+      eventName: "AddToCart",
+      eventId: eventPayload.event_id,
+      orderNumber: "",
+      site,
+      pixelId,
+      accessToken,
+      requestBody,
+    }).catch((err) => {
+      console.warn("[Meta CAPI AddToCart] Dispatch error:", err.message);
+    });
   } catch (err) {
     console.warn("[Meta CAPI AddToCart] Request builder exception:", err.message);
   }
@@ -909,13 +897,14 @@ const sendServerCheckoutFunnelEvent = async ({ eventName = 'InitiateCheckout', c
       userData.country = [sha256('bd')];
     }
 
+    const resolvedEventId = eventId || `${eventName.toLowerCase()}_${Date.now()}`;
     const eventData = [
       {
         event_name: eventName,
         event_time: Math.floor(Date.now() / 1000),
         action_source: 'website',
         ...(eventSourceUrl ? { event_source_url: eventSourceUrl } : {}),
-        ...(eventId ? { event_id: eventId } : {}),
+        event_id: resolvedEventId,
         user_data: userData,
         custom_data: customData,
       },
@@ -926,20 +915,18 @@ const sendServerCheckoutFunnelEvent = async ({ eventName = 'InitiateCheckout', c
       ...(testEventCode ? { test_event_code: testEventCode } : {}),
     };
 
-    fetch(`https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${accessToken}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          const errData = await response.json();
-          console.warn(`[Meta CAPI ${eventName}] Response error:`, errData);
-        }
-      })
-      .catch((err) => {
-        console.warn(`[Meta CAPI ${eventName}] Network error:`, err.message);
-      });
+    const site = isStoreRequest(req || eventSourceUrl) ? 'store' : 'shop';
+    dispatchCapiEvent({
+      eventName,
+      eventId: resolvedEventId,
+      orderNumber: '',
+      site,
+      pixelId,
+      accessToken,
+      requestBody: payload,
+    }).catch((err) => {
+      console.warn(`[Meta CAPI ${eventName}] Dispatch error:`, err.message);
+    });
   } catch (err) {
     console.warn(`[Meta CAPI ${eventName}] Request builder exception:`, err.message);
   }

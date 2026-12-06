@@ -56,6 +56,19 @@ const timeAgo = (value) => {
 
 const fullTime = (value) => (value ? new Date(value).toLocaleString('en-GB', { hour12: true }) : '—');
 
+// Formats an event timestamp as date and 12-hour time
+const formatEventTime = (value) =>
+  value
+    ? new Date(value).toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      })
+    : '—';
+
 const dayLabel = (day) => new Date(`${day}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 // Every Meta Conversions API event this store has sent: what went, what failed, and when each last reached Meta
@@ -281,7 +294,7 @@ export default function AnalyticsCapiEvents() {
                 <TableBody>
                   {rows.map((row) => (
                     <TableRow key={row._id} className="cursor-pointer" onClick={() => setOpenId(row._id)}>
-                      <TableCell className="whitespace-nowrap" title={fullTime(row.createdAt)}>{timeAgo(row.createdAt)}</TableCell>
+                      <TableCell className="whitespace-nowrap" title={fullTime(row.createdAt)}>{formatEventTime(row.createdAt)}</TableCell>
                       <TableCell className="font-medium">{row.eventName}</TableCell>
                       <TableCell className="font-mono text-xs">{row.orderNumber || '—'}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.site}</TableCell>
