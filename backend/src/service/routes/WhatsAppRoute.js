@@ -19,6 +19,7 @@ const connectLimiter = rateLimit({
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { trustProxy: false },
   message: { status: "error", message: "Too many connection attempts. Please wait a minute." },
 });
 
@@ -27,6 +28,7 @@ const sendLimiter = rateLimit({
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { trustProxy: false },
   message: { status: "error", message: "Message rate limit reached. Slow down to avoid WhatsApp ban." },
 });
 

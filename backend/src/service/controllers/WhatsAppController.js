@@ -73,13 +73,18 @@ export const listChats = async (req, res, next) => {
       filter.unreadCount = { $gt: 0 };
     }
 
-    const [chats, unreadTotal, usedTags] = await Promise.all([
+    const [chats, unreadTotal, usedTagDocs] = await Promise.all([
       WhatsAppChatModel.find(filter).sort({ lastMessageAt: -1 }).limit(limit).lean(),
       WhatsAppChatModel.aggregate([{ $group: { _id: null, total: { $sum: "$unreadCount" } } }]),
-      WhatsAppChatModel.distinct("tags"),
+      WhatsAppChatModel.aggregate([
+        { $match: { tags: { $exists: true, $ne: [] } } },
+        { $unwind: "$tags" },
+        { $group: { _id: "$tags" } },
+      ]),
     ]);
 
-    const availableTags = Array.from(new Set([...DEFAULT_TAGS, ...(usedTags || []).filter(Boolean)]));
+    const usedTags = usedTagDocs.map((d) => d._id).filter(Boolean);
+    const availableTags = Array.from(new Set([...DEFAULT_TAGS, ...usedTags]));
 
     return res.json({
       status: "success",
