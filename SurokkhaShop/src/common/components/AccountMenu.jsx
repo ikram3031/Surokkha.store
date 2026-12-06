@@ -3,9 +3,8 @@ import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 import { SESSION_EVENT, fetchCurrentCustomer, getCustomerToken, logoutCustomer } from '../utils/customerAuth';
 
-// Profile icon in the header. Logged out: goes to the log in / sign up page.
-// Logged in: opens a small menu with the customer's details, the dashboard and log out.
-export default function AccountMenu() {
+// Header profile icon opening account menu when signed in or navigating to account view
+const AccountMenu = () => {
   const { isBn } = useTranslation();
   const navigateTo = useStore((state) => state.navigateTo);
   const currentView = useStore((state) => state.currentView);
@@ -94,4 +93,6 @@ export default function AccountMenu() {
       )}
     </div>
   );
-}
+};
+
+export default AccountMenu;

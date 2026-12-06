@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 import logoDark from '../asset/surokkha_logo_dark.png';
 import loginImage from '../asset/login.webp';
+import CustomerDashboard from '../components/CustomerDashboard';
 import {
   fetchCurrentCustomer,
   forgotPassword,
@@ -250,7 +251,7 @@ const AccountView = () => {
     e.preventDefault();
     if (!EMAIL_RE.test(email.trim())) return showToast(t.errEmail);
     run(async () => {
-      const res = await forgotPassword(email.trim());
+      const res = await forgotPassword(email.trim(), claimBonus ? 'membership' : 'password-reset');
       setView('reset');
       setNotice(res.message);
     });
@@ -269,7 +270,7 @@ const AccountView = () => {
 
   const resendCode = () =>
     run(async () => {
-      const res = await forgotPassword(email.trim());
+      const res = await forgotPassword(email.trim(), claimBonus ? 'membership' : 'password-reset');
       setNotice(res.message);
     });
 
@@ -289,6 +290,10 @@ const AccountView = () => {
   }[view];
 
   const crumb = { login: t.login, signup: t.signup, verify: t.verifyTitle, forgot: t.forgotTitle, reset: t.resetBtn, account: t.account }[view];
+
+  if (!checking && view === 'account' && customer) {
+    return <CustomerDashboard customer={customer} onSignOut={signOut} />;
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-6 lg:pt-8">

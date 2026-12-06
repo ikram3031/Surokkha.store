@@ -1,13 +1,12 @@
 import { SITE_CONFIG } from '../config/siteConfig';
 
-// Customer accounts live in the same collection as SurokkhaStore's (the backend's /customer-auth routes),
-// so an account made on either site works on both.
 const API_BASE_URL = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.store').replace(/\/$/, '');
 const AUTH_URL = `${API_BASE_URL}/api/v1/customer-auth`;
 const TOKEN_KEY = 'surokkha-customer-token';
-// Fired on window whenever the customer logs in or out, so the header can refresh
+
 export const SESSION_EVENT = 'surokkha-customer-session';
 
+// Read the stored customer JWT token from localStorage
 export const getCustomerToken = () => {
   try {
     return localStorage.getItem(TOKEN_KEY);
@@ -16,17 +15,17 @@ export const getCustomerToken = () => {
   }
 };
 
+// Persist or clear the customer JWT token and notify listeners
 const setCustomerToken = (token) => {
   try {
     if (token) localStorage.setItem(TOKEN_KEY, token);
     else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* storage blocked (private mode): the session then lasts until the page closes */
-  }
+  } catch {}
   window.dispatchEvent(new Event(SESSION_EVENT));
 };
 
-async function request(path, { method = 'GET', body, token } = {}) {
+// Perform a JSON request against the customer-auth API
+const request = async (path, { method = 'GET', body, token } = {}) => {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -50,20 +49,57 @@ async function request(path, { method = 'GET', body, token } = {}) {
     throw err;
   }
   return data;
-}
+};
 
+// Save the session token from an auth response and return the customer object
 const startSession = (res) => {
   setCustomerToken(res.data.accessToken);
-  // bonusApplied: the membership bonus taken off a pending order when this email got verified
   return res.data.bonusApplied ? { ...res.data.customer, bonusApplied: res.data.bonusApplied } : res.data.customer;
 };
 
-// Sign-up emails a 6-digit code; the account opens after verifyEmail
+// Require an active customer token for authenticated endpoints
+const authed = () => {
+  const token = getCustomerToken();
+  if (!token) throw new Error('Please log in to continue');
+  return { token };
+};
+
+// Register a new customer account and trigger email verification
 export const registerCustomer = (payload) => request('/register', { method: 'POST', body: payload });
+
+// Verify customer email with a 6-digit OTP and start a session
 export const verifyEmail = async (payload) => startSession(await request('/verify-email', { method: 'POST', body: payload }));
+
+// Resend the 6-digit email verification code
 export const resendVerification = (email) => request('/resend-verification', { method: 'POST', body: { email } });
 
-/** Preset offers the logged-in customer can use right now (null when logged out or on error). */
+// Log in an existing customer with email and password
+export const loginCustomer = async (payload) => startSession(await request('/login', { method: 'POST', body: payload }));
+
+// Send a password-reset or membership-claim 6-digit OTP email
+export const forgotPassword = (email, purpose = 'password-reset') =>
+  request('/forgot-password', { method: 'POST', body: purpose === 'membership' ? { email, purpose } : { email } });
+
+// Reset customer password using the emailed OTP and start a session
+export const resetPassword = async (payload) => startSession(await request('/reset-password', { method: 'POST', body: payload }));
+
+// Fetch the currently logged-in customer profile or return null
+export const fetchCurrentCustomer = async () => {
+  const token = getCustomerToken();
+  if (!token) return null;
+  try {
+    const res = await request('/me', { token });
+    return res.data.customer;
+  } catch (err) {
+    if (err.status === 401 || err.status === 403) setCustomerToken(null);
+    return null;
+  }
+};
+
+// Clear the active customer session
+export const logoutCustomer = () => setCustomerToken(null);
+
+// Fetch preset promo offers available to the logged-in customer
 export const fetchMyPromo = async () => {
   const token = getCustomerToken();
   if (!token) return null;
@@ -73,23 +109,36 @@ export const fetchMyPromo = async () => {
     return null;
   }
 };
-export const loginCustomer = async (payload) => startSession(await request('/login', { method: 'POST', body: payload }));
-// purpose 'membership' sends the membership OTP email instead of a password reset
-export const forgotPassword = (email, purpose = 'password-reset') => request('/forgot-password', { method: 'POST', body: purpose === 'membership' ? { email, purpose } : { email } });
-export const resetPassword = async (payload) => startSession(await request('/reset-password', { method: 'POST', body: payload }));
 
-/** The logged-in customer, or null when there is no valid session (a stale token is dropped). */
-export const fetchCurrentCustomer = async () => {
+// Fetch the logged-in customer's latest checkout billing and shipping details
+export const fetchCheckoutDetails = async () => {
   const token = getCustomerToken();
   if (!token) return null;
   try {
-    const res = await request('/me', { token });
-    return res.data.customer;
-  } catch (err) {
-    // Only an auth failure ends the session; a network blip keeps the token
-    if (err.status === 401 || err.status === 403) setCustomerToken(null);
+    return (await request('/checkout-details', { token })).data;
+  } catch {
     return null;
   }
 };
 
-export const logoutCustomer = () => setCustomerToken(null);
+// Fetch the logged-in customer's orders, newest first
+export const fetchMyOrders = async () => {
+  const res = await request('/orders', authed());
+  return res.data;
+};
+
+// Fetch the logged-in customer's saved delivery addresses
+export const fetchMyAddresses = async () => {
+  const res = await request('/addresses', authed());
+  return res.data;
+};
+
+// Replace the logged-in customer's saved delivery addresses
+export const saveMyAddresses = async (addresses) => {
+  const res = await request('/addresses', { method: 'PUT', body: { addresses }, ...authed() });
+  return res.data;
+};
+
+export const register = registerCustomer;
+export const login = loginCustomer;
+export const logout = logoutCustomer;
