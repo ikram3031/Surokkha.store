@@ -586,15 +586,6 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
   }
 };
 
-// Sends the server-only ConfirmedOrder event for a website order, or a custom inbox order staff opted in, once it is processing
-export const sendServerConfirmedOrderEvent = (order) => {
-  if (!order) return;
-  const isWebsiteOrder = (order.orderType || "online") === "online" && !String(order.orderNumber || "").startsWith("CO");
-  const isReportedCustomOrder = order.orderType === "custom" && order.reportToMeta === true;
-  if (!isWebsiteOrder && !isReportedCustomOrder) return;
-  return sendServerPurchaseEvent(order, null, { eventName: "ConfirmedOrder", eventIdPrefix: "confirmed_" });
-};
-
 // Event a new order sends to Meta when it is placed: Lead if its page set setNewOrderAsLead, else Purchase
 export const sendServerOrderPlacedEvent = (order, req = null) => {
   if (!order) return;
@@ -934,9 +925,6 @@ const sendServerCheckoutFunnelEvent = async ({ eventName = 'InitiateCheckout', c
 
 // Sends server-side InitiateCheckout event to Meta Conversions API
 export const sendServerInitiateCheckoutEvent = (params = {}) => sendServerCheckoutFunnelEvent({ ...params, eventName: 'InitiateCheckout' });
-
-// Sends server-side ClickedPurchase custom event to Meta Conversions API
-export const sendServerClickedPurchaseEvent = (params = {}) => sendServerCheckoutFunnelEvent({ ...params, eventName: 'ClickedPurchase' });
 
 // Sends server-side AddPaymentInfo event to Meta Conversions API
 export const sendServerAddPaymentInfoEvent = async ({ customData, req = null, eventId = '', eventSourceUrl = '', user = {} }) => {

@@ -28,7 +28,7 @@ const { Types } = mongoose;
 import { sendOrderEmailsAsynchronously } from '../../common/utils/orderDelivery.js';
 import { notifyOrderStatusChange } from "../../common/utils/orderStatusNotification.js";
 
-import { sendServerPurchaseEvent, sendServerConfirmedOrderEvent, sendServerOrderPlacedEvent, sendServerConfirmedPurchaseEvent } from '../../common/services/facebookCapi.service.js';
+import { sendServerPurchaseEvent, sendServerOrderPlacedEvent, sendServerConfirmedPurchaseEvent } from '../../common/services/facebookCapi.service.js';
 import { CheckoutLeadModel } from '../../common/models/checkoutLead.model.js';
 import { getSmtpTransport, getWebmailAddress } from '../../common/services/smtpConfig.service.js';
 import { buildOrderInvoiceEmailHtml } from '../../common/templates/orderInvoiceEmailTemplate.js';
@@ -37,16 +37,9 @@ import { upsertCustomerFromOrder, reconcileCustomerForOrder, isLiveOrder } from 
 import { syncCourierBill } from '../services/pathaoBill.service.js';
 import { syncOrderStock, releaseStockForDeletedOrder } from '../../common/services/stock.service.js';
 
-// Sends Meta ConfirmedOrder once per order, claiming it atomically so repeat processing moves never resend
+// Sends Meta Purchase once per lead-first order when confirmed (processing)
 const dispatchConfirmedOrderEvents = async (orderIds = []) => {
   for (const id of orderIds) {
-    const claimed = await OrderModel.findOneAndUpdate(
-      { _id: id, status: 'processing', metaConfirmedSentAt: null, $or: [{ orderType: 'online' }, { orderType: 'custom', reportToMeta: true }] },
-      { $set: { metaConfirmedSentAt: new Date() } },
-      { new: true },
-    ).lean().catch(() => null);
-    if (claimed) sendServerConfirmedOrderEvent(claimed);
-    // Lead-first orders send their Purchase only now, once per order
     const purchase = await OrderModel.findOneAndUpdate(
       { _id: id, status: 'processing', setNewOrderAsLead: true, metaPurchaseSentAt: null },
       { $set: { metaPurchaseSentAt: new Date() } },

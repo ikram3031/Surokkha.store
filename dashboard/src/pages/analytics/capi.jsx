@@ -28,7 +28,7 @@ const SITES = [
 ];
 
 // The order events matter most in, so the "last sent" list reads top to bottom like the funnel
-const EVENT_ORDER = ['ViewContent', 'AddToCart', 'InitiateCheckout', 'AddPaymentInfo', 'Lead', 'Purchase', 'ConfirmedOrder'];
+const EVENT_ORDER = ['ViewContent', 'AddToCart', 'InitiateCheckout', 'AddPaymentInfo', 'Lead', 'Purchase'];
 
 const STATUS_STYLE = {
   sent: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30',

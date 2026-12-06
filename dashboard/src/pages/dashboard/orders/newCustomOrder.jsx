@@ -1914,7 +1914,7 @@ const NewCustomOrderPage = () => {
               <span>
                 <span className="block font-semibold uppercase tracking-wider">Report to Meta</span>
                 <span className="block text-[11px] text-muted-foreground mt-0.5">
-                  Sends a Lead event when the order is created, then Purchase and ConfirmedOrder (server only) once it is confirmed (processing).
+                  Sends a Lead event when the order is created, then Purchase (server only) once it is confirmed (processing).
                   {leadInfo?.leadId ? " Uses the customer's checkout details and time from the abandoned checkout." : ""}
                 </span>
               </span>

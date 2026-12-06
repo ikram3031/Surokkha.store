@@ -980,7 +980,6 @@ export const trackCheckoutClickedPurchase = (cart = {}, products = {}, totals = 
   setLastInitiateCheckoutData(paid.customData);
   try {
     if (isBrowser && typeof window.fbq === 'function') {
-      window.fbq('trackCustom', 'ClickedPurchase', paid.customData, { eventID: `cp_${sid}` });
     }
   } catch (_) { /* tracking must never break the checkout */ }
   saveCheckoutLead({

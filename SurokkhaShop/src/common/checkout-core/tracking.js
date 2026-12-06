@@ -117,7 +117,6 @@ export const trackClickedPurchase = (lines, total, customer = {}) => {
   syncMetaUserProperties({ phone: customer.phone, email: customer.email, name: customer.name, district: customer.district });
   fbqTrack('AddPaymentInfo', { ...customData, payment_type: 'Cash on Delivery' }, `api_${sid}`);
   sendCapiEvent('add-payment-info', { customData, paymentType: 'Cash on Delivery', eventId: `api_${sid}`, user: { name: customer.name, email: customer.email, phone: customer.phone, district: customer.district } });
-  try { window.fbq?.('trackCustom', 'ClickedPurchase', customData, { eventID: `cp_${sid}` }); } catch (_) {}
   saveCheckoutLead({
     clickedPurchase: true,
     cartTotal: total,

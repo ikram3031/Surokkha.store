@@ -107,7 +107,6 @@ export const trackClickedPurchase = (lines: TrackLine[], total: number, customer
     eventId: `api_${sid}`,
     user: { name: customer?.name, email: customer?.email, phone: customer?.phone, district: customer?.district },
   })
-  pixelTrackCustom('ClickedPurchase', customData, `cp_${sid}`)
   saveCheckoutLead({
     fullName: customer?.name || '',
     phone: customer?.phone || '',
