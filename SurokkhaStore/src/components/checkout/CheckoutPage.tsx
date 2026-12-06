@@ -28,7 +28,6 @@ import {
   normalizePhone,
   sanitizeBdPhoneSuffix,
   saveLastOrder,
-  toEnDigits,
   type Coupon,
 } from '@/lib/checkout'
 import { siteWideOfferTotals, usePromoData } from '@/lib/promoOffers'

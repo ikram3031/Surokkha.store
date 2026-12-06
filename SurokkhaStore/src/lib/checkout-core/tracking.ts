@@ -1,4 +1,4 @@
-import { getFbIdentifiers, pixelTrack, pixelTrackCustom, setPixelUserData } from '@/lib/pixel'
+import { getFbIdentifiers, pixelTrack, setPixelUserData } from '@/lib/pixel'
 import { trackProductEvents } from '@/lib/api/productEvents'
 import { getCheckoutSessionId, saveCheckoutLead } from '@/lib/api/checkoutLeads'
 import { newEventId, trackAddToCart as capiAddToCart, trackViewContent as capiViewContent, trackAddPaymentInfo as capiAddPaymentInfo } from '@/lib/api/events'

@@ -29,7 +29,7 @@ import {
 
 import { api } from '@/lib/api/client'
 import { checkPhone } from '@/lib/api/orders'
-import { bdPhoneSuffix, normalizePhone, sanitizeBdPhoneSuffix, toEnDigits } from '@/lib/checkout'
+import { bdPhoneSuffix, normalizePhone, sanitizeBdPhoneSuffix } from '@/lib/checkout'
 import { pixelTrack as track } from '@/lib/pixel'
 import { firstTime, isFieldOptional, isFieldRequired, isFieldShown, noteAction, OrderConfirmModal, placeOrder, trackClickedPurchase, trackInitiateCheckout, useCheckoutLead, validateCustomerField, validateCustomerForm, type TrackLine } from '@/lib/checkout-core'
 import { newEventId, trackAddToCart, trackViewContent } from '@/lib/api/events'
