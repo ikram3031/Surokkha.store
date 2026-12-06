@@ -16,6 +16,7 @@ import { getCoupon } from '@/lib/api/catalog'
 import { checkPhone } from '@/lib/api/orders'
 import { fetchCheckoutDetails } from '@/lib/api/customer-auth'
 import {
+  bdPhoneSuffix,
   comboSubtotal,
   couponDiscount,
   groupOfferTotals,
@@ -25,6 +26,7 @@ import {
   isValidEmail,
   isValidPhone,
   normalizePhone,
+  sanitizeBdPhoneSuffix,
   saveLastOrder,
   toEnDigits,
   type Coupon,
@@ -239,19 +241,23 @@ export function CheckoutPage() {
   })
 
   const onPhoneChange = (raw: string) => {
-    const value = toEnDigits(raw)
+    const suffix = sanitizeBdPhoneSuffix(raw)
+    const value = suffix ? `01${suffix}` : ''
     set('phone', value)
-    clearError('phone')
     if (phoneTimerRef.current) clearTimeout(phoneTimerRef.current)
-    if (!value.trim()) return
+    if (!suffix) {
+      clearError('phone')
+      return
+    }
+    if (suffix.length < 9) {
+      setErrors((cur) => ({ ...cur, phone: L('Please enter a valid 11-digit mobile number', 'আপনার ১১ ডিজিটের ভ্যালিড নাম্বারটি ইনপুট করুন') }))
+      return
+    }
+    clearError('phone')
     phoneTimerRef.current = setTimeout(async () => {
-      if (!isValidPhone(value)) {
-        setErrors((cur) => ({ ...cur, phone: L('Enter a valid mobile number (e.g. 01XXXXXXXXX)', '১১ ডিজিটের সঠিক মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)') }))
-        return
-      }
-      const flagged = await checkPhone(normalizePhone(value).slice(-10)).catch(() => null)
+      const flagged = await checkPhone(value.slice(-10)).catch(() => null)
       if (flagged?.isFake) setErrors((cur) => ({ ...cur, phone: flagged.message || L('Please use a different valid phone number.', 'অনুগ্রহ করে অন্য একটি সঠিক মোবাইল নম্বর ব্যবহার করুন।') }))
-    }, 1000)
+    }, 600)
   }
 
   const onEmailChange = (value: string) => {
@@ -416,15 +422,19 @@ export function CheckoutPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label={L('Mobile number', 'মোবাইল নম্বর')} required={isFieldRequired('phone')} error={errors.phone} htmlFor="phone">
-                <input
-                  id="phone"
-                  className={`${fieldClass(errors.phone)} font-mono`}
-                  value={form.phone}
-                  onChange={(e) => onPhoneChange(e.target.value)}
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="01XXXXXXXXX"
-                />
+                <div className={`flex items-center overflow-hidden rounded-[var(--radius-sm)] border bg-[var(--surface-input)] transition-colors focus-within:border-[var(--primary)] ${errors.phone ? 'border-[var(--error)]' : 'border-[var(--border)]'}`}>
+                  <span className="select-none border-r border-[var(--border)] px-3 py-2.5 font-mono text-sm font-semibold text-[var(--text)]">01</span>
+                  <input
+                    id="phone"
+                    className="w-full min-w-0 bg-transparent px-3 py-2.5 font-mono text-sm text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]"
+                    value={bdPhoneSuffix(form.phone)}
+                    onChange={(e) => onPhoneChange(e.target.value)}
+                    inputMode="numeric"
+                    maxLength={9}
+                    autoComplete="tel-national"
+                    placeholder="7XXXXXXXX"
+                  />
+                </div>
               </Field>
               {isFieldShown('email') && (
                 <Field

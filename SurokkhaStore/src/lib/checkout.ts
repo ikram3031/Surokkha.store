@@ -5,14 +5,31 @@ const BN_TO_EN: Record<string, string> = { '০': '0', '১': '1', '২': '2', '
 
 export const toEnDigits = (value: string) => value.replace(/[০-৯]/g, (c) => BN_TO_EN[c] ?? c)
 
-/** Normalises a Bangladeshi mobile number to +8801XXXXXXXXX (same rules as SurokkhaShop). */
+/** Normalises a Bangladeshi mobile number to +8801XXXXXXXXX (strict length check). */
 export function normalizePhone(value: string): string {
   const raw = toEnDigits(value).trim().replace(/[\s\-()]/g, '')
   const digits = raw.replace(/\D/g, '')
-  if (digits.startsWith('8801') && digits.length >= 13) return '+880' + digits.slice(3, 13)
-  if (digits.startsWith('01') && digits.length >= 11) return '+88' + digits.slice(0, 11)
+  if (digits.startsWith('8801') && digits.length === 13) return '+880' + digits.slice(3)
+  if (digits.startsWith('01') && digits.length === 11) return '+88' + digits
   if (digits.startsWith('1') && digits.length === 10) return '+880' + digits
   return raw.startsWith('+') ? '+' + digits : digits
+}
+
+/** Sanitizes the 9-digit suffix typed after the locked "01" prefix: first digit must be 3-9, max 9 digits. */
+export const sanitizeBdPhoneSuffix = (raw: string): string => {
+  let digits = toEnDigits(raw).replace(/\D/g, '')
+  if (digits.startsWith('8801') && digits.length > 9) digits = digits.slice(4)
+  else if (digits.startsWith('01') && digits.length > 9) digits = digits.slice(2)
+  while (digits.length > 0 && !/[3-9]/.test(digits[0])) digits = digits.slice(1)
+  return digits.slice(0, 9)
+}
+
+/** Extracts the 9-digit suffix from a stored 01XXXXXXXXX / +8801XXXXXXXXX phone value. */
+export const bdPhoneSuffix = (value: string): string => {
+  const digits = toEnDigits(value || '').replace(/\D/g, '')
+  if (digits.startsWith('8801')) return digits.slice(4, 13)
+  if (digits.startsWith('01')) return digits.slice(2, 11)
+  return sanitizeBdPhoneSuffix(digits)
 }
 
 /** Local display form 01XXXXXXXXX for any pasted/typed BD number (+880 1..., 8801..., 1...); unchanged when not a BD mobile. */

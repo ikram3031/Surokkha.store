@@ -220,11 +220,11 @@ const CheckoutView = () => {
     const hasPlus = raw.startsWith('+');
     const digits = raw.replace(/[^\d]/g, '');
 
-    if (digits.startsWith('8801') && digits.length >= 13) {
-      return '+880' + digits.slice(3, 13);
+    if (digits.startsWith('8801') && digits.length === 13) {
+      return '+880' + digits.slice(3);
     }
-    if (digits.startsWith('01') && digits.length >= 11) {
-      return '+88' + digits.slice(0, 11);
+    if (digits.startsWith('01') && digits.length === 11) {
+      return '+88' + digits;
     }
     if (digits.startsWith('1') && digits.length === 10) {
       return '+880' + digits;
@@ -286,17 +286,38 @@ const CheckoutView = () => {
     });
   };
 
+  const sanitizeBdPhoneSuffix = (raw) => {
+    let digits = convertBnToEnDigits(raw || '').replace(/\D/g, '');
+    if (digits.startsWith('8801') && digits.length > 9) digits = digits.slice(4);
+    else if (digits.startsWith('01') && digits.length > 9) digits = digits.slice(2);
+    while (digits.length > 0 && !/[3-9]/.test(digits[0])) digits = digits.slice(1);
+    return digits.slice(0, 9);
+  };
+
+  const bdPhoneSuffix = (val) => {
+    const digits = convertBnToEnDigits(val || '').replace(/\D/g, '');
+    if (digits.startsWith('8801')) return digits.slice(4, 13);
+    if (digits.startsWith('01')) return digits.slice(2, 11);
+    return sanitizeBdPhoneSuffix(digits);
+  };
+
   const handleBillingPhoneChange = (value) => {
-    const cleaned = convertBnToEnDigits(value);
-    setShippingInfo({ phone: cleaned });
-    setPhoneError('');
+    const suffix = sanitizeBdPhoneSuffix(value);
+    const fullPhone = suffix ? `01${suffix}` : '';
+    setShippingInfo({ phone: fullPhone });
     clearTimeout(phoneTimerRef.current);
-    if (!cleaned.trim()) return;
+    if (!suffix) {
+      setPhoneError('');
+      return;
+    }
+    if (suffix.length < 9) {
+      setPhoneError(isBn ? 'আপনার ১১ ডিজিটের ভ্যালিড নাম্বারটি ইনপুট করুন' : 'Please enter a valid 11-digit mobile number');
+      return;
+    }
+    setPhoneError('');
     phoneTimerRef.current = setTimeout(() => {
-      const err = validatePhoneValue(cleaned);
-      setPhoneError(err);
-      if (!err) checkFakePhone(cleaned);
-    }, 1000);
+      checkFakePhone(fullPhone);
+    }, 600);
   };
 
   const handleShippingPhoneChange = (value) => {
@@ -564,18 +585,23 @@ const CheckoutView = () => {
                   <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingPhone">
                     {t('checkout.mobile_phone')} <span className="text-rose-500">*</span>
                   </label>
-                  <input 
-                    type="tel" 
-                    id="billingPhone"
-                    name="tel"
-                    autoComplete="tel"
-                    required 
-                    value={shippingInfo.phone || ''}
-                    onChange={(e) => handleBillingPhoneChange(e.target.value)}
-                    onBlur={(e) => setPhoneError(validatePhoneValue(e.target.value))}
-                    placeholder={t('checkout.mobile_placeholder', '01XXXXXXXXX (যেমন: 01712345678)')} 
-                    className={`w-full text-base bg-zinc-50 border ${phoneError ? 'border-rose-500' : 'border-zinc-300'} rounded-xl px-4 py-3 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 transition font-mono`} 
-                  />
+                  <div className={`flex items-center overflow-hidden bg-zinc-50 border ${phoneError ? 'border-rose-500' : 'border-zinc-300'} rounded-xl focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-700/30 focus-within:border-brand-700 transition`}>
+                    <span className="select-none border-r border-zinc-300 px-3.5 py-3 text-base font-bold text-zinc-700 font-mono">01</span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={9}
+                      id="billingPhone"
+                      name="tel"
+                      autoComplete="tel-national"
+                      required
+                      value={bdPhoneSuffix(shippingInfo.phone)}
+                      onChange={(e) => handleBillingPhoneChange(e.target.value)}
+                      onBlur={() => setPhoneError(validatePhoneValue(shippingInfo.phone))}
+                      placeholder="7XXXXXXXX"
+                      className="w-full min-w-0 bg-transparent px-3.5 py-3 text-base focus:outline-none font-mono"
+                    />
+                  </div>
                   {phoneError && <p className="mt-1 text-sm text-rose-600 font-semibold">{phoneError}</p>}
                 </div>
 

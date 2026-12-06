@@ -119,11 +119,24 @@ export const createOrder = async (req, res, next) => {
       });
     }
 
-    // Verification against fake orders database (Fake Order Prevention)
+    // Strict Bangladeshi 11-digit mobile validation + Fake Order Prevention
     const rawBillingPhone = String(payload.billingInfo?.phone || payload.phone || '').trim();
     const rawBillingEmail = String(payload.billingInfo?.email || payload.email || '').trim().toLowerCase();
     const cleanDigits = rawBillingPhone.replace(/\D/g, '');
-    const corePhone = cleanDigits.length >= 10 ? cleanDigits.slice(-10) : cleanDigits;
+    const normalizedBdPhone =
+      cleanDigits.length === 13 && cleanDigits.startsWith('8801')
+        ? cleanDigits.slice(2)
+        : cleanDigits;
+    if (!/^01[3-9]\d{8}$/.test(normalizedBdPhone)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'আপনার ১১ ডিজিটের ভ্যালিড নাম্বারটি ইনপুট করুন। (Please enter a valid 11-digit mobile number.)',
+        errors: ['Please enter a valid 11-digit mobile number.'],
+      });
+    }
+    if (payload.billingInfo?.phone) payload.billingInfo.phone = normalizedBdPhone;
+    if (payload.phone) payload.phone = normalizedBdPhone;
+    const corePhone = normalizedBdPhone.slice(-10);
 
     if (corePhone || rawBillingEmail) {
       const fakeQueryConditions = [];

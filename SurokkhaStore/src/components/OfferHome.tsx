@@ -29,7 +29,7 @@ import {
 
 import { api } from '@/lib/api/client'
 import { checkPhone } from '@/lib/api/orders'
-import { normalizePhone, toEnDigits } from '@/lib/checkout'
+import { bdPhoneSuffix, normalizePhone, sanitizeBdPhoneSuffix, toEnDigits } from '@/lib/checkout'
 import { pixelTrack as track } from '@/lib/pixel'
 import { firstTime, isFieldOptional, isFieldRequired, isFieldShown, noteAction, OrderConfirmModal, placeOrder, trackClickedPurchase, trackInitiateCheckout, useCheckoutLead, validateCustomerField, validateCustomerForm, type TrackLine } from '@/lib/checkout-core'
 import { newEventId, trackAddToCart, trackViewContent } from '@/lib/api/events'
@@ -694,11 +694,20 @@ export function OfferHome() {
                     <Field label={L('Mobile number', 'মোবাইল নম্বর')} required={isFieldRequired('phone')} optional={isFieldOptional('phone')} error={errors.phone}>
                       <div className={`flex rounded-lg border bg-white transition focus-within:border-[#dc143c] ${
                         errors.phone ? 'border-[#dc143c]' : 'border-gray-300'}`}>
-                        <span className="flex items-center border-r border-gray-300 px-3 text-sm text-gray-500">+88</span>
-                        <input type="tel" inputMode="numeric" maxLength={11} autoComplete="tel-national" placeholder="01XXXXXXXXX"
-                          value={form.phone} onChange={(e) => setField('phone', toEnDigits(e.target.value).replace(/\D/g, '').slice(0, 11))}
+                        <span className="flex select-none items-center border-r border-gray-300 px-3 font-mono text-sm font-semibold text-gray-700">01</span>
+                        <input type="tel" inputMode="numeric" maxLength={9} autoComplete="tel-national" placeholder="7XXXXXXXX"
+                          value={bdPhoneSuffix(form.phone)} onChange={(e) => {
+                            const suffix = sanitizeBdPhoneSuffix(e.target.value)
+                            setForm((f) => ({ ...f, phone: suffix ? `01${suffix}` : '' }))
+                            setErrors((cur) => ({
+                              ...cur,
+                              phone: suffix.length > 0 && suffix.length < 9
+                                ? L('Please enter a valid 11-digit mobile number', 'আপনার ১১ ডিজিটের ভ্যালিড নাম্বারটি ইনপুট করুন')
+                                : undefined,
+                            }))
+                          }}
                           onBlur={() => validate('phone')}
-                          className="w-full min-w-0 bg-transparent px-3.5 py-2.5 text-sm text-gray-900 outline-none placeholder:text-gray-400" />
+                          className="w-full min-w-0 bg-transparent px-3.5 py-2.5 font-mono text-sm text-gray-900 outline-none placeholder:text-gray-400" />
                       </div>
                     </Field>
                     {isFieldShown('email') && (

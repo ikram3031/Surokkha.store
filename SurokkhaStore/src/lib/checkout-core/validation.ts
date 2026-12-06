@@ -13,7 +13,7 @@ export type CustomerValidationOptions = {
 
 const EMPTY_MESSAGE: Record<CustomerField, [en: string, bn: string]> = {
   name: ['Please enter your full name (at least 2 characters)', 'অনুগ্রহ করে আপনার পূর্ণ নাম লিখুন (কমপক্ষে ২ অক্ষর)'],
-  phone: ['Please enter a valid Bangladeshi mobile number (e.g. 01XXXXXXXXX)', 'অনুগ্রহ করে একটি সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন 01XXXXXXXXX)'],
+  phone: ['Please enter a valid 11-digit mobile number', 'আপনার ১১ ডিজিটের ভ্যালিড নাম্বারটি ইনপুট করুন'],
   email: ['Please enter a valid email address', 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন'],
   address: ['Please enter your full delivery address (at least 5 characters)', 'অনুগ্রহ করে বিস্তারিত ডেলিভারি ঠিকানা লিখুন (কমপক্ষে ৫ অক্ষর)'],
   district: ['Please select your district', 'অনুগ্রহ করে আপনার জেলা নির্বাচন করুন'],
