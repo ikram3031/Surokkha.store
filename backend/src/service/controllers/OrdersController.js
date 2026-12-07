@@ -37,11 +37,13 @@ import { upsertCustomerFromOrder, reconcileCustomerForOrder, isLiveOrder } from 
 import { syncCourierBill } from '../services/pathaoBill.service.js';
 import { syncOrderStock, releaseStockForDeletedOrder } from '../../common/services/stock.service.js';
 
-// Sends Meta Purchase once per lead-first order when confirmed (processing)
+const CONFIRMED_PURCHASE_STATUSES = ['processing', 'shipped', 'completed'];
+
+// Sends Meta Purchase once per lead-first order when confirmed (processing, shipped, or completed)
 const dispatchConfirmedOrderEvents = async (orderIds = []) => {
   for (const id of orderIds) {
     const purchase = await OrderModel.findOneAndUpdate(
-      { _id: id, status: 'processing', setNewOrderAsLead: true, metaPurchaseSentAt: null },
+      { _id: id, status: { $in: CONFIRMED_PURCHASE_STATUSES }, setNewOrderAsLead: true, metaPurchaseSentAt: null },
       { $set: { metaPurchaseSentAt: new Date() } },
       { new: true },
     ).lean().catch(() => null);
@@ -208,7 +210,7 @@ export const createOrder = async (req, res, next) => {
     // Meta-reported custom orders send Lead now and Purchase once confirmed (staff request details are not the customer's)
     if (createdOrder.setNewOrderAsLead) sendServerOrderPlacedEvent(createdOrder.toObject(), null);
 
-    if (createdOrder.reportToMeta && createdOrder.status === 'processing') {
+    if (createdOrder.reportToMeta && CONFIRMED_PURCHASE_STATUSES.includes(createdOrder.status)) {
       await dispatchConfirmedOrderEvents([createdOrder._id]);
     }
 
@@ -586,6 +588,16 @@ export const updateOrder = async (req, res, next) => {
       allowedUpdates.paidAmount = 0;
     }
 
+    if (typeof payload.reportToMeta === 'boolean') {
+      allowedUpdates.reportToMeta = payload.reportToMeta;
+      if (payload.reportToMeta) {
+        allowedUpdates.setNewOrderAsLead = true;
+      }
+    }
+    if (payload.metaSite === 'store' || payload.metaSite === 'shop') {
+      allowedUpdates['tracking.siteKey'] = payload.metaSite;
+    }
+
     const order = await OrderModel.findOneAndUpdate(query, allowedUpdates, {
       new: true,
       runValidators: true,
@@ -596,7 +608,10 @@ export const updateOrder = async (req, res, next) => {
     }
 
     notifyOrderStatusChange(order, existingOrder.status);
-    if (order.status === 'processing' && existingOrder.status !== 'processing') {
+    const shouldDispatchMeta =
+      CONFIRMED_PURCHASE_STATUSES.includes(order.status) &&
+      (order.status !== existingOrder.status || (order.reportToMeta && !order.metaPurchaseSentAt));
+    if (shouldDispatchMeta) {
       await dispatchConfirmedOrderEvents([order._id]);
     }
 
@@ -885,8 +900,8 @@ export const bulkUpdateOrders = async (req, res, next) => {
           await syncOrderStock(ord, { actor: req.user?.name || req.user?.did || 'staff' });
         }
       }
-      if (updateFields.status === 'processing') {
-        await dispatchConfirmedOrderEvents(orders.filter((ord) => ord.status !== 'processing').map((ord) => ord._id));
+      if (CONFIRMED_PURCHASE_STATUSES.includes(updateFields.status)) {
+        await dispatchConfirmedOrderEvents(orders.filter((ord) => ord.status !== updateFields.status).map((ord) => ord._id));
       }
     }
 

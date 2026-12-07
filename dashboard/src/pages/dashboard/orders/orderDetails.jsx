@@ -295,6 +295,8 @@ const OrderDetailsPage = () => {
 
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [reportToMeta, setReportToMeta] = useState(false);
+  const [metaSite, setMetaSite] = useState("");
 
   const [billingName, setBillingName] = useState("");
   const [billingPhone, setBillingPhone] = useState("");
@@ -404,6 +406,8 @@ const OrderDetailsPage = () => {
       setPaidAmount(getInitialPaidAmount(order, initMethod));
       setPaymentPhone(extractPaymentPhone(order));
       setOrderNotes(order.orderNotes || "");
+      setReportToMeta(Boolean(order.reportToMeta));
+      setMetaSite(order.tracking?.siteKey || "");
       setPaymentTransactionId(order.paymentTransactionId || order.paymentDetails?.transactionId || "");
       setCart(mapOrderItemsToCart(order.items));
 
@@ -561,7 +565,22 @@ const OrderDetailsPage = () => {
         user,
       });
 
-      await apiClient.put(`/api/v1/orders/${id}`, { ...orderPayload, orderNotes: orderNotes.trim() });
+      const hasMetaData = Boolean(
+        order?.tracking?.fbp || order?.tracking?.fbc || order?.tracking?.externalId || order?.tracking?.siteKey || order?.reportToMeta
+      );
+      if (hasMetaData && reportToMeta && !order?.metaPurchaseSentAt && !metaSite) {
+        toast.error("Please select which site's Meta pixel to report to.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      await apiClient.put(`/api/v1/orders/${id}`, {
+        ...orderPayload,
+        orderNotes: orderNotes.trim(),
+        ...(hasMetaData && !order?.metaPurchaseSentAt
+          ? { reportToMeta, metaSite: reportToMeta ? metaSite : undefined }
+          : {}),
+      });
       logActivity({
         type: 'updated',
         description: `Order #${order.orderNumber || id} updated (status: "${orderStatus}") by "${user?.name || 'Admin'}"`,
@@ -1726,6 +1745,52 @@ const OrderDetailsPage = () => {
                 className="w-full text-sm bg-background border border-input rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition resize-y"
               />
             </div>
+
+            {Boolean(order?.tracking?.fbp || order?.tracking?.fbc || order?.tracking?.externalId || order?.tracking?.siteKey || order?.reportToMeta) && (
+              <div className="bg-card border border-border/80 rounded-xl p-5 shadow-sm space-y-3">
+                {order?.metaPurchaseSentAt ? (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold uppercase tracking-wider text-foreground">Report to Meta</span>
+                    <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600">
+                      Already sent to Meta
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <label className="flex items-start gap-2.5 text-xs text-foreground cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={reportToMeta}
+                        onChange={(e) => setReportToMeta(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary accent-primary cursor-pointer"
+                      />
+                      <span>
+                        <span className="block font-semibold uppercase tracking-wider">Report to Meta</span>
+                        <span className="block text-[11px] text-muted-foreground mt-0.5">
+                          Sends a Purchase event (server CAPI) using this order&apos;s Meta tracking data once confirmed (processing / shipped / completed).
+                        </span>
+                      </span>
+                    </label>
+                    {reportToMeta && (
+                      <div className="pl-6 space-y-1.5">
+                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-foreground">
+                          Which site&apos;s Meta pixel?
+                        </label>
+                        <select
+                          value={metaSite}
+                          onChange={(e) => setMetaSite(e.target.value)}
+                          className="w-full text-xs bg-background border border-input rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
+                        >
+                          <option value="">Select a site…</option>
+                          <option value="store">Store</option>
+                          <option value="shop">Shop</option>
+                        </select>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
 
             <div className="bg-card border border-border/80 rounded-xl p-5 shadow-sm space-y-4">
               <h3 className="font-semibold text-base flex items-center gap-2 border-b pb-2">Order & Payment Update</h3>

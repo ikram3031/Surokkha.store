@@ -1144,6 +1144,25 @@ export const trackContact = (channel = 'support') => {
 
 
 /**
+ * 9. Track CompleteRegistration (Sign Up)
+ */
+export const trackCompleteRegistration = (user = {}) => {
+  const key = `CompleteRegistration|${user.email || user.phone || 'signup'}`;
+  if (isDuplicateEvent(key)) return;
+  const eventId = generateEventId('reg');
+  const customData = { content_name: 'Account Registration', status: true };
+  const userData = {};
+  if (user.email) userData.em = user.email;
+  if (user.phone) userData.ph = user.phone;
+  if (user.name) userData.fn = user.name;
+
+  fbqTrack('CompleteRegistration', customData, eventId);
+  sendMetaCAPI({ eventName: 'CompleteRegistration', eventId, customData, userData });
+  gtagEvent('sign_up', { method: 'email' });
+};
+
+
+/**
  * Save what the customer has typed at checkout so an abandoned checkout is kept in the database and
  * (once a phone number is known) Meta gets one InitiateCheckout carrying the customer data.
  */

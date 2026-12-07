@@ -4,6 +4,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import logoDark from '../asset/surokkha_logo_dark.png';
 import loginImage from '../asset/login.webp';
 import CustomerDashboard from '../components/CustomerDashboard';
+import { trackCompleteRegistration } from '../utils/analytics';
 import {
   fetchCurrentCustomer,
   forgotPassword,
@@ -241,6 +242,7 @@ const AccountView = () => {
     if (!normalized) return showToast(t.errPhone);
     run(async () => {
       await registerCustomer({ name: name.trim(), email: email.trim(), password, phone: normalized });
+      trackCompleteRegistration({ name: name.trim(), email: email.trim(), phone: normalized });
       setView('verify');
       setCode('');
       setNotice(t.codeSent);

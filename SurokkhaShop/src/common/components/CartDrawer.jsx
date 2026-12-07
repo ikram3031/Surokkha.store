@@ -76,6 +76,9 @@ export default function CartDrawer() {
   const comboOfferPrice = Number(comboProd?.offerPrice || comboProd?.price || 0);
   const comboRegularPrice = Number(comboProd?.regularPrice || comboOfferPrice);
   const comboSavings = comboRegularPrice > comboOfferPrice ? comboRegularPrice - comboOfferPrice : 0;
+  const comboName = isBn
+    ? (comboProd?.name_bn || comboProd?.name || 'কম্বো প্যাক')
+    : (comboProd?.name || 'Combo Pack');
 
 
   // Format price helper
@@ -237,9 +240,9 @@ export default function CartDrawer() {
                     className="w-full bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300/80 text-xs sm:text-sm font-bold py-3 px-4 rounded-2xl transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <span>
-                      🔥 {isBn 
-                        ? (comboOfferPrice > 0 ? `মেগা কম্বো প্যাক যোগ করুন (${formatPrice(comboOfferPrice)})` : 'মেগা কম্বো প্যাক যোগ করুন') 
-                        : (comboOfferPrice > 0 ? `Add Mega Combo Pack (${formatPrice(comboOfferPrice)})` : 'Add Mega Combo Pack')}
+                      🔥 {isBn
+                        ? (comboOfferPrice > 0 ? `${comboName} যোগ করুন (${formatPrice(comboOfferPrice)})` : `${comboName} যোগ করুন`)
+                        : (comboOfferPrice > 0 ? `Add ${comboName} (${formatPrice(comboOfferPrice)})` : `Add ${comboName}`)}
                     </span>
                   </button>
                 </div>
@@ -394,18 +397,18 @@ export default function CartDrawer() {
                       )}
                     </div>
                     <p className="text-xs text-amber-950 font-medium leading-tight">
-                      {isBn 
-                        ? (comboOfferPrice > 0 ? `৩টি MO ভ্যারিয়েন্ট একসাথে নিন মাত্র ${formatPrice(comboOfferPrice)} টাকায়!` : '৩টি MO ভ্যারিয়েন্ট একসাথে নিন বিশেষ ছাড়ে!') 
-                        : (comboOfferPrice > 0 ? `Get 3 MO Packs Together for only ${formatPrice(comboOfferPrice)}!` : 'Get 3 MO Packs Together with Special Savings!')}
+                      {isBn
+                        ? (comboOfferPrice > 0 ? `${comboName} নিন মাত্র ${formatPrice(comboOfferPrice)} টাকায়!` : `${comboName} নিন বিশেষ ছাড়ে!`)
+                        : (comboOfferPrice > 0 ? `Get ${comboName} for only ${formatPrice(comboOfferPrice)}!` : `Get ${comboName} with Special Savings!`)}
                     </p>
                     <button
                       type="button"
                       onClick={() => addComboToCart(comboProd?.slug || comboProd?.id)}
                       className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold py-2 px-3 rounded-xl transition cursor-pointer shadow-xs active:scale-98"
                     >
-                      {isBn 
-                        ? (comboOfferPrice > 0 ? `কম্বো যোগ করুন (${formatPrice(comboOfferPrice)})` : 'কম্বো যোগ করুন') 
-                        : (comboOfferPrice > 0 ? `Add 3-Pack Combo (${formatPrice(comboOfferPrice)})` : 'Add 3-Pack Combo')}
+                      {isBn
+                        ? (comboOfferPrice > 0 ? `${comboName} যোগ করুন (${formatPrice(comboOfferPrice)})` : `${comboName} যোগ করুন`)
+                        : (comboOfferPrice > 0 ? `Add ${comboName} (${formatPrice(comboOfferPrice)})` : `Add ${comboName}`)}
                     </button>
                   </div>
                 )}
