@@ -23,6 +23,7 @@ services:
     volumes:
       - ${ENV_FILE:-./backend/.env}:/app/.env:ro
       - ${PUBLIC_UPLOADS_PATH:-/opt/clients/surokkha/backend/uploads}:/app/uploads
+      - ./scripts:/scripts:ro
     environment:
       APP_ROLE: storefront
       PORT: ${STOREFRONT_BACKEND_PORT:-5094}
@@ -43,6 +44,7 @@ services:
     volumes:
       - ${ENV_FILE:-./backend/.env}:/app/.env:ro
       - ${PUBLIC_UPLOADS_PATH:-/opt/clients/surokkha/backend/uploads}:/app/uploads
+      - ./scripts:/scripts:ro
     environment:
       APP_ROLE: dashboard
       PORT: ${DASHBOARD_BACKEND_PORT:-5096}
