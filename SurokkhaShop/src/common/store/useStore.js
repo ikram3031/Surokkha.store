@@ -202,12 +202,33 @@ export const getFeaturedCombo = (products) => {
 // Single-product slugs that 404ed on both products and items endpoints
 const missingSingleSlugs = new Set();
 
+const CART_STORAGE_KEY = '_sk_shop_cart';
+
+// Loads persisted cart map from localStorage safely
+const loadSavedCart = () => {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return {};
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const clean = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      const qty = Number(v);
+      if (k && Number.isFinite(qty) && qty > 0) clean[k] = qty;
+    }
+    return clean;
+  } catch (_) {
+    return {};
+  }
+};
+
 export const useStore = create((set, get) => ({
   currentView: initialRoute.view,
   shopCategory: 'all',
   selectedProductSlug: initialRoute.slug,
   currentSlide: 0,
-  cart: {},
+  cart: loadSavedCart(),
   // Active dashboard Group Offers (shown on the Offers page)
   groupOffers: [],
   isLoadingGroupOffers: false,
@@ -1469,3 +1490,19 @@ export const useStore = create((set, get) => ({
     return { success: true, orderNumber: resolvedOrderNumber, data: result.data };
   }
 }));
+
+// Persists cart changes to localStorage so page refreshes never clear the cart
+if (typeof window !== 'undefined' && window.localStorage) {
+  let prevCart = useStore.getState().cart;
+  useStore.subscribe((state) => {
+    if (state.cart === prevCart) return;
+    prevCart = state.cart;
+    try {
+      if (Object.keys(state.cart || {}).length === 0) {
+        window.localStorage.removeItem(CART_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state.cart));
+      }
+    } catch (_) {}
+  });
+}

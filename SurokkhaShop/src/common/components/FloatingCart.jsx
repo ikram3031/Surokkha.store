@@ -74,26 +74,22 @@ export default function FloatingCart() {
       </div>
 
       {/* Desktop Floating Cart Pill (Bottom Right) */}
-      <div id="floatingCartContainer" className="lock-gap-shift hidden sm:block fixed bottom-6 right-5 z-40 animate-fade-in">
-        <button 
-          onClick={openCartDrawer} 
-          aria-label="Open Shopping Cart" 
-          className="group relative flex items-center gap-3 bg-gradient-to-r from-slate-900 to-slate-950 hover:from-brand-900 hover:to-slate-950 text-white pl-4 pr-5 py-3 rounded-2xl shadow-xl hover:shadow-2xl transition transform hover:-translate-y-0.5 active:translate-y-0 border border-slate-700/80 hover:border-brand-500/60 focus:outline-none cursor-pointer"
+      <div id="floatingCartContainer" className="lock-gap-shift hidden sm:block fixed bottom-5 right-5 z-40 animate-fade-in">
+        <button
+          onClick={openCartDrawer}
+          aria-label="Open Shopping Cart"
+          className="group relative flex flex-col items-center justify-center gap-1 bg-gradient-to-br from-black via-[#4a0e1a] to-[#7f1d2d] hover:from-[#120408] hover:via-[#5e1222] hover:to-[#991b33] text-white px-3.5 py-2.5 rounded-2xl shadow-xl hover:shadow-2xl transition transform hover:-translate-y-0.5 active:translate-y-0 border border-[#991b33]/50 focus:outline-none cursor-pointer min-w-[68px]"
         >
           <div className="relative">
-            <svg className="w-5 h-5 text-rose-400 group-hover:text-white transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
             </svg>
-            <span className="absolute -top-2 -right-2.5 bg-rose-500 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-md border border-slate-900">
+            <span className="absolute -top-2 -right-2.5 bg-slate-950 text-white text-[10px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow-md border border-white/70">
               {totals.itemCount}
             </span>
           </div>
-          <div className="text-left">
-            <span className="text-[11px] text-slate-300 font-medium block leading-tight">{isBn ? 'কার্ট সাবটোটাল' : 'Cart Subtotal'}</span>
-            <span className="text-xs font-bold text-white font-heading">{formatPrice(totals.subtotal)}</span>
-          </div>
-          <span className="text-xs font-bold text-rose-400 group-hover:text-rose-300 transition pl-1">
-            →
+          <span className="text-[11px] font-extrabold text-white font-mono leading-none">
+            {formatPrice(totals.subtotal)}
           </span>
         </button>
       </div>
