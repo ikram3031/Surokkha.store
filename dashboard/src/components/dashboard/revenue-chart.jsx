@@ -35,7 +35,7 @@ export const RevenueChart = ({ filter }) => {
 
   if (!mounted) {
     return (
-      <Card className="col-span-1 lg:col-span-4 h-[400px]">
+      <Card className="col-span-1 h-[400px]">
         <CardHeader>
           <CardTitle>{t('overview.sales_analytics', 'Orders')}</CardTitle>
           <CardDescription>{t('overview.sales_overview', 'Daily order counts for the selected period.')}</CardDescription>
@@ -50,7 +50,7 @@ export const RevenueChart = ({ filter }) => {
   }
 
   return (
-    <Card className="col-span-1 lg:col-span-4">
+    <Card className="col-span-1">
       <CardHeader>
         <CardTitle>{t('overview.sales_analytics', 'Orders')}</CardTitle>
         <CardDescription>{t('overview.sales_overview', 'Daily order counts for the selected period.')}</CardDescription>

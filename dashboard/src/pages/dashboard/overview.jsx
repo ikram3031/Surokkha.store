@@ -81,13 +81,16 @@ const DashboardPage = () => {
         />
       </div>
       
-      <div className="grid gap-4 grid-cols-1 lg:grid-cols-7">
+      <div className="grid gap-4 grid-cols-1">
         <RevenueChart filter={filter} />
-        <RecentOrdersCard />
       </div>
 
       <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
+        <RecentOrdersCard />
         {showCapiEvents ? <RecentCapiEventsCard /> : null}
+      </div>
+
+      <div className="grid gap-4 grid-cols-1">
         <TopProductsChart filter={filter} />
       </div>
     </div>

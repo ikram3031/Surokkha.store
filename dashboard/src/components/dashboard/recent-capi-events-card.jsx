@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api-client';
 import { formatDate } from '@/utils/dateHelper';
 
-const LIMIT = 6;
+const LIMIT = 10;
 
 // The dot colour says at a glance whether Meta took the event
 const STATUS_DOT = {

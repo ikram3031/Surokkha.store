@@ -27,7 +27,7 @@ export const RecentOrdersCard = () => {
   const orders = (ordersData?.data || []).slice(0, LIMIT);
 
   return (
-    <Card className="col-span-1 lg:col-span-3 flex flex-col">
+    <Card className="col-span-1 min-w-0 flex flex-col">
       <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
         <div className="space-y-1">
           <CardTitle>{t('overview.recent_orders', 'Recent Orders')}</CardTitle>
