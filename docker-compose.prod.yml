@@ -20,6 +20,7 @@ services:
       dockerfile: Dockerfile
     container_name: ${STOREFRONT_BACKEND_CONTAINER_NAME:-surokkha-backend-storefront}
     restart: always
+    network_mode: host
     volumes:
       - ${ENV_FILE:-./backend/.env}:/app/.env:ro
       - ${PUBLIC_UPLOADS_PATH:-/opt/clients/surokkha/backend/uploads}:/app/uploads
@@ -28,12 +29,6 @@ services:
       APP_ROLE: storefront
       PORT: ${STOREFRONT_BACKEND_PORT:-5094}
     command: ["node", "src/server.storefront.js"]
-    ports:
-      - "127.0.0.1:${STOREFRONT_BACKEND_PORT:-5094}:${STOREFRONT_BACKEND_PORT:-5094}"
-    depends_on:
-      - mongodb
-    networks:
-      - surokkha-network
 
   backend-dashboard:
     build:
@@ -41,6 +36,7 @@ services:
       dockerfile: Dockerfile
     container_name: ${DASHBOARD_BACKEND_CONTAINER_NAME:-surokkha-backend-dashboard}
     restart: always
+    network_mode: host
     volumes:
       - ${ENV_FILE:-./backend/.env}:/app/.env:ro
       - ${PUBLIC_UPLOADS_PATH:-/opt/clients/surokkha/backend/uploads}:/app/uploads
@@ -49,12 +45,6 @@ services:
       APP_ROLE: dashboard
       PORT: ${DASHBOARD_BACKEND_PORT:-5096}
     command: ["node", "src/server.dashboard.js"]
-    ports:
-      - "127.0.0.1:${DASHBOARD_BACKEND_PORT:-5096}:${DASHBOARD_BACKEND_PORT:-5096}"
-    depends_on:
-      - mongodb
-    networks:
-      - surokkha-network
 
   dashboard:
     build:
