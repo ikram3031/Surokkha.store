@@ -7,7 +7,8 @@ import { trackInitiateCheckout, trackCheckoutClickedPurchase } from '../utils/an
 import { useCheckoutLead, noteCheckoutAction } from '../checkout-core';
 import { useTranslation } from '../i18n/useTranslation';
 import { SITE_CONFIG } from '../config/siteConfig';
-import { getCustomerToken } from '../utils/customerAuth';
+import { fetchCheckoutDetails, getCustomerToken } from '../utils/customerAuth';
+import OrderVerifyModal from '../components/OrderVerifyModal';
 
 // Checkout view handling customer details, shipping address, coupon codes, and order placement
 const CheckoutView = () => {
@@ -19,6 +20,7 @@ const CheckoutView = () => {
   const getCartTotals = useStore((state) => state.getCartTotals);
   const submitOrder = useStore((state) => state.submitOrder);
   const [contactModal, setContactModal] = useState(null);
+  const [verifyModalOpen, setVerifyModalOpen] = useState(false);
   const showToast = useStore((state) => state.showToast);
 
   const shippingInfo = useStore((state) => state.shippingInfo);
@@ -97,6 +99,27 @@ const CheckoutView = () => {
       noteCheckoutAction();
       trackInitiateCheckout(cart, products, totals);
     }
+  }, []);
+
+  // Logged-in customer: auto-fill saved name, phone, email, and address without overwriting typed values
+  useEffect(() => {
+    let cancelled = false;
+    fetchCheckoutDetails().then((data) => {
+      if (cancelled || !data) return;
+      const b = data.billing || data;
+      const cur = useStore.getState().shippingInfo || {};
+      const patch = {};
+      if (!cur.fullName && b.fullName) patch.fullName = b.fullName;
+      if (!cur.phone && b.phone) patch.phone = b.phone;
+      if (!cur.email && b.email) patch.email = b.email;
+      if (!cur.address && b.address) patch.address = b.address;
+      if (!cur.district && b.district) patch.district = b.district;
+      if (!cur.thana && b.thana) patch.thana = b.thana;
+      if (Object.keys(patch).length > 0) setShippingInfo(patch);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Keep what the customer has typed so far (abandoned checkout capture); debounced, and flushed when they leave
@@ -436,12 +459,19 @@ const CheckoutView = () => {
       return;
     }
 
-    // The customer has committed to Cash on Delivery: AddPaymentInfo and ClickedPurchase belong here,
-    // on the action, not on page open. Both halves (pixel + Conversions API) share one event id.
+    setVerifyModalOpen(true);
+  };
+
+  // Submits the verified order after Email OTP verification succeeds
+  const executeVerifiedOrder = async (verifiedEmail) => {
+    setVerifyModalOpen(false);
+    if (verifiedEmail && verifiedEmail !== shippingInfo.email) {
+      setShippingInfo({ email: verifiedEmail });
+    }
     trackCheckoutClickedPurchase(cart, products, totals, {
       name: shippingInfo.fullName,
       phone: shippingInfo.phone,
-      email: shippingInfo.email,
+      email: verifiedEmail || shippingInfo.email,
       address: shippingInfo.address,
       district: shippingInfo.district,
       thana: shippingInfo.thana,
@@ -474,6 +504,19 @@ const CheckoutView = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-10 space-y-3 md:space-y-8 animate-fade-in text-left">
+
+      <OrderVerifyModal
+        open={verifyModalOpen}
+        isBn={isBn}
+        shippingInfo={shippingInfo}
+        shippingAddress={shippingAddress}
+        sameAsBilling={sameAsBilling}
+        cart={cart}
+        products={products}
+        totals={totals}
+        onClose={() => setVerifyModalOpen(false)}
+        onEmailVerified={executeVerifiedOrder}
+      />
 
       {/* Portalled to <body> so no transformed parent traps it under the header/footer; solid black covers the whole screen */}
       {contactModal && createPortal(
