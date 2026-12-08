@@ -17,6 +17,10 @@ const loadS3Package = () => {
     return require(besideScript);
   } catch {}
   try {
+    const cwdModules = path.resolve(process.cwd(), 'node_modules/@aws-sdk/client-s3');
+    return require(cwdModules);
+  } catch {}
+  try {
     const localBackend = path.resolve(process.cwd(), 'backend/node_modules/@aws-sdk/client-s3');
     return require(localBackend);
   } catch {}
