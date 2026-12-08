@@ -21,8 +21,8 @@ services:
     container_name: ${STOREFRONT_BACKEND_CONTAINER_NAME:-surokkha-backend-storefront}
     restart: always
     volumes:
-      - ${ENV_FILE:-./.env}:/app/.env:ro
-      - ${PUBLIC_UPLOADS_PATH:-/var/www/uploads}:/app/uploads
+      - ${ENV_FILE:-./backend/.env}:/app/.env:ro
+      - ${PUBLIC_UPLOADS_PATH:-/opt/clients/surokkha/backend/uploads}:/app/uploads
     environment:
       APP_ROLE: storefront
       PORT: ${STOREFRONT_BACKEND_PORT:-5094}
@@ -41,8 +41,8 @@ services:
     container_name: ${DASHBOARD_BACKEND_CONTAINER_NAME:-surokkha-backend-dashboard}
     restart: always
     volumes:
-      - ${ENV_FILE:-./.env}:/app/.env:ro
-      - ${PUBLIC_UPLOADS_PATH:-/var/www/uploads}:/app/uploads
+      - ${ENV_FILE:-./backend/.env}:/app/.env:ro
+      - ${PUBLIC_UPLOADS_PATH:-/opt/clients/surokkha/backend/uploads}:/app/uploads
     environment:
       APP_ROLE: dashboard
       PORT: ${DASHBOARD_BACKEND_PORT:-5096}
@@ -64,9 +64,9 @@ services:
     container_name: ${DASHBOARD_CONTAINER_NAME:-surokkha-dashboard-live}
     restart: always
     volumes:
-      - ${ENV_FILE:-./.env}:/app/.env:ro
+      - ${ENV_FILE:-./backend/.env}:/app/.env:ro
     ports:
-      - "127.0.0.1:${DASHBOARD_PORT:-8005}:8005"
+      - "127.0.0.1:${DASHBOARD_PORT:-8015}:8005"
     networks:
       - surokkha-network
 

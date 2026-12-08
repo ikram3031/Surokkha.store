@@ -78,7 +78,7 @@ build-admin:
 	@$(MAKE) sync-config
 	$(COMPOSE) up -d --build --no-deps dashboard
 	@docker image prune -f >/dev/null 2>&1 || true
-	@echo "✓ Admin Dashboard running on 127.0.0.1:$${DASHBOARD_PORT:-8005}"
+	@echo "✓ Admin Dashboard running on 127.0.0.1:$${DASHBOARD_PORT:-8015}"
 
 build-dashboard: build-admin
 
