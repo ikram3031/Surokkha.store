@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="facebook-domain-verification" content="jgrq59bzvnhourn0jucw6iyntf2vt5" />
+  <meta name="facebook-domain-verification" content="wvy70tkh3hj9h4uq5x0ine1m0c6pox" />
   <link rel="icon" type="image/png" href="/fav.png" />
   <!-- Defaults for the home page; SeoHead.jsx updates title, description, canonical and robots per page -->
   <title>সুরক্ষা | Surokkha Shop – স্বাস্থ্য ও সুস্থতা এবং পার্সোনাল কেয়ার অনলাইন শপ</title>
@@ -135,32 +135,7 @@
       s.parentNode.insertBefore(t, s)
     }(window, document, 'script',
       'https://connect.facebook.net/en_US/fbevents.js');
-    // New Pixel ID (kept commented out for now): 1085088861056758
-    fbq('set', 'autoConfig', false, '1565104865301894');
-    // One visitor id (localStorage _sk_ext_id, same key as analytics.js getExternalId) is the pixel
-    // external_id; the backend Conversions API events send this same id so Meta pairs them.
-    var skExtId = '';
-    try {
-      skExtId = localStorage.getItem('_sk_ext_id') || '';
-      if (!skExtId) {
-        skExtId = 'sk_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
-        localStorage.setItem('_sk_ext_id', skExtId);
-      }
-    } catch (e) {}
-    // Advanced matching at init: returning customers' saved checkout details (same keys analytics.js writes)
-    var am = { country: 'bd', ct: 'dhaka', st: 'dhaka' };
-    if (skExtId) am.external_id = skExtId;
-    try {
-      var ph = (localStorage.getItem('_sk_user_phone') || '').replace(/\D/g, '').replace(/^0+/, '');
-      if (ph) am.ph = ph.indexOf('880') === 0 ? ph : (ph.indexOf('1') === 0 ? '880' + ph : ph);
-      var em = (localStorage.getItem('_sk_user_email') || '').trim().toLowerCase();
-      if (em) am.em = em;
-      var nm = (localStorage.getItem('_sk_user_name') || '').trim().toLowerCase().split(/\s+/);
-      if (nm[0]) { am.fn = nm[0]; am.ln = nm.slice(1).join(' ') || nm[0]; }
-      var ds = (localStorage.getItem('_sk_user_district') || '').toLowerCase().replace(/[^a-z]/g, '');
-      if (ds) { am.ct = ds; am.st = ds; }
-    } catch (e) {}
-    fbq('init', '1565104865301894', am);
+    fbq('init', '2225748248325264');
     fbq('track', 'PageView');
   </script>
   <!-- End Meta Pixel Code -->
@@ -169,7 +144,7 @@
 <body class="min-h-screen flex flex-col bg-white antialiased text-slate-800">
   <!-- Meta Pixel noscript Fallback -->
   <noscript><img height="1" width="1" style="display:none"
-      src="https://www.facebook.com/tr?id=1565104865301894&ev=PageView&noscript=1" /></noscript>
+      src="https://www.facebook.com/tr?id=2225748248325264&ev=PageView&noscript=1" /></noscript>
   <div id="root"></div>
   <noscript>
     <h1>সুরক্ষা – Surokkha Shop</h1>
