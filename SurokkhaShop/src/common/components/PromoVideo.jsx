@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from '../i18n/useTranslation';
 import { useStore } from '../store/useStore';
 
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.shop';
 
 export default function PromoVideo() {
   const [videoSrc, setVideoSrc] = useState(null);

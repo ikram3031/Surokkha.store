@@ -21,7 +21,7 @@ const OFFER = {
   offerPrice: 1370,
   pcs: 36,
   maxQty: 3,
-  image: 'https://web.surokkha.store/uploads/2611/261125/all-in-one-special_main_1795641253344.webp',
+  image: 'https://api.surokkha.shop/uploads/2611/261125/all-in-one-special_main_1795641253344.webp',
 };
 
 const ADDONS = [

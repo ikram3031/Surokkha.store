@@ -164,7 +164,7 @@ export const getMetaCatalogCsv = async (req, res, next) => {
         ? `${baseSiteUrl}/product/${p.slug}`
         : `${baseSiteUrl}/shop/${catSlug || 'combo'}/${p.slug}`;
       const rawImg = p.imageUrl || p.featuredImage || (Array.isArray(p.gallery) && p.gallery.length > 0 ? p.gallery[0] : '');
-      const apiBase = (config.apiBaseUrl || 'https://api.' + (config.domain || 'surokkha.store')).replace(/\/$/, '');
+      const apiBase = (config.apiBaseUrl || 'https://api.' + (config.domain || 'plexivia.online')).replace(/\/$/, '');
       const imageLink = rawImg ? (rawImg.startsWith('http') ? rawImg : `${apiBase}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`) : '';
       
       let numPrice = 0;

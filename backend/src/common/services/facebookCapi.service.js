@@ -28,7 +28,7 @@ const toCategoryString = (value) => {
   return String(value);
 };
 
-// The store (surokkha.store) keeps its Meta Pixel in its own settings document, separate from the shop's
+// The store (plexivia.online) keeps its Meta Pixel in its own settings document, separate from the shop's
 export const STORE_META_PIXEL_KEY = "store-meta-pixel";
 
 // Requests served by the storeWeb API (/store/...) belong to the store

@@ -23,7 +23,7 @@ const STATUSES = [
 
 const SITES = [
   { id: 'all', label: 'Both sites' },
-  { id: 'store', label: 'surokkha.store' },
+  { id: 'store', label: 'plexivia.online' },
   { id: 'shop', label: 'surokkha.shop' },
 ];
 

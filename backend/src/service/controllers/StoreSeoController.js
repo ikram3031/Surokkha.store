@@ -1,6 +1,6 @@
 import { StoreSettingsModel } from "../../common/models/storeSettings.model.js";
 
-// Store (surokkha.store) SEO settings: kept in their own document, separate from the shop's
+// Store (plexivia.online) SEO settings: kept in their own document, separate from the shop's
 export const STORE_SEO_KEY = "store-seo";
 
 // Retrieves the store's SEO settings

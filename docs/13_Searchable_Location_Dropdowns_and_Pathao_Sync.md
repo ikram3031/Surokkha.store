@@ -169,4 +169,4 @@ node backend/src/common/scripts/syncPathaoLocations.js
 ## 6. Verification & Build Confirmation
 - **OxLint:** 0 errors across all UI, hook, and page files.
 - **Vite Production Build:** Successfully compiled with 0 errors.
-- **Git Branch Synchronization:** Committed and pushed to `dev` branch on both `WhiteLabelEcommerce` (`D:\mtEcomWhite`) and `Surokkha.store` (`D:\Surokkha.store`).
+- **Git Branch Synchronization:** Committed and pushed to `dev` branch on both `WhiteLabelEcommerce` (`D:\mtEcomWhite`) and `plexivia.online` (`D:\plexivia.online`).

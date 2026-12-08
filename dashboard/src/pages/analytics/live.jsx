@@ -131,7 +131,7 @@ export default function AnalyticsLive() {
                       className={`inline-flex h-4 shrink-0 items-center rounded px-1 text-[10px] font-bold leading-none text-white ${
                         e.site === 'store' ? 'bg-green-600' : 'bg-blue-600'
                       }`}
-                      title={e.site === 'store' ? 'surokkha.store' : 'surokkha.shop'}
+                      title={e.site === 'store' ? 'plexivia.online' : 'surokkha.shop'}
                     >
                       {e.site === 'store' ? 'ST' : 'SH'}
                     </span>

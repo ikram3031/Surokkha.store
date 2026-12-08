@@ -36,7 +36,7 @@ const getFrontendLabel = (req, layer) => {
   const from = String(req.headers["origin"] || req.headers["referer"] || "").toLowerCase();
   if (from.includes("admin.") || from.includes("dashboard")) return "DASH";
   if (from.includes("surokkha.shop")) return "SHOP";
-  if (from.includes("surokkha.store") || from.includes("surokkhastore.shop")) return "STORE";
+  if (from.includes("plexivia.online") || from.includes("surokkhastore.shop")) return "STORE";
   return FALLBACK_BY_LAYER[layer] || String(layer).toUpperCase();
 };
 

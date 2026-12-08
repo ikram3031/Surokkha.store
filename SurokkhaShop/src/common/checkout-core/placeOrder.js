@@ -44,7 +44,7 @@ export const sendOrder = async (payload, { honeypot = '', withToken = false } = 
     clientSignals: collectClientSignals(honeypot),
   };
   const token = withToken ? getCustomerToken() : null;
-  const base = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.store').replace(/\/$/, '');
+  const base = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.shop').replace(/\/$/, '');
   try {
     const res = await minDelay(fetch(`${base}/api/v1/orders/new-order`, {
       method: 'POST',

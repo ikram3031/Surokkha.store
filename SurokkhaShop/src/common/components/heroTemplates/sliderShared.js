@@ -1,6 +1,6 @@
 import { useStore } from '../../store/useStore';
 
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.shop';
 
 export const PALETTE = {
   ivory: '#FAF6EF',

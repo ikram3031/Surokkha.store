@@ -32,7 +32,7 @@ export const dispatchTwoFactorSetupEmail = async ({ user, secret }) => {
       },
     });
 
-    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `noreply@${clientConfig?.domain || "surokkha.store"}`;
+    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `noreply@${clientConfig?.domain || "plexivia.online"}`;
     const fromAddress = `"${brandName}" <${fromEmail}>`;
 
     const htmlContent = buildTwoFactorQrEmailHtml({

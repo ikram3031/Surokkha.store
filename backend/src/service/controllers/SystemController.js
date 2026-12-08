@@ -150,7 +150,7 @@ export const purgeSystemCache = async (req, res, next) => {
       if (requestedDomain === 'shop' || requestedDomain.includes('shop')) {
         zonesToPurge.push({ domain: 'surokkha.shop', zoneId: (ZONE_MAP['surokkha.shop'] || '') });
       } else if (requestedDomain === 'store' || requestedDomain.includes('store')) {
-        zonesToPurge.push({ domain: 'surokkha.store', zoneId: dbZoneId || (ZONE_MAP['surokkha.store'] || '') });
+        zonesToPurge.push({ domain: 'plexivia.online', zoneId: dbZoneId || (ZONE_MAP['plexivia.online'] || '') });
       } else if (ZONE_MAP[requestedDomain]) {
         zonesToPurge.push({ domain: requestedDomain, zoneId: ZONE_MAP[requestedDomain] });
       }
@@ -166,7 +166,7 @@ export const purgeSystemCache = async (req, res, next) => {
         });
       }
       if (zonesToPurge.length === 0) {
-        const zoneId = dbZoneId || config.cloudflare?.zoneId || ZONE_MAP[domain] || ZONE_MAP[clientKey] || (ZONE_MAP['surokkha.store'] || '');
+        const zoneId = dbZoneId || config.cloudflare?.zoneId || ZONE_MAP[domain] || ZONE_MAP[clientKey] || (ZONE_MAP['plexivia.online'] || '');
         zonesToPurge.push({ domain, zoneId });
       }
     }

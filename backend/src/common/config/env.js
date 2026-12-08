@@ -31,7 +31,7 @@ const envSchema = z.object({
   FB_PIXEL_ID: z.string().optional().default(""),
   FB_ACCESS_TOKEN: z.string().optional().default(""),
   FB_TEST_EVENT_CODE: z.string().optional().default(""),
-  // Per-site Meta Pixel / CAPI credentials (surokkha.store and surokkha.shop)
+  // Per-site Meta Pixel / CAPI credentials (plexivia.online and surokkha.shop)
   FB_PIXEL_ID_STORE: z.string().optional().default(""),
   FB_ACCESS_TOKEN_STORE: z.string().optional().default(""),
   FB_TEST_EVENT_CODE_STORE: z.string().optional().default(""),

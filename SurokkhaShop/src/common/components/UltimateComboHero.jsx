@@ -2,7 +2,7 @@ import React from 'react';
 import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.shop';
 
 // 30-piece combo: 1x MO Blue + 1x MO Pink + 1x MO White retail box (10 pcs each)
 const ULTIMATE_COMBO_SLUG = 'ultimate-30';

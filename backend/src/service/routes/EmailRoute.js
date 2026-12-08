@@ -13,7 +13,7 @@ const sendEmail = async ({ toEmail, subject, text, html }) => {
     throw new Error("SMTP credentials are not configured");
   }
   const fromName = smtpConfig.fromName || config.brandName || "Surokkha";
-  const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || "surokkha.store"}`;
+  const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || "plexivia.online"}`;
   
   return await transport.sendMail({
     from: `"${fromName}" <${fromEmail}>`,
@@ -71,8 +71,8 @@ const handleInvoiceRequest = async (req, res) => {
   const invoiceNumber = req.body.invoiceNumber || req.query.invoiceNumber || `INV-${Date.now()}`;
   const sellerBrand = req.body.sellerName || req.query.sellerName || config.brandName || "Surokkha";
   const sellerAddress = req.body.sellerAddress || req.query.sellerAddress || config.contact?.address || config.address || "Dhaka, Bangladesh";
-  const invoiceDomain = config.domain || "surokkha.store";
-  const invoiceLogo = req.body.logoUrl || req.query.logoUrl || config.logoUrl || "https://admin.surokkha.store/surokkha_logo.png";
+  const invoiceDomain = config.domain || "plexivia.online";
+  const invoiceLogo = req.body.logoUrl || req.query.logoUrl || config.logoUrl || "https://admin.plexivia.online/surokkha_logo.png";
 
   const invoiceData = {
     invoiceNumber,

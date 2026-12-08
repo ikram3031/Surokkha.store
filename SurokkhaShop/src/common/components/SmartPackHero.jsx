@@ -2,7 +2,7 @@ import React from 'react';
 import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.shop';
 
 // 15-piece Smart Pack: 5x MO Blue + 5x MO Pink + 5x MO White
 const findSmartPack = (products) =>

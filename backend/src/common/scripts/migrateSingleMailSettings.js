@@ -10,7 +10,7 @@ import { StoreSettingsModel } from "../models/storeSettings.model.js";
 import { EmailMessageModel } from "../models/emailMessage.model.js";
 
 const isDryRun = process.argv.includes("--dry-run") || process.argv.includes("--dry");
-const PREFERRED_SUPPORT_MAILBOX = "support@surokkha.store";
+const PREFERRED_SUPPORT_MAILBOX = "support@plexivia.online";
 
 const sanitizeSettingsSummary = (doc) => {
   if (!doc) return null;

@@ -3,7 +3,7 @@ import { useStore, groupOfferDiscount } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 import { SITE_CONFIG } from '../config/siteConfig';
 
-const API_ORIGIN = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.store').replace(/\/$/, '');
+const API_ORIGIN = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.shop').replace(/\/$/, '');
 const mediaUrl = (src) => (!src ? '' : /^(https?:|data:)/.test(src) ? src : `${API_ORIGIN}/${String(src).replace(/^\//, '')}`);
 
 // One dashboard Group Offer on the Offers page: pick pieces, see the discount, add them to the cart together

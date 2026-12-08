@@ -1182,7 +1182,7 @@ export const sendOrderInvoiceEmail = async (req, res, next) => {
     }
 
     const brandDisplayName = smtpConfig.fromName || config.brandName || "Surokkha";
-    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || 'surokkha.store'}`;
+    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || 'plexivia.online'}`;
     const fromAddress = `"${brandDisplayName}" <${fromEmail}>`;
 
     const htmlContent = buildOrderInvoiceEmailHtml({ order: formattedOrderData });

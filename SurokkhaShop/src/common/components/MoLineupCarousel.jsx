@@ -34,7 +34,7 @@ const GRID_CLASS = 'grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 content-sta
 // Product showcases picked in the dashboard (Settings → Products Showcases), one request per page load
 let showcaseRequest = null;
 const loadShowcases = () => {
-  const base = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.store').replace(/\/$/, '');
+  const base = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.shop').replace(/\/$/, '');
   showcaseRequest ??= fetch(`${base}/api/v1/store-utils`, { headers: { Accept: 'application/json' } })
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => j?.data || {})

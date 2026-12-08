@@ -80,8 +80,8 @@ export const sendInvitationEmail = async ({ user, inviteUrl, inviter = null }) =
     }
 
     const brandName = smtpConfig.fromName || clientConfig?.brandName || "Surokkha";
-    const logoUrl = clientConfig?.logoUrl || "https://admin.surokkha.store/surokkha_logo.png";
-    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `noreply@${clientConfig?.domain || "surokkha.store"}`;
+    const logoUrl = clientConfig?.logoUrl || "https://admin.plexivia.online/surokkha_logo.png";
+    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `noreply@${clientConfig?.domain || "plexivia.online"}`;
     const fromAddress = `"${brandName}" <${fromEmail}>`;
 
     const info = await transport.sendMail({
@@ -210,7 +210,7 @@ export const createUser = async (req, res, next) => {
     }
 
     const origin = req.headers.origin || req.headers.referer || "";
-    let domainUrl = clientConfig?.dashboardUrl || "https://admin.surokkha.store";
+    let domainUrl = clientConfig?.dashboardUrl || "https://admin.plexivia.online";
     if (payload.domain) {
       domainUrl = payload.domain.startsWith("http") ? payload.domain : `https://${payload.domain}`;
     } else if (origin) {
@@ -278,7 +278,7 @@ export const resendInvitation = async (req, res, next) => {
     await user.save();
 
     const origin = req.headers.origin || req.headers.referer || "";
-    let domainUrl = clientConfig?.dashboardUrl || "https://admin.surokkha.store";
+    let domainUrl = clientConfig?.dashboardUrl || "https://admin.plexivia.online";
     if (req.body?.domain) {
       domainUrl = req.body.domain.startsWith("http") ? req.body.domain : `https://${req.body.domain}`;
     } else if (origin) {

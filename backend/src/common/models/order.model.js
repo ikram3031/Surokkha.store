@@ -176,7 +176,7 @@ const orderSchema = new Schema(
     orderNotes: { type: String, trim: true, default: "", maxlength: 1000 },
     orderType: { type: String, enum: ["online", "instore", "custom"], default: "online", index: true },
     siteKey: { type: String, trim: true, default: "store", index: true },
-    clientDomain: { type: String, trim: true, default: "surokkha.store" },
+    clientDomain: { type: String, trim: true, default: "plexivia.online" },
     items: { type: [orderItemSchema], required: true, validate: [(items) => items.length > 0, "items must contain at least one item"] },
     totals: { type: orderTotalsSchema, required: true },
     courier: { type: courierInfoSchema, default: () => ({}) },

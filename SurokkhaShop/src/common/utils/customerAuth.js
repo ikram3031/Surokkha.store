@@ -1,6 +1,6 @@
 import { SITE_CONFIG } from '../config/siteConfig';
 
-const API_BASE_URL = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.store').replace(/\/$/, '');
+const API_BASE_URL = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.shop').replace(/\/$/, '');
 const AUTH_URL = `${API_BASE_URL}/api/v1/customer-auth`;
 const TOKEN_KEY = 'surokkha-customer-token';
 

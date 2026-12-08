@@ -5,7 +5,7 @@ import {
   testMetaCapiConnection,
 } from "../../common/services/facebookCapi.service.js";
 
-// Store (surokkha.store) Meta Pixel settings: kept in their own document, separate from the shop's
+// Store (plexivia.online) Meta Pixel settings: kept in their own document, separate from the shop's
 
 // Retrieves the store's Meta Pixel and Conversions API settings
 export const getStoreMetaPixelSettings = async (req, res, next) => {

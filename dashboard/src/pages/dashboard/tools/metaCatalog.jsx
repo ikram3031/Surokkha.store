@@ -1746,7 +1746,7 @@ const MetaCatalogGenerator = () => {
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                    <span>1. Surokkha Store Feed (surokkha.store)</span>
+                    <span>1. Surokkha Store Feed (plexivia.online)</span>
                   </span>
                   <span className="text-[10px] text-muted-foreground font-mono">Pixel: {storeSite.pixelId || 'not set'}</span>
                 </div>

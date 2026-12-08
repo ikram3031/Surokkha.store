@@ -254,15 +254,20 @@
     "clientId": "05",
     "clientKey": "surokkha",
     "orderPrefix": "SH",
-    "brandName": "Surokkha Shop",
-    "domain": "surokkha.shop",
-    "supportEmail": "support@surokkha.shop",
+    "brandName": "Surokkha",
+    "domain": "plexivia.online",
+    "supportEmail": "support@plexivia.online",
     "phone": "01600905774",
     "supportPhone": "01600905774",
     "whatsappNumber": "01600905774",
-    "apiBaseUrl": "https://api.surokkha.store",
-    "dashboardUrl": "https://admin.surokkha.store",
-    "storefrontUrl": "https://surokkha.shop",
+    "apiBaseUrl": "https://api.plexivia.online",
+    "serviceApiBaseUrl": "https://service.plexivia.online",
+    "dashboardUrl": "https://admin.plexivia.online",
+    "dashboardUrls": [
+      "https://admin.plexivia.online",
+      "https://admin.surokkha.shop"
+    ],
+    "storefrontUrl": "https://plexivia.online",
     "routes": {
       "shop": "/shop",
       "category": "/shop/:category",
@@ -356,20 +361,20 @@
           "advancedMatching": true
         },
         "supportEmail": "support@surokkha.shop",
-        "apiBaseUrl": "https://api.surokkha.store",
+        "apiBaseUrl": "https://api.surokkha.shop",
         "invoicePath": "/api/v1/orders",
         "logo": "surokkha_logo.png",
         "logoDark": "surokkha_logo_dark.png"
       },
       "store": {
         "key": "store",
-        "domain": "surokkha.store",
-        "url": "https://surokkhastore.shop",
-        "storefrontUrl": "https://surokkhastore.shop",
-        "name": "Surokkha Store",
+        "domain": "plexivia.online",
+        "url": "https://plexivia.online",
+        "storefrontUrl": "https://plexivia.online",
+        "name": "Plexivia Store",
         "orderPrefix": "ST",
-        "supportEmail": "support@surokkha.store",
-        "apiBaseUrl": "https://web.surokkha.store",
+        "supportEmail": "support@plexivia.online",
+        "apiBaseUrl": "https://api.plexivia.online",
         "invoicePath": "/store/v1/orders",
         "logo": "surokkha_store_logo.png",
         "logoDark": "surokkha_store_logo_dark.png"
@@ -377,7 +382,7 @@
     },
     "checkout": {
       "requireArea": true,
-      "minAddressLength": 5
+      "minAddressLength": 10
     },
     "cloudflare": {
       "isEnabled": true,

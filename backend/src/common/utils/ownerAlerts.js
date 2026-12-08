@@ -14,7 +14,7 @@ export const alertOwners = async ({ subject, lines }) => {
     ]);
 
     const brandName = smtpConfig.fromName || config?.brandName || "Surokkha";
-    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config?.domain || "surokkha.store"}`;
+    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config?.domain || "plexivia.online"}`;
     const fromAddress = `"${brandName}" <${fromEmail}>`;
     const fullSubject = `[Security] ${subject}`;
     const text = lines.join("\n");

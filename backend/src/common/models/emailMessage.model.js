@@ -39,7 +39,7 @@ const emailMessageSchema = new Schema(
       type: String,
       index: true,
     },
-    // Which mailbox the message belongs to: "shop" (main support mailbox) or "store" (surokkha.store support@)
+    // Which mailbox the message belongs to: "shop" (main support mailbox) or "store" (plexivia.online support@)
     mailbox: {
       type: String,
       enum: ["shop", "store"],

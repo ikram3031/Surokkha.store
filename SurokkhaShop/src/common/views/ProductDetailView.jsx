@@ -160,7 +160,7 @@ const ProductDetailView = () => {
       if (baseProduct && baseProduct.itemType === 'item') {
         type = 'item';
       }
-      const cleanBase = (API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
+      const cleanBase = (API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '');
       let url = `${cleanBase}/api/v1/${type}s/${selectedSlug}`;
       try {
         let res = await fetch(url);
@@ -204,7 +204,7 @@ const ProductDetailView = () => {
     if (!trimmed || trimmed === '#' || trimmed === '/#' || trimmed.toLowerCase() === 'null' || trimmed.toLowerCase() === 'undefined') {
       return null;
     }
-    const cleanBase = (API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
+    const cleanBase = (API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '');
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       try {
         const urlObj = new URL(trimmed);

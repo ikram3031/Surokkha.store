@@ -92,7 +92,7 @@ export const createServiceApp = async () => {
   app.get("/api/v2/swagger.json", (req, res) => res.redirect("/api-docs/swagger.json"));
   app.get("/api/v1/swagger.json", (req, res) => res.redirect("/api-docs/swagger.json"));
 
-  // Store (surokkha.store) settings live apart from the shop's /api/v2 ones
+  // Store (plexivia.online) settings live apart from the shop's /api/v2 ones
   app.use("/store/v2/settings", storeSettingsRouter);
 
   // Primary Dashboard Service router mounted at /api/v2

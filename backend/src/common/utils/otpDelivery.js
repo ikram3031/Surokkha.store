@@ -37,10 +37,10 @@ This code will expire in 10 minutes.
 
 If you did not request this, please ignore this email.`;
 
-  const logoUrl = config.logoUrl || "https://admin.surokkha.store/surokkha_logo.png";
+  const logoUrl = config.logoUrl || "https://admin.plexivia.online/surokkha_logo.png";
   const html = buildOtpEmailHtml({ name, otp, type, logoUrl });
   const fromName = brandName;
-  const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || "surokkha.store"}`;
+  const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || "plexivia.online"}`;
   const fromAddress = `"${fromName}" <${fromEmail}>`;
   const webmailAddress = await getWebmailAddress();
 
@@ -80,7 +80,7 @@ export const sendPasswordChangedEmail = async ({
     if (!toEmail) return { delivered: false, reason: "No email address" };
     const { transport, config: smtpConfig } = await getSmtpTransport();
     const brandName = smtpConfig.fromName || config.brandName || "Surokkha";
-    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || "surokkha.store"}`;
+    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || "plexivia.online"}`;
     const fromAddress = `"${brandName}" <${fromEmail}>`;
     const webmailAddress = await getWebmailAddress();
 
@@ -128,7 +128,7 @@ export const sendForgotPasswordAlertEmail = async ({ user, ip, log = console }) 
     if (!user?.email) return { sent: false, delivered: false, reason: "No user email" };
     const [smtpConfig, webmailAddress] = await Promise.all([getSmtpConfig(), getWebmailAddress()]);
     const brandName = smtpConfig.fromName || config.brandName || "Surokkha";
-    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config.domain || "surokkha.store"}`;
+    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config.domain || "plexivia.online"}`;
     const when = new Date().toLocaleString("en-GB", { timeZone: "Asia/Dhaka" });
     const lines = [
       ["Name", user.name || "-"],

@@ -148,6 +148,10 @@ export const getDynamicCorsConfig = (envAllowedOrigins = "") => {
     "http://127.0.0.1:8005",
     "https://surokkha.shop",
     "https://www.surokkha.shop",
+    "https://admin.surokkha.shop",
+    "https://plexivia.online",
+    "https://www.plexivia.online",
+    "https://admin.plexivia.online",
   ];
   localOrigins.forEach((o) => origins.add(o));
 
@@ -170,7 +174,13 @@ export const getDynamicCorsConfig = (envAllowedOrigins = "") => {
       });
     }
 
-    [cfg.storefrontUrl, cfg.dashboardUrl, cfg.apiBaseUrl].forEach((url) => {
+    [
+      cfg.storefrontUrl,
+      cfg.dashboardUrl,
+      cfg.apiBaseUrl,
+      cfg.serviceApiBaseUrl,
+      ...(Array.isArray(cfg.dashboardUrls) ? cfg.dashboardUrls : []),
+    ].forEach((url) => {
       if (url) {
         buildUrlVariations(url).forEach((v) => origins.add(v));
         const kw = extractDomainKeyword(url);
@@ -186,12 +196,13 @@ export const getDynamicCorsConfig = (envAllowedOrigins = "") => {
           const kw = extractDomainKeyword(site.domain);
           if (kw) keywords.add(kw);
         }
-        const siteUrl = site?.url || site?.storefrontUrl;
-        if (siteUrl) {
-          buildUrlVariations(siteUrl).forEach((v) => origins.add(v));
-          const kw = extractDomainKeyword(siteUrl);
-          if (kw) keywords.add(kw);
-        }
+        [site?.url, site?.storefrontUrl, site?.apiBaseUrl].forEach((siteUrl) => {
+          if (siteUrl) {
+            buildUrlVariations(siteUrl).forEach((v) => origins.add(v));
+            const kw = extractDomainKeyword(siteUrl);
+            if (kw) keywords.add(kw);
+          }
+        });
       });
     }
   });

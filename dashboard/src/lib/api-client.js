@@ -21,7 +21,7 @@ export const getApiBaseUrl = () => {
     clientConfig?.dashboardApiUrl ||
     clientConfig?.serviceApiBaseUrl ||
     clientConfig?.apiBaseUrl ||
-    'https://admin.surokkha.store'
+    'https://admin.plexivia.online'
   );
 };
 
@@ -31,7 +31,7 @@ export const getStorefrontApiBaseUrl = () => {
     import.meta.env.VITE_STOREFRONT_API_BASE_URL ||
     clientConfig?.storefrontApiUrl ||
     clientConfig?.apiBaseUrl ||
-    'https://api.surokkha.store'
+    'https://api.plexivia.online'
   );
 };
 
@@ -43,7 +43,7 @@ export const getWebSocketUrl = () => {
     const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${protocol}//${url.host}/ws`;
   } catch (_) {
-    return 'wss://admin.surokkha.store/ws';
+    return 'wss://admin.plexivia.online/ws';
   }
 };
 

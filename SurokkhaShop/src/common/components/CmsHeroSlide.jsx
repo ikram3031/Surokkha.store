@@ -1,7 +1,7 @@
 import React from 'react';
 import { useStore } from '../store/useStore';
 
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.shop';
 
 // Resolves a stored image path into a full URL
 const resolveImage = (path) => {

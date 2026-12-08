@@ -142,7 +142,7 @@ export const forwardContactInquiryToAdmin = async ({ name, email, phone, subject
     ]);
 
     const fromName = smtpConfig.fromName || config.brandName || "Surokkha";
-    const fallbackEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config.domain || "surokkha.store"}`;
+    const fallbackEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config.domain || "plexivia.online"}`;
     const fromAddress = smtpConfig.fromAddress || { name: fromName, address: fallbackEmail };
 
     let recipients = [];

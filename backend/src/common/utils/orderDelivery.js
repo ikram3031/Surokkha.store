@@ -37,7 +37,7 @@ export const sendOrderEmailsAsynchronously = (order, { actorName = "" } = {}) =>
 
       const activeClientKey = (order.client || config.clientKey || process.env.CLIENT_NAME || env.CLIENT_NAME || "surokkha").toLowerCase().trim();
       const brandDisplayName = smtpConfig.fromName || config.brandName || "Surokkha";
-      const fromEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config.domain || 'surokkha.store'}`;
+      const fromEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config.domain || 'plexivia.online'}`;
       const fromAddress = { name: brandDisplayName, address: fromEmail };
       const customerReplyTo = webmailAddress ? { name: brandDisplayName, address: webmailAddress } : fromAddress;
       console.log(`[Email Notification] Preparing order emails via SMTP (${smtpConfig.host}:${smtpConfig.port}, user: ${fromEmail})...`);
@@ -153,8 +153,8 @@ export const sendOrderEmailsAsynchronously = (order, { actorName = "" } = {}) =>
       const emailLogoUrl = (config.logoUrl && config.logoUrl.startsWith("http"))
         ? config.logoUrl
         : (activeClientKey === "surokkha"
-            ? "https://admin.surokkha.store/surokkha_logo.png"
-            : (config.domain ? `https://${config.domain}${config.logoUrl || '/uploads/assets/logo.webp'}` : "https://admin.surokkha.store/surokkha_logo.png"));
+            ? "https://admin.plexivia.online/surokkha_logo.png"
+            : (config.domain ? `https://${config.domain}${config.logoUrl || '/uploads/assets/logo.webp'}` : "https://admin.plexivia.online/surokkha_logo.png"));
 
       let templateConfig = null;
       try {

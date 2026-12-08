@@ -1,7 +1,7 @@
 # Pathao Courier Merchant API (Aladdin API v1)
 ## Complete Technical Specification & Integration Reference
 
-This document provides a comprehensive, production-grade technical specification of the **Pathao Courier Merchant API** (`aladdin/api/v1`). It covers authentication, store management, geo-hierarchy, pricing calculation, order creation, bulk dispatch, live tracking, and architectural integration with **Surokkha.store**.
+This document provides a comprehensive, production-grade technical specification of the **Pathao Courier Merchant API** (`aladdin/api/v1`). It covers authentication, store management, geo-hierarchy, pricing calculation, order creation, bulk dispatch, live tracking, and architectural integration with **plexivia.online**.
 
 ---
 
@@ -26,7 +26,7 @@ This document provides a comprehensive, production-grade technical specification
 7. [Tracking & Status Reconciliation](#7-tracking--status-reconciliation)
    - [7.1 Order Short Info / Live Tracking](#71-get-order-short-info)
    - [7.2 Status Lifecycle & Transition Matrix](#72-status-lifecycle--transition-matrix)
-8. [Surokkha.store Implementation Mapping](#8-surokkhastore-implementation-mapping)
+8. [plexivia.online Implementation Mapping](#8-surokkhastore-implementation-mapping)
 
 ---
 
@@ -580,7 +580,7 @@ curl --location 'https://api-hermes.pathao.com/aladdin/api/v1/orders/PT12345678/
 
 ### 7.2 Status Lifecycle & Transition Matrix
 
-Pathao consignment statuses map into internal **Surokkha.store** statuses as follows:
+Pathao consignment statuses map into internal **plexivia.online** statuses as follows:
 
 | Pathao Status | Pathao Slug | Surokkha Order Status | Payment Action | Reconciliation Impact |
 | :--- | :--- | :--- | :--- | :--- |
@@ -594,9 +594,9 @@ Pathao consignment statuses map into internal **Surokkha.store** statuses as fol
 
 ---
 
-## 8. Surokkha.store Implementation Mapping
+## 8. plexivia.online Implementation Mapping
 
-The following table summarizes how each Pathao endpoint is consumed by the **Surokkha.store** backend services:
+The following table summarizes how each Pathao endpoint is consumed by the **plexivia.online** backend services:
 
 ```mermaid
 graph TD
@@ -623,4 +623,4 @@ graph TD
 | `/orders/{id}/info` | `getPathaoOrderInfo(id)` | `trackOrderController` | `GET /api/v1/courier/pathao/orders/:id/track` |
 
 ---
-*Document Version: 1.0.0 — Generated for Surokkha.store Courier Integration.*
+*Document Version: 1.0.0 — Generated for plexivia.online Courier Integration.*

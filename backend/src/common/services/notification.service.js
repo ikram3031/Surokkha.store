@@ -68,7 +68,7 @@ export const sendSystemMail = async ({ to = [], subject, html, text, replyTo, fr
   try {
     const [{ transport, config: smtp }, webmailAddress] = await Promise.all([getSmtpTransport(), getWebmailAddress()]);
     const brand = smtp.fromName || config.brandName || "Surokkha";
-    const fromEmail = smtp.fromEmail || smtp.user || webmailAddress || `no-reply@${config.domain || "surokkha.store"}`;
+    const fromEmail = smtp.fromEmail || smtp.user || webmailAddress || `no-reply@${config.domain || "plexivia.online"}`;
     const from = { name: fromName || brand, address: fromEmail };
     const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
     const mail = { from, subject, html, text, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) };

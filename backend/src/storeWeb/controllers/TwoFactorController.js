@@ -46,7 +46,7 @@ export const sendQrCodeEmail = async (req, res, next) => {
       return res.status(500).json({ status: "error", message: "SMTP service is not configured" });
     }
     const fromName = smtpConfig.fromName || config.brandName || "Surokkha";
-    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `noreply@${config.domain || "surokkha.store"}`;
+    const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `noreply@${config.domain || "plexivia.online"}`;
     const fromAddress = `"${fromName}" <${fromEmail}>`;
 
     const htmlContent = buildTwoFactorQrEmailHtml({ name: user.name, secret, siteKey: "store" });

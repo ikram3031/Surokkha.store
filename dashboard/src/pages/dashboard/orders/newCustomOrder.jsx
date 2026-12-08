@@ -940,7 +940,7 @@ const NewCustomOrderPage = () => {
 
   const handleDownloadInvoice = () => {
     if (!completedOrder) return;
-    const apiBase = (baseURL || getApiBaseUrl() || 'https://admin.surokkha.store').replace(/\/$/, '');
+    const apiBase = (baseURL || getApiBaseUrl() || 'https://admin.plexivia.online').replace(/\/$/, '');
     const orderIdentifier = completedOrder?.order?._id || completedOrder?.order?.id || completedOrder?.order?.did || completedOrder?.orderNumber;
     window.open(`${apiBase}/api/v1/orders/${orderIdentifier}/invoice`, '_blank', 'noopener,noreferrer');
   };
@@ -948,7 +948,7 @@ const NewCustomOrderPage = () => {
   const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
   const handleSendWhatsApp = async () => {
     if (!completedOrder || sendingWhatsApp) return;
-    const apiBase = (baseURL || getApiBaseUrl() || 'https://admin.surokkha.store').replace(/\/$/, '');
+    const apiBase = (baseURL || getApiBaseUrl() || 'https://admin.plexivia.online').replace(/\/$/, '');
     const orderIdentifier = completedOrder?.order?._id || completedOrder?.order?.id || completedOrder?.order?.did || completedOrder?.orderNumber;
     setSendingWhatsApp(true);
     try {

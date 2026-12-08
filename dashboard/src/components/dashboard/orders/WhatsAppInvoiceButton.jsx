@@ -11,7 +11,7 @@ export function WhatsAppInvoiceButton({ order, label = 'Send via WhatsApp', show
 
   const handleClick = async () => {
     if (!order || sending) return;
-    const apiBase = (baseURL || getApiBaseUrl() || 'https://admin.surokkha.store').replace(/\/$/, '');
+    const apiBase = (baseURL || getApiBaseUrl() || 'https://admin.plexivia.online').replace(/\/$/, '');
     const orderIdentifier = order._id || order.id || order.did || order.orderNumber;
     const phone = order.shippingInfo?.phone || order.billingInfo?.phone || order.customer?.phone || order.phone || '';
     setSending(true);

@@ -68,7 +68,7 @@ export default function ProductArtwork({
   if (rawImg && typeof rawImg === 'string') {
     const trimmed = rawImg.trim();
     if (trimmed !== '' && trimmed !== '#' && trimmed !== '/#' && trimmed.toLowerCase() !== 'null' && trimmed.toLowerCase() !== 'undefined') {
-      const cleanBase = (API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
+      const cleanBase = (API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '');
       if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
         try {
           const urlObj = new URL(trimmed);
@@ -94,7 +94,7 @@ export default function ProductArtwork({
     setImgLoaded(false);
   }, [rawImg, customImageUrl, productKey]);
 
-  const uploadsPrefix = `${(API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '')}/uploads/`;
+  const uploadsPrefix = `${(API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '')}/uploads/`;
   const resizedUrl = sizes && resolvedImgUrl && resolvedImgUrl.startsWith(uploadsPrefix)
     ? resolvedImgUrl.replace('/uploads/', '/uploads-resized/600/')
     : null;

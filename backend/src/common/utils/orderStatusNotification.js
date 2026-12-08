@@ -81,7 +81,7 @@ export const notifyOrderStatusChange = (order, previousStatus) => {
       const email = buildOrderStatusEmail({ status, order: await formatOrder(raw) });
       if (!email) return;
       const brand = smtp.fromName || config.brandName || "Surokkha";
-      const fromEmail = smtp.fromEmail || smtp.user || `no-reply@${config.domain || "surokkha.store"}`;
+      const fromEmail = smtp.fromEmail || smtp.user || `no-reply@${config.domain || "plexivia.online"}`;
       const fromAddress = { name: brand, address: fromEmail };
       const webmailAddress = await getWebmailAddress();
       await transport.sendMail({

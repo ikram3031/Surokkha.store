@@ -1,7 +1,7 @@
 # RedX Courier OpenAPI (v1.0.0-beta)
 ## Complete Technical Specification & Integration Reference
 
-This document specifies the **RedX OpenAPI** (`v1.0.0-beta`) as published at <https://redx.com.bd/developer-api/>, and how it is integrated into **Surokkha.store**. It covers authentication, areas, pickup stores, charge calculation, parcel creation and cancellation, tracking, the webhook, and the multi-courier controls (Settings → Couriers).
+This document specifies the **RedX OpenAPI** (`v1.0.0-beta`) as published at <https://redx.com.bd/developer-api/>, and how it is integrated into **plexivia.online**. It covers authentication, areas, pickup stores, charge calculation, parcel creation and cancellation, tracking, the webhook, and the multi-courier controls (Settings → Couriers).
 
 ---
 
@@ -16,7 +16,7 @@ This document specifies the **RedX OpenAPI** (`v1.0.0-beta`) as published at <ht
 8. [Webhook](#8-webhook)
 9. [Status Lifecycle & Mapping](#9-status-lifecycle--mapping)
 10. [Multi-courier Controls (Settings → Couriers)](#10-multi-courier-controls-settings--couriers)
-11. [Surokkha.store Implementation Mapping](#11-surokkhastore-implementation-mapping)
+11. [plexivia.online Implementation Mapping](#11-surokkhastore-implementation-mapping)
 12. [Sandbox Test Results](#12-sandbox-test-results-2026-11-06)
 13. [Setup Checklist](#13-setup-checklist)
 
@@ -209,7 +209,7 @@ Mapping code: `service/services/redxCourierEvents.service.js` (`redxSlugFor`, `r
 
 ---
 
-## 11. Surokkha.store Implementation Mapping
+## 11. plexivia.online Implementation Mapping
 
 ```mermaid
 graph TD
@@ -276,4 +276,4 @@ Not covered: the webhook, because the sandbox can't reach a local dev server, an
 5. Open an order and use **Send with courier ▾** → RedX (or **Send with RedX** if RedX is the only active courier).
 
 ---
-*Document Version: 1.0.0 — RedX Courier Integration for Surokkha.store.*
+*Document Version: 1.0.0 — RedX Courier Integration for plexivia.online.*

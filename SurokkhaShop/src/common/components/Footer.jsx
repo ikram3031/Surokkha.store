@@ -10,7 +10,7 @@ export default function Footer() {
   
   const displayDomain = 'Surokkha.shop';
 
-  const facebookUrl = SITE_CONFIG?.facebookUrl || 'https://www.facebook.com/surokkha.store.bd';
+  const facebookUrl = SITE_CONFIG?.facebookUrl || 'https://www.facebook.com/plexivia.online.bd';
   const instagramUrl = SITE_CONFIG?.instagramUrl || 'https://instagram.com/surokkha.shop';
   const whatsappUrl = `https://wa.me/88${SITE_CONFIG?.whatsappNumber || '01600905774'}`;
 

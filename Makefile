@@ -1,121 +1,99 @@
-.PHONY: deploy deploy-notify build-shop build-store build-dashboard build-frontend restart-backend status logs down help sync-config
+.PHONY: deploy deploy-notify store shop build-store build-shop build-bg build-backend build-admin build-dashboard build-frontend restart-backend status logs down help sync-config
 
-# ── Surokkha Shop Environment & Paths (Native VPS: systemd + Nginx) ──
+# ── Surokkha & Plexivia — Full Docker Deployment ──────────────
 CLIENT := surokkha
+COMPOSE := docker compose -f docker-compose.prod.yml
 
 # ── Targets ───────────────────────────────────────────────────
 
 help:
 	@echo "=========================================================="
-	@echo " Surokkha Shop — Native VPS Deployment Automation"
+	@echo " Surokkha Shop & Plexivia — Docker Deployment Automation"
 	@echo "=========================================================="
 	@echo ""
-	@echo "Component Builds (Native VPS Mode):"
-	@echo "  make deploy             Pull latest, build shop + dashboard, restart backend"
-	@echo "  make build-shop         Build SurokkhaShop and deploy to /opt/clients/surokkha/shop"
-	@echo "  make build-store        Build SurokkhaStore Docker image and (re)start it on 127.0.0.1:3001"
-	@echo "  make build-dashboard    Build Admin Dashboard and deploy to /opt/clients/surokkha/dashboard"
-	@echo "  make restart-backend    Restart the backend services (surokkha-storefront, surokkha-storeweb & surokkha-dashboard)"
+	@echo "Full Deployment:"
+	@echo "  make deploy             Pull Live, sync config, rebuild all Docker containers"
 	@echo ""
-	@echo "Status & Health:"
-	@echo "  make status             Check the backend services and the Surokkha containers"
-	@echo "  make logs               Tail the backend service logs"
+	@echo "Individual Docker Builds:"
+	@echo "  make build-store        Build & restart PlexiviaStore (plexivia.online :3001) [alias: make store]"
+	@echo "  make build-shop         Build & restart SurokkhaShop (surokkha.shop :3000)    [alias: make shop]"
+	@echo "  make build-bg           Build & restart Backend APIs (storefront :5094, dashboard :5096) [alias: make build-backend]"
+	@echo "  make build-admin        Build & restart Admin Dashboard (:8005)               [alias: make build-dashboard]"
+	@echo "  make build-frontend     Build & restart both frontends (shop + store)"
+	@echo ""
+	@echo "Operations:"
+	@echo "  make restart-backend    Restart backend containers"
+	@echo "  make status             Show running Docker containers"
+	@echo "  make logs               Tail Docker container logs"
+	@echo "  make down               Stop app containers (keeps mongodb running)"
 	@echo "=========================================================="
 
 sync-config:
 	@node scripts/sync-config.js $(CLIENT) 2>/dev/null || true
 
-# ── Safe Native VPS Deployment (Default) ──────────────────────
-# Fetches Live and hard-resets to origin/Live (VPS builds dirty tracked files like package-lock.json, which makes `git pull` fail), builds the shop storefront & dashboard to their exact Nginx webroots, and restarts the backend services
 deploy:
-	@echo "🚀 Deploying Surokkha Shop [Live branch] using Native VPS Architecture..."
+	@echo "🚀 Deploying Surokkha & Plexivia [Live branch] via Docker..."
 	git fetch origin Live
 	git reset --hard origin/Live
 	@$(MAKE) sync-config
-	@# 1. Build and deploy Shop storefront
-	@if [ -d "SurokkhaShop" ]; then \
-		set -e; \
-		echo "📦 Building Surokkha Shop (surokkha.shop)..."; \
-		npm install --prefix SurokkhaShop; \
-		npm run build --prefix SurokkhaShop; \
-		mkdir -p /opt/clients/surokkha/shop; \
-		cp -r SurokkhaShop/dist/* /opt/clients/surokkha/shop/; \
-		echo "✓ Storefront (surokkha.shop) deployed to /opt/clients/surokkha/shop"; \
-	fi
-
-	@# 1b. Build and (re)start the SurokkhaStore container (surokkha.store)
+	@$(MAKE) build-bg
+	@$(MAKE) build-admin
+	@$(MAKE) build-shop
 	@$(MAKE) build-store
-
-	@# 2. Build and deploy Admin Dashboard
-	@if [ -d "dashboard" ]; then \
-		set -e; \
-		echo "📦 Building Admin Dashboard..."; \
-		npm install --prefix dashboard; \
-		npm run build --prefix dashboard; \
-		if [ -d "/var/www/admin.surokkha.store" ]; then \
-			mkdir -p /var/www/admin.surokkha.store/dist; \
-			cp -r dashboard/dist/* /var/www/admin.surokkha.store/dist/; \
-		fi; \
-		echo "✓ Admin Dashboard built and deployed"; \
-	fi
-
-	@# 3. Update Backend dependencies and restart the services
-	@if [ -d "backend" ]; then set -e; echo "📦 Updating Backend dependencies..."; npm install --prefix backend; fi
-	@$(MAKE) restart-backend
-
-	@# 4. Reload Nginx
+	@docker image prune -f >/dev/null 2>&1 || true
 	@systemctl reload nginx 2>/dev/null || true
-
-	@# 5. Record the deploy version (minor +1, rolls into major after 99), notify the dashboard bell and Webmail inbox
 	@bash scripts/deploy-notify.sh
-	@echo "🎉 Surokkha Shop deployment finished!"
+	@echo "🎉 Full Docker deployment finished!"
 
 deploy-notify:
 	@bash scripts/deploy-notify.sh
 
-build-shop:
-	@echo "📦 Building and deploying Surokkha Shop (surokkha.shop)..."
-	npm install --prefix SurokkhaShop
-	npm run build --prefix SurokkhaShop
-	@mkdir -p /opt/clients/surokkha/shop
-	@cp -r SurokkhaShop/dist/* /opt/clients/surokkha/shop/
-	@systemctl reload nginx 2>/dev/null || true
-	@echo "✓ Surokkha Shop deployed to /opt/clients/surokkha/shop!"
-
-# SurokkhaStore runs in Docker; --no-deps keeps compose from touching the live MongoDB container
 build-store:
-	@echo "🐳 Building and starting SurokkhaStore container (surokkha.store)..."
-	docker compose -f docker-compose.prod.yml up -d --build --no-deps frontend-store
+	@echo "🐳 Building & starting PlexiviaStore (plexivia.online)..."
+	$(COMPOSE) up -d --build --no-deps frontend-store
 	@docker image prune -f >/dev/null 2>&1 || true
-	@echo "✓ SurokkhaStore running on 127.0.0.1:$${STORE_FRONTEND_PORT:-3001}"
+	@echo "✓ PlexiviaStore running on 127.0.0.1:$${STORE_FRONTEND_PORT:-3001}"
 
-build-frontend: build-shop
+store: build-store
 
-build-dashboard:
-	@echo "📦 Building and deploying Surokkha Admin Dashboard..."
+build-shop:
+	@echo "🐳 Building & starting SurokkhaShop (surokkha.shop)..."
+	$(COMPOSE) up -d --build --no-deps frontend
+	@docker image prune -f >/dev/null 2>&1 || true
+	@echo "✓ SurokkhaShop running on 127.0.0.1:$${FRONTEND_PORT:-3000}"
+
+shop: build-shop
+
+build-bg:
+	@echo "🐳 Building & starting Backend APIs (storefront + dashboard)..."
 	@$(MAKE) sync-config
-	npm install --prefix dashboard
-	npm run build --prefix dashboard
-	@if [ -d "/var/www/admin.surokkha.store" ]; then \
-		mkdir -p /var/www/admin.surokkha.store/dist; \
-		cp -r dashboard/dist/* /var/www/admin.surokkha.store/dist/; \
-	fi
-	@systemctl reload nginx 2>/dev/null || true
-	@echo "✓ Admin Dashboard deployed to /var/www/admin.surokkha.store/dist!"
+	$(COMPOSE) up -d --build --no-deps backend-storefront backend-dashboard
+	@docker image prune -f >/dev/null 2>&1 || true
+	@echo "✓ Backend APIs running on 127.0.0.1:$${STOREFRONT_BACKEND_PORT:-5094} & $${DASHBOARD_BACKEND_PORT:-5096}"
+
+build-backend: build-bg
+
+build-admin:
+	@echo "🐳 Building & starting Admin Dashboard..."
+	@$(MAKE) sync-config
+	$(COMPOSE) up -d --build --no-deps dashboard
+	@docker image prune -f >/dev/null 2>&1 || true
+	@echo "✓ Admin Dashboard running on 127.0.0.1:$${DASHBOARD_PORT:-8005}"
+
+build-dashboard: build-admin
+
+build-frontend: build-shop build-store
 
 restart-backend:
-	@echo "🔄 Restarting the Surokkha backend services..."
-	systemctl restart surokkha-storefront surokkha-storeweb surokkha-dashboard
-	@sleep 3
-	systemctl is-active surokkha-storefront surokkha-storeweb surokkha-dashboard
-	@echo "✓ Backend services restarted and active"
+	@echo "🔄 Restarting Backend Docker containers..."
+	$(COMPOSE) restart backend-storefront backend-dashboard
+	@echo "✓ Backend containers restarted"
 
 status:
-	@systemctl status surokkha-storefront surokkha-storeweb surokkha-dashboard --no-pager
-	@docker ps --filter "name=surokkha-" --format "{{.Names}}	{{.Status}}	{{.Ports}}"
+	@$(COMPOSE) ps
 
 logs:
-	journalctl -u surokkha-storefront -u surokkha-storeweb -u surokkha-dashboard -f --no-tail
+	$(COMPOSE) logs -f --tail=100
 
 down:
-	systemctl stop surokkha-storefront surokkha-storeweb surokkha-dashboard
+	$(COMPOSE) stop backend-storefront backend-dashboard dashboard frontend frontend-store

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../store/useStore';
 
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.store';
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.shop';
 
 // One-day offer: MO Smart Pack for ৳450, today only (Bangladesh time, 12:00 AM – 11:59:59 PM).
 export const TODAY_OFFER = {

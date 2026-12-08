@@ -2,12 +2,12 @@
   "clientId": "05",
   "clientKey": "surokkha",
   "brandName": "Surokkha",
-  "domain": "surokkha.store",
-  "supportEmail": "support@surokkha.store",
+  "domain": "plexivia.online",
+  "supportEmail": "support@surokkha.shop",
   "phone": "01600905774",
-  "apiBaseUrl": "https://api.surokkha.store",
-  "dashboardUrl": "https://admin.surokkha.store",
-  "storefrontUrl": "https://surokkha.store",
+  "apiBaseUrl": "https://api.plexivia.online",
+  "dashboardUrl": "https://admin.plexivia.online",
+  "storefrontUrl": "https://plexivia.online",
   "routes": {
     "shop": "/shop",
     "category": "/shop/:category",
@@ -68,7 +68,7 @@
   },
   "cloudFlareAnalytics": {
     "active": true,
-    "domain": "surokkha.store"
+    "domain": "plexivia.online"
   },
   "googleAnalytics": {
     "streamName": "surokkha",

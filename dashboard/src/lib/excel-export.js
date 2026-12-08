@@ -211,14 +211,14 @@ Date: ${dateStr}
 =======================================================
 
 1. SUROKKHA STORE CATALOG:
-   - Target Storefront: https://surokkha.store
+   - Target Storefront: https://plexivia.online
    - File: meta_catalog_${storeName}_${dateStr}.${format}
-   - Scheduled Feed URL: https://api.surokkha.store/api/v1/products/feed/meta-catalog-store.csv
+   - Scheduled Feed URL: https://api.plexivia.online/api/v1/products/feed/meta-catalog-store.csv
 
 2. SUROKKHA SHOP CATALOG:
    - Target Storefront: https://surokkha.shop
    - File: meta_catalog_${shopName}_${dateStr}.${format}
-   - Scheduled Feed URL: https://api.surokkha.store/api/v1/products/feed/meta-catalog-shop.csv
+   - Scheduled Feed URL: https://api.surokkha.shop/api/v1/products/feed/meta-catalog-shop.csv
 
 INSTRUCTIONS FOR META COMMERCE MANAGER:
 1. Log in to Meta Commerce Manager (business.facebook.com/commerce).

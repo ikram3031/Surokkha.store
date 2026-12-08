@@ -12,7 +12,7 @@ import {
 import { authenticateToken, authorizeRoles, MARKETERS } from "../../common/middlewares/auth.middleware.js";
 import { alertOwnersOnAdminAction } from "../../common/utils/ownerAlerts.js";
 
-// Store (surokkha.store) settings, mounted at /store/v2/settings
+// Store (plexivia.online) settings, mounted at /store/v2/settings
 const storeSettingsRouter = Router();
 
 storeSettingsRouter.get("/public/meta-pixel", getStorePublicMetaPixelConfig);

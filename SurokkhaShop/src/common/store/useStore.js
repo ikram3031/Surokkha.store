@@ -405,7 +405,7 @@ export const useStore = create((set, get) => ({
   // Order counts per product; once loaded, every listing follows most-ordered first
   fetchPopularity: async () => {
     try {
-      const cleanBase = (API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
+      const cleanBase = (API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '');
       const res = await fetch(`${cleanBase}/api/v1/store-utils/popularity`, { headers: { 'Accept': 'application/json' } });
       if (!res.ok) return;
       const json = await res.json();
@@ -419,7 +419,7 @@ export const useStore = create((set, get) => ({
   fetchCategories: async () => {
     set({ isLoadingCategories: true });
     try {
-      const cleanBase = (API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
+      const cleanBase = (API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '');
       const res = await fetch(`${cleanBase}/api/v1/categories`, {
         headers: { 'Accept': 'application/json' }
       });
@@ -469,7 +469,7 @@ export const useStore = create((set, get) => ({
     if (singleSlug && missingSingleSlugs.has(singleSlug)) return;
     set({ isLoadingProducts: true, productsError: null });
     try {
-      const cleanBase = (API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
+      const cleanBase = (API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '');
       
       let productsResult = { status: 'rejected' };
       let itemsResult = { status: 'fulfilled', value: [] };
@@ -1133,7 +1133,7 @@ export const useStore = create((set, get) => ({
     if (get().hasFetchedPromo) return;
     set({ hasFetchedPromo: true });
     try {
-      const cleanBase = (API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
+      const cleanBase = (API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '');
       const res = await fetch(`${cleanBase}/api/v1/promo`);
       const json = res.ok ? await res.json() : null;
       const data = json?.data || {};
@@ -1150,7 +1150,7 @@ export const useStore = create((set, get) => ({
     if (get().isLoadingGroupOffers) return;
     set({ isLoadingGroupOffers: true });
     try {
-      const cleanBase = (API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
+      const cleanBase = (API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '');
       const res = await fetch(`${cleanBase}/api/v1/group-offers`);
       const json = res.ok ? await res.json() : null;
       set({ groupOffers: Array.isArray(json?.data) ? json.data : [] });

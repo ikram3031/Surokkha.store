@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SITE = 'https://surokkha.shop';
-const API = (process.env.VITE_API_BASE_URL || 'https://api.surokkha.store').replace(/\/$/, '');
+const API = (process.env.VITE_API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '');
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../public/sitemap.xml');
 
 const PAGES = [

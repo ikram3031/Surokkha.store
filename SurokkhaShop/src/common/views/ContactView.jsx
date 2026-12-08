@@ -7,9 +7,9 @@ const ContactView = () => {
   const navigateTo = useStore((state) => state.navigateTo);
   const showToast = useStore((state) => state.showToast);
 
-  const facebookUrl = SITE_CONFIG?.facebookUrl || 'https://www.facebook.com/surokkha.store.bd';
+  const facebookUrl = SITE_CONFIG?.facebookUrl || 'https://www.facebook.com/plexivia.online.bd';
   const instagramUrl = SITE_CONFIG?.instagramUrl || 'https://instagram.com/surokkha.shop';
-  const facebookHandle = 'facebook.com/surokkha.store.bd';
+  const facebookHandle = 'facebook.com/plexivia.online.bd';
   const instagramHandle = 'instagram.com/surokkha.shop';
   const supportEmail = SITE_CONFIG?.supportEmail || 'support@surokkha.shop';
 

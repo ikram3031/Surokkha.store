@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { useStore } from '../store/useStore';
 
-const API_ORIGIN = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.store').replace(/\/$/, '');
+const API_ORIGIN = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.shop').replace(/\/$/, '');
 const mediaUrl = (src) => (!src ? '' : /^(https?:|data:)/.test(src) ? src : `${API_ORIGIN}/${String(src).replace(/^\//, '')}`);
 
 // Each half of the marquee track repeats the text enough to be wider than any screen
