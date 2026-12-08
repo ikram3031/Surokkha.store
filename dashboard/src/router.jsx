@@ -17,6 +17,7 @@ import InvitePage from './pages/invite';
 
 // Dashboard
 import Overview from './pages/dashboard/overview';
+import SalesOverviewPage from './pages/dashboard/reports/salesOverview';
 import Analytics from './pages/dashboard/analytics';
 import CloudflareAnalytics from './pages/dashboard/cloudflareAnalytics';
 import UserProfile from './pages/dashboard/profile';
@@ -182,6 +183,14 @@ const dashboardRoutes = [
       { path: 'accounts/*', element: <RedirectToFinance /> },
       { path: 'billing/*', element: <RedirectToFinance /> },
       { path: 'reports', element: <RedirectToFinance /> },
+      {
+        path: 'reports/sales',
+        element: (
+          <RoleGuard menuKey="overview">
+            <SalesOverviewPage />
+          </RoleGuard>
+        ),
+      },
       {
         path: 'pathao',
         children: [

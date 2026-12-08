@@ -855,6 +855,41 @@ export const AdminSidebar = ({ ...props }) => {
             </SidebarMenuItem>
           )}
 
+          {isAllowed("overview") && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                isActive={pathname.startsWith("/admin/reports")}
+                tooltip={t("nav.reports", "Reports")}
+                closeOnClick={false}
+                onClick={() => toggleMenu("reports")}
+                className="cursor-pointer flex items-center justify-between w-full"
+              >
+                <div className="flex items-center gap-2">
+                  <LineChart className="h-4 w-4" />
+                  <span>{t("nav.reports", "Reports")}</span>
+                </div>
+                <ChevronRight
+                  className={`h-3.5 w-3.5 text-muted-foreground/70 transition-transform duration-200 group-data-[collapsible=icon]:hidden ${
+                    openMenu === "reports" ? "rotate-90 text-primary" : ""
+                  }`}
+                />
+              </SidebarMenuButton>
+              {openMenu === "reports" && (
+                <SidebarMenuSub>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton
+                      isActive={pathname === "/admin/reports/sales"}
+                      render={<Link to="/admin/reports/sales" />}
+                    >
+                      <LineChart className="h-3.5 w-3.5 text-primary" />
+                      <span>{t("nav.sales", "Sales")}</span>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                </SidebarMenuSub>
+              )}
+            </SidebarMenuItem>
+          )}
+
           {(isAllowed("tools") || isAllowed("logs") || isAllowed("analytics") || isAllowed("tools.analytics") || isAllowed("activity-logs") || isAllowed("tools.activity-logs")) && (
             <SidebarMenuItem>
               <SidebarMenuButton

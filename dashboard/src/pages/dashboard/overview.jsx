@@ -6,7 +6,6 @@ import { OrdersInsight } from '@/components/dashboard/orders-insight';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
 import { RecentOrdersCard } from '@/components/dashboard/recent-orders-card';
-import { OrderFulfillmentChart } from '@/components/dashboard/order-fulfillment-chart';
 import { RecentCapiEventsCard } from '@/components/dashboard/recent-capi-events-card';
 import { TopProductsChart } from '@/components/dashboard/top-products-chart';
 import { DollarSign, Users, CreditCard, Activity } from 'lucide-react';
@@ -85,10 +84,6 @@ const DashboardPage = () => {
       <div className="grid gap-4 grid-cols-1 lg:grid-cols-7">
         <RevenueChart filter={filter} />
         <RecentOrdersCard />
-      </div>
-
-      <div className="grid gap-4 grid-cols-1">
-        <OrderFulfillmentChart />
       </div>
 
       <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
