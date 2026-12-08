@@ -1248,11 +1248,14 @@ export const useStore = create((set, get) => ({
     const isDirectOfferFreeDelivery = Object.entries(cart).some(([k, q]) => q > 0 && products[k.split(':::')[0]]?.freeDelivery === true);
 
     // Site-wide Direct Offers (evaluated across cart subtotal, excluding excludedProducts)
-    const { siteWideOffers } = get();
+    const { siteWideOffers, customer } = get();
+    const isLoggedInMember = Boolean(customer && (customer.id || customer._id || customer.email));
     let siteWideDiscount = 0;
+    let memberDiscount = 0;
     let siteWideOfferName = '';
     let siteWideFreeDelivery = false;
     (siteWideOffers || []).forEach((offer) => {
+      if (offer.membersOnly && !isLoggedInMember) return;
       const excluded = new Set((offer.excludedProducts || []).map(String));
       let eligibleSubtotal = 0;
       let discountableSubtotal = 0;
@@ -1275,13 +1278,22 @@ export const useStore = create((set, get) => ({
       if (eligibleSubtotal <= 0 || eligibleSubtotal < Number(offer.minOrderAmount || 0)) return;
       if (offer.freeDelivery) siteWideFreeDelivery = true;
       if (offer.discountPercent > 0) {
-        const amt = Math.round((discountableSubtotal * offer.discountPercent) / 100);
-        if (amt > siteWideDiscount) {
-          siteWideDiscount = amt;
-          siteWideOfferName = offer.name || '';
+        if (offer.membersOnly) {
+          const amt = Math.round((eligibleSubtotal * offer.discountPercent) / 100);
+          if (amt > memberDiscount) {
+            memberDiscount = amt;
+            if (!siteWideOfferName) siteWideOfferName = offer.name || '';
+          }
+        } else {
+          const amt = Math.round((discountableSubtotal * offer.discountPercent) / 100);
+          if (amt > siteWideDiscount) {
+            siteWideDiscount = amt;
+            siteWideOfferName = offer.name || '';
+          }
         }
       }
     });
+    siteWideDiscount += memberDiscount;
 
     // Dynamic Coupon Discount Calculation
     let discountAmount = 0;

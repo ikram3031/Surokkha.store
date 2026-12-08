@@ -2,6 +2,47 @@ import { DirectOfferModel } from "../models/directOffer.model.js";
 
 const CACHE_TTL_MS = 30 * 1000;
 let cache = { at: 0, offers: [] };
+let systemSeeded = false;
+
+const SYSTEM_DIRECT_OFFERS = [
+  {
+    systemKey: "free_delivery_1000",
+    name: "Free Delivery on Orders Over ৳1,000",
+    isActive: true,
+    discountPercent: 0,
+    freeDelivery: true,
+    siteWide: true,
+    membersOnly: false,
+    minOrderAmount: 1000,
+    products: [],
+    excludedProducts: [],
+  },
+  {
+    systemKey: "member_extra_5",
+    name: "Extra 5% Discount for Registered Members",
+    isActive: true,
+    discountPercent: 5,
+    freeDelivery: false,
+    siteWide: true,
+    membersOnly: true,
+    minOrderAmount: 0,
+    products: [],
+    excludedProducts: [],
+  },
+];
+
+// Ensures the two built-in default Direct Offers exist in the database (idempotent, never overwrites toggle state)
+export const ensureSystemDirectOffers = async () => {
+  if (systemSeeded) return;
+  for (const def of SYSTEM_DIRECT_OFFERS) {
+    await DirectOfferModel.findOneAndUpdate(
+      { systemKey: def.systemKey },
+      { $setOnInsert: def },
+      { upsert: true, new: false }
+    );
+  }
+  systemSeeded = true;
+};
 
 // Validates a dashboard Direct Offer payload and returns { errors, normalized }
 export const normalizeDirectOfferPayload = (body = {}) => {
@@ -39,6 +80,7 @@ export const normalizeDirectOfferPayload = (body = {}) => {
       discountPercent,
       freeDelivery,
       siteWide,
+      membersOnly: body.membersOnly === true,
       minOrderAmount,
       validFrom,
       validTo,
@@ -55,6 +97,7 @@ export const clearDirectOfferCache = () => {
 
 // Active, in-date Direct Offers, cached briefly because every product response reads them
 export const getActiveDirectOffers = async () => {
+  await ensureSystemDirectOffers();
   if (Date.now() - cache.at < CACHE_TTL_MS) return cache.offers;
   const now = new Date();
   const offers = await DirectOfferModel.find({
@@ -78,6 +121,7 @@ const offerFor = (offers, keys, isGroupOffer) => {
       : offers.filter(
           (o) =>
             o.siteWide &&
+            !o.membersOnly &&
             !(Number(o.minOrderAmount) > 0) &&
             !(o.excludedProducts || []).some((id) => keys.has(id)),
         );
@@ -95,12 +139,14 @@ const offerFor = (offers, keys, isGroupOffer) => {
 export const getSiteWideDirectOffers = async () => {
   const offers = await getActiveDirectOffers();
   return offers
-    .filter((o) => o.siteWide && Number(o.minOrderAmount) > 0)
+    .filter((o) => o.siteWide && (Number(o.minOrderAmount) > 0 || o.membersOnly))
     .map((o) => ({
       id: String(o._id),
+      systemKey: o.systemKey || null,
       name: o.name,
       discountPercent: Number(o.discountPercent) || 0,
       freeDelivery: Boolean(o.freeDelivery),
+      membersOnly: Boolean(o.membersOnly),
       minOrderAmount: Number(o.minOrderAmount) || 0,
       excludedProducts: Array.isArray(o.excludedProducts) ? o.excludedProducts : [],
     }));

@@ -99,11 +99,13 @@ export function CheckoutPage() {
   const [coupon, setCoupon] = useState<Coupon | null>(null)
   const [couponError, setCouponError] = useState('')
   const [applying, setApplying] = useState(false)
+  const [isMember, setIsMember] = useState(false)
   // Logged-in customer: pre-fill from their latest order; never overwrite what they've already typed
   useEffect(() => {
     let cancelled = false
     fetchCheckoutDetails().then((d) => {
       if (cancelled || !d) return
+      setIsMember(true)
       const b = d.billing
       setForm((f) => ({
         ...f,
@@ -164,13 +166,13 @@ export function CheckoutPage() {
     const dest = sameAsBilling ? form : ship
     const baseFee = count > 0 ? deliveryFee(dest.district, dest.thana) : 0
     const { discount: couponOff, fee: couponFee } = couponDiscount(coupon, subtotal, baseFee, lines)
-    const siteWide = siteWideOfferTotals(siteWideOffers, lines)
+    const siteWide = siteWideOfferTotals(siteWideOffers, lines, { isMember })
     const offerFree = hasFreeDelivery(lines) || siteWide.freeDelivery
     const fee = offerFree ? 0 : couponFee
     const group = groupOfferTotals(lines)
     const discount = Math.min(subtotal, couponOff + group.discount + siteWide.discount)
     return { fee, baseFee, offerFree, discount, groupDiscount: group.discount, groupShort: group.short, total: Math.max(0, subtotal + fee - discount) }
-  }, [count, sameAsBilling, form, ship, coupon, subtotal, cart, siteWideOffers])
+  }, [count, sameAsBilling, form, ship, coupon, subtotal, cart, siteWideOffers, isMember])
 
   const freeShipping = coupon?.discountType === 'free_shipping' || totals.offerFree
   const destDistrict = (sameAsBilling ? form.district : ship.district).trim()

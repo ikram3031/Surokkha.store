@@ -448,9 +448,25 @@ const DirectOffersPage = () => {
               {offers.map((o) => (
                 <tr key={o.id} className="border-b last:border-0">
                   <td className="py-3 pr-3">
-                    <input type="checkbox" className="rounded border-border" checked={selectedIds.includes(o.id)} onChange={() => toggleRow(o.id)} />
+                    {!o.systemKey && (
+                      <input type="checkbox" className="rounded border-border" checked={selectedIds.includes(o.id)} onChange={() => toggleRow(o.id)} />
+                    )}
                   </td>
-                  <td className="py-3 font-medium">{o.name}</td>
+                  <td className="py-3 font-medium">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span>{o.name}</span>
+                      {o.systemKey && (
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                          Default
+                        </span>
+                      )}
+                      {o.membersOnly && (
+                        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-600">
+                          Members only
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td>
                     {o.siteWide
                       ? `Site-wide${(o.excludedProducts || []).length > 0 ? ` (${o.excludedProducts.length} excl.)` : ''}`
@@ -472,9 +488,11 @@ const DirectOffersPage = () => {
                     >
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="cancel" size="icon" onClick={() => setToDelete(o)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    {!o.systemKey && (
+                      <Button variant="cancel" size="icon" onClick={() => setToDelete(o)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}

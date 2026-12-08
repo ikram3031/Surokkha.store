@@ -9,6 +9,8 @@ const directOfferSchema = new Schema(
     discountPercent: { type: Number, default: 0, min: 0, max: 100 },
     freeDelivery: { type: Boolean, default: false },
     siteWide: { type: Boolean, default: false, index: true },
+    membersOnly: { type: Boolean, default: false },
+    systemKey: { type: String, default: null, index: true },
     minOrderAmount: { type: Number, default: 0, min: 0 },
     validFrom: { type: Date, default: null },
     validTo: { type: Date, default: null },

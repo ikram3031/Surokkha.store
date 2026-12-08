@@ -1,11 +1,6 @@
 import React, { useEffect } from 'react';
 import { useStore } from '../store/useStore';
 
-const MEMBERSHIP_PROMO = {
-  text: 'মেম্বারশিপ রেজিস্ট্রেশন করলে সকল অর্ডারে ৫% এক্সট্রা ছাড়।',
-  link: '/account',
-};
-
 // Dynamic scrolling header promo bar above the header, driven by Dashboard -> Promotions -> Promo
 const AnnouncementMarquee = () => {
   const headerPromos = useStore((state) => state.headerPromos);
@@ -16,9 +11,8 @@ const AnnouncementMarquee = () => {
     fetchPromo();
   }, [fetchPromo]);
 
-  const apiPromos = Array.isArray(headerPromos) ? headerPromos : [];
-  const hasMembershipPromo = apiPromos.some((m) => m?.text?.trim() === MEMBERSHIP_PROMO.text);
-  const promos = hasMembershipPromo ? apiPromos : [MEMBERSHIP_PROMO, ...apiPromos];
+  const promos = Array.isArray(headerPromos) ? headerPromos.filter((m) => m?.text?.trim()) : [];
+  if (promos.length === 0) return null;
 
   const repeat = promos.length === 1 ? 6 : 3;
 

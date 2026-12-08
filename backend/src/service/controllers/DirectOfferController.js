@@ -1,6 +1,6 @@
 import { DirectOfferModel } from "../../common/models/directOffer.model.js";
 import { logger } from "../../common/config/logger.js";
-import { clearDirectOfferCache, normalizeDirectOfferPayload } from "../../common/utils/directOffer.js";
+import { clearDirectOfferCache, ensureSystemDirectOffers, normalizeDirectOfferPayload } from "../../common/utils/directOffer.js";
 
 // Finds a Direct Offer by Mongo id or did
 const findByIdentifier = (id) =>
@@ -9,7 +9,8 @@ const findByIdentifier = (id) =>
 // Lists every Direct Offer, newest first
 export const getAllDirectOffers = async (_req, res) => {
   try {
-    const offers = await DirectOfferModel.find().sort({ createdAt: -1 });
+    await ensureSystemDirectOffers();
+    const offers = await DirectOfferModel.find().sort({ systemKey: -1, createdAt: -1 });
     res.json({ status: "success", data: offers.map((o) => o.toJSON()) });
   } catch (err) {
     logger.error({ err }, "Failed to fetch direct offers");
@@ -54,6 +55,9 @@ export const deleteDirectOffer = async (req, res) => {
   try {
     const offer = await findByIdentifier(req.params.id);
     if (!offer) return res.status(404).json({ status: "error", message: "Direct offer not found" });
+    if (offer.systemKey) {
+      return res.status(400).json({ status: "error", message: "Default system offers cannot be deleted. Turn them off instead." });
+    }
     await DirectOfferModel.deleteOne({ _id: offer._id });
     clearDirectOfferCache();
     res.json({ status: "success", message: "Direct offer deleted successfully" });

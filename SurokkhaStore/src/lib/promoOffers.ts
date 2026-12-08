@@ -8,9 +8,11 @@ export interface HeaderPromo {
 
 export interface SiteWideOffer {
   id: string
+  systemKey?: string | null
   name: string
   discountPercent: number
   freeDelivery: boolean
+  membersOnly?: boolean
   minOrderAmount: number
   excludedProducts: string[]
 }
@@ -81,7 +83,7 @@ export const applySiteWideOffers = <T extends CatalogProduct>(products: T[], off
     if (product.directOffer || product.groupOffer) return product
 
     const best = offers
-      .filter((offer) => offer.discountPercent > 0)
+      .filter((offer) => !offer.membersOnly && offer.discountPercent > 0)
       .filter((offer) => product.price >= Number(offer.minOrderAmount || 0))
       .filter((offer) => !isExcluded(product, new Set((offer.excludedProducts || []).map(String))))
       .reduce<SiteWideOffer | null>((a, b) => (a && a.discountPercent >= b.discountPercent ? a : b), null)
@@ -115,13 +117,16 @@ const isExcluded = (product: { id?: number | string; apiId?: string; did?: strin
     .some((key) => excluded.has(String(key)))
 }
 
-// Evaluates active site-wide direct offers against cart lines
-export const siteWideOfferTotals = (offers: SiteWideOffer[], lines: OfferLine[]) => {
+// Evaluates active site-wide direct offers against cart lines (including optional member-only extra discount)
+export const siteWideOfferTotals = (offers: SiteWideOffer[], lines: OfferLine[], opts?: { isMember?: boolean }) => {
   let bestDiscount = 0
   let bestOfferName = ''
+  let memberDiscount = 0
+  let memberOfferName = ''
   let freeDelivery = false
 
   for (const offer of offers) {
+    if (offer.membersOnly && !opts?.isMember) continue
     const excluded = new Set((offer.excludedProducts || []).map(String))
     const eligibleSubtotal = lines.reduce((sum, { product, qty }) => {
       if (!(qty > 0) || isExcluded(product, excluded)) return sum
@@ -132,17 +137,31 @@ export const siteWideOfferTotals = (offers: SiteWideOffer[], lines: OfferLine[])
 
     if (offer.freeDelivery) freeDelivery = true
     if (offer.discountPercent > 0) {
-      const discountableSubtotal = lines.reduce((sum, { product, qty }) => {
-        if (!(qty > 0) || isExcluded(product, excluded) || product.directOffer || product.groupOffer) return sum
-        return sum + Number(product.price || 0) * qty
-      }, 0)
-      const amount = Math.round((discountableSubtotal * offer.discountPercent) / 100)
-      if (amount > bestDiscount) {
-        bestDiscount = amount
-        bestOfferName = offer.name
+      if (offer.membersOnly) {
+        const amount = Math.round((eligibleSubtotal * offer.discountPercent) / 100)
+        if (amount > memberDiscount) {
+          memberDiscount = amount
+          memberOfferName = offer.name
+        }
+      } else {
+        const discountableSubtotal = lines.reduce((sum, { product, qty }) => {
+          if (!(qty > 0) || isExcluded(product, excluded) || product.directOffer || product.groupOffer) return sum
+          return sum + Number(product.price || 0) * qty
+        }, 0)
+        const amount = Math.round((discountableSubtotal * offer.discountPercent) / 100)
+        if (amount > bestDiscount) {
+          bestDiscount = amount
+          bestOfferName = offer.name
+        }
       }
     }
   }
 
-  return { discount: bestDiscount, offerName: bestOfferName, freeDelivery }
+  return {
+    discount: bestDiscount + memberDiscount,
+    memberDiscount,
+    memberOfferName,
+    offerName: bestOfferName || memberOfferName,
+    freeDelivery,
+  }
 }
