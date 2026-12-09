@@ -237,7 +237,7 @@ const MetaCatalogGenerator = () => {
     return [
       {
         key: 'store',
-        name: 'Surokkha Store',
+        name: 'Plexivia Online',
         domain: 'surokkhastore.shop',
         url: 'https://surokkhastore.shop',
         pixelId: '',
@@ -269,7 +269,7 @@ const MetaCatalogGenerator = () => {
   const storeSite = useMemo(() => {
     return configuredSites.find((s) => s.key === 'store') || {
       key: 'store',
-      name: 'Surokkha Store',
+      name: 'Plexivia Online',
       domain: 'surokkhastore.shop',
       url: 'https://surokkhastore.shop',
       pixelId: '',

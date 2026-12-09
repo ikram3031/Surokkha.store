@@ -108,7 +108,7 @@
         "enableCapi": true,
         "advancedMatching": true
       },
-      "supportEmail": "support@surokkha.shop",
+      "supportEmail": "support@surokkha.store",
       "apiBaseUrl": "https://api.surokkha.shop",
       "invoicePath": "/api/v1/orders",
       "logo": "surokkha_logo.png",
@@ -119,13 +119,11 @@
       "domain": "plexivia.online",
       "url": "https://plexivia.online",
       "storefrontUrl": "https://plexivia.online",
-      "name": "Plexivia Store",
+      "name": "Plexivia Online",
       "orderPrefix": "ST",
       "supportEmail": "support@plexivia.online",
       "apiBaseUrl": "https://api.plexivia.online",
-      "invoicePath": "/store/v1/orders",
-      "logo": "surokkha_store_logo.png",
-      "logoDark": "surokkha_store_logo_dark.png"
+      "invoicePath": "/store/v1/orders"
     }
   },
   "checkout": {

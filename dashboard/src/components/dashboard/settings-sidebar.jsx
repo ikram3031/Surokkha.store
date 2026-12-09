@@ -23,10 +23,10 @@ import { hasMenuAccess } from "@/lib/rbac"
 import { NavGroup, NavLabel, NavLink, NavSub } from "./app-sidebar"
 import { WorkspaceSidebar } from "./workspace-sidebar"
 
-// Builds the Shop / Store pair of sub-links for a settings area
+// Builds the Shop / Online pair of sub-links for a settings area
 const sitePair = (base) => [
   { key: "shop", label: "Shop", to: `${base}/shop` },
-  { key: "store", label: "Store", to: `${base}/store` },
+  { key: "store", label: "Online", to: `${base}/store` },
 ]
 
 // Sidebar for the /settings workspace: store content, marketing, integrations and team
