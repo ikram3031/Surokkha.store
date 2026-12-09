@@ -167,9 +167,9 @@ export const apiSubscribeNewsletter = async (email: string) => {
   return data;
 };
 
-// Authenticates an existing customer via backend API
+// Authenticates an existing customer via backend customer-auth API
 export const apiLogin = async (email: string, password: string) => {
-  const res = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
+  const res = await fetch(`${API_BASE_URL}/api/v1/customer-auth/login`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -183,14 +183,14 @@ export const apiLogin = async (email: string, password: string) => {
   return data;
 };
 
-// Registers a new customer account via backend API
+// Registers a new customer account via backend customer-auth API
 export const apiRegister = async (payload: {
   name: string;
   email: string;
   password: string;
   phone?: string;
 }) => {
-  const res = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
+  const res = await fetch(`${API_BASE_URL}/api/v1/customer-auth/register`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

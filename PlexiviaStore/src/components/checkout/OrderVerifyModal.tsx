@@ -129,7 +129,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
     setErrMsg('');
     setInfoMsg('');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/auth/forgot-password`, {
+      const res = await fetch(`${API_BASE_URL}/api/v1/customer-auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail, purpose: 'membership' }),
@@ -159,7 +159,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
     setBusy(true);
     setErrMsg('');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/auth/verify-email`, {
+      const res = await fetch(`${API_BASE_URL}/api/v1/customer-auth/verify-email`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail, otp: cleanOtp }),
