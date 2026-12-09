@@ -8,6 +8,7 @@ import {
   OrderRecord,
 } from '../types';
 import { PRODUCTS, CATEGORIES, CategoryInfo } from '../data/products';
+import { getTrackingMeta, trackAddToCart, trackOrdered } from '../utils/analytics';
 import {
   apiGetProducts,
   apiGetCategories,
@@ -30,144 +31,9 @@ export interface CheckoutFormData {
   couponCode?: string;
 }
 
-const INITIAL_ADDRESSES: Address[] = [
-  {
-    id: 'addr-1',
-    label: 'Home',
-    fullName: 'Aarav Rahman',
-    phone: '+880 1700-000000',
-    street: 'House 14, Road 12, Banani',
-    city: 'Dhaka',
-    postalCode: '1213',
-    isDefault: true,
-  },
-  {
-    id: 'addr-2',
-    label: 'Office',
-    fullName: 'Aarav Rahman',
-    phone: '+880 1700-000000',
-    street: 'Level 5, Gulshan Avenue, Gulshan 1',
-    city: 'Dhaka',
-    postalCode: '1212',
-    isDefault: false,
-  },
-];
+const INITIAL_ADDRESSES: Address[] = [];
 
-const INITIAL_ORDERS: OrderRecord[] = [
-  {
-    id: 'ord-1',
-    orderNumber: 'PLX-84920',
-    trackingCode: 'TRK-PLX-84920',
-    date: 'Dec 06, 2026',
-    status: 'Out for Delivery',
-    paymentMethod: 'cod',
-    subtotal: 2200,
-    shippingCost: 0,
-    total: 2200,
-    shippingAddress: 'House 14, Road 12, Banani, Dhaka 1213',
-    items: [
-      {
-        productId: PRODUCTS[0].id,
-        name: PRODUCTS[0].name,
-        quantity: 1,
-        price: PRODUCTS[0].price,
-        image: PRODUCTS[0].image,
-      },
-      {
-        productId: PRODUCTS[5].id,
-        name: PRODUCTS[5].name,
-        quantity: 1,
-        price: PRODUCTS[5].price,
-        image: PRODUCTS[5].image,
-      },
-    ],
-    timeline: [
-      {
-        step: 'Order Confirmed',
-        description: 'Your order has been received and confirmed.',
-        date: 'Dec 06, 2026 · 10:15 AM',
-        completed: true,
-      },
-      {
-        step: 'Packed & Processing',
-        description: 'Items quality-checked and packed at our Dhaka hub.',
-        date: 'Dec 06, 2026 · 04:30 PM',
-        completed: true,
-      },
-      {
-        step: 'Shipped',
-        description: 'Handed over to courier partner (TRK-PLX-84920).',
-        date: 'Dec 07, 2026 · 09:00 AM',
-        completed: true,
-      },
-      {
-        step: 'Out for Delivery',
-        description: 'Rider is on the way to your Banani address.',
-        date: 'Dec 08, 2026 · 11:20 AM',
-        completed: true,
-      },
-      {
-        step: 'Delivered',
-        description: 'Package delivered and signed.',
-        date: 'Estimated Today',
-        completed: false,
-      },
-    ],
-  },
-  {
-    id: 'ord-2',
-    orderNumber: 'PLX-81204',
-    trackingCode: 'TRK-PLX-81204',
-    date: 'Nov 24, 2026',
-    status: 'Delivered',
-    paymentMethod: 'bkash',
-    subtotal: 2250,
-    shippingCost: 0,
-    total: 2250,
-    shippingAddress: 'Level 5, Gulshan Avenue, Gulshan 1, Dhaka 1212',
-    items: [
-      {
-        productId: PRODUCTS[3].id,
-        name: PRODUCTS[3].name,
-        quantity: 1,
-        price: PRODUCTS[3].price,
-        image: PRODUCTS[3].image,
-      },
-    ],
-    timeline: [
-      {
-        step: 'Order Confirmed',
-        description: 'Your order has been received and confirmed.',
-        date: 'Nov 24, 2026 · 02:10 PM',
-        completed: true,
-      },
-      {
-        step: 'Packed & Processing',
-        description: 'Items quality-checked and packed at our Dhaka hub.',
-        date: 'Nov 24, 2026 · 06:00 PM',
-        completed: true,
-      },
-      {
-        step: 'Shipped',
-        description: 'Handed over to courier partner (TRK-PLX-81204).',
-        date: 'Nov 25, 2026 · 10:00 AM',
-        completed: true,
-      },
-      {
-        step: 'Out for Delivery',
-        description: 'Rider arrived in Gulshan 1 delivery zone.',
-        date: 'Nov 25, 2026 · 02:45 PM',
-        completed: true,
-      },
-      {
-        step: 'Delivered',
-        description: 'Delivered successfully to recipient.',
-        date: 'Nov 25, 2026 · 03:30 PM',
-        completed: true,
-      },
-    ],
-  },
-];
+const INITIAL_ORDERS: OrderRecord[] = [];
 
 interface StoreState {
   // Navigation & Page State
@@ -344,6 +210,7 @@ export const useStore = create<StoreState>((set, get) => ({
       return { cart: updatedCart, isCartOpen: true };
     });
     get().showNotification(`Added ${product.name} to cart`);
+    trackAddToCart(product, quantity);
   },
   removeFromCart: (productId) => {
     set((state) => ({
@@ -404,6 +271,7 @@ export const useStore = create<StoreState>((set, get) => ({
       total,
       notes: formData.notes,
       couponCode: formData.couponCode,
+      ...getTrackingMeta(),
     };
 
     set({ isPlacingOrder: true });
@@ -414,6 +282,8 @@ export const useStore = create<StoreState>((set, get) => ({
         res.data?._id ||
         res.orderNumber ||
         `PLX-${Math.floor(10000 + Math.random() * 90000)}`;
+
+      trackOrdered(orderId, cart, total);
 
       const todayLabel = new Date().toLocaleDateString('en-US', {
         month: 'short',
@@ -528,14 +398,8 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   // User Profile & Addresses
-  user: {
-    name: 'Aarav Rahman',
-    email: 'customer@plexivia.com',
-    phone: '+880 1700-000000',
-    address: 'House 14, Road 12, Banani',
-    city: 'Dhaka',
-  },
-  isLoggedIn: true,
+  user: null,
+  isLoggedIn: false,
   isProfileOpen: false,
   setIsProfileOpen: (open) => set({ isProfileOpen: open }),
   login: (name, email) =>
@@ -543,7 +407,6 @@ export const useStore = create<StoreState>((set, get) => ({
       user: {
         name,
         email,
-        phone: '+880 1700-000000',
       },
       isLoggedIn: true,
       isProfileOpen: false,

@@ -45,7 +45,7 @@ export const Header: React.FC = () => {
       <div className="w-full bg-[#122225] border-b border-[#1E373D]">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* DESKTOP HEADER (Hidden on mobile/tablet < 1024px) */}
-          <div className="hidden lg:grid grid-cols-3 items-center py-4">
+          <div className="hidden lg:grid grid-cols-3 items-center py-1">
             {/* LEFT: Profile & Search */}
             <div className="flex items-center gap-4 justify-start">
               <button
@@ -56,8 +56,8 @@ export const Header: React.FC = () => {
                     ? 'text-[#58C1C3] bg-[#172C30]'
                     : 'text-[#94AFB5] hover:text-[#58C1C3]'
                 }`}
-                aria-label={isLoggedIn ? 'My Profile' : 'Sign In'}
-                title={isLoggedIn ? 'My Profile' : 'Sign In'}
+                aria-label={isLoggedIn ? 'My Profile' : 'Log In'}
+                title={isLoggedIn ? 'My Profile' : 'Log In'}
               >
                 {isLoggedIn && user?.avatar ? (
                   <img
@@ -134,7 +134,7 @@ export const Header: React.FC = () => {
           </div>
 
           {/* MOBILE & TABLET HEADER (< 1024px) */}
-          <div className="flex lg:hidden items-center justify-between py-3.5">
+          <div className="flex lg:hidden items-center justify-between py-1">
             {/* LEFT: Hamburger Menu */}
             <button
               id="mobile-header-hamburger"

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Minus, Plus, ShoppingBag, Heart, Check, Share2 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { PageHeader } from '../common/PageHeader';
+import { trackViewContent } from '../../utils/analytics';
 
 // Displays comprehensive product specifications, media preview, quantity selector, and cart actions
 export const ProductDetailsPage: React.FC = () => {
@@ -20,6 +21,12 @@ export const ProductDetailsPage: React.FC = () => {
 
   const product =
     products.find((p) => p.id === selectedProductId) || products[0];
+
+  useEffect(() => {
+    if (product?.id) {
+      trackViewContent(product);
+    }
+  }, [product?.id]);
 
   const isWishlisted = isInWishlist(product.id);
 

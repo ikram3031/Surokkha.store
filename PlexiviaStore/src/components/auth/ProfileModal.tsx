@@ -97,7 +97,7 @@ export const ProfileModal: React.FC = () => {
                 <User className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[#F5F7F7]">Sign In to Plexivia</h3>
+                <h3 className="text-lg font-bold text-[#F5F7F7]">Log In to Plexivia</h3>
                 <p className="text-xs text-[#94AFB5]">Customer Account</p>
               </div>
             </div>
@@ -131,10 +131,10 @@ export const ProfileModal: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-3 px-4 bg-[#58C1C3] hover:bg-[#97CC6F] text-[#0C1618] rounded-xl font-bold text-sm transition-all shadow-lg shadow-[#58C1C3]/20 flex items-center justify-center gap-2"
+              className="w-full py-3 px-4 bg-[#97CC6F] hover:bg-[#82ba5a] text-[#0C1618] rounded-xl font-bold text-sm transition-all shadow-lg shadow-[#97CC6F]/20 flex items-center justify-center gap-2 cursor-pointer"
             >
               <CheckCircle className="w-4 h-4" />
-              <span>Sign In</span>
+              <span>Log In</span>
             </button>
           </form>
         )}

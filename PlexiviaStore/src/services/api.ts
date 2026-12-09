@@ -59,6 +59,9 @@ export interface CreateOrderPayload {
   total: number;
   notes?: string;
   couponCode?: string;
+  fbp?: string;
+  fbc?: string | null;
+  externalId?: string;
 }
 
 export interface ContactPayload {

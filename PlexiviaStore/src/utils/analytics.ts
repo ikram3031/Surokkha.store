@@ -1,0 +1,379 @@
+import { API_BASE_URL } from '../services/api';
+import { CartItem, Product } from '../types';
+
+export const META_PIXEL_ID = '2642398762860982';
+
+const isBrowser = typeof window !== 'undefined';
+const FBC_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+const VIEW_REPEAT_WINDOW_MS = 30 * 60 * 1000;
+
+// Returns true only on live non-localhost domains so local dev never fires pixel or analytics
+const isLiveDomain = (): boolean => {
+  if (!isBrowser) return false;
+  const host = (window.location.hostname || '').toLowerCase();
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '[::1]' || host.endsWith('.local')) {
+    return false;
+  }
+  return true;
+};
+
+declare global {
+  interface Window {
+    fbq?: (...args: unknown[]) => void;
+  }
+}
+
+// Reads a browser cookie by name
+const getCookie = (name: string): string | null => {
+  if (!isBrowser || !document.cookie) return null;
+  const match = document.cookie.match(new RegExp('(^|;\\s*)(' + name + ')=([^;]*)'));
+  return match ? decodeURIComponent(match[3]) : null;
+};
+
+// Reads a value from localStorage safely
+const safeStorageGet = (key: string): string | null => {
+  try {
+    return isBrowser && window.localStorage ? window.localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+};
+
+// Writes a value to localStorage safely
+const safeStorageSet = (key: string, value: string): void => {
+  try {
+    if (isBrowser && window.localStorage) {
+      window.localStorage.setItem(key, value);
+    }
+  } catch {
+    return;
+  }
+};
+
+// Validates that an fbc click timestamp is within Meta's 90-day window
+const isFreshFbc = (fbc: string | null): boolean => {
+  const clickedAt = Number(String(fbc || '').split('.')[2]);
+  return Number.isFinite(clickedAt) && Date.now() - clickedAt < FBC_MAX_AGE_MS;
+};
+
+// Resolves or generates the Meta _fbc click identifier
+export const getFbc = (): string | null => {
+  const fbclid =
+    isBrowser && window.location.search
+      ? new URLSearchParams(window.location.search).get('fbclid')
+      : '';
+  const fbcCookie = getCookie('_fbc');
+
+  if (fbclid) {
+    if (fbcCookie && fbcCookie.endsWith(`.${fbclid}`)) return fbcCookie;
+    const generatedFbc = `fb.1.${Date.now()}.${fbclid}`;
+    safeStorageSet('_px_fbc', generatedFbc);
+    try {
+      document.cookie = `_fbc=${encodeURIComponent(generatedFbc)}; path=/; max-age=7776000; SameSite=Lax`;
+    } catch {
+      return generatedFbc;
+    }
+    return generatedFbc;
+  }
+
+  if (fbcCookie && isFreshFbc(fbcCookie)) return fbcCookie;
+  const storedFbc = safeStorageGet('_px_fbc');
+  if (storedFbc && isFreshFbc(storedFbc)) return storedFbc;
+  return null;
+};
+
+// Resolves or generates a persistent Meta _fbp browser identifier
+export const getFbp = (): string => {
+  const cookieFbp = getCookie('_fbp');
+  if (cookieFbp) return cookieFbp;
+  let localFbp = safeStorageGet('_px_fbp');
+  if (!localFbp) {
+    localFbp = `fb.1.${Date.now()}.${Math.floor(1000000000 + Math.random() * 9000000000)}`;
+    safeStorageSet('_px_fbp', localFbp);
+  }
+  return localFbp;
+};
+
+// Resolves or generates a persistent anonymous visitor/external ID
+export const getExternalId = (): string => {
+  let extId = safeStorageGet('_px_ext_id');
+  if (!extId) {
+    extId = `px_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
+    safeStorageSet('_px_ext_id', extId);
+  }
+  return extId;
+};
+
+// Generates a unique deduplication event ID shared between Pixel and CAPI
+const createEventId = (prefix: string): string => {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
+};
+
+// Resolves traffic source from UTM parameters, fbclid, or document referrer
+const resolveTrafficSource = (): string => {
+  if (!isBrowser) return 'direct';
+  try {
+    const utm = new URLSearchParams(window.location.search).get('utm_source');
+    if (utm) return utm.toLowerCase().slice(0, 60);
+    if (window.location.search.includes('fbclid=')) return 'facebook';
+    if (document.referrer) {
+      const host = new URL(document.referrer).hostname.replace(/^www\./, '');
+      if (host && host !== window.location.hostname.replace(/^www\./, '')) return host;
+    }
+  } catch {
+    return 'direct';
+  }
+  return 'direct';
+};
+
+// Fires a browser Meta Pixel event with optional deduplication eventID
+const fbqTrack = (
+  eventName: string,
+  params: Record<string, unknown> = {},
+  eventId?: string
+): void => {
+  if (!isLiveDomain() || typeof window.fbq !== 'function') return;
+  try {
+    if (eventId) {
+      window.fbq('track', eventName, params, { eventID: eventId });
+    } else {
+      window.fbq('track', eventName, params);
+    }
+  } catch {
+    return;
+  }
+};
+
+// Posts product funnel events to the backend Dashboard Analytics endpoint
+export const trackProductEvents = (
+  events: Array<{
+    eventType: 'view' | 'add_to_cart' | 'checkout' | 'purchase';
+    productKey: string;
+    productName: string;
+    quantity?: number;
+    value?: number;
+  }>
+): void => {
+  if (!isLiveDomain() || !events.length) return;
+  try {
+    const visitorId = getExternalId();
+    const source = resolveTrafficSource();
+    const referrer = document.referrer || '';
+    const pageUrl = window.location.href;
+
+    fetch(`${API_BASE_URL}/api/v1/product-events`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        events: events.map((e) => ({ visitorId, source, referrer, pageUrl, ...e })),
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    return;
+  }
+};
+
+// Posts a server-side Meta CAPI event through the backend proxy with matching eventId
+const sendCapiEvent = (
+  path: 'view-content' | 'add-to-cart' | 'add-payment-info',
+  payload: Record<string, unknown>
+): void => {
+  if (!isLiveDomain()) return;
+  try {
+    fetch(`${API_BASE_URL}/api/v1/events/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fbp: getFbp(),
+        fbc: getFbc(),
+        externalId: getExternalId(),
+        eventSourceUrl: window.location.href,
+        ...payload,
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    return;
+  }
+};
+
+// Returns tracking identifiers for checkout order payloads
+export const getTrackingMeta = () => ({
+  fbp: getFbp(),
+  fbc: getFbc(),
+  externalId: getExternalId(),
+});
+
+// Tracks a SPA page view in Meta Pixel
+export const trackPageView = (): void => {
+  fbqTrack('PageView');
+};
+
+// Tracks a product view in Meta Pixel, CAPI, and Dashboard Analytics
+export const trackViewContent = (product: Product): void => {
+  if (!product?.id) return;
+  const eventId = createEventId('vc');
+  const productKey = product.id;
+
+  fbqTrack(
+    'ViewContent',
+    {
+      content_ids: [productKey],
+      content_name: product.name,
+      content_type: 'product',
+      content_category: product.category,
+      value: product.price,
+      currency: 'BDT',
+    },
+    eventId
+  );
+
+  sendCapiEvent('view-content', {
+    eventId,
+    productId: product.id,
+    productKey,
+    productName: product.name,
+    value: product.price,
+    currency: 'BDT',
+  });
+
+  const storageKey = `_px_pv_${productKey}`;
+  try {
+    const last = Number(window.sessionStorage?.getItem(storageKey) || 0);
+    if (last && Date.now() - last < VIEW_REPEAT_WINDOW_MS) return;
+    window.sessionStorage?.setItem(storageKey, String(Date.now()));
+  } catch {
+    // ignore storage errors
+  }
+
+  trackProductEvents([
+    {
+      eventType: 'view',
+      productKey,
+      productName: product.name || productKey,
+      value: product.price,
+    },
+  ]);
+};
+
+// Tracks an add-to-cart action in Meta Pixel, CAPI, and Dashboard Analytics
+export const trackAddToCart = (product: Product, quantity = 1): void => {
+  if (!product?.id) return;
+  const eventId = createEventId('atc');
+  const productKey = product.id;
+  const value = product.price * quantity;
+
+  fbqTrack(
+    'AddToCart',
+    {
+      content_ids: [productKey],
+      content_name: product.name,
+      content_type: 'product',
+      value,
+      currency: 'BDT',
+      num_items: quantity,
+    },
+    eventId
+  );
+
+  sendCapiEvent('add-to-cart', {
+    eventId,
+    productId: product.id,
+    productKey,
+    productName: product.name,
+    quantity,
+    value,
+    currency: 'BDT',
+  });
+
+  trackProductEvents([
+    {
+      eventType: 'add_to_cart',
+      productKey,
+      productName: product.name || productKey,
+      quantity,
+      value,
+    },
+  ]);
+};
+
+// Tracks checkout initiation in Meta Pixel, CAPI, and Dashboard Analytics
+export const trackInitiateCheckout = (items: CartItem[], total: number): void => {
+  if (!items.length) return;
+  const eventId = createEventId('ic');
+  const contentIds = items.map((item) => item.product.id);
+  const numItems = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  fbqTrack(
+    'InitiateCheckout',
+    {
+      content_ids: contentIds,
+      content_type: 'product',
+      value: total,
+      currency: 'BDT',
+      num_items: numItems,
+    },
+    eventId
+  );
+
+  sendCapiEvent('add-payment-info', {
+    eventId,
+    contentIds,
+    value: total,
+    currency: 'BDT',
+    numItems,
+  });
+
+  trackProductEvents(
+    items.map((item) => ({
+      eventType: 'checkout' as const,
+      productKey: item.product.id,
+      productName: item.product.name,
+      quantity: item.quantity,
+      value: item.product.price * item.quantity,
+    }))
+  );
+};
+
+// Fires a browser Meta Pixel custom event
+const fbqTrackCustom = (
+  eventName: string,
+  params: Record<string, unknown> = {},
+  eventId?: string
+): void => {
+  if (!isLiveDomain() || typeof window.fbq !== 'function') return;
+  try {
+    if (eventId) {
+      window.fbq('trackCustom', eventName, params, { eventID: eventId });
+    } else {
+      window.fbq('trackCustom', eventName, params);
+    }
+  } catch {
+    return;
+  }
+};
+
+// Tracks a placed order with Meta Pixel custom event "Ordered" (never standard Purchase)
+export const trackOrdered = (
+  orderId: string,
+  items: CartItem[],
+  total: number
+): void => {
+  const eventId = createEventId(`ord_${orderId}`);
+  const contentIds = items.map((item) => item.product.id);
+  const numItems = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  fbqTrackCustom(
+    'Ordered',
+    {
+      content_ids: contentIds,
+      content_type: 'product',
+      value: total,
+      currency: 'BDT',
+      num_items: numItems,
+      order_id: orderId,
+    },
+    eventId
+  );
+};

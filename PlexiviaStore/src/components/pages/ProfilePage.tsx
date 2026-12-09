@@ -215,7 +215,7 @@ export const ProfilePage: React.FC = () => {
               <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-[#58C1C3]/15 border border-[#58C1C3] flex items-center justify-center text-[#58C1C3]">
                 <User className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-bold text-[#F5F7F7]">Sign In to Your Account</h2>
+              <h2 className="text-xl font-bold text-[#F5F7F7]">Log In to Your Account</h2>
               <p className="text-xs text-[#94AFB5] mt-1">
                 Access your orders, tracking updates, and saved addresses.
               </p>
@@ -227,7 +227,7 @@ export const ProfilePage: React.FC = () => {
                 login(loginName, loginEmail);
                 setProfileName(loginName);
                 setProfileEmail(loginEmail);
-                showNotification('Signed in successfully');
+                showNotification('Logged in successfully');
               }}
               className="space-y-4"
             >
@@ -257,9 +257,9 @@ export const ProfilePage: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="w-full py-3 px-4 bg-[#58C1C3] hover:bg-[#97CC6F] text-[#0C1618] font-bold text-sm rounded-xl transition-colors"
+                className="w-full py-3 px-4 bg-[#97CC6F] hover:bg-[#82ba5a] text-[#0C1618] font-bold text-sm rounded-xl transition-colors cursor-pointer"
               >
-                Sign In
+                Log In
               </button>
             </form>
           </div>

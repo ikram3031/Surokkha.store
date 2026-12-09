@@ -19,7 +19,7 @@ export const PlexiviaLogo: React.FC<PlexiviaLogoProps> = ({
 
   const iconSize = size === 'sm' ? 20 : size === 'lg' ? 32 : 24;
   const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl';
-  const imgHeight = size === 'sm' ? 'h-6' : size === 'lg' ? 'h-10' : 'h-8';
+  const imgHeight = size === 'sm' ? 'h-14' : 'h-18';
 
   return (
     <div

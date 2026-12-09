@@ -13,8 +13,9 @@ import { ProfilePage } from './components/pages/ProfilePage';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { ProfileModal } from './components/auth/ProfileModal';
 import { SearchModal } from './components/common/SearchModal';
-import { AiChatbot } from './components/chat/AiChatbot';
+// import { AiChatbot } from './components/chat/AiChatbot';
 import { Toast } from './components/common/Toast';
+import { trackPageView } from './utils/analytics';
 
 export default function App() {
   const { activePage, fetchProducts, fetchCategories } = useStore();
@@ -27,6 +28,7 @@ export default function App() {
   // Scroll to top on route change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    trackPageView();
   }, [activePage]);
 
   return (
@@ -59,8 +61,8 @@ export default function App() {
       <ProfileModal />
       <SearchModal />
 
-      {/* Floating AI Shopping Assistant */}
-      <AiChatbot />
+      {/* Floating AI Shopping Assistant (temporarily disabled) */}
+      {/* <AiChatbot /> */}
     </div>
   );
 }

@@ -9,6 +9,16 @@ export const META_PIXEL_ID = SITE_CONFIG.pixelId;
 
 const isBrowser = typeof window !== 'undefined';
 
+// Returns true only on live non-localhost domains so local dev never fires pixel or analytics
+export const isLiveDomain = () => {
+  if (!isBrowser) return false;
+  const host = (window.location.hostname || '').toLowerCase();
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '[::1]' || host.endsWith('.local')) {
+    return false;
+  }
+  return true;
+};
+
 // Helper: Extract cookie value by name
 function getCookie(name) {
   if (!isBrowser || !document.cookie) return null;
@@ -407,7 +417,7 @@ const resolveTrafficSource = () => {
 };
 
 export const trackProductEvents = (events = []) => {
-  if (!isBrowser) return;
+  if (!isLiveDomain()) return;
   const valid = events.filter((e) => e && e.productKey && e.eventType);
   if (!valid.length) return;
   try {
@@ -430,7 +440,7 @@ export const trackProductEvents = (events = []) => {
 // identifiers and the same eventId the pixel used so Meta counts the pair once.
 // path: 'view-content' | 'add-to-cart' | 'add-payment-info'
 export const sendCapiEvent = (path, payload = {}) => {
-  if (!isBrowser) return;
+  if (!isLiveDomain()) return;
   try {
     fetch(`${API_BASE_URL}/api/v1/events/${path}`, {
       method: 'POST',
@@ -466,7 +476,7 @@ const trackProductView = (product) => {
 
 // Safe helper for Meta Pixel (Browser)
 export const fbqTrack = (eventName, params = {}, eventId = null) => {
-  if (isBrowser && typeof window.fbq === 'function') {
+  if (isLiveDomain() && typeof window.fbq === 'function') {
     try {
       // Carry whatever advanced matching is known into this event, in case the pixel finished
       // loading after the last sync
