@@ -256,6 +256,6 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: 'Crafted For Everyday Living',
     subtitle: 'Explore elevated bags, wallets, keychains, and apparel designed for daily comfort.',
     image: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1920&q=80',
-    badge: 'CURATED LIFESTYLE',
+    badge: 'NEW ARRIVAL',
   },
 ];

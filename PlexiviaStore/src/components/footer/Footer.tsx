@@ -25,9 +25,9 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 pb-12 border-b border-[#1E373D]/60 text-left">
           {/* COLUMN 1: Plexivia logo + store description */}
           <div className="space-y-4">
-            <PlexiviaLogo size="md" showTagline={true} onClick={() => navigateTo('home')} />
+            <PlexiviaLogo size="md" onClick={() => navigateTo('home')} />
             <p className="text-xs leading-relaxed text-[#94AFB5] pt-2">
-              Plexivia is your destination for curated bags, leather wallets, plush keychains, and everyday lifestyle apparel crafted for style and durability.
+              Plexivia.online is your destination for bags, leather wallets, plush keychains, and everyday apparel crafted for style and durability.
             </p>
           </div>
 
@@ -90,12 +90,9 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-center sm:text-left gap-3 text-xs text-[#94AFB5]">
+        <div className="pt-6 flex items-center justify-center text-center text-xs text-[#94AFB5]">
           <div>
-            © {new Date().getFullYear()} PLEXIVIA. All rights reserved.
-          </div>
-          <div className="text-[11px] font-medium text-[#58C1C3]">
-            PLEXIVIA – Curated Lifestyle Essentials
+            © {new Date().getFullYear()} Plexivia.online. All rights reserved.
           </div>
         </div>
       </div>
