@@ -4,36 +4,32 @@ import { useTranslation } from '../i18n/useTranslation';
 
 const CATEGORIES = [
   {
-    slug: 'skin-body-care',
+    slug: 'mens-care',
+    icon: '🧔',
+    name: "Men's Care",
+    descBn: 'পুরুষদের দৈনন্দিন গ্রুমিং ও পার্সোনাল কেয়ার',
+    descEn: 'Daily grooming & personal care for men',
+  },
+  {
+    slug: 'womens-care',
+    icon: '🌸',
+    name: "Women's Care",
+    descBn: 'নারীদের দৈনন্দিন হাইজিন ও পার্সোনাল কেয়ার',
+    descEn: 'Daily hygiene & personal care for women',
+  },
+  {
+    slug: 'skincare',
     icon: '🧴',
-    nameBn: 'স্কিন ও বডি কেয়ার',
-    nameEn: 'Skin & Body Care',
-    descBn: 'অ্যালোভেরা, ময়েশ্চারাইজার ও দৈনন্দিন স্কিন কেয়ার',
-    descEn: 'Aloe vera, moisturizers & daily skin care',
-  },
-  {
-    slug: 'personal-hygiene',
-    icon: '🧼',
-    nameBn: 'পার্সোনাল হাইজিন',
-    nameEn: 'Personal Hygiene',
-    descBn: 'ওয়েট ওয়াইপস, স্যানিটাইজার ও পরিচ্ছন্নতা সামগ্রী',
-    descEn: 'Wet wipes, sanitizers & daily hygiene essentials',
-  },
-  {
-    slug: 'health-first-aid',
-    icon: '🩺',
-    nameBn: 'হেলথ ও ফার্স্ট-এইড',
-    nameEn: 'Health & First-Aid',
-    descBn: 'ফার্স্ট-এইড, পেন রিলিফ ও হেলথকেয়ার সামগ্রী',
-    descEn: 'First-aid kits, pain relief & healthcare essentials',
+    name: 'Skin Care',
+    descBn: 'ময়েশ্চারাইজার ও দৈনন্দিন স্কিন কেয়ার',
+    descEn: 'Moisturizers & daily skin care',
   },
   {
     slug: 'wellness',
     icon: '🛡️',
-    nameBn: 'ওয়েলনেস ও কেয়ার',
-    nameEn: 'Wellness & Care',
-    descBn: 'সার্টিফাইড প্রিমিয়াম পার্সোনাল কেয়ার সামগ্রী',
-    descEn: 'Certified premium personal care essentials',
+    name: 'Wellness',
+    descBn: 'সার্টিফাইড প্রিমিয়াম ওয়েলনেস সামগ্রী',
+    descEn: 'Certified premium wellness essentials',
   },
 ];
 
@@ -50,10 +46,10 @@ const CategoryShowcase = () => {
           <span>{isBn ? 'ক্যাটাগরি' : 'Categories'}</span>
         </span>
         <h2 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 mt-3">
-          {isBn ? 'প্রয়োজন অনুযায়ী পণ্য বেছে নিন' : 'Shop by Category'}
+          Shop by Category
         </h2>
         <p className="text-xs sm:text-sm text-black mt-1.5">
-          {isBn ? 'স্বাস্থ্য, সুস্থতা ও পার্সোনাল কেয়ারের সেরা কালেকশন।' : 'Explore our curated health, wellness & personal care collections.'}
+          {isBn ? 'স্বাস্থ্য, সুস্থতা ও পার্সোনাল কেয়ারের সেরা কালেকশন।' : 'Explore our curated health, wellness & personal care collections.'}
         </p>
       </div>
 
@@ -70,7 +66,7 @@ const CategoryShowcase = () => {
                 {cat.icon}
               </div>
               <h3 className="mt-4 text-sm sm:text-base font-bold font-heading text-slate-900 group-hover:text-brand-700 transition-colors">
-                {isBn ? cat.nameBn : cat.nameEn}
+                {cat.name}
               </h3>
               <p className="mt-1 text-xs text-black leading-relaxed">
                 {isBn ? cat.descBn : cat.descEn}
