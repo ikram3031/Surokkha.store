@@ -18,9 +18,7 @@ export const resolveMediaUrl = (path?: string): string => {
 };
 
 export const getDynamicLogoUrl = (): string => {
-  const version = typeof window !== 'undefined' ? localStorage.getItem('brand_logo_version') || '' : '';
-  const baseLogo = resolveMediaUrl('/uploads/assets/logo.webp');
-  return version ? `${baseLogo}?v=${version}` : baseLogo;
+  return '/assets/store.png';
 };
 
 export interface ApiResponse<T> {

@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { getDynamicLogoUrl } from '../../services/api';
+import React, { useState } from 'react';
 
 interface PlexiviaLogoProps {
   className?: string;
@@ -8,30 +7,15 @@ interface PlexiviaLogoProps {
   onClick?: () => void;
 }
 
-// Renders the dynamic tenant logo from backend with graceful SVG fallback
+// Renders the Plexivia store logo with graceful SVG fallback
 export const PlexiviaLogo: React.FC<PlexiviaLogoProps> = ({
   className = '',
   showTagline = false,
   size = 'md',
   onClick,
 }) => {
-  const [logoUrl, setLogoUrl] = useState(() => getDynamicLogoUrl());
+  const logoUrl = '/assets/store.png';
   const [imageError, setImageError] = useState(false);
-
-  useEffect(() => {
-    const handleUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent;
-      const ver = customEvent.detail?.timestamp || Date.now();
-      try {
-        localStorage.setItem('brand_logo_version', String(ver));
-      } catch {}
-      setLogoUrl(getDynamicLogoUrl());
-      setImageError(false);
-    };
-
-    window.addEventListener('brand-logo-updated', handleUpdate);
-    return () => window.removeEventListener('brand-logo-updated', handleUpdate);
-  }, []);
 
   const iconSize = size === 'sm' ? 20 : size === 'lg' ? 32 : 24;
   const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl';
