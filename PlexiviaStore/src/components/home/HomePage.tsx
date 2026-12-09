@@ -4,7 +4,6 @@ import { HeroSlider } from './HeroSlider';
 import { CategorySection } from './CategorySection';
 import { ProductGrid } from '../product/ProductGrid';
 import { DemoCTA } from './DemoCTA';
-import { AboutSection } from './AboutSection';
 import { useStore } from '../../store/useStore';
 
 // Displays the primary storefront homepage with hero showcase, features, and product categories
@@ -120,10 +119,7 @@ export const HomePage: React.FC = () => {
       {/* 7. WHATSAPP FOCUS CTA */}
       <DemoCTA variant="whatsapp-focus" />
 
-      {/* 8. ABOUT PLEXIVIA COMPACT AGENCY SECTION */}
-      <AboutSection />
-
-      {/* 9. FINAL VIEW DEMO CONVERSION CTA */}
+      {/* 8. FINAL CONVERSION CTA */}
       <DemoCTA variant="final-cta" />
     </div>
   );

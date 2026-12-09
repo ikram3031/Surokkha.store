@@ -32,8 +32,8 @@ function getGeminiClient(): GoogleGenAI | null {
 }
 
 const PRODUCTS_CONTEXT = `
-You are the official Gemini AI Shopping Assistant for PLEXIVIA – Crafting Digital Dreams.
-PLEXIVIA brand: Modern, minimal, futuristic, clean, elegant, technology-focused digital agency and lifestyle e-commerce store.
+You are the official Gemini AI Shopping Assistant for PLEXIVIA – Curated Lifestyle Essentials.
+PLEXIVIA brand: Modern, minimal, clean, elegant lifestyle e-commerce store offering curated bags, wallets, keychains, and apparel.
 Brand colors: Dark Background (#0C1618), Primary Cyan (#58C1C3), Accent Green (#97CC6F), Primary White (#F5F7F7).
 
 CRITICAL RULE:
@@ -69,7 +69,7 @@ TONE & STYLE:
 - Polite, concise, stylish, modern, helpful.
 - Keep replies under 3-4 sentences unless detailed comparisons are requested.
 - If asked about ordering, mention they can click "Add to Cart" or visit Checkout.
-- If asked about custom web development or agency services, suggest clicking "View Demo" to book an appointment on Google Calendar or "Chat on WhatsApp".
+- If asked about support, bulk orders, or reaching the team, suggest visiting our Contact page or clicking "Chat on WhatsApp".
 `;
 
 // Health check endpoint
@@ -101,8 +101,8 @@ app.post("/api/chat", async (req, res) => {
         reply = "Our Keychains collection includes the Cute Bunny Keychain (৳ 680), Kuromi Premium Plush (৳ 1,200), and Black Cat Keychain Pendant (৳ 620).";
       } else if (lower.includes("tshirt") || lower.includes("shirt") || lower.includes("tee") || lower.includes("kitty") || lower.includes("drop shoulder")) {
         reply = "In T-shirts, we offer the Hello Kitty Designed (৳ 1,450), Couple Tshirt Pair (৳ 2,450), and Jojo Soso Drop Shoulder tee (৳ 1,650).";
-      } else if (lower.includes("demo") || lower.includes("meeting") || lower.includes("agency") || lower.includes("website")) {
-        reply = "Plexivia is crafting digital dreams! You can click the 'View Demo' button to schedule a call with us via Google Calendar, or reach out directly on WhatsApp.";
+      } else if (lower.includes("contact") || lower.includes("support") || lower.includes("help") || lower.includes("whatsapp")) {
+        reply = "Welcome to PLEXIVIA! You can reach our customer support team anytime via our Contact page or chat with us directly on WhatsApp.";
       }
 
       return res.json({ reply });
@@ -124,11 +124,10 @@ app.post("/api/chat", async (req, res) => {
     formattedContents.push({ role: "user", parts: [{ text: message }] });
 
     const response = await client.models.generateContent({
-      model: "gemini-3.8-flash",
+      model: "gemini-4-hydrogen",
       contents: formattedContents,
       config: {
         systemInstruction: PRODUCTS_CONTEXT,
-        temperature: 0.7,
       },
     });
 

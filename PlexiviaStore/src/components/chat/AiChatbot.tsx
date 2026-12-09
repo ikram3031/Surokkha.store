@@ -1,20 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Bot, X, Send, Sparkles, User, Calendar, MessageCircle, Minimize2 } from 'lucide-react';
-import { useStore } from '../../store/useStore';
+import { Bot, X, Send, Sparkles, User, Minimize2 } from 'lucide-react';
 import { ChatMessage } from '../../types';
 
 export const AiChatbot: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const { navigateTo, setIsCalendarModalOpen } = useStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
       content:
-        'Hi! I am the Plexivia AI Shopping Assistant. Ask me about our bags, wallets, keychains, and t-shirts, or let me know if you would like to book a demo of this e-commerce platform!',
+        'Hi! I am the Plexivia AI Shopping Assistant. Ask me about our bags, wallets, keychains, and t-shirts, or let me know how I can help with your order!',
     },
   ]);
 
@@ -56,7 +54,7 @@ export const AiChatbot: React.FC = () => {
     } catch (err) {
       // Graceful client fallback grounded in the 15 products
       let fallback =
-        "I'm here to help you browse our 15 products across Bags, Wallets, Keychains, and T-shirts! You can also book a live demo with Plexivia to see how this AI assistant was built.";
+        "I'm here to help you browse our 15 products across Bags, Wallets, Keychains, and T-shirts! Feel free to ask about pricing, materials, or contacting our team.";
       const q = text.toLowerCase();
       if (q.includes('bag')) {
         fallback =
@@ -70,9 +68,9 @@ export const AiChatbot: React.FC = () => {
       } else if (q.includes('shirt') || q.includes('tee')) {
         fallback =
           'Our apparel includes: Hello Kitty Designed (৳ 1,450), Couple Tshirt Pair (৳ 2,450), and Jojo Soso Drop Shoulder (৳ 1,650).';
-      } else if (q.includes('demo') || q.includes('book') || q.includes('meeting')) {
+      } else if (q.includes('contact') || q.includes('demo') || q.includes('meeting')) {
         fallback =
-          'You can book a 1-on-1 demo with Plexivia using our Google Calendar scheduler! Tap "Book Demo" right here to select a time.';
+          'You can reach the Plexivia team anytime via our Contact page or directly on WhatsApp!';
       }
       setMessages((prev) => [...prev, { role: 'model', content: fallback }]);
     } finally {
@@ -83,7 +81,7 @@ export const AiChatbot: React.FC = () => {
   const quickPrompts = [
     'Recommend a durable tote bag',
     'Best gift under ৳ 1,000?',
-    'How do I book a website demo?',
+    'How can I contact Plexivia?',
   ];
 
   return (
@@ -101,7 +99,7 @@ export const AiChatbot: React.FC = () => {
           </div>
           <div className="text-left hidden min-[360px]:block">
             <div className="text-xs font-bold leading-tight">AI Assistant</div>
-            <div className="text-[10px] text-[#97CC6F] leading-none">Online Demo</div>
+            <div className="text-[10px] text-[#97CC6F] leading-none">Online Support</div>
           </div>
         </button>
       )}
@@ -140,18 +138,6 @@ export const AiChatbot: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-          </div>
-
-          {/* Quick Action Bar for Calendar Demo */}
-          <div className="bg-[#15272B] px-3 py-1.5 border-b border-[#1E373D] flex items-center justify-between text-[11px]">
-            <span className="text-[#94AFB5]">Interested in custom AI ecommerce?</span>
-            <button
-              onClick={() => setIsCalendarModalOpen(true)}
-              className="text-[#58C1C3] font-bold hover:underline flex items-center gap-1"
-            >
-              <Calendar className="w-3 h-3" />
-              <span>Book Demo</span>
-            </button>
           </div>
 
           {/* Messages Area */}
@@ -217,7 +203,7 @@ export const AiChatbot: React.FC = () => {
           >
             <input
               type="text"
-              placeholder="Ask about bags, wallets, tees, or demo..."
+              placeholder="Ask about bags, wallets, tees, or orders..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
               className="flex-1 bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3 py-2 text-xs text-[#F5F7F7] placeholder-[#94AFB5]/60"

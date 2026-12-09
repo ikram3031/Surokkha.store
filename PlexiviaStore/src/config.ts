@@ -2,10 +2,12 @@ const env = typeof import.meta !== 'undefined'
   ? (import.meta as unknown as { env?: Record<string, string> }).env
   : undefined;
 
+const defaultWhatsApp = env?.VITE_WHATSAPP_NUMBER || '8801700000000';
+
 export const CONFIG = {
   brand: {
     name: 'PLEXIVIA',
-    tagline: 'Crafting Digital Dreams',
+    tagline: 'Curated Lifestyle Essentials',
     colors: {
       dark: '#0C1618',
       surface: '#122225',
@@ -16,16 +18,13 @@ export const CONFIG = {
       white: '#F5F7F7',
     },
   },
-  // Reusable Google Calendar Booking URL (configured via env or fallback)
-  googleCalendarUrl:
-    env?.VITE_GOOGLE_CALENDAR_URL ||
-    'https://calendar.google.com/calendar/appointments/schedules/AcZssZ0plexivia-demo',
   // Reusable WhatsApp contact configuration
-  whatsAppNumber:
-    env?.VITE_WHATSAPP_NUMBER ||
-    '8801700000000',
+  whatsAppNumber: defaultWhatsApp,
   whatsAppDefaultMessage:
-    "Hi Plexivia, I'm interested in discussing a website or e-commerce solution.",
+    "Hi Plexivia, I have a question about your products or my order.",
+  phoneNumber: env?.VITE_PHONE_NUMBER || `+${defaultWhatsApp}`,
+  facebookUrl: env?.VITE_FACEBOOK_URL || 'https://www.facebook.com/plexivia.online',
+  instagramUrl: env?.VITE_INSTAGRAM_URL || 'https://www.instagram.com/plexivia.online',
   currencySymbol: '৳ ',
 };
 

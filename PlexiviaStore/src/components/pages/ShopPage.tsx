@@ -1,120 +1,213 @@
-import React, { useMemo } from 'react';
-import { Search, ChevronRight } from 'lucide-react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { Search, ChevronDown } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { ProductGrid } from '../product/ProductGrid';
+import { PageHeader } from '../common/PageHeader';
 
-// Renders the catalog shop page with search, category filtering, and product grid
+type PriceRange = 'any' | 'under-1000' | '1000-1800' | 'over-1800';
+type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
+
+// Renders the catalog shop page with centered header, unified filter bar, and product grid
 export const ShopPage: React.FC = () => {
   const {
     selectedCategory,
     searchQuery,
-    navigateTo,
     products,
     categories: storeCategories,
   } = useStore();
 
-  const [localSearch, setLocalSearch] = React.useState(searchQuery);
-  const [activeFilter, setActiveFilter] = React.useState<string>(selectedCategory || 'All');
+  const [localSearch, setLocalSearch] = useState(searchQuery);
+  const [activeFilter, setActiveFilter] = useState<string>(selectedCategory || 'All');
+  const [priceRange, setPriceRange] = useState<PriceRange>('any');
+  const [sortBy, setSortBy] = useState<SortOption>('featured');
 
   const categories = useMemo(() => {
     const names = storeCategories.map((c) => c.name);
     return ['All', ...Array.from(new Set(names))];
   }, [storeCategories]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (selectedCategory) {
       setActiveFilter(selectedCategory);
     }
   }, [selectedCategory]);
 
   const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
+    const filtered = products.filter((product) => {
       const matchCat =
         activeFilter === 'All' ||
         product.category?.toLowerCase() === activeFilter.toLowerCase();
+
       const matchSearch =
         localSearch.trim() === '' ||
         product.name.toLowerCase().includes(localSearch.toLowerCase()) ||
         product.description.toLowerCase().includes(localSearch.toLowerCase());
-      return matchCat && matchSearch;
+
+      let matchPrice = true;
+      if (priceRange === 'under-1000') {
+        matchPrice = product.price < 1000;
+      } else if (priceRange === '1000-1800') {
+        matchPrice = product.price >= 1000 && product.price <= 1800;
+      } else if (priceRange === 'over-1800') {
+        matchPrice = product.price > 1800;
+      }
+
+      return matchCat && matchSearch && matchPrice;
     });
-  }, [products, activeFilter, localSearch]);
+
+    const sorted = [...filtered];
+    if (sortBy === 'featured') {
+      sorted.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+    } else if (sortBy === 'price-asc') {
+      sorted.sort((a, b) => a.price - b.price);
+    } else if (sortBy === 'price-desc') {
+      sorted.sort((a, b) => b.price - a.price);
+    } else if (sortBy === 'name-asc') {
+      sorted.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    return sorted;
+  }, [products, activeFilter, localSearch, priceRange, sortBy]);
+
+  const breadcrumbs =
+    activeFilter !== 'All'
+      ? [
+          { label: 'Home', page: 'home' as const },
+          { label: 'Shop', page: 'shop' as const, category: 'All' },
+          { label: activeFilter },
+        ]
+      : [
+          { label: 'Home', page: 'home' as const },
+          { label: 'Shop' },
+        ];
 
   return (
-    <div className="w-full py-8 sm:py-12 bg-[#0C1618]">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-[#94AFB5] mb-6" aria-label="Breadcrumb">
-          <button
-            onClick={() => navigateTo('home')}
-            className="hover:text-[#58C1C3] transition-colors"
-          >
-            Home
-          </button>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-[#F5F7F7] font-semibold">Shop</span>
-          {activeFilter !== 'All' && (
-            <>
-              <ChevronRight className="w-3.5 h-3.5" />
-              <span className="text-[#58C1C3] font-semibold">{activeFilter}</span>
-            </>
-          )}
-        </nav>
+    <div className="w-full bg-[#0C1618] pb-12 sm:pb-16">
+      <PageHeader
+        kicker="Curated Collection"
+        title="Shop All Products"
+        subtitle="Find your favorite bags, wallets, keychains, and everyday apparel"
+        breadcrumbs={breadcrumbs}
+      />
 
-        {/* Page Title */}
-        <div className="mb-6 sm:mb-8 text-left">
-          <h1 className="text-2xl sm:text-4xl font-black text-[#F5F7F7] tracking-tight font-['Space_Grotesk']">
-            Shop All Products
-          </h1>
-          <p className="text-xs sm:text-sm text-[#94AFB5] mt-1">
-            Find your favorite items from our curated collections
-          </p>
-        </div>
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        {/* Unified Filter Bar (matching reference layout) */}
+        <div className="bg-[#101E21] border border-[#1E373D] rounded-2xl p-3 sm:p-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+            {/* Search Input */}
+            <div className="relative lg:col-span-5">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94AFB5]" />
+              <input
+                type="text"
+                placeholder="Search products..."
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+                className="w-full pl-10 pr-14 py-2.5 bg-[#0C1618] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl text-xs sm:text-sm text-[#F5F7F7] placeholder-[#94AFB5]/70 transition-colors"
+              />
+              {localSearch && (
+                <button
+                  type="button"
+                  onClick={() => setLocalSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#94AFB5] hover:text-[#58C1C3]"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
 
-        {/* Search Bar */}
-        <div className="relative mb-6">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94AFB5]" />
-          <input
-            type="text"
-            placeholder="Search products..."
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl text-sm text-[#F5F7F7] placeholder-[#94AFB5]/70 transition-colors"
-          />
-          {localSearch && (
-            <button
-              onClick={() => setLocalSearch('')}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[#94AFB5] hover:text-[#F5F7F7]"
-            >
-              Clear
-            </button>
-          )}
-        </div>
+            {/* Category Dropdown */}
+            <div className="relative lg:col-span-2">
+              <div className="relative flex items-center bg-[#15272B] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
+                <span className="text-xs text-[#94AFB5] mr-1 whitespace-nowrap">Category:</span>
+                <select
+                  aria-label="Filter by category"
+                  value={activeFilter}
+                  onChange={(e) => setActiveFilter(e.target.value)}
+                  className="w-full appearance-none bg-transparent text-xs sm:text-sm font-semibold text-[#F5F7F7] focus:outline-none pr-5 cursor-pointer"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat} className="bg-[#122225] text-[#F5F7F7]">
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#58C1C3] pointer-events-none absolute right-2.5" />
+              </div>
+            </div>
 
-        {/* Category Filter Pills */}
-        <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-4 mb-8 no-scrollbar">
-          {categories.map((cat) => {
-            const isSelected = activeFilter === cat;
-            return (
-              <button
-                key={cat}
-                onClick={() => setActiveFilter(cat)}
-                className={`px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#58C1C3] text-[#0C1618] shadow-md shadow-[#58C1C3]/30'
-                    : 'bg-[#122225] text-[#94AFB5] border border-[#1E373D] hover:border-[#58C1C3]/50 hover:text-[#F5F7F7]'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
+            {/* Price Dropdown */}
+            <div className="relative lg:col-span-2">
+              <div className="relative flex items-center bg-[#15272B] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
+                <span className="text-xs text-[#94AFB5] mr-1 whitespace-nowrap">Price:</span>
+                <select
+                  aria-label="Filter by price"
+                  value={priceRange}
+                  onChange={(e) => setPriceRange(e.target.value as PriceRange)}
+                  className="w-full appearance-none bg-transparent text-xs sm:text-sm font-semibold text-[#F5F7F7] focus:outline-none pr-5 cursor-pointer"
+                >
+                  <option value="any" className="bg-[#122225] text-[#F5F7F7]">
+                    Any
+                  </option>
+                  <option value="under-1000" className="bg-[#122225] text-[#F5F7F7]">
+                    Under ৳ 1,000
+                  </option>
+                  <option value="1000-1800" className="bg-[#122225] text-[#F5F7F7]">
+                    ৳ 1,000 – ৳ 1,800
+                  </option>
+                  <option value="over-1800" className="bg-[#122225] text-[#F5F7F7]">
+                    Over ৳ 1,800
+                  </option>
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#58C1C3] pointer-events-none absolute right-2.5" />
+              </div>
+            </div>
+
+            {/* Sort Dropdown */}
+            <div className="relative lg:col-span-3">
+              <div className="relative flex items-center bg-[#15272B] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
+                <span className="text-xs text-[#94AFB5] mr-1 whitespace-nowrap">Sort:</span>
+                <select
+                  aria-label="Sort products"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  className="w-full appearance-none bg-transparent text-xs sm:text-sm font-semibold text-[#F5F7F7] focus:outline-none pr-5 cursor-pointer"
+                >
+                  <option value="featured" className="bg-[#122225] text-[#F5F7F7]">
+                    Featured
+                  </option>
+                  <option value="price-asc" className="bg-[#122225] text-[#F5F7F7]">
+                    Price: Low to High
+                  </option>
+                  <option value="price-desc" className="bg-[#122225] text-[#F5F7F7]">
+                    Price: High to Low
+                  </option>
+                  <option value="name-asc" className="bg-[#122225] text-[#F5F7F7]">
+                    Name: A to Z
+                  </option>
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#58C1C3] pointer-events-none absolute right-2.5" />
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center justify-between text-xs text-[#94AFB5] mb-6">
-          <span>Showing {filteredProducts.length} of {products.length} products</span>
-          {activeFilter !== 'All' && (
-            <span className="text-[#58C1C3]">Filtered by: {activeFilter}</span>
+          <span>
+            Showing {filteredProducts.length} of {products.length} products
+          </span>
+          {(activeFilter !== 'All' || priceRange !== 'any' || localSearch.trim() !== '') && (
+            <button
+              type="button"
+              onClick={() => {
+                setLocalSearch('');
+                setActiveFilter('All');
+                setPriceRange('any');
+                setSortBy('featured');
+              }}
+              className="text-[#58C1C3] hover:text-[#97CC6F] font-semibold transition-colors"
+            >
+              Reset all filters
+            </button>
           )}
         </div>
 
@@ -124,15 +217,18 @@ export const ShopPage: React.FC = () => {
         ) : (
           <div className="py-16 text-center bg-[#122225] border border-[#1E373D] rounded-2xl p-8">
             <p className="text-base text-[#F5F7F7] font-semibold mb-2">
-              No products found matching "{localSearch}"
+              No products found matching your filters
             </p>
             <p className="text-xs text-[#94AFB5] mb-4">
-              Try searching for Tote Bag, Wallet, Kuromi, or Keychain.
+              Try adjusting your search term, category, or price range.
             </p>
             <button
+              type="button"
               onClick={() => {
                 setLocalSearch('');
                 setActiveFilter('All');
+                setPriceRange('any');
+                setSortBy('featured');
               }}
               className="px-5 py-2 bg-[#58C1C3] text-[#0C1618] font-bold text-xs rounded-full hover:bg-[#97CC6F] transition-colors"
             >

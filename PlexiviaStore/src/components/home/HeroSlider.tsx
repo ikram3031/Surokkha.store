@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { HERO_SLIDES } from '../../data/products';
-import { DemoBookingButton } from '../common/DemoBookingButton';
 import { useStore } from '../../store/useStore';
 
 export const HeroSlider: React.FC = () => {
@@ -80,10 +79,10 @@ export const HeroSlider: React.FC = () => {
         'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1600&q=80',
     },
     {
-      badge: 'PLEXIVIA DEMO PLATFORM',
-      title: 'Crafting Next-Gen E-Commerce',
+      badge: 'CURATED COLLECTION',
+      title: 'Elevated Everyday Carry',
       subtitle:
-        'Experience responsive fluid layouts, instant Gemini AI shopping assistance, and seamless Google Calendar scheduling.',
+        'Explore our signature bags, wallets, keychains, and streetwear essentials crafted for daily comfort.',
       image:
         'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1600&q=80',
     },
@@ -120,16 +119,16 @@ export const HeroSlider: React.FC = () => {
                   className="w-full h-full object-cover object-center scale-105 transition-transform duration-1000 ease-out"
                 />
                 {/* Dark Vignette & Brand Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0C1618] via-[#0C1618]/85 to-[#0C1618]/60" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0C1618] via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-[#0C1618]/70" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0C1618] via-transparent to-[#0C1618]/60" />
                 {/* Subtle Cyan / Green atmospheric glow */}
                 <div className="absolute -top-24 -left-24 w-96 h-96 bg-[#58C1C3]/10 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute -bottom-24 right-10 w-96 h-96 bg-[#97CC6F]/10 rounded-full blur-3xl pointer-events-none" />
               </div>
 
               {/* Slide Content Container (constrained to 1240px inside the full-width viewport) */}
-              <div className="relative h-full max-w-[1240px] mx-auto px-6 sm:px-10 lg:px-12 flex flex-col justify-center">
-                <div className="max-w-2xl text-left">
+              <div className="relative h-full max-w-[1240px] mx-auto px-6 sm:px-10 lg:px-12 flex flex-col items-center justify-center">
+                <div className="max-w-2xl mx-auto text-center flex flex-col items-center">
                   {/* Badge */}
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#15272B]/80 border border-[#58C1C3]/30 text-[#58C1C3] text-[11px] font-bold tracking-widest uppercase mb-4 sm:mb-6 backdrop-blur-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#97CC6F] animate-pulse" />
@@ -137,32 +136,24 @@ export const HeroSlider: React.FC = () => {
                   </div>
 
                   {/* Heading */}
-                  <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F5F7F7] tracking-tight leading-[1.1] mb-4 sm:mb-6 font-['Space_Grotesk']">
+                  <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F5F7F7] tracking-tight leading-[1.1] mb-4 sm:mb-6 font-['Space_Grotesk'] text-balance">
                     {slide.title}
                   </h1>
 
                   {/* Subtitle */}
-                  <p className="text-sm sm:text-lg text-[#94AFB5] leading-relaxed mb-6 sm:mb-8 max-w-xl font-normal">
+                  <p className="text-sm sm:text-lg text-[#94AFB5] leading-relaxed mb-6 sm:mb-8 max-w-xl mx-auto font-normal">
                     {slide.subtitle}
                   </p>
 
-                  {/* Action CTAs */}
-                  <div className="flex items-center gap-4 flex-wrap">
-                    {/* Primary: VIEW DEMO Button */}
-                    <DemoBookingButton
-                      size="lg"
-                      label="View Demo"
-                      variant="primary"
-                    />
-
-                    {/* Secondary: Shop Now */}
+                  {/* Single Action CTA */}
+                  <div className="flex items-center justify-center">
                     <button
                       id="hero-shop-now-btn"
                       onClick={() => navigateTo('shop')}
-                      className="px-7 py-3.5 rounded-full border border-[#1E373D] hover:border-[#58C1C3] bg-[#122225]/80 hover:bg-[#15272B] text-[#F5F7F7] font-semibold text-sm sm:text-base transition-all duration-300 flex items-center gap-2 cursor-pointer"
+                      className="px-8 py-3.5 rounded-full bg-[#58C1C3] text-[#0C1618] hover:bg-[#97CC6F] font-bold text-sm sm:text-base transition-all duration-300 shadow-[0_0_20px_rgba(88,193,195,0.35)] hover:shadow-[0_0_25px_rgba(151,204,111,0.5)] flex items-center gap-2 cursor-pointer transform active:scale-95"
                     >
                       <span>Shop Now</span>
-                      <ArrowRight className="w-4 h-4 text-[#58C1C3]" />
+                      <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
                 </div>

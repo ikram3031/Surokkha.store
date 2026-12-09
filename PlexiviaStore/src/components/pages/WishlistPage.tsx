@@ -1,42 +1,37 @@
 import React from 'react';
-import { Heart, Trash2, ShoppingBag, ArrowLeft, ChevronRight } from 'lucide-react';
+import { Heart, Trash2, ShoppingBag, ArrowLeft } from 'lucide-react';
 import { useStore } from '../../store/useStore';
+import { PageHeader } from '../common/PageHeader';
 
-// Displays saved wishlist items with quick cart addition and removal actions
+// Displays saved wishlist items in balanced product-style cards with secondary action color & red remove styling
 export const WishlistPage: React.FC = () => {
   const { wishlist, toggleWishlist, addToCart, navigateTo, products } = useStore();
 
   const wishlistedProducts = products.filter((p) => wishlist.includes(p.id));
 
   return (
-    <div className="w-full py-8 sm:py-12 bg-[#0C1618]">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-[#94AFB5] mb-6" aria-label="Breadcrumb">
-          <button onClick={() => navigateTo('home')} className="hover:text-[#58C1C3]">
-            Home
+    <div className="w-full bg-[#0C1618] pb-16">
+      <PageHeader
+        kicker="Saved Favorites"
+        title="Your Wishlist"
+        subtitle="Saved items to review or move into your shopping bag anytime"
+        breadcrumbs={[
+          { label: 'Home', page: 'home' },
+          { label: 'Wishlist' },
+        ]}
+      />
+
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
+        <div className="flex items-center justify-between mb-6">
+          <button
+            type="button"
+            onClick={() => navigateTo('shop')}
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#58C1C3] hover:text-[#97CC6F] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Continue Shopping</span>
           </button>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-[#F5F7F7] font-semibold">Wishlist</span>
-        </nav>
 
-        <button
-          onClick={() => navigateTo('shop')}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#58C1C3] hover:text-[#97CC6F] mb-6 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Continue Shopping</span>
-        </button>
-
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-2xl sm:text-4xl font-black text-[#F5F7F7] tracking-tight font-['Space_Grotesk']">
-              Your Wishlist
-            </h1>
-            <p className="text-xs sm:text-sm text-[#94AFB5] mt-1">
-              Saved items to review or purchase later
-            </p>
-          </div>
           <span className="text-xs font-bold text-[#58C1C3] px-3 py-1 bg-[#122225] border border-[#1E373D] rounded-full">
             {wishlistedProducts.length} {wishlistedProducts.length === 1 ? 'item' : 'items'}
           </span>
@@ -52,49 +47,82 @@ export const WishlistPage: React.FC = () => {
               Browse the store and tap the heart icon on any product to save it here.
             </p>
             <button
+              type="button"
               onClick={() => navigateTo('shop')}
-              className="px-6 py-2.5 bg-[#58C1C3] text-[#0C1618] font-bold text-xs rounded-full hover:bg-[#97CC6F] transition-colors"
+              className="px-6 py-2.5 bg-[#97CC6F] text-[#0C1618] font-bold text-xs rounded-full hover:bg-[#58C1C3] transition-colors"
             >
               Browse Catalog
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
             {wishlistedProducts.map((product) => (
               <div
                 key={product.id}
-                className="bg-[#122225] border border-[#1E373D] rounded-2xl p-4 flex gap-4 items-center group hover:border-[#58C1C3]/60 transition-all"
+                className="group flex flex-col justify-between bg-[#122225] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-2xl p-2.5 sm:p-3.5 transition-all duration-300 hover:shadow-xl hover:shadow-[#58C1C3]/5"
               >
-                {/* 1:1 image */}
+                {/* 1:1 Square Product Image */}
                 <div
                   onClick={() => navigateTo('product-details', product.id)}
-                  className="w-24 h-24 rounded-xl overflow-hidden bg-[#0C1618] flex-shrink-0 cursor-pointer"
+                  className="relative w-full aspect-square rounded-xl overflow-hidden bg-[#0C1618] cursor-pointer"
                 >
-                  <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+                    loading="lazy"
+                  />
+
+                  {/* Top-right red delete button */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleWishlist(product.id);
+                    }}
+                    className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 p-1.5 sm:p-2 rounded-full bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20 backdrop-blur-md transition-all"
+                    title="Remove from wishlist"
+                    aria-label={`Remove ${product.name} from wishlist`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </button>
                 </div>
 
-                <div className="flex-1 min-w-0">
-                  <span className="text-[10px] uppercase font-bold text-[#58C1C3]">{product.category}</span>
-                  <h3
-                    onClick={() => navigateTo('product-details', product.id)}
-                    className="text-sm font-semibold text-[#F5F7F7] truncate cursor-pointer hover:text-[#58C1C3]"
-                  >
-                    {product.name}
-                  </h3>
-                  <div className="text-xs font-bold text-[#97CC6F] mt-1">{product.priceFormatted}</div>
+                {/* Product Information */}
+                <div className="pt-3 sm:pt-4 flex flex-col flex-1 justify-between">
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-[#58C1C3] block mb-0.5">
+                      {product.category}
+                    </span>
+                    <h3
+                      onClick={() => navigateTo('product-details', product.id)}
+                      className="text-xs sm:text-sm font-semibold text-[#F5F7F7] group-hover:text-[#58C1C3] transition-colors line-clamp-1 cursor-pointer"
+                      title={product.name}
+                    >
+                      {product.name}
+                    </h3>
+                    <div className="text-xs sm:text-sm font-bold text-[#F5F7F7] mt-1.5">
+                      {product.priceFormatted}
+                    </div>
+                  </div>
 
-                  <div className="flex items-center gap-2 mt-3">
+                  {/* Bottom Row: Secondary Color Main Action + Red Remove Button */}
+                  <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-[#1E373D]/50">
                     <button
+                      type="button"
                       onClick={() => addToCart(product, 1)}
-                      className="px-3 py-1.5 rounded-lg bg-[#58C1C3] hover:bg-[#97CC6F] text-[#0C1618] font-bold text-xs flex items-center gap-1.5 transition-colors"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#97CC6F] hover:bg-[#58C1C3] text-[#0C1618] font-bold text-[11px] sm:text-xs rounded-lg sm:rounded-xl transition-all active:scale-95 cursor-pointer"
                     >
                       <ShoppingBag className="w-3.5 h-3.5" />
                       <span>Move to Cart</span>
                     </button>
+
                     <button
+                      type="button"
                       onClick={() => toggleWishlist(product.id)}
-                      className="p-1.5 rounded-lg bg-[#15272B] hover:bg-red-500/20 text-[#94AFB5] hover:text-red-400 transition-colors"
+                      className="p-2 rounded-lg sm:rounded-xl bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20 transition-colors cursor-pointer"
                       title="Remove from wishlist"
+                      aria-label={`Remove ${product.name}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

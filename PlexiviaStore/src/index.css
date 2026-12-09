@@ -14,11 +14,48 @@
   --color-plexivia-muted: #94AFB5;
 }
 
+@layer base {
+  a,
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
 html {
   scroll-behavior: smooth;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   background-color: #0C1618;
   color: #F5F7F7;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
 }
 
 /* Custom scrollbar */
@@ -39,4 +76,3 @@ html {
 ::-webkit-scrollbar-thumb:hover {
   background: #58C1C3;
 }
-

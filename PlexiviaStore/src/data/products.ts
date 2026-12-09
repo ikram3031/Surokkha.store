@@ -252,9 +252,9 @@ export const HERO_SLIDES: HeroSlide[] = [
   },
   {
     id: 3,
-    title: 'Digital Dreams In Physical Form',
-    subtitle: 'Demonstrating seamless web craftsmanship and high-performance digital commerce.',
+    title: 'Crafted For Everyday Living',
+    subtitle: 'Explore elevated bags, wallets, keychains, and apparel designed for daily comfort.',
     image: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1920&q=80',
-    badge: 'PLEXIVIA DEMO',
+    badge: 'CURATED LIFESTYLE',
   },
 ];

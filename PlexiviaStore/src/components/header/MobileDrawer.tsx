@@ -7,12 +7,11 @@ import {
   Home,
   ShoppingBag,
   Sparkles,
-  Info,
   Phone,
-  Calendar,
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { PlexiviaLogo } from '../common/PlexiviaLogo';
+import { WhatsAppButton } from '../common/WhatsAppButton';
 import { PageView } from '../../types';
 
 export const MobileDrawer: React.FC = () => {
@@ -22,8 +21,6 @@ export const MobileDrawer: React.FC = () => {
     activePage,
     navigateTo,
     setIsSearchOpen,
-    setIsProfileOpen,
-    setIsCalendarModalOpen,
     wishlist,
     isLoggedIn,
     user,
@@ -40,7 +37,6 @@ export const MobileDrawer: React.FC = () => {
     { page: 'home', label: 'Home', icon: <Home className="w-4 h-4" /> },
     { page: 'shop', label: 'Shop', icon: <ShoppingBag className="w-4 h-4" /> },
     { page: 'offers', label: 'Offers', icon: <Sparkles className="w-4 h-4" /> },
-    { page: 'about', label: 'About', icon: <Info className="w-4 h-4" /> },
     { page: 'contact', label: 'Contact', icon: <Phone className="w-4 h-4" /> },
   ];
 
@@ -115,8 +111,7 @@ export const MobileDrawer: React.FC = () => {
 
             <button
               onClick={() => {
-                setIsMobileMenuOpen(false);
-                setIsProfileOpen(true);
+                handleNav('profile');
               }}
               className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#122225] border border-[#1E373D] text-sm text-[#94AFB5] hover:text-[#58C1C3] transition-colors"
             >
@@ -152,18 +147,9 @@ export const MobileDrawer: React.FC = () => {
           </nav>
         </div>
 
-        {/* Bottom Booking Button */}
+        {/* Bottom Contact Button */}
         <div className="pt-4 border-t border-[#1E373D]">
-          <button
-            onClick={() => {
-              setIsMobileMenuOpen(false);
-              setIsCalendarModalOpen(true);
-            }}
-            className="w-full py-3 px-4 rounded-xl bg-[#58C1C3] text-[#0C1618] font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#97CC6F] transition-colors shadow-lg shadow-[#58C1C3]/20"
-          >
-            <Calendar className="w-4 h-4" />
-            <span>Book Demo Meeting</span>
-          </button>
+          <WhatsAppButton size="md" label="Chat on WhatsApp" className="w-full" />
         </div>
       </div>
     </div>

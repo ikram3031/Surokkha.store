@@ -80,7 +80,7 @@ export const PlexiviaLogo: React.FC<PlexiviaLogoProps> = ({
 
       {showTagline && (
         <span className="text-[10px] uppercase tracking-[0.25em] text-[#94AFB5] font-medium mt-0.5">
-          Crafting Digital Dreams
+          Curated Lifestyle Essentials
         </span>
       )}
     </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ChevronRight, ArrowLeft, Minus, Plus, ShoppingBag, Heart, Check, Share2 } from 'lucide-react';
+import { ArrowLeft, Minus, Plus, ShoppingBag, Heart, Check, Share2 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
+import { PageHeader } from '../common/PageHeader';
 
 // Displays comprehensive product specifications, media preview, quantity selector, and cart actions
 export const ProductDetailsPage: React.FC = () => {
@@ -47,29 +48,19 @@ export const ProductDetailsPage: React.FC = () => {
   ];
 
   return (
-    <div className="w-full py-8 sm:py-12 bg-[#0C1618]">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb navigation */}
-        <nav className="flex items-center gap-1.5 text-xs text-[#94AFB5] mb-6 sm:mb-8" aria-label="Breadcrumb">
-          <button
-            onClick={() => navigateTo('home')}
-            className="hover:text-[#58C1C3] transition-colors"
-          >
-            Home
-          </button>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <button
-            onClick={() => navigateTo('shop')}
-            className="hover:text-[#58C1C3] transition-colors"
-          >
-            Shop
-          </button>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-[#F5F7F7] font-semibold truncate max-w-[200px]">
-            {product.name}
-          </span>
-        </nav>
+    <div className="w-full bg-[#0C1618] pb-16">
+      <PageHeader
+        kicker={product.category}
+        title={product.name}
+        breadcrumbs={[
+          { label: 'Home', page: 'home' },
+          { label: 'Shop', page: 'shop', category: 'All' },
+          { label: product.category, page: 'shop', category: product.category },
+          { label: product.name },
+        ]}
+      />
 
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
         {/* Back to Shop Link */}
         <button
           onClick={() => navigateTo('shop')}
@@ -123,9 +114,9 @@ export const ProductDetailsPage: React.FC = () => {
               <span className="text-xs uppercase tracking-wider font-bold text-[#58C1C3]">
                 {product.category}
               </span>
-              <h1 className="text-2xl sm:text-4xl font-black text-[#F5F7F7] tracking-tight mt-1 font-['Space_Grotesk']">
+              <h2 className="text-2xl sm:text-3xl font-black text-[#F5F7F7] tracking-tight mt-1 font-['Space_Grotesk']">
                 {product.name}
-              </h1>
+              </h2>
               <div className="text-2xl sm:text-3xl font-extrabold text-[#F5F7F7] mt-3">
                 {product.priceFormatted}
               </div>
@@ -160,11 +151,11 @@ export const ProductDetailsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Action Buttons: Add to Cart (Primary Cyan) & Add to Wishlist */}
+            {/* Action Buttons: Add to Cart & Add to Wishlist */}
             <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
               <button
                 onClick={handleAddToCart}
-                className="w-full sm:flex-1 py-3.5 px-6 bg-[#58C1C3] hover:bg-[#97CC6F] text-[#0C1618] font-bold text-sm sm:text-base rounded-xl transition-all shadow-lg shadow-[#58C1C3]/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                className="w-full sm:flex-1 py-3.5 px-6 bg-[#97CC6F] hover:bg-[#58C1C3] text-[#0C1618] font-bold text-sm sm:text-base rounded-xl transition-all shadow-lg shadow-[#97CC6F]/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
               >
                 <ShoppingBag className="w-5 h-5" />
                 <span>Add to Cart</span>
@@ -213,21 +204,21 @@ export const ProductDetailsPage: React.FC = () => {
               )}
             </div>
 
-            {/* Quick Demo Booking banner */}
+            {/* Customer Support Banner */}
             <div className="p-4 rounded-xl bg-[#15272B] border border-[#1E373D] flex items-center justify-between gap-4">
               <div>
                 <span className="text-[11px] font-bold text-[#58C1C3] uppercase block">
-                  Custom E-Commerce Development
+                  Need Assistance With This Item?
                 </span>
                 <p className="text-xs text-[#94AFB5]">
-                  Need a bespoke shop like this built for your brand?
+                  Ask about sizing, stock, or bulk orders with our support team.
                 </p>
               </div>
               <button
-                onClick={() => useStore.getState().setIsCalendarModalOpen(true)}
-                className="px-4 py-2 rounded-lg bg-[#58C1C3] text-[#0C1618] text-xs font-bold hover:bg-[#97CC6F] transition-colors whitespace-nowrap"
+                onClick={() => navigateTo('contact')}
+                className="px-4 py-2 rounded-lg bg-[#58C1C3] text-[#0C1618] text-xs font-bold hover:bg-[#97CC6F] transition-colors whitespace-nowrap cursor-pointer"
               >
-                Book Demo
+                Contact Us
               </button>
             </div>
           </div>

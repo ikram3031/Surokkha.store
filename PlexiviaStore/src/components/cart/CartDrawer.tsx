@@ -115,8 +115,9 @@ export const CartDrawer: React.FC = () => {
                       </h4>
                       <button
                         onClick={() => removeFromCart(product.id)}
-                        className="text-[#94AFB5] hover:text-red-400 p-1 transition-colors"
+                        className="bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20 p-1.5 rounded-lg transition-colors cursor-pointer"
                         aria-label={`Remove ${product.name}`}
+                        title="Remove item"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -187,12 +188,12 @@ export const CartDrawer: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <button
                     onClick={clearCart}
-                    className="text-xs text-[#94AFB5] hover:text-red-400 transition-colors py-1 cursor-pointer"
+                    className="text-xs bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
                   >
                     Clear Cart
                   </button>
                   <span className="text-[11px] text-[#94AFB5]">
-                    Plexivia Demo Commerce
+                    Secure Checkout • Plexivia
                   </span>
                 </div>
               </div>

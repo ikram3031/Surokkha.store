@@ -1,23 +1,36 @@
 import React, { useState } from 'react';
-import { ChevronRight, ArrowLeft, CheckCircle2, ShieldCheck, CreditCard, Smartphone, Truck, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ShieldCheck, CreditCard, Smartphone, Truck, Loader2 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { CONFIG } from '../../config';
+import { PageHeader } from '../common/PageHeader';
 
 export const CheckoutPage: React.FC = () => {
-  const { cart, getCartSubtotal, navigateTo, submitOrder, isPlacingOrder } = useStore();
+  const {
+    cart,
+    getCartSubtotal,
+    navigateTo,
+    submitOrder,
+    isPlacingOrder,
+    user,
+    addresses,
+  } = useStore();
+
+  const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0];
+  const nameParts = (user?.name || 'Aarav Rahman').split(' ');
+
   const [isOrdered, setIsOrdered] = useState(false);
   const [orderNumber, setOrderNumber] = useState('PLX-84920');
   const [orderError, setOrderError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'bkash' | 'card'>('cod');
 
   const [formData, setFormData] = useState({
-    firstName: 'Demo',
-    lastName: 'Client',
-    email: 'client@plexivia.com',
-    phone: '01700000000',
-    address: 'Road 12, Banani',
-    city: 'Dhaka',
-    postalCode: '1213',
+    firstName: nameParts[0] || '',
+    lastName: nameParts.slice(1).join(' ') || '',
+    email: user?.email || '',
+    phone: defaultAddr?.phone || user?.phone || '',
+    address: defaultAddr?.street || '',
+    city: defaultAddr?.city || 'Dhaka',
+    postalCode: defaultAddr?.postalCode || '',
   });
 
   const subtotal = getCartSubtotal();
@@ -49,19 +62,28 @@ export const CheckoutPage: React.FC = () => {
 
   if (isOrdered) {
     return (
-      <div className="w-full py-16 sm:py-24 bg-[#0C1618]">
-        <div className="max-w-lg mx-auto px-4 text-center">
+      <div className="w-full bg-[#0C1618] pb-16">
+        <PageHeader
+          kicker="Order Complete"
+          title="Order Confirmed"
+          breadcrumbs={[
+            { label: 'Home', page: 'home' },
+            { label: 'Shop', page: 'shop' },
+            { label: 'Order Confirmed' },
+          ]}
+        />
+        <div className="max-w-lg mx-auto px-4 pt-12 text-center">
           <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-[#97CC6F]/20 border border-[#97CC6F] flex items-center justify-center text-[#97CC6F]">
             <CheckCircle2 className="w-10 h-10" />
           </div>
           <span className="text-xs uppercase font-bold tracking-widest text-[#58C1C3]">
-            Order Confirmed (Demo)
+            Order Confirmed
           </span>
-          <h1 className="text-3xl font-black text-[#F5F7F7] mt-2 mb-4 font-['Space_Grotesk']">
+          <h2 className="text-3xl font-black text-[#F5F7F7] mt-2 mb-4 font-['Space_Grotesk']">
             Thank You for Your Order!
-          </h1>
+          </h2>
           <p className="text-sm text-[#94AFB5] leading-relaxed mb-6">
-            This is a functional demonstration order for <strong className="text-[#F5F7F7]">{formData.firstName} {formData.lastName}</strong>. In production, this trigger updates your inventory, notifies logistics, and sends automated customer SMS & email confirmations.
+            Thank you for shopping with Plexivia, <strong className="text-[#F5F7F7]">{formData.firstName} {formData.lastName}</strong>. Your order is now being prepared and you can follow live delivery updates from your profile.
           </p>
 
           <div className="p-5 rounded-2xl bg-[#122225] border border-[#1E373D] text-left text-xs text-[#94AFB5] space-y-2 mb-8">
@@ -78,23 +100,23 @@ export const CheckoutPage: React.FC = () => {
               <span className="text-[#58C1C3] uppercase font-semibold">{paymentMethod}</span>
             </div>
             <div className="flex justify-between border-t border-[#1E373D] pt-2 text-sm font-bold text-[#F5F7F7]">
-              <span>Total Paid:</span>
+              <span>Total Due:</span>
               <span className="text-[#97CC6F]">{CONFIG.currencySymbol}{total.toLocaleString()}</span>
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-4">
+          <div className="flex items-center justify-center gap-4 flex-wrap">
             <button
-              onClick={() => navigateTo('shop')}
-              className="px-6 py-3 rounded-xl bg-[#58C1C3] hover:bg-[#97CC6F] text-[#0C1618] font-bold text-sm transition-colors"
+              onClick={() => navigateTo('profile')}
+              className="px-6 py-3 rounded-xl bg-[#97CC6F] hover:bg-[#58C1C3] text-[#0C1618] font-bold text-sm transition-colors"
             >
-              Continue Shopping
+              Track Order in Profile
             </button>
             <button
-              onClick={() => useStore.getState().setIsCalendarModalOpen(true)}
-              className="px-6 py-3 rounded-xl bg-[#15272B] border border-[#1E373D] text-[#F5F7F7] hover:text-[#58C1C3] text-sm font-semibold transition-colors"
+              onClick={() => navigateTo('shop')}
+              className="px-6 py-3 rounded-xl bg-[#15272B] border border-[#1E373D] text-[#F5F7F7] hover:border-[#58C1C3] text-sm font-semibold transition-colors"
             >
-              Book Development Demo
+              Continue Shopping
             </button>
           </div>
         </div>
@@ -103,21 +125,19 @@ export const CheckoutPage: React.FC = () => {
   }
 
   return (
-    <div className="w-full py-8 sm:py-12 bg-[#0C1618]">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-[#94AFB5] mb-6" aria-label="Breadcrumb">
-          <button onClick={() => navigateTo('home')} className="hover:text-[#58C1C3]">
-            Home
-          </button>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <button onClick={() => navigateTo('shop')} className="hover:text-[#58C1C3]">
-            Shop
-          </button>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-[#F5F7F7] font-semibold">Checkout</span>
-        </nav>
+    <div className="w-full bg-[#0C1618] pb-16">
+      <PageHeader
+        kicker="Secure Checkout"
+        title="Checkout & Shipping Details"
+        subtitle="Complete your delivery address and preferred payment method"
+        breadcrumbs={[
+          { label: 'Home', page: 'home' },
+          { label: 'Shop', page: 'shop' },
+          { label: 'Checkout' },
+        ]}
+      />
 
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         <button
           onClick={() => navigateTo('shop')}
           className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#58C1C3] hover:text-[#97CC6F] mb-8 transition-colors"
@@ -125,10 +145,6 @@ export const CheckoutPage: React.FC = () => {
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Shopping</span>
         </button>
-
-        <h1 className="text-2xl sm:text-3xl font-black text-[#F5F7F7] mb-8 font-['Space_Grotesk']">
-          Checkout & Shipping Details
-        </h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Shipping Details Form */}
@@ -268,7 +284,7 @@ export const CheckoutPage: React.FC = () => {
                   <Smartphone className={`w-5 h-5 ${paymentMethod === 'bkash' ? 'text-[#58C1C3]' : ''}`} />
                   <div>
                     <div className="text-xs font-bold">bKash / Nagad</div>
-                    <div className="text-[11px] opacity-70">Mobile banking demo</div>
+                    <div className="text-[11px] opacity-70">Fast mobile payment</div>
                   </div>
                 </button>
 
@@ -299,7 +315,7 @@ export const CheckoutPage: React.FC = () => {
             <button
               type="submit"
               disabled={cart.length === 0 || isPlacingOrder}
-              className="w-full py-4 bg-[#58C1C3] hover:bg-[#97CC6F] disabled:opacity-50 text-[#0C1618] font-bold text-base rounded-xl transition-all shadow-xl shadow-[#58C1C3]/20 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+              className="w-full py-4 bg-[#97CC6F] hover:bg-[#58C1C3] disabled:opacity-50 text-[#0C1618] font-bold text-base rounded-xl transition-all shadow-xl shadow-[#97CC6F]/20 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
             >
               {isPlacingOrder ? (
                 <>

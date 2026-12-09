@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Tag, Sparkles, Truck, Copy, Check, ChevronRight, ArrowRight } from 'lucide-react';
+import { Tag, Truck, Copy, Check, ArrowRight } from 'lucide-react';
 import { useStore } from '../../store/useStore';
+import { PageHeader } from '../common/PageHeader';
 
 // Renders seasonal promotional discounts, coupon codes, and shipping incentives
 export const OffersPage: React.FC = () => {
-  const { navigateTo, showNotification, addToCart } = useStore();
+  const { navigateTo, showNotification } = useStore();
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const handleCopyCode = (code: string) => {
@@ -18,9 +19,9 @@ export const OffersPage: React.FC = () => {
     {
       code: 'PLEXIVIA10',
       title: '10% Welcome Discount',
-      description: 'Enjoy 10% off your entire first demo purchase across any bags, wallets, keychains or tshirts.',
+      description: 'Enjoy 10% off your entire first purchase across any bags, wallets, keychains, or t-shirts.',
       badge: 'POPULAR',
-      expiry: 'Valid for current demo session',
+      expiry: 'Valid on first order',
     },
     {
       code: 'FREESHIP2K',
@@ -32,36 +33,25 @@ export const OffersPage: React.FC = () => {
     {
       code: 'BUNDLEDUO',
       title: 'Couple Tshirt Combo Perks',
-      description: 'Get an exclusive matching bundle price on the Couple Tshirt Pair with free gift wrapping.',
+      description: 'Get an exclusive matching bundle price on the Couple Tshirt Pair with complimentary gift wrapping.',
       badge: 'SPECIAL',
-      expiry: 'Limited demo inventory',
+      expiry: 'While seasonal stock lasts',
     },
   ];
 
   return (
-    <div className="w-full py-8 sm:py-12 bg-[#0C1618]">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-[#94AFB5] mb-6" aria-label="Breadcrumb">
-          <button onClick={() => navigateTo('home')} className="hover:text-[#58C1C3]">
-            Home
-          </button>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-[#F5F7F7] font-semibold">Special Offers</span>
-        </nav>
+    <div className="w-full bg-[#0C1618] pb-16">
+      <PageHeader
+        kicker="Curated Deals & Perks"
+        title="Exclusive Store Promotions"
+        subtitle="Seasonal promo codes, bundle savings, and complimentary nationwide shipping"
+        breadcrumbs={[
+          { label: 'Home', page: 'home' },
+          { label: 'Special Offers' },
+        ]}
+      />
 
-        <div className="mb-8 text-left">
-          <span className="text-xs uppercase tracking-widest text-[#58C1C3] font-bold">
-            Curated Deals & Perks
-          </span>
-          <h1 className="text-2xl sm:text-4xl font-black text-[#F5F7F7] tracking-tight mt-1 font-['Space_Grotesk']">
-            Exclusive Store Promotions
-          </h1>
-          <p className="text-xs sm:text-sm text-[#94AFB5] mt-1">
-            Real e-commerce bundle promotions and discount mechanisms built for modern conversions.
-          </p>
-        </div>
-
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12">
         {/* Promo Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
           {offers.map((offer) => (

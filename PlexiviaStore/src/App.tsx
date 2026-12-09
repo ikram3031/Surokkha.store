@@ -6,14 +6,13 @@ import { HomePage } from './components/home/HomePage';
 import { ShopPage } from './components/pages/ShopPage';
 import { ProductDetailsPage } from './components/pages/ProductDetailsPage';
 import { OffersPage } from './components/pages/OffersPage';
-import { AboutPage } from './components/pages/AboutPage';
 import { ContactPage } from './components/pages/ContactPage';
 import { WishlistPage } from './components/pages/WishlistPage';
 import { CheckoutPage } from './components/pages/CheckoutPage';
+import { ProfilePage } from './components/pages/ProfilePage';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { ProfileModal } from './components/auth/ProfileModal';
 import { SearchModal } from './components/common/SearchModal';
-import { CalendarModal } from './components/common/CalendarModal';
 import { AiChatbot } from './components/chat/AiChatbot';
 import { Toast } from './components/common/Toast';
 
@@ -44,10 +43,10 @@ export default function App() {
         {activePage === 'shop' && <ShopPage />}
         {activePage === 'product-details' && <ProductDetailsPage />}
         {activePage === 'offers' && <OffersPage />}
-        {activePage === 'about' && <AboutPage />}
         {activePage === 'contact' && <ContactPage />}
         {activePage === 'wishlist' && <WishlistPage />}
         {activePage === 'checkout' && <CheckoutPage />}
+        {activePage === 'profile' && <ProfilePage />}
       </main>
 
       {/* Global Footer */}
@@ -59,7 +58,6 @@ export default function App() {
       {/* Modals & Drawers */}
       <ProfileModal />
       <SearchModal />
-      <CalendarModal />
 
       {/* Floating AI Shopping Assistant */}
       <AiChatbot />
