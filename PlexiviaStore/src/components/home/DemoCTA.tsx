@@ -12,7 +12,7 @@ export const DemoCTA: React.FC<DemoCTAProps> = ({ variant }) => {
 
   if (variant === 'laptop-preview') {
     return (
-      <section className="w-full py-10 sm:py-14 bg-[#0C1618]">
+      <section className="w-full py-10 sm:py-14 bg-[#122225]">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#122225] to-[#15272B] border border-[#1E373D] p-6 sm:p-10 lg:p-12 flex flex-col md:flex-row items-center justify-between gap-8 shadow-2xl shadow-black/40">
             {/* Left Content */}
@@ -66,7 +66,7 @@ export const DemoCTA: React.FC<DemoCTAProps> = ({ variant }) => {
 
   if (variant === 'whatsapp-focus') {
     return (
-      <section className="w-full py-8 sm:py-12 bg-[#0C1618]">
+      <section className="w-full py-8 sm:py-12 bg-[#122225]">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-2xl bg-[#122225] border border-[#1E373D] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
             <div className="text-left">

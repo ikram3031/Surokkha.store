@@ -31,6 +31,7 @@ export const ProfilePage: React.FC = () => {
     user,
     isLoggedIn,
     login,
+    register,
     logout,
     updateProfile,
     changePassword,
@@ -48,8 +49,13 @@ export const ProfilePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ProfileTab>('overview');
 
   // Login form state when logged out
-  const [loginName, setLoginName] = useState('Aarav Rahman');
-  const [loginEmail, setLoginEmail] = useState('customer@plexivia.com');
+  const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
+  const [loginName, setLoginName] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginPhone, setLoginPhone] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
 
   // Profile edit state
   const [profileName, setProfileName] = useState(user?.name || '');
@@ -197,7 +203,7 @@ export const ProfilePage: React.FC = () => {
       .toUpperCase();
 
   return (
-    <div className="w-full bg-[#0C1618] pb-16">
+    <div className="w-full bg-[#122225] pb-16">
       <PageHeader
         kicker="Customer Account"
         title="My Profile"
@@ -215,37 +221,87 @@ export const ProfilePage: React.FC = () => {
               <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-[#58C1C3]/15 border border-[#58C1C3] flex items-center justify-center text-[#58C1C3]">
                 <User className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-bold text-[#F5F7F7]">Log In to Your Account</h2>
+              <h2 className="text-xl font-bold text-[#F5F7F7]">
+                {authTab === 'login' ? 'Log In to Your Account' : 'Create Your Account'}
+              </h2>
               <p className="text-xs text-[#94AFB5] mt-1">
                 Access your orders, tracking updates, and saved addresses.
               </p>
             </div>
 
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0C1618] border border-[#1E373D] mb-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab('login');
+                  setAuthError('');
+                }}
+                className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  authTab === 'login'
+                    ? 'bg-[#97CC6F] text-[#0C1618]'
+                    : 'text-[#94AFB5] hover:text-[#F5F7F7]'
+                }`}
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab('register');
+                  setAuthError('');
+                }}
+                className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  authTab === 'register'
+                    ? 'bg-[#97CC6F] text-[#0C1618]'
+                    : 'text-[#94AFB5] hover:text-[#F5F7F7]'
+                }`}
+              >
+                Register
+              </button>
+            </div>
+
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                login(loginName, loginEmail);
-                setProfileName(loginName);
-                setProfileEmail(loginEmail);
-                showNotification('Logged in successfully');
+                setAuthError('');
+                setAuthBusy(true);
+                try {
+                  if (authTab === 'login') {
+                    await login(loginEmail, loginPassword);
+                    setProfileEmail(loginEmail);
+                    showNotification('Logged in successfully');
+                  } else {
+                    await register(loginName, loginEmail, loginPassword, loginPhone);
+                    setProfileName(loginName);
+                    setProfileEmail(loginEmail);
+                    showNotification('Account created successfully');
+                  }
+                  setLoginPassword('');
+                } catch (err: unknown) {
+                  setAuthError(err instanceof Error ? err.message : 'Authentication failed');
+                } finally {
+                  setAuthBusy(false);
+                }
               }}
               className="space-y-4"
             >
+              {authTab === 'register' && (
+                <div>
+                  <label className="block text-xs font-semibold text-[#94AFB5] uppercase mb-1.5">
+                    Full Name <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={loginName}
+                    onChange={(e) => setLoginName(e.target.value)}
+                    className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                  />
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold text-[#94AFB5] uppercase mb-1.5">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={loginName}
-                  onChange={(e) => setLoginName(e.target.value)}
-                  className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#94AFB5] uppercase mb-1.5">
-                  Email Address
+                  Email Address <span className="text-red-400">*</span>
                 </label>
                 <input
                   type="email"
@@ -255,11 +311,48 @@ export const ProfilePage: React.FC = () => {
                   className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
                 />
               </div>
+              {authTab === 'register' && (
+                <div>
+                  <label className="block text-xs font-semibold text-[#94AFB5] uppercase mb-1.5">
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    value={loginPhone}
+                    onChange={(e) => setLoginPhone(e.target.value)}
+                    placeholder="017XXXXXXXX"
+                    className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                  />
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-[#94AFB5] uppercase mb-1.5">
+                  Password <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                />
+              </div>
+              {authError && (
+                <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
+                  {authError}
+                </p>
+              )}
               <button
                 type="submit"
-                className="w-full py-3 px-4 bg-[#97CC6F] hover:bg-[#82ba5a] text-[#0C1618] font-bold text-sm rounded-xl transition-colors cursor-pointer"
+                disabled={authBusy}
+                className="w-full py-3 px-4 bg-[#97CC6F] hover:bg-[#82ba5a] disabled:opacity-60 text-[#0C1618] font-bold text-sm rounded-xl transition-colors cursor-pointer"
               >
-                Log In
+                {authBusy
+                  ? 'Please wait...'
+                  : authTab === 'login'
+                    ? 'Log In'
+                    : 'Create Account'}
               </button>
             </form>
           </div>
@@ -790,7 +883,7 @@ export const ProfilePage: React.FC = () => {
                             required
                             value={addrForm.label}
                             onChange={(e) => setAddrForm({ ...addrForm, label: e.target.value })}
-                            className="w-full bg-[#0C1618] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                         <div>
@@ -804,7 +897,7 @@ export const ProfilePage: React.FC = () => {
                             onChange={(e) =>
                               setAddrForm({ ...addrForm, fullName: e.target.value })
                             }
-                            className="w-full bg-[#0C1618] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                       </div>
@@ -819,7 +912,7 @@ export const ProfilePage: React.FC = () => {
                             required
                             value={addrForm.phone}
                             onChange={(e) => setAddrForm({ ...addrForm, phone: e.target.value })}
-                            className="w-full bg-[#0C1618] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                         <div>
@@ -831,7 +924,7 @@ export const ProfilePage: React.FC = () => {
                             required
                             value={addrForm.street}
                             onChange={(e) => setAddrForm({ ...addrForm, street: e.target.value })}
-                            className="w-full bg-[#0C1618] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                       </div>
@@ -846,7 +939,7 @@ export const ProfilePage: React.FC = () => {
                             required
                             value={addrForm.city}
                             onChange={(e) => setAddrForm({ ...addrForm, city: e.target.value })}
-                            className="w-full bg-[#0C1618] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                         <div>
@@ -860,7 +953,7 @@ export const ProfilePage: React.FC = () => {
                             onChange={(e) =>
                               setAddrForm({ ...addrForm, postalCode: e.target.value })
                             }
-                            className="w-full bg-[#0C1618] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                       </div>

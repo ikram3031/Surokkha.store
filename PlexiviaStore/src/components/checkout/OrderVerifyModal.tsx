@@ -183,7 +183,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
           onClick={onClose}
           disabled={busy}
           aria-label="Close"
-          className="absolute right-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-full text-[#94AFB5] hover:bg-[#172C30] hover:text-[#F5F7F7] cursor-pointer"
+          className="absolute right-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#DC143C] hover:bg-[#B91C1C] text-white transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>

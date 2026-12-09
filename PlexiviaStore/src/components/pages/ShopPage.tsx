@@ -82,7 +82,7 @@ export const ShopPage: React.FC = () => {
         ];
 
   return (
-    <div className="w-full bg-[#0C1618] pb-12 sm:pb-16">
+    <div className="w-full bg-[#122225] pb-12 sm:pb-16">
       <PageHeader
         kicker="Curated Collection"
         title="Shop All Products"

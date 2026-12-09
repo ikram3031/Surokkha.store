@@ -18,7 +18,7 @@ export const resolveMediaUrl = (path?: string): string => {
 };
 
 export const getDynamicLogoUrl = (): string => {
-  return '/assets/store.png';
+  return '/assets/plexiStore.png';
 };
 
 export interface ApiResponse<T> {
@@ -151,7 +151,7 @@ export const apiSubmitContact = async (payload: ContactPayload) => {
   return data;
 };
 
-// Subscribes email address to newsletter
+// Submits customer newsletter subscription
 export const apiSubscribeNewsletter = async (email: string) => {
   const res = await fetch(`${API_BASE_URL}/api/v1/subscribers`, {
     method: 'POST',
@@ -163,6 +163,48 @@ export const apiSubscribeNewsletter = async (email: string) => {
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.message || data.error || 'Failed to subscribe');
+  }
+  return data;
+};
+
+// Authenticates an existing customer via backend API
+export const apiLogin = async (email: string, password: string) => {
+  const res = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || data.error || 'Invalid email or password');
+  }
+  return data;
+};
+
+// Registers a new customer account via backend API
+export const apiRegister = async (payload: {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+}) => {
+  const res = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: payload.name.trim(),
+      email: payload.email.trim().toLowerCase(),
+      password: payload.password,
+      ...(payload.phone ? { phone: payload.phone.trim() } : {}),
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || data.error || 'Registration failed');
   }
   return data;
 };

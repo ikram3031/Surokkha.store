@@ -29,7 +29,7 @@ export const SearchModal: React.FC = () => {
       >
         <button
           onClick={() => setIsSearchOpen(false)}
-          className="absolute top-4 right-4 text-[#94AFB5] hover:text-[#F5F7F7] p-2 rounded-full hover:bg-[#1E373D]/50"
+          className="absolute top-4 right-4 bg-[#DC143C] hover:bg-[#B91C1C] text-white p-2 rounded-full transition-colors cursor-pointer"
           aria-label="Close search"
         >
           <X className="w-5 h-5" />

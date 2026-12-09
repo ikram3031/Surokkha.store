@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Search,
   User,
   LogIn,
-  ShoppingBag,
+  ShoppingCart,
   Heart,
   Menu,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { PlexiviaLogo } from '../common/PlexiviaLogo';
@@ -24,7 +26,11 @@ export const Header: React.FC = () => {
     setIsMobileMenuOpen,
     getCartItemCount,
     wishlist,
+    categories,
   } = useStore();
+
+  const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
+  const [expandedCat, setExpandedCat] = useState<string | null>(null);
 
   const cartCount = getCartItemCount();
   const wishlistCount = wishlist.length;
@@ -41,8 +47,8 @@ export const Header: React.FC = () => {
       {/* LEVEL 1: Marquee Promotional Announcement Bar */}
       <AnnouncementBar />
 
-      {/* LEVEL 2: Main Navbar Container (Distinct surface #122225) */}
-      <div className="w-full bg-[#122225] border-b border-[#1E373D]">
+      {/* LEVEL 2: Main Navbar Container (Dark surface #0C1618) */}
+      <div className="w-full bg-[#0C1618] border-b border-[#1E373D]">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* DESKTOP HEADER (Hidden on mobile/tablet < 1024px) */}
           <div className="hidden lg:grid grid-cols-3 items-center py-1">
@@ -123,7 +129,7 @@ export const Header: React.FC = () => {
                 aria-label="Shopping Cart"
                 title="Shopping Cart"
               >
-                <ShoppingBag className="w-5 h-5" />
+                <ShoppingCart className="w-5 h-5" />
                 {cartCount > 0 && (
                   <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#58C1C3] text-[#0C1618] text-[10px] font-extrabold flex items-center justify-center">
                     {cartCount}
@@ -158,7 +164,7 @@ export const Header: React.FC = () => {
               className="p-2 text-[#94AFB5] hover:text-[#58C1C3] transition-colors rounded-full relative cursor-pointer"
               aria-label="Open Cart"
             >
-              <ShoppingBag className="w-6 h-6" />
+              <ShoppingCart className="w-6 h-6" />
               {cartCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#58C1C3] text-[#0C1618] text-[10px] font-bold flex items-center justify-center">
                   {cartCount}
@@ -175,6 +181,97 @@ export const Header: React.FC = () => {
           <nav className="flex items-center gap-8">
             {navLinks.map(({ page, label }) => {
               const isActive = activePage === page;
+              if (page === 'shop') {
+                return (
+                  <div
+                    key={page}
+                    className="relative"
+                    onMouseEnter={() => setIsShopMenuOpen(true)}
+                    onMouseLeave={() => {
+                      setIsShopMenuOpen(false);
+                      setExpandedCat(null);
+                    }}
+                  >
+                    <button
+                      id="nav-link-shop"
+                      onClick={() => navigateTo('shop', undefined, 'All')}
+                      className={`text-sm font-medium transition-colors relative py-1 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
+                        isActive
+                          ? 'text-[#58C1C3] font-semibold'
+                          : 'text-[#D6E3E6] hover:text-[#58C1C3]'
+                      }`}
+                    >
+                      <span>{label}</span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isShopMenuOpen ? 'rotate-180' : ''}`} />
+                      {isActive && (
+                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#58C1C3] rounded-full" />
+                      )}
+                    </button>
+
+                    {isShopMenuOpen && (
+                      <div className="absolute left-0 top-full pt-2 w-56 z-50">
+                        <div className="bg-[#0C1618] border border-[#1E373D] rounded-xl shadow-2xl py-2">
+                          <button
+                            onClick={() => {
+                              navigateTo('shop', undefined, 'All');
+                              setIsShopMenuOpen(false);
+                            }}
+                            className="w-full text-left px-4 py-2 text-xs font-semibold text-[#97CC6F] hover:bg-[#122225] transition-colors cursor-pointer"
+                          >
+                            All Products
+                          </button>
+                          {categories.map((cat) => {
+                            const subs = cat.subcategories || [];
+                            const hasSubs = subs.length > 0;
+                            const isSubOpen = expandedCat === cat.id;
+                            return (
+                              <div key={cat.id}>
+                                <div className="flex items-center justify-between hover:bg-[#122225] transition-colors">
+                                  <button
+                                    onClick={() => {
+                                      navigateTo('shop', undefined, cat.name);
+                                      setIsShopMenuOpen(false);
+                                    }}
+                                    className="flex-1 text-left px-4 py-2 text-xs text-[#D6E3E6] hover:text-[#58C1C3] cursor-pointer"
+                                  >
+                                    {cat.name}
+                                  </button>
+                                  {hasSubs && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setExpandedCat(isSubOpen ? null : cat.id)}
+                                      className="px-3 py-2 text-[#94AFB5] hover:text-[#58C1C3] cursor-pointer"
+                                      aria-label={`Toggle ${cat.name} subcategories`}
+                                    >
+                                      <ChevronRight className={`w-3.5 h-3.5 transition-transform ${isSubOpen ? 'rotate-90' : ''}`} />
+                                    </button>
+                                  )}
+                                </div>
+                                {hasSubs && isSubOpen && (
+                                  <div className="pl-4 bg-[#122225]/50 border-l border-[#1E373D] ml-4 my-0.5">
+                                    {subs.map((sub) => (
+                                      <button
+                                        key={sub.id}
+                                        onClick={() => {
+                                          navigateTo('shop', undefined, sub.name);
+                                          setIsShopMenuOpen(false);
+                                        }}
+                                        className="w-full text-left px-3 py-1.5 text-[11px] text-[#94AFB5] hover:text-[#58C1C3] cursor-pointer"
+                                      >
+                                        {sub.name}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
               return (
                 <button
                   key={page}

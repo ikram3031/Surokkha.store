@@ -15,7 +15,7 @@ export const HomePage: React.FC = () => {
   const newArrivals = products.filter((p) => !p.featured).slice(0, 4);
 
   return (
-    <div className="w-full bg-[#0C1618]">
+    <div className="w-full bg-[#122225]">
       {/* 1. FULL-BLEED HOMEPAGE HERO SLIDER (CRITICAL: 100% viewport width) */}
       <HeroSlider />
 
@@ -59,7 +59,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 3. FEATURED PRODUCTS SECTION (Constrained to 1240px) */}
-      <section className="w-full py-12 sm:py-16 bg-[#0C1618]">
+      <section className="w-full py-12 sm:py-16 bg-[#122225]">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between mb-8">
             <div className="text-left">
@@ -91,7 +91,7 @@ export const HomePage: React.FC = () => {
       <DemoCTA variant="laptop-preview" />
 
       {/* 6. NEW ARRIVALS SPOTLIGHT */}
-      <section className="w-full py-12 sm:py-16 bg-[#0C1618]">
+      <section className="w-full py-12 sm:py-16 bg-[#122225]">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between mb-8">
             <div className="text-left">

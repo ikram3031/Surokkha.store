@@ -14,6 +14,8 @@ import {
   apiGetCategories,
   apiCreateOrder,
   apiSubmitContact,
+  apiLogin,
+  apiRegister,
   resolveMediaUrl,
   CreateOrderPayload,
 } from '../services/api';
@@ -93,7 +95,8 @@ interface StoreState {
   isLoggedIn: boolean;
   isProfileOpen: boolean;
   setIsProfileOpen: (open: boolean) => void;
-  login: (name: string, email: string) => void;
+  login: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, phone?: string) => Promise<void>;
   logout: () => void;
   updateProfile: (updates: Partial<UserProfile>) => void;
   changePassword: (currentPassword: string, newPassword: string) => {
@@ -188,10 +191,7 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   // Cart
-  cart: [
-    { product: PRODUCTS[0], quantity: 1 },
-    { product: PRODUCTS[5], quantity: 1 },
-  ],
+  cart: [],
   isCartOpen: false,
   setIsCartOpen: (open) => set({ isCartOpen: open }),
   addToCart: (product, quantity = 1) => {
@@ -402,21 +402,65 @@ export const useStore = create<StoreState>((set, get) => ({
   isLoggedIn: false,
   isProfileOpen: false,
   setIsProfileOpen: (open) => set({ isProfileOpen: open }),
-  login: (name, email) =>
+  login: async (email, password) => {
+    const res = await apiLogin(email, password);
+    const data = res.data || res;
+    const token = data.token || data.accessToken || res.token;
+    if (token && typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('_px_token', token);
+      } catch {
+        // ignore storage errors
+      }
+    }
+    const u = data.user || data;
     set({
       user: {
-        name,
-        email,
+        name: u.name || u.fullName || email.split('@')[0],
+        email: u.email || email,
+        phone: u.phone || undefined,
+        avatar: u.avatar || undefined,
       },
       isLoggedIn: true,
       isProfileOpen: false,
-    }),
-  logout: () =>
+    });
+  },
+  register: async (name, email, password, phone) => {
+    const res = await apiRegister({ name, email, password, phone });
+    const data = res.data || res;
+    const token = data.token || data.accessToken || res.token;
+    if (token && typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('_px_token', token);
+      } catch {
+        // ignore storage errors
+      }
+    }
+    const u = data.user || data;
+    set({
+      user: {
+        name: u.name || name,
+        email: u.email || email,
+        phone: u.phone || phone || undefined,
+      },
+      isLoggedIn: true,
+      isProfileOpen: false,
+    });
+  },
+  logout: () => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem('_px_token');
+      } catch {
+        // ignore storage errors
+      }
+    }
     set({
       user: null,
       isLoggedIn: false,
       isProfileOpen: false,
-    }),
+    });
+  },
   updateProfile: (updates) => {
     set((state) => ({
       user: state.user ? { ...state.user, ...updates } : null,

@@ -14,7 +14,7 @@ export const CategorySection: React.FC = () => {
   };
 
   return (
-    <section className="w-full py-12 sm:py-16 bg-[#0C1618]">
+    <section className="w-full py-12 sm:py-16 bg-[#122225]">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="mb-8 sm:mb-10 text-left">

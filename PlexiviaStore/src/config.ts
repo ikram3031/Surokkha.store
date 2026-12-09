@@ -1,13 +1,6 @@
-const env = typeof import.meta !== 'undefined'
-  ? (import.meta as unknown as { env?: Record<string, string> }).env
-  : undefined;
-
-const defaultWhatsApp = env?.VITE_WHATSAPP_NUMBER || '8801700000000';
-
 export const CONFIG = {
   brand: {
-    name: 'PLEXIVIA',
-    tagline: 'Curated Lifestyle Essentials',
+    name: 'Plexivia.online',
     colors: {
       dark: '#0C1618',
       surface: '#122225',
@@ -18,16 +11,16 @@ export const CONFIG = {
       white: '#F5F7F7',
     },
   },
-  // Reusable WhatsApp contact configuration
-  whatsAppNumber: defaultWhatsApp,
+  whatsAppNumber: '8801600905774',
   whatsAppDefaultMessage:
-    "Hi Plexivia, I have a question about your products or my order.",
-  phoneNumber: env?.VITE_PHONE_NUMBER || `+${defaultWhatsApp}`,
-  facebookUrl: env?.VITE_FACEBOOK_URL || 'https://www.facebook.com/plexivia.online',
-  instagramUrl: env?.VITE_INSTAGRAM_URL || 'https://www.instagram.com/plexivia.online',
+    'Hi Plexivia, I have a question about your products or my order.',
+  phoneNumber: '+8801600905774',
+  facebookUrl: 'https://www.facebook.com/plexivia.online',
+  instagramUrl: 'https://www.instagram.com/plexivia.online',
   currencySymbol: '৳ ',
 };
 
+// Builds a WhatsApp chat URL with an encoded message
 export const getWhatsAppUrl = (customMessage?: string): string => {
   const message = encodeURIComponent(customMessage || CONFIG.whatsAppDefaultMessage);
   return `https://wa.me/${CONFIG.whatsAppNumber}?text=${message}`;

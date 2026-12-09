@@ -5,6 +5,7 @@ export interface CategoryInfo {
   name: string;
   itemCount: number;
   image: string;
+  subcategories?: Array<{ id: string; name: string }>;
 }
 
 export const CATEGORIES: CategoryInfo[] = [

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   X,
   Search,
@@ -7,16 +7,16 @@ import {
   LogIn,
   LogOut,
   Home,
-  ShoppingBag,
+  ShoppingCart,
   Sparkles,
   Phone,
+  ChevronDown,
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { PlexiviaLogo } from '../common/PlexiviaLogo';
-import { WhatsAppButton } from '../common/WhatsAppButton';
 import { PageView } from '../../types';
 
-// Renders the mobile navigation drawer with search, menu links, bottom wishlist/auth icons, and WhatsApp CTA
+// Renders the mobile navigation drawer with expandable Shop categories/subcategories and bottom wishlist/auth icons
 export const MobileDrawer: React.FC = () => {
   const {
     isMobileMenuOpen,
@@ -28,13 +28,17 @@ export const MobileDrawer: React.FC = () => {
     isLoggedIn,
     logout,
     showNotification,
+    categories,
   } = useStore();
+
+  const [isShopExpanded, setIsShopExpanded] = useState(false);
+  const [expandedCatId, setExpandedCatId] = useState<string | null>(null);
 
   if (!isMobileMenuOpen) return null;
 
   // Navigates to a page and closes the mobile drawer
-  const handleNav = (page: PageView) => {
-    navigateTo(page);
+  const handleNav = (page: PageView, category?: string) => {
+    navigateTo(page, undefined, category);
     setIsMobileMenuOpen(false);
   };
 
@@ -47,7 +51,7 @@ export const MobileDrawer: React.FC = () => {
 
   const navItems: Array<{ page: PageView; label: string; icon: React.ReactNode }> = [
     { page: 'home', label: 'Home', icon: <Home className="w-4 h-4" /> },
-    { page: 'shop', label: 'Shop', icon: <ShoppingBag className="w-4 h-4" /> },
+    { page: 'shop', label: 'Shop', icon: <ShoppingCart className="w-4 h-4" /> },
     { page: 'offers', label: 'Offers', icon: <Sparkles className="w-4 h-4" /> },
     { page: 'contact', label: 'Contact', icon: <Phone className="w-4 h-4" /> },
   ];
@@ -66,7 +70,7 @@ export const MobileDrawer: React.FC = () => {
         aria-modal="true"
         aria-label="Mobile Navigation Menu"
       >
-        <div>
+        <div className="overflow-y-auto pr-1">
           <div className="flex items-center justify-between pb-2.5 border-b border-[#1E373D]">
             <PlexiviaLogo
               size="sm"
@@ -76,7 +80,7 @@ export const MobileDrawer: React.FC = () => {
             />
             <button
               onClick={() => setIsMobileMenuOpen(false)}
-              className="p-2 text-[#94AFB5] hover:text-[#F5F7F7] rounded-lg hover:bg-[#15272B] transition-colors cursor-pointer"
+              className="p-2 bg-[#DC143C] hover:bg-[#B91C1C] text-white rounded-lg transition-colors cursor-pointer"
               aria-label="Close menu"
             >
               <X className="w-5 h-5" />
@@ -105,34 +109,121 @@ export const MobileDrawer: React.FC = () => {
             <span className="block px-3.5 text-[11px] font-semibold uppercase tracking-wider text-[#94AFB5]/70 mb-1.5">
               Menu Navigation
             </span>
-            {navItems.map(({ page, label, icon }) => (
-              <button
-                key={page}
-                onClick={() => handleNav(page)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
-                  activePage === page
-                    ? 'bg-[#58C1C3]/15 text-[#58C1C3] border border-[#58C1C3]/30 font-semibold'
-                    : 'text-[#94AFB5] hover:text-[#F5F7F7] hover:bg-[#122225]'
-                }`}
-              >
-                {icon}
-                <span>{label}</span>
-              </button>
-            ))}
+            {navItems.map(({ page, label, icon }) => {
+              if (page === 'shop') {
+                return (
+                  <div key={page}>
+                    <div
+                      className={`w-full flex items-center justify-between rounded-xl text-sm font-medium transition-all ${
+                        activePage === 'shop'
+                          ? 'bg-[#58C1C3]/15 text-[#58C1C3] border border-[#58C1C3]/30 font-semibold'
+                          : 'text-[#94AFB5] hover:text-[#F5F7F7] hover:bg-[#122225]'
+                      }`}
+                    >
+                      <button
+                        onClick={() => handleNav('shop', 'All')}
+                        className="flex-1 flex items-center gap-3 px-3.5 py-2.5 text-left cursor-pointer"
+                      >
+                        {icon}
+                        <span>{label}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsShopExpanded((prev) => !prev)}
+                        aria-label="Toggle shop categories"
+                        className="px-3 py-2.5 text-[#94AFB5] hover:text-[#58C1C3] cursor-pointer"
+                      >
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform ${isShopExpanded ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                    </div>
+
+                    {isShopExpanded && (
+                      <div className="mt-1 ml-4 pl-3 border-l border-[#1E373D] space-y-0.5">
+                        <button
+                          onClick={() => handleNav('shop', 'All')}
+                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-[#97CC6F] hover:bg-[#122225] transition-colors cursor-pointer"
+                        >
+                          All Products
+                        </button>
+                        {categories.map((cat) => {
+                          const subs = cat.subcategories || [];
+                          const hasSubs = subs.length > 0;
+                          const isSubOpen = expandedCatId === cat.id;
+                          return (
+                            <div key={cat.id}>
+                              <div className="flex items-center justify-between rounded-lg hover:bg-[#122225] transition-colors">
+                                <button
+                                  onClick={() => handleNav('shop', cat.name)}
+                                  className="flex-1 text-left px-3 py-2 text-xs text-[#D6E3E6] hover:text-[#58C1C3] cursor-pointer"
+                                >
+                                  {cat.name}
+                                </button>
+                                {hasSubs && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedCatId(isSubOpen ? null : cat.id)}
+                                    aria-label={`Toggle ${cat.name} subcategories`}
+                                    className="px-2.5 py-2 text-[#94AFB5] hover:text-[#58C1C3] cursor-pointer"
+                                  >
+                                    <ChevronDown
+                                      className={`w-3.5 h-3.5 transition-transform ${isSubOpen ? 'rotate-180' : ''}`}
+                                    />
+                                  </button>
+                                )}
+                              </div>
+                              {hasSubs && isSubOpen && (
+                                <div className="ml-3 pl-2.5 border-l border-[#1E373D]/80 space-y-0.5 my-0.5">
+                                  {subs.map((sub) => (
+                                    <button
+                                      key={sub.id}
+                                      onClick={() => handleNav('shop', sub.name)}
+                                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-[#94AFB5] hover:text-[#58C1C3] hover:bg-[#122225] cursor-pointer"
+                                    >
+                                      {sub.name}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              return (
+                <button
+                  key={page}
+                  onClick={() => handleNav(page)}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                    activePage === page
+                      ? 'bg-[#58C1C3]/15 text-[#58C1C3] border border-[#58C1C3]/30 font-semibold'
+                      : 'text-[#94AFB5] hover:text-[#F5F7F7] hover:bg-[#122225]'
+                  }`}
+                >
+                  {icon}
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </nav>
         </div>
 
-        <div className="pt-3 border-t border-[#1E373D] space-y-2.5">
+        <div className="pt-3 border-t border-[#1E373D]">
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => handleNav('wishlist')}
               aria-label="Wishlist"
               title="Wishlist"
-              className="relative flex items-center justify-center py-2.5 rounded-xl bg-[#122225] border border-[#1E373D] text-[#94AFB5] hover:text-[#58C1C3] hover:border-[#58C1C3]/40 transition-colors cursor-pointer"
+              className="relative flex items-center justify-center py-2.5 rounded-xl bg-[#58C1C3] hover:bg-[#49aeb0] text-[#0C1618] transition-colors cursor-pointer"
             >
               <Heart className="w-5 h-5" />
               {wishlist.length > 0 && (
-                <span className="absolute top-1.5 right-3 text-[10px] font-bold bg-[#97CC6F] text-[#0C1618] px-1.5 py-0.2 rounded-full">
+                <span className="absolute top-1.5 right-3 text-[10px] font-bold bg-[#0C1618] text-[#97CC6F] px-1.5 py-0.2 rounded-full">
                   {wishlist.length}
                 </span>
               )}
@@ -169,8 +260,6 @@ export const MobileDrawer: React.FC = () => {
               </button>
             )}
           </div>
-
-          <WhatsAppButton size="md" label="Chat on WhatsApp" className="w-full" />
         </div>
       </div>
     </div>

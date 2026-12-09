@@ -14,17 +14,17 @@ export const PlexiviaLogo: React.FC<PlexiviaLogoProps> = ({
   size = 'md',
   onClick,
 }) => {
-  const logoUrl = '/assets/store.png';
+  const logoUrl = '/assets/plexiStore.png';
   const [imageError, setImageError] = useState(false);
 
   const iconSize = size === 'sm' ? 20 : size === 'lg' ? 32 : 24;
   const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl';
-  const imgHeight = size === 'sm' ? 'h-14' : 'h-18';
+  const imgHeight = 'h-[44px] lg:h-[52px]';
 
   return (
     <div
       onClick={onClick}
-      className={`inline-flex flex-col items-center justify-center cursor-pointer select-none group transition-opacity hover:opacity-90 ${className}`}
+      className={`inline-flex flex-col items-center justify-center py-2 cursor-pointer select-none group transition-opacity hover:opacity-90 ${className}`}
       role="button"
       tabIndex={0}
       aria-label="Plexivia Home"
@@ -62,11 +62,6 @@ export const PlexiviaLogo: React.FC<PlexiviaLogoProps> = ({
         </div>
       )}
 
-      {showTagline && (
-        <span className="text-[10px] uppercase tracking-[0.25em] text-[#94AFB5] font-medium mt-0.5">
-          Curated Lifestyle Essentials
-        </span>
-      )}
     </div>
   );
 };

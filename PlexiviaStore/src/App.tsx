@@ -32,7 +32,7 @@ export default function App() {
   }, [activePage]);
 
   return (
-    <div className="min-h-screen bg-[#0C1618] text-[#F5F7F7] flex flex-col font-sans selection:bg-[#58C1C3]/30 selection:text-[#58C1C3]">
+    <div className="min-h-screen bg-[#122225] text-[#F5F7F7] flex flex-col font-sans selection:bg-[#58C1C3]/30 selection:text-[#58C1C3]">
       {/* Toast Feedback */}
       <Toast />
 

@@ -40,7 +40,7 @@ export const OffersPage: React.FC = () => {
   ];
 
   return (
-    <div className="w-full bg-[#0C1618] pb-16">
+    <div className="w-full bg-[#122225] pb-16">
       <PageHeader
         kicker="Curated Deals & Perks"
         title="Exclusive Store Promotions"

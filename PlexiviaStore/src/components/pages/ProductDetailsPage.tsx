@@ -3,6 +3,8 @@ import { ArrowLeft, Minus, Plus, ShoppingBag, Heart, Check, Share2 } from 'lucid
 import { useStore } from '../../store/useStore';
 import { PageHeader } from '../common/PageHeader';
 import { trackViewContent } from '../../utils/analytics';
+import { apiGetProductById, resolveMediaUrl } from '../../services/api';
+import { Product } from '../../types';
 
 // Displays comprehensive product specifications, media preview, quantity selector, and cart actions
 export const ProductDetailsPage: React.FC = () => {
@@ -18,15 +20,52 @@ export const ProductDetailsPage: React.FC = () => {
 
   const [quantity, setQuantity] = useState(1);
   const [selectedThumb, setSelectedThumb] = useState(0);
+  const [fetchedProduct, setFetchedProduct] = useState<Product | null>(null);
 
-  const product =
-    products.find((p) => p.id === selectedProductId) || products[0];
+  const storeProduct = products.find((p) => p.id === selectedProductId) || products[0];
+  const product = fetchedProduct && fetchedProduct.id === selectedProductId ? fetchedProduct : storeProduct;
+
+  useEffect(() => {
+    setSelectedThumb(0);
+    if (!selectedProductId) return;
+    let cancelled = false;
+    apiGetProductById(selectedProductId)
+      .then((res) => {
+        if (cancelled) return;
+        const p = res?.data || res;
+        if (p && (p._id || p.id)) {
+          const img = resolveMediaUrl(p.images?.[0] || p.image || p.thumbnail || '');
+          setFetchedProduct({
+            id: String(p._id || p.id),
+            name: p.name || p.title || storeProduct?.name || '',
+            category: p.category?.name || p.category || storeProduct?.category || 'Bags',
+            price: Number(p.salePrice ?? p.price ?? storeProduct?.price ?? 0),
+            originalPrice: p.originalPrice ? Number(p.originalPrice) : undefined,
+            image: img || storeProduct?.image || '',
+            description: p.description || storeProduct?.description || '',
+            inStock: p.inStock !== undefined ? Boolean(p.inStock) : true,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProductId]);
 
   useEffect(() => {
     if (product?.id) {
       trackViewContent(product);
     }
   }, [product?.id]);
+
+  if (!product) {
+    return (
+      <div className="w-full bg-[#122225] py-20 text-center text-[#94AFB5]">
+        Loading product...
+      </div>
+    );
+  }
 
   const isWishlisted = isInWishlist(product.id);
 
@@ -49,13 +88,10 @@ export const ProductDetailsPage: React.FC = () => {
     }
   };
 
-  const thumbnails = [
-    product.image,
-    `${product.image}&sat=10`,
-  ];
+  const thumbnails = [product.image].filter(Boolean);
 
   return (
-    <div className="w-full bg-[#0C1618] pb-16">
+    <div className="w-full bg-[#122225] pb-16">
       <PageHeader
         kicker={product.category}
         title={product.name}

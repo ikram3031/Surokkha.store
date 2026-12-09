@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingBag, Heart } from 'lucide-react';
+import { ShoppingCart, Heart } from 'lucide-react';
 import { Product } from '../../types';
 import { useStore } from '../../store/useStore';
 
@@ -28,7 +28,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   return (
     <div
       id={`product-card-${product.id}`}
-      className="group flex flex-col justify-between bg-[#122225] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-2xl p-2.5 sm:p-3.5 transition-all duration-300 hover:shadow-xl hover:shadow-[#58C1C3]/5"
+      className="group flex flex-col justify-between bg-[#0C1618] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-2xl p-2.5 sm:p-3.5 transition-all duration-300 hover:shadow-xl hover:shadow-[#58C1C3]/5"
     >
       {/* 
         CRITICAL CONSTRAINT: 1:1 Square Product Image.
@@ -82,7 +82,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-[#97CC6F] hover:bg-[#58C1C3] text-[#0C1618] font-bold text-[11px] sm:text-xs rounded-lg sm:rounded-xl transition-all shadow-sm hover:shadow-md hover:shadow-[#97CC6F]/20 active:scale-95 cursor-pointer"
             aria-label={`Add ${product.name} to Cart`}
           >
-            <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <ShoppingCart className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             <span className="hidden min-[380px]:inline">Add to Cart</span>
           </button>
         </div>
