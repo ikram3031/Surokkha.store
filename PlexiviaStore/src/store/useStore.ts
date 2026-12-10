@@ -93,6 +93,7 @@ interface StoreState {
   products: Product[];
   categories: CategoryInfo[];
   isLoadingProducts: boolean;
+  isLoadingCategories: boolean;
   fetchProducts: () => Promise<void>;
   fetchCategories: () => Promise<void>;
 
@@ -184,6 +185,7 @@ export const useStore = create<StoreState>((set, get) => ({
   products: PRODUCTS,
   categories: CATEGORIES,
   isLoadingProducts: false,
+  isLoadingCategories: false,
   fetchProducts: async () => {
     set({ isLoadingProducts: true });
     try {
@@ -200,6 +202,7 @@ export const useStore = create<StoreState>((set, get) => ({
     }
   },
   fetchCategories: async () => {
+    set({ isLoadingCategories: true });
     try {
       const res = await apiGetCategories();
       const rawList = res?.data || (Array.isArray(res) ? res : []);
@@ -212,9 +215,13 @@ export const useStore = create<StoreState>((set, get) => ({
             c.imageUrl || c.image || 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&h=800&q=80'
           ),
         }));
-        set({ categories: mapped });
+        set({ categories: mapped, isLoadingCategories: false });
+      } else {
+        set({ isLoadingCategories: false });
       }
-    } catch {}
+    } catch {
+      set({ isLoadingCategories: false });
+    }
   },
 
   // Cart

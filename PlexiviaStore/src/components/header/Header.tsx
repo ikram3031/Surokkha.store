@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Search,
   User,
-  LogIn,
+  CircleUser,
   ShoppingCart,
   Heart,
   Menu,
@@ -56,10 +56,10 @@ export const Header: React.FC = () => {
               <button
                 id="desktop-header-profile"
                 onClick={() => navigateTo('profile')}
-                className={`p-2 transition-colors rounded-full hover:bg-[#172C30] relative cursor-pointer ${
+                className={`p-2 transition-colors rounded-lg relative cursor-pointer ${
                   activePage === 'profile'
-                    ? 'text-[#58C1C3] bg-[#172C30]'
-                    : 'text-[#94AFB5] hover:text-[#58C1C3]'
+                    ? 'text-[#58C1C3] bg-[#58C1C3]/20'
+                    : 'text-[#97CC6F] bg-[#58C1C3]/10 hover:text-[#58C1C3] hover:bg-[#58C1C3]/20'
                 }`}
                 aria-label={isLoggedIn ? 'My Profile' : 'Log In'}
                 title={isLoggedIn ? 'My Profile' : 'Log In'}
@@ -76,14 +76,14 @@ export const Header: React.FC = () => {
                     <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#97CC6F]" />
                   </div>
                 ) : (
-                  <LogIn className="w-5 h-5" />
+                  <CircleUser className="w-5 h-5" />
                 )}
               </button>
 
               <button
                 id="desktop-header-search"
                 onClick={() => setIsSearchOpen(true)}
-                className="p-2 text-[#94AFB5] hover:text-[#58C1C3] transition-colors rounded-full hover:bg-[#172C30] cursor-pointer"
+                className="p-2 text-[#97CC6F] bg-[#58C1C3]/10 hover:text-[#58C1C3] hover:bg-[#58C1C3]/20 transition-colors rounded-lg cursor-pointer"
                 aria-label="Search products"
                 title="Search"
               >
@@ -105,10 +105,10 @@ export const Header: React.FC = () => {
               <button
                 id="desktop-header-wishlist"
                 onClick={() => navigateTo('wishlist')}
-                className={`p-2 transition-colors rounded-full hover:bg-[#172C30] relative cursor-pointer ${
+                className={`p-2 transition-colors rounded-lg relative cursor-pointer ${
                   activePage === 'wishlist'
-                    ? 'text-[#58C1C3] bg-[#172C30]'
-                    : 'text-[#94AFB5] hover:text-[#58C1C3]'
+                    ? 'text-[#58C1C3] bg-[#58C1C3]/20'
+                    : 'text-[#97CC6F] bg-[#58C1C3]/10 hover:text-[#58C1C3] hover:bg-[#58C1C3]/20'
                 }`}
                 aria-label="Wishlist"
                 title="Wishlist"
@@ -124,7 +124,7 @@ export const Header: React.FC = () => {
               <button
                 id="desktop-header-cart"
                 onClick={() => setIsCartOpen(true)}
-                className="p-2 text-[#94AFB5] hover:text-[#58C1C3] transition-colors rounded-full hover:bg-[#172C30] relative cursor-pointer"
+                className="p-2 text-[#97CC6F] bg-[#58C1C3]/10 hover:text-[#58C1C3] hover:bg-[#58C1C3]/20 transition-colors rounded-lg relative cursor-pointer"
                 aria-label="Shopping Cart"
                 title="Shopping Cart"
               >
@@ -144,7 +144,7 @@ export const Header: React.FC = () => {
             <button
               id="mobile-header-hamburger"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="p-2 text-[#94AFB5] hover:text-[#F5F7F7] rounded-lg hover:bg-[#172C30] transition-colors cursor-pointer"
+              className="p-2 text-[#97CC6F] bg-[#58C1C3]/10 hover:text-[#58C1C3] hover:bg-[#58C1C3]/20 rounded-lg transition-colors cursor-pointer"
               aria-label="Open mobile menu"
             >
               <Menu className="w-6 h-6" />
@@ -160,7 +160,7 @@ export const Header: React.FC = () => {
             <button
               id="mobile-header-cart"
               onClick={() => setIsCartOpen(true)}
-              className="p-2 text-[#94AFB5] hover:text-[#58C1C3] transition-colors rounded-full relative cursor-pointer"
+              className="p-2 text-[#97CC6F] bg-[#58C1C3]/10 hover:text-[#58C1C3] hover:bg-[#58C1C3]/20 transition-colors rounded-lg relative cursor-pointer"
               aria-label="Open Cart"
             >
               <ShoppingCart className="w-6 h-6" />

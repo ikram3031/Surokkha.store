@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   X,
   Search,
@@ -34,7 +35,21 @@ export const MobileDrawer: React.FC = () => {
   const [isShopExpanded, setIsShopExpanded] = useState(false);
   const [expandedCatId, setExpandedCatId] = useState<string | null>(null);
 
-  if (!isMobileMenuOpen) return null;
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMobileMenuOpen, setIsMobileMenuOpen]);
 
   // Navigates to a page and closes the mobile drawer
   const handleNav = (page: PageView, category?: string) => {
@@ -57,19 +72,29 @@ export const MobileDrawer: React.FC = () => {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 lg:hidden">
-      <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
-        onClick={() => setIsMobileMenuOpen(false)}
-        aria-hidden="true"
-      />
+    <AnimatePresence>
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
 
-      <div
-        className="fixed inset-y-0 left-0 max-w-xs w-full bg-[#0C1618] border-r border-[#1E373D] px-5 py-3 flex flex-col justify-between shadow-2xl z-10 transition-transform duration-300"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Mobile Navigation Menu"
-      >
+          <motion.div
+            initial={{ x: '-100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '-100%' }}
+            transition={{ type: 'spring', damping: 32, stiffness: 320, mass: 0.85 }}
+            className="fixed inset-y-0 left-0 max-w-xs w-full bg-[#0C1618] border-r border-[#1E373D] px-5 py-3 flex flex-col justify-between shadow-2xl z-10"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile Navigation Menu"
+          >
         <div className="overflow-y-auto pr-1">
           <div className="flex items-center justify-between pb-2.5 border-b border-[#1E373D]">
             <PlexiviaLogo
@@ -261,7 +286,9 @@ export const MobileDrawer: React.FC = () => {
             )}
           </div>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 };

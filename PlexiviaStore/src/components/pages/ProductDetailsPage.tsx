@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Minus, Plus, ShoppingBag, Heart, Check, Share2 } from 'lucide-react';
 import { useStore, mapApiItemToProduct } from '../../store/useStore';
 import { PageHeader } from '../common/PageHeader';
+import { ProductDetailsSkeleton } from '../common/Skeleton';
 import { trackViewContent } from '../../utils/analytics';
 import { apiGetItemById } from '../../services/api';
 import { Product } from '../../types';
@@ -55,11 +56,7 @@ export const ProductDetailsPage: React.FC = () => {
   }, [product?.id]);
 
   if (!product) {
-    return (
-      <div className="w-full bg-[#122225] py-20 text-center text-[#94AFB5]">
-        Loading product...
-      </div>
-    );
+    return <ProductDetailsSkeleton />;
   }
 
   const isWishlisted = isInWishlist(product.id);

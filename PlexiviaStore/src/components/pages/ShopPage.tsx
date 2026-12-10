@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { Search, ChevronDown } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { ProductGrid } from '../product/ProductGrid';
+import { ProductGridSkeleton } from '../common/Skeleton';
 import { PageHeader } from '../common/PageHeader';
 
 type PriceRange = 'any' | 'under-1000' | '1000-1800' | 'over-1800';
@@ -14,6 +15,7 @@ export const ShopPage: React.FC = () => {
     searchQuery,
     products,
     categories: storeCategories,
+    isLoadingProducts,
   } = useStore();
 
   const [localSearch, setLocalSearch] = useState(searchQuery);
@@ -211,8 +213,9 @@ export const ShopPage: React.FC = () => {
           )}
         </div>
 
-        {/* Product Grid: Desktop 4-col, Tablet 2-3 col, Mobile 2-col */}
-        {filteredProducts.length > 0 ? (
+        {isLoadingProducts ? (
+          <ProductGridSkeleton count={8} />
+        ) : filteredProducts.length > 0 ? (
           <ProductGrid products={filteredProducts} />
         ) : (
           <div className="py-16 text-center bg-[#122225] border border-[#1E373D] rounded-2xl p-8">

@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { CONFIG } from '../../config';
 
+// Renders the slide-over shopping cart drawer with smooth open and close transitions
 export const CartDrawer: React.FC = () => {
   const {
     isCartOpen,
@@ -16,32 +18,56 @@ export const CartDrawer: React.FC = () => {
     navigateTo,
   } = useStore();
 
-  if (!isCartOpen) return null;
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsCartOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isCartOpen, setIsCartOpen]);
 
   const subtotal = getCartSubtotal();
   const itemCount = getCartItemCount();
 
+  // Navigates to checkout and closes the cart drawer
   const handleCheckout = () => {
     setIsCartOpen(false);
     navigateTo('checkout');
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
-        onClick={() => setIsCartOpen(false)}
-        aria-hidden="true"
-      />
+    <AnimatePresence>
+      {isCartOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            onClick={() => setIsCartOpen(false)}
+            aria-hidden="true"
+          />
 
-      <div className="fixed inset-y-0 right-0 max-w-md w-full flex pl-10">
-        <div
-          className="w-full bg-[#0C1618] border-l border-[#1E373D] p-6 flex flex-col justify-between shadow-2xl animate-slide-in-right"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="cart-drawer-title"
-        >
+          <div className="fixed inset-y-0 right-0 max-w-md w-full flex pl-10 pointer-events-none">
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 32, stiffness: 320, mass: 0.85 }}
+              className="w-full bg-[#0C1618] border-l border-[#1E373D] p-6 flex flex-col justify-between shadow-2xl pointer-events-auto"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="cart-drawer-title"
+            >
           {/* Drawer Header */}
           <div className="flex items-center justify-between pb-5 border-b border-[#1E373D]">
             <div className="flex items-center gap-2.5">
@@ -199,8 +225,10 @@ export const CartDrawer: React.FC = () => {
               </div>
             </div>
           )}
+            </motion.div>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 };

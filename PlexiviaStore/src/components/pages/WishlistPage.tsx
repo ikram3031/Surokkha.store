@@ -2,10 +2,11 @@ import React from 'react';
 import { Heart, Trash2, ShoppingBag, ArrowLeft } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { PageHeader } from '../common/PageHeader';
+import { ProductGridSkeleton } from '../common/Skeleton';
 
 // Displays saved wishlist items in balanced product-style cards with secondary action color & red remove styling
 export const WishlistPage: React.FC = () => {
-  const { wishlist, toggleWishlist, addToCart, navigateTo, products } = useStore();
+  const { wishlist, toggleWishlist, addToCart, navigateTo, products, isLoadingProducts } = useStore();
 
   const wishlistedProducts = products.filter((p) => wishlist.includes(p.id));
 
@@ -37,7 +38,9 @@ export const WishlistPage: React.FC = () => {
           </span>
         </div>
 
-        {wishlistedProducts.length === 0 ? (
+        {isLoadingProducts && wishlist.length > 0 && wishlistedProducts.length === 0 ? (
+          <ProductGridSkeleton count={4} />
+        ) : wishlistedProducts.length === 0 ? (
           <div className="py-20 text-center bg-[#122225] border border-[#1E373D] rounded-3xl p-8 max-w-md mx-auto">
             <div className="w-16 h-16 rounded-full bg-[#15272B] border border-[#1E373D] flex items-center justify-center text-[#94AFB5] mx-auto mb-4">
               <Heart className="w-7 h-7" />

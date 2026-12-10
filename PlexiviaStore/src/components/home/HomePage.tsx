@@ -3,6 +3,7 @@ import { ArrowRight, Sparkles, ShieldCheck, Truck, RefreshCw } from 'lucide-reac
 import { HeroSlider } from './HeroSlider';
 import { CategorySection } from './CategorySection';
 import { ProductGrid } from '../product/ProductGrid';
+import { ProductGridSkeleton } from '../common/Skeleton';
 import { DemoCTA } from './DemoCTA';
 import { useStore } from '../../store/useStore';
 
@@ -10,6 +11,7 @@ import { useStore } from '../../store/useStore';
 export const HomePage: React.FC = () => {
   const navigateTo = useStore((state) => state.navigateTo);
   const products = useStore((state) => state.products);
+  const isLoadingProducts = useStore((state) => state.isLoadingProducts);
 
   const explicitFeatured = products.filter((p) => p.featured);
   const featuredProducts = (explicitFeatured.length > 0 ? explicitFeatured : products).slice(0, 4);
@@ -81,8 +83,11 @@ export const HomePage: React.FC = () => {
             </button>
           </div>
 
-          {/* Product Grid: 4 Desktop / 2 Mobile */}
-          <ProductGrid products={featuredProducts} />
+          {isLoadingProducts ? (
+            <ProductGridSkeleton count={4} />
+          ) : (
+            <ProductGrid products={featuredProducts} />
+          )}
         </div>
       </section>
 
@@ -113,8 +118,11 @@ export const HomePage: React.FC = () => {
             </button>
           </div>
 
-          {/* Product Grid: 4 Desktop / 2 Mobile */}
-          <ProductGrid products={newArrivals} />
+          {isLoadingProducts ? (
+            <ProductGridSkeleton count={4} />
+          ) : (
+            <ProductGrid products={newArrivals} />
+          )}
         </div>
       </section>
 

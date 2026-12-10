@@ -1,25 +1,31 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ShoppingCart, Heart } from 'lucide-react';
 import { Product } from '../../types';
 import { useStore } from '../../store/useStore';
+import { Skeleton } from '../common/Skeleton';
 
 interface ProductCardProps {
   product: Product;
 }
 
+// Renders a single product card with image skeleton, wishlist toggle, and add-to-cart action
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { navigateTo, addToCart, toggleWishlist, isInWishlist } = useStore();
   const isWishlisted = isInWishlist(product.id);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
+  // Navigates to the product details view
   const handleCardClick = () => {
     navigateTo('product-details', product.id);
   };
 
+  // Adds one unit of this product to the cart
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
     addToCart(product, 1);
   };
 
+  // Toggles this product in the user's wishlist
   const handleToggleWishlist = (e: React.MouseEvent) => {
     e.stopPropagation();
     toggleWishlist(product.id);
@@ -30,17 +36,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       id={`product-card-${product.id}`}
       className="group flex flex-col justify-between bg-[#0C1618] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-2xl p-2.5 sm:p-3.5 transition-all duration-300 hover:shadow-xl hover:shadow-[#58C1C3]/5"
     >
-      {/* 
-        CRITICAL CONSTRAINT: 1:1 Square Product Image.
-        The product IMAGE itself is clickable and navigates to the dedicated Product Details page.
-        NO Quick View feature!
-      */}
       <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-[#0C1618] cursor-pointer">
+        {!imgLoaded && (
+          <Skeleton className="absolute inset-0 w-full h-full rounded-xl" />
+        )}
         <img
           src={product.image}
           alt={product.name}
           onClick={handleCardClick}
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+          onLoad={() => setImgLoaded(true)}
+          onError={() => setImgLoaded(true)}
+          className={`w-full h-full object-cover object-center group-hover:scale-105 transition-all duration-500 ease-out ${
+            imgLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
           loading="lazy"
         />
 
