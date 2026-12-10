@@ -54,16 +54,13 @@ const ProductCarousel = ({ maxItems = 10, mode = 'default' }) => {
       if (isOutOfStock) continue;
 
       const isCombo = isComboProduct(p, key);
-      // "items" (itemType/type/entityType === 'item') are not real products — exclude them
       const isItem = p.itemType === 'item' || p.type === 'item' || p.entityType === 'item';
+      if (isItem) continue;
 
       if (isComboMode) {
-        // Combo carousel: keep ONLY combo PRODUCTS (not items)
-        if (!isCombo || isItem) continue;
+        if (!isCombo) continue;
       } else {
-        // Default carousel: exclude combos (they have their own showcase)
         if (isCombo) continue;
-        // and exclude every MO product (they all live in the MO lineup carousel above)
         const isMo = isMoProduct(p, key) || mo3Keys.has(key) || mo3Keys.has(p.slug) || mo3Keys.has(p.did);
         if (isMo) continue;
       }
@@ -85,6 +82,8 @@ const ProductCarousel = ({ maxItems = 10, mode = 'default' }) => {
       for (const key of productKeys) {
         const p = products[key];
         if (!p || p.isActive === false || p.status === 'inactive') continue;
+        const isItem = p.itemType === 'item' || p.type === 'item' || p.entityType === 'item';
+        if (isItem) continue;
         const isOutOfStock = Boolean(
           p.isOutOfStock === true ||
           p.stockStatus === 'outofstock' ||
