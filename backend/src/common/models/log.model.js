@@ -13,6 +13,7 @@ export const LOG_TYPES = {
   BACKUP: "backup",
   DEPLOY: "deploy",
   NEW_MEMBER: "newMember",
+  ABANDONED_CHECKOUT: "abandonedCheckout",
 };
 
 export const LOG_TYPE_DIDS = {
@@ -26,6 +27,7 @@ export const LOG_TYPE_DIDS = {
   supportTicket: "116",
   deploy: "117",
   newMember: "118",
+  abandonedCheckout: "119",
 };
 
 const logSchema = new Schema(
@@ -39,7 +41,7 @@ const logSchema = new Schema(
     type: {
       type: String,
       required: true,
-      enum: ["newOrder", "created", "updated", "deleted", "error", "contactMessage", "webmailMessage", "backup", "supportTicket", "deploy", "newMember"],
+      enum: ["newOrder", "created", "updated", "deleted", "error", "contactMessage", "webmailMessage", "backup", "supportTicket", "deploy", "newMember", "abandonedCheckout"],
       default: "created",
       index: true,
     },

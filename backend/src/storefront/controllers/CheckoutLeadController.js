@@ -1,4 +1,6 @@
 import { CheckoutLeadModel } from "../../common/models/checkoutLead.model.js";
+import { LOG_TYPE_DIDS } from "../../common/models/log.model.js";
+import { recordNotification } from "../../common/services/notification.service.js";
 import { sendServerInitiateCheckoutEvent, extractClientIp } from "../../common/services/facebookCapi.service.js";
 import { logger } from "../../common/config/logger.js";
 import { seenRecently } from "../../common/utils/recentEvents.js";
@@ -111,6 +113,23 @@ export const saveCheckoutLead = async (req, res) => {
       { $set: set, $setOnInsert: { status: "open" } },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
+
+    if (!lead.adminNotified && lead.status === "open") {
+      const claimed = await CheckoutLeadModel.findOneAndUpdate(
+        { _id: lead._id, adminNotified: { $ne: true } },
+        { $set: { adminNotified: true } }
+      );
+      if (claimed) {
+        const who = [fullName, set.phone || email].filter(Boolean).join(" · ") || "Guest";
+        const totalPart = set.cartTotal > 0 ? ` (৳${set.cartTotal})` : "";
+        recordNotification({
+          type: "abandonedCheckout",
+          typeDid: LOG_TYPE_DIDS.abandonedCheckout,
+          description: `New abandoned checkout: ${who}${totalPart}`,
+          createdBy: "system",
+        });
+      }
+    }
 
     // Spam list customer typed their details: one alert per checkout session (bell + Webmail inbox)
     if (!lead.spamAlerted) {

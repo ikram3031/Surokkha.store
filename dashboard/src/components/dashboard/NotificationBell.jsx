@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Bell, ShoppingBag, Mail, CheckCheck, Clock, ArrowRight, DatabaseBackup, LifeBuoy, Rocket, UserPlus } from 'lucide-react';
+import { Bell, ShoppingBag, ShoppingCart, Mail, CheckCheck, Clock, ArrowRight, DatabaseBackup, LifeBuoy, Rocket, UserPlus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -46,6 +46,8 @@ export const NotificationBell = () => {
               if (msg.data?.log?.type === 'newMember') {
                 queryClient.invalidateQueries({ queryKey: ['members'] });
                 queryClient.invalidateQueries({ queryKey: ['registered-members'] });
+              } else if (msg.data?.log?.type === 'abandonedCheckout') {
+                queryClient.invalidateQueries({ queryKey: ['checkout-leads'] });
               }
               toast.info(msg.data?.log?.description || 'New order placed!');
             } else if (msg.event === 'SUPPORT_TICKET_UPDATED') {
@@ -141,6 +143,8 @@ export const NotificationBell = () => {
       navigate('/dashboard/tools/support');
     } else if (log.type === 'newMember') {
       navigate('/dashboard/registered-members');
+    } else if (log.type === 'abandonedCheckout') {
+      navigate('/dashboard/orders/abandoned');
     } else {
       navigate('/dashboard/orders');
     }
@@ -221,6 +225,7 @@ export const NotificationBell = () => {
               const isSupport = log.type === 'supportTicket';
               const isDeploy = log.type === 'deploy';
               const isNewMember = log.type === 'newMember';
+              const isAbandoned = log.type === 'abandonedCheckout';
               const backupFailed = isBackup && /FAILED/.test(log.description || '');
 
               return (
@@ -246,6 +251,8 @@ export const NotificationBell = () => {
                             ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400'
                             : isNewMember
                             ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                            : isAbandoned
+                            ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400'
                             : 'bg-primary/15 text-primary'
                         : 'bg-muted text-muted-foreground'
                     }`}
@@ -260,6 +267,8 @@ export const NotificationBell = () => {
                       <Rocket className="h-4 w-4" />
                     ) : isNewMember ? (
                       <UserPlus className="h-4 w-4" />
+                    ) : isAbandoned ? (
+                      <ShoppingCart className="h-4 w-4" />
                     ) : (
                       <ShoppingBag className="h-4 w-4" />
                     )}

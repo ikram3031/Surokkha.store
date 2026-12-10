@@ -38,6 +38,7 @@ const checkoutLeadSchema = new Schema(
     metaSent: { type: Boolean, default: false },
     // Spam list alert already sent for this checkout session
     spamAlerted: { type: Boolean, default: false },
+    adminNotified: { type: Boolean, default: false },
     lastActivityAt: { type: Date, default: Date.now, index: true },
   },
   { timestamps: true, versionKey: false }

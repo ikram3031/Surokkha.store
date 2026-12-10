@@ -1,11 +1,12 @@
 import { API_BASE_URL } from '../services/api';
-import { CartItem, Product } from '../types';
+import { CartItem, PageView, Product } from '../types';
 
 export const META_PIXEL_ID = '2642398762860982';
 
 const isBrowser = typeof window !== 'undefined';
 const FBC_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const VIEW_REPEAT_WINDOW_MS = 30 * 60 * 1000;
+let hasTrackedLandingPage = false;
 
 // Returns true only on live non-localhost domains so local dev never fires pixel or analytics
 const isLiveDomain = (): boolean => {
@@ -161,7 +162,7 @@ export const trackProductEvents = (
     const referrer = document.referrer || '';
     const pageUrl = window.location.href;
 
-    fetch(`${API_BASE_URL}/api/v1/product-events`, {
+    fetch(`${API_BASE_URL}/store/v1/product-events`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -181,7 +182,7 @@ const sendCapiEvent = (
 ): void => {
   if (!isLiveDomain()) return;
   try {
-    fetch(`${API_BASE_URL}/api/v1/events/${path}`, {
+    fetch(`${API_BASE_URL}/store/v1/events/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -205,9 +206,37 @@ export const getTrackingMeta = () => ({
   externalId: getExternalId(),
 });
 
-// Tracks a SPA page view in Meta Pixel
-export const trackPageView = (): void => {
+// Tracks a SPA page view in Meta Pixel and Dashboard Pages Analytics on live domains
+export const trackPageView = (page?: PageView): void => {
   fbqTrack('PageView');
+  if (!isLiveDomain()) return;
+
+  const isLanding = !hasTrackedLandingPage;
+  hasTrackedLandingPage = true;
+
+  if (page === 'product-details' || page === 'checkout') return;
+
+  const pageType = page || 'home';
+  const path = pageType === 'home' ? '/' : `/${pageType}`;
+
+  try {
+    fetch(`${API_BASE_URL}/store/v1/page-views`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        path,
+        pageType,
+        title: document.title || 'Plexivia.online',
+        visitorId: getExternalId(),
+        landing: isLanding,
+        source: resolveTrafficSource(),
+        referrer: document.referrer || '',
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    return;
+  }
 };
 
 // Tracks a product view in Meta Pixel, CAPI, and Dashboard Analytics

@@ -406,7 +406,7 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   // Wishlist
-  wishlist: ['tote-bag', 'cute-bunny-keychain'],
+  wishlist: [],
   toggleWishlist: (productId) => {
     const isPresent = get().wishlist.includes(productId);
     const product = get().products.find((p) => p.id === productId);
