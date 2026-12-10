@@ -13,7 +13,6 @@ import { ProfilePage } from './components/pages/ProfilePage';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { ProfileModal } from './components/auth/ProfileModal';
 import { SearchModal } from './components/common/SearchModal';
-// import { AiChatbot } from './components/chat/AiChatbot';
 import { Toast } from './components/common/Toast';
 import { trackPageView } from './utils/analytics';
 
@@ -60,9 +59,6 @@ export default function App() {
       {/* Modals & Drawers */}
       <ProfileModal />
       <SearchModal />
-
-      {/* Floating AI Shopping Assistant (temporarily disabled) */}
-      {/* <AiChatbot /> */}
     </div>
   );
 }

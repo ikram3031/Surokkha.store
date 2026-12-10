@@ -67,7 +67,7 @@ export function ThanaCombobox({
   placeholder = "Select thana / area...",
   searchPlaceholder = "Search thana / upazila (e.g. Mirpur, Dhanmondi)...",
   disabled = false,
-  allowCustom = true,
+  allowCustom = false,
   className,
   triggerClassName,
   ariaLabel = "Thana / Upazila",

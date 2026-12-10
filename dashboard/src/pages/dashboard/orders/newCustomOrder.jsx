@@ -400,6 +400,23 @@ const resolveLeadItem = async (leadItem) => {
   };
 };
 
+// Matches a raw thana value against DB thanas by zoneId/id or exact English name
+const matchThanaFromList = (rawValue, thanas = []) => {
+  const key = String(rawValue ?? "").trim();
+  if (!key || !Array.isArray(thanas) || thanas.length === 0) return null;
+  const lowerKey = key.toLowerCase();
+  return (
+    thanas.find(
+      (t) =>
+        (t.zoneId != null && String(t.zoneId) === key) ||
+        (t.id != null && String(t.id) === key) ||
+        (t._id != null && String(t._id) === key) ||
+        (t.did != null && String(t.did) === key) ||
+        String(t.name || "").trim().toLowerCase() === lowerKey,
+    ) || null
+  );
+};
+
 // Main container component for Creating Custom Orders
 const NewCustomOrderPage = () => {
   const { t } = useTranslation();
@@ -455,7 +472,7 @@ const NewCustomOrderPage = () => {
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [billingAddress, setBillingAddress] = useState("");
-  const [billingDistrict, setBillingDistrict] = useState("Dhaka");
+  const [billingDistrict, setBillingDistrict] = useState("");
   const [billingThana, setBillingThana] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [activeLookupField, setActiveLookupField] = useState(null);
@@ -465,7 +482,7 @@ const NewCustomOrderPage = () => {
   const [shipRecipientName, setShipRecipientName] = useState("");
   const [shipPhone, setShipPhone] = useState("");
   const [shipAddress, setShipAddress] = useState("");
-  const [shipDistrict, setShipDistrict] = useState("Dhaka");
+  const [shipDistrict, setShipDistrict] = useState("");
   const [shipThana, setShipThana] = useState("");
 
   // Order Notes & Payment
@@ -474,6 +491,8 @@ const NewCustomOrderPage = () => {
   const [metaSite, setMetaSite] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [paidAmount, setPaidAmount] = useState("");
+  const [useCustomDelivery, setUseCustomDelivery] = useState(false);
+  const [customDeliveryFee, setCustomDeliveryFee] = useState("");
 
   // Custom Discount State (Percentage vs Fixed Amount)
   const [discountType, setDiscountType] = useState("fixed"); // 'fixed' or 'percent'
@@ -696,39 +715,62 @@ const NewCustomOrderPage = () => {
     [cart],
   );
 
-  // Delivery charge is stored per thana in the database (set during Pathao sync)
   const activeDeliveryDistrict = (shipToDifferent ? shipDistrict : billingDistrict).trim();
   const activeDeliveryThana = (shipToDifferent ? shipThana : billingThana).trim();
   const { districts: locationDistricts } = useDistricts();
-  const { thanas: activeDistrictThanas } = useThanas(activeDeliveryDistrict, locationDistricts);
+  const { thanas: billingDistrictThanas, isLoading: billingThanasLoading } = useThanas(
+    billingDistrict.trim(),
+    locationDistricts,
+  );
+  const { thanas: shipDistrictThanas, isLoading: shipThanasLoading } = useThanas(
+    shipDistrict.trim(),
+    locationDistricts,
+  );
+  const activeDistrictThanas = shipToDifferent ? shipDistrictThanas : billingDistrictThanas;
+
+  useEffect(() => {
+    if (!billingThana || !billingDistrict.trim() || billingThanasLoading || billingDistrictThanas.length === 0) return;
+    const matched = matchThanaFromList(billingThana, billingDistrictThanas);
+    if (!matched) {
+      setBillingThana("");
+    } else if (matched.name && matched.name !== billingThana) {
+      setBillingThana(matched.name);
+    }
+  }, [billingThana, billingDistrict, billingDistrictThanas, billingThanasLoading]);
+
+  useEffect(() => {
+    if (!shipThana || !shipDistrict.trim() || shipThanasLoading || shipDistrictThanas.length === 0) return;
+    const matched = matchThanaFromList(shipThana, shipDistrictThanas);
+    if (!matched) {
+      setShipThana("");
+    } else if (matched.name && matched.name !== shipThana) {
+      setShipThana(matched.name);
+    }
+  }, [shipThana, shipDistrict, shipDistrictThanas, shipThanasLoading]);
+
+  const autoDeliveryFee = useMemo(() => {
+    if (cart.length === 0 || !activeDeliveryDistrict) return 0;
+    const matched = matchThanaFromList(activeDeliveryThana, activeDistrictThanas);
+    if (matched && typeof matched.deliveryCharge === "number") return matched.deliveryCharge;
+    if (!activeDeliveryThana && activeDistrictThanas.length > 0) {
+      const charges = new Set(
+        activeDistrictThanas
+          .map((t) => t.deliveryCharge)
+          .filter((c) => typeof c === "number"),
+      );
+      if (charges.size === 1) return [...charges][0];
+    }
+    return 0;
+  }, [cart.length, activeDeliveryDistrict, activeDeliveryThana, activeDistrictThanas]);
 
   const deliveryFee = useMemo(() => {
     if (cart.length === 0) return 0;
-    const activeDist = activeDeliveryDistrict.toLowerCase();
-    const activeTh = activeDeliveryThana.toLowerCase();
-
-    const stored = activeDistrictThanas.find((t) => String(t.name || "").trim().toLowerCase() === activeTh);
-    if (activeTh && typeof stored?.deliveryCharge === "number") return stored.deliveryCharge;
-
-    // Fallback until the stored charge has loaded (keep in sync with backend deliveryCharge.helper.js)
-    if (activeDist === "dhaka") {
-      const suburbKeywords = ["savar", "ashulia", "dhamrai", "keraniganj", "nawabganj", "dohar"];
-      const suburbZones = [
-        "jamgora", "shimultola jamgora", "baipail", "hemayetpur", "zirabo", "zirani",
-        "nischintapur", "nobinagar", "amin bazar", "akran bazar", "bakurta", "epz",
-        "kalampur", "kholamura",
-      ];
-      if (suburbKeywords.some((k) => activeTh.includes(k)) || suburbZones.includes(activeTh)) {
-        return 90; // Dhaka Suburbs
-      }
-      return 70; // Inside Dhaka City
-    } else if (activeDist === "gazipur" || activeDist === "narayanganj") {
-      return 90; // Dhaka Suburbs
-    } else if (activeDist) {
-      return 120; // Outside Dhaka
+    if (useCustomDelivery) {
+      const parsed = parseFloat(customDeliveryFee);
+      return !isNaN(parsed) && parsed >= 0 ? parsed : 0;
     }
-    return 70;
-  }, [cart.length, activeDeliveryDistrict, activeDeliveryThana, activeDistrictThanas]);
+    return autoDeliveryFee;
+  }, [cart.length, useCustomDelivery, customDeliveryFee, autoDeliveryFee]);
 
   // Calculate discount amount based on type
   const discountAmount = useMemo(() => {
@@ -914,6 +956,8 @@ const NewCustomOrderPage = () => {
         shippingFee: deliveryFee,
         discountAmount,
         totalAmount: finalTotal,
+        paidAmount: paidValue,
+        dueAmount: pendingAmount,
         paymentMethod: fullPaymentMethod,
         items: invoiceItems,
       });
@@ -974,12 +1018,16 @@ const NewCustomOrderPage = () => {
     setCustomerPhone("");
     setCustomerEmail("");
     setBillingAddress("");
+    setBillingDistrict("");
     setBillingThana("");
     setShipRecipientName("");
     setShipPhone("");
     setShipAddress("");
+    setShipDistrict("");
     setShipThana("");
     setShipToDifferent(false);
+    setUseCustomDelivery(false);
+    setCustomDeliveryFee("");
     setDiscountValue("");
     setPaidAmount("");
     setOrderNotes("");
@@ -1756,10 +1804,11 @@ const NewCustomOrderPage = () => {
                   district={billingDistrict}
                   value={billingThana}
                   onChange={(val) => setBillingThana(val)}
+                  allowCustom={false}
                   placeholder={
                     ["Dhaka", "Gazipur", "Narayanganj"].includes(billingDistrict)
                       ? "Select thana..."
-                      : "Select or enter thana / upazila"
+                      : "Select thana / upazila"
                   }
                 />
               </div>
@@ -1874,10 +1923,11 @@ const NewCustomOrderPage = () => {
                     district={shipDistrict}
                     value={shipThana}
                     onChange={(val) => setShipThana(val)}
+                    allowCustom={false}
                     placeholder={
                       ["Dhaka", "Gazipur", "Narayanganj"].includes(shipDistrict)
                         ? "Select thana..."
-                        : "Select or enter thana / upazila"
+                        : "Select thana / upazila"
                     }
                   />
                 </div>
@@ -1940,20 +1990,19 @@ const NewCustomOrderPage = () => {
 
         {/* Right Column: Delivery Tier, Custom Discount, Payment & Order Summary */}
         <div className="lg:col-span-5 space-y-5">
-          {/* Delivery Tier Card (Auto Calculated) */}
           <div className="bg-card border rounded-2xl p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between border-b border-border/60 pb-2.5">
               <h4 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-foreground">
                 <Truck className="h-4 w-4 text-primary" /> Delivery Charges Tier
               </h4>
               <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded font-medium">
-                Auto Calculated
+                {useCustomDelivery ? "Custom Override" : "Auto Calculated"}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
               <div
-                className={`p-2.5 rounded-xl border text-center transition-all ${deliveryFee === 70
+                className={`p-2.5 rounded-xl border text-center transition-all ${!useCustomDelivery && autoDeliveryFee === 70
                     ? "border-primary bg-primary/10 ring-1 ring-primary/40 text-primary font-bold shadow-xs"
                     : "border-border/60 bg-muted/20 opacity-50"
                   }`}
@@ -1963,7 +2012,7 @@ const NewCustomOrderPage = () => {
               </div>
 
               <div
-                className={`p-2.5 rounded-xl border text-center transition-all ${deliveryFee === 90
+                className={`p-2.5 rounded-xl border text-center transition-all ${!useCustomDelivery && autoDeliveryFee === 90
                     ? "border-primary bg-primary/10 ring-1 ring-primary/40 text-primary font-bold shadow-xs"
                     : "border-border/60 bg-muted/20 opacity-50"
                   }`}
@@ -1973,7 +2022,7 @@ const NewCustomOrderPage = () => {
               </div>
 
               <div
-                className={`p-2.5 rounded-xl border text-center transition-all ${deliveryFee === 120
+                className={`p-2.5 rounded-xl border text-center transition-all ${!useCustomDelivery && autoDeliveryFee === 120
                     ? "border-primary bg-primary/10 ring-1 ring-primary/40 text-primary font-bold shadow-xs"
                     : "border-border/60 bg-muted/20 opacity-50"
                   }`}
@@ -1981,6 +2030,50 @@ const NewCustomOrderPage = () => {
                 <p className="text-[11px] font-bold">Outside Dhaka</p>
                 <p className="text-xs font-mono font-extrabold mt-0.5">৳120</p>
               </div>
+            </div>
+
+            <div className="pt-2 border-t border-border/50 space-y-2">
+              <label className="flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={useCustomDelivery}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setUseCustomDelivery(checked);
+                    if (checked && customDeliveryFee === "") {
+                      setCustomDeliveryFee(String(autoDeliveryFee));
+                    }
+                  }}
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary accent-primary cursor-pointer"
+                />
+                <span>Custom Delivery Charge</span>
+              </label>
+
+              {useCustomDelivery && (
+                <div className="flex items-center h-9 w-full rounded-lg border border-input bg-transparent overflow-hidden focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
+                  <span className="bg-muted/60 h-full flex items-center px-3 text-xs text-muted-foreground border-r border-input font-bold select-none">
+                    ৳
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    placeholder="e.g. 90"
+                    value={customDeliveryFee}
+                    onChange={(e) => setCustomDeliveryFee(e.target.value)}
+                    className="flex-1 h-full bg-transparent px-3 text-xs outline-none font-semibold"
+                  />
+                  {customDeliveryFee !== "" && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomDeliveryFee("")}
+                      className="px-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -2093,14 +2186,13 @@ const NewCustomOrderPage = () => {
               />
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-muted-foreground">Remaining Pending:</span>
+              <span className="text-muted-foreground">Due:</span>
               <span className={`font-bold ${pendingAmount > 0 ? "text-amber-600" : "text-emerald-600"}`}>
                 {formatBDT(pendingAmount)}
               </span>
             </div>
           </div>
 
-          {/* Order Summary & Confirm Action */}
           <div className="bg-card border rounded-2xl p-5 shadow-xs space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-foreground border-b border-border/60 pb-2">
               Final Order Summary
@@ -2112,7 +2204,7 @@ const NewCustomOrderPage = () => {
                 <span className="font-semibold text-foreground">{formatBDT(subtotal)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Delivery Charge:</span>
+                <span>Delivery Charge{useCustomDelivery ? " (Custom)" : ""}:</span>
                 <span className="font-semibold text-foreground">{formatBDT(deliveryFee)}</span>
               </div>
               {discountAmount > 0 && (
@@ -2126,6 +2218,18 @@ const NewCustomOrderPage = () => {
               <div className="flex justify-between text-base font-extrabold text-foreground pt-2.5 border-t border-border">
                 <span>Grand Total:</span>
                 <span className="text-primary font-mono text-lg">{formatBDT(finalTotal)}</span>
+              </div>
+              {paidValue > 0 && (
+                <div className="flex justify-between text-emerald-600 font-semibold pt-1">
+                  <span>Paid Amount:</span>
+                  <span className="font-mono">- {formatBDT(paidValue)}</span>
+                </div>
+              )}
+              <div className="flex justify-between items-center text-sm font-bold pt-1.5 border-t border-border/60">
+                <span className="text-foreground">Due:</span>
+                <span className={`font-mono text-base ${pendingAmount > 0 ? "text-amber-600" : "text-emerald-600"}`}>
+                  {formatBDT(pendingAmount)}
+                </span>
               </div>
             </div>
 
@@ -2228,6 +2332,21 @@ const NewCustomOrderPage = () => {
                     <span>- {formatBDT(completedOrder.discountAmount)}</span>
                   </div>
                 )}
+
+                <div className="pt-2 border-t border-border/60 space-y-1 text-xs">
+                  {completedOrder.paidAmount > 0 && (
+                    <div className="flex justify-between text-emerald-600 font-medium">
+                      <span>Paid Amount:</span>
+                      <span className="font-mono">- {formatBDT(completedOrder.paidAmount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-bold">
+                    <span className="text-foreground">Due:</span>
+                    <span className={`font-mono ${completedOrder.dueAmount > 0 ? "text-amber-600" : "text-emerald-600"}`}>
+                      {formatBDT(completedOrder.dueAmount ?? completedOrder.totalAmount)}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               {/* Stacked so both buttons always fit inside the dialog */}
