@@ -35,7 +35,7 @@ export const SearchModal: React.FC = () => {
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-3 border-b border-[#1E373D] pb-3 pr-10">
+        <div className="flex items-center gap-3 bg-[#1D353B] border border-[#2B4E56] rounded-xl px-3.5 py-2.5 mr-10">
           <Search className="w-5 h-5 text-[#58C1C3]" />
           <input
             type="text"

@@ -164,7 +164,7 @@ export const ContactPage: React.FC = () => {
                     placeholder="Enter your name"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-4 py-3 text-sm text-[#F5F7F7] placeholder-[#94AFB5]/50"
+                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-4 py-3 text-sm text-[#F5F7F7] placeholder-[#94AFB5]/50"
                   />
                 </div>
 
@@ -178,7 +178,7 @@ export const ContactPage: React.FC = () => {
                     placeholder="Enter your email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-4 py-3 text-sm text-[#F5F7F7] placeholder-[#94AFB5]/50"
+                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-4 py-3 text-sm text-[#F5F7F7] placeholder-[#94AFB5]/50"
                   />
                 </div>
 
@@ -192,7 +192,7 @@ export const ContactPage: React.FC = () => {
                     placeholder="Tell us about your order or product question..."
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl p-4 text-sm text-[#F5F7F7] placeholder-[#94AFB5]/50 resize-none"
+                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl p-4 text-sm text-[#F5F7F7] placeholder-[#94AFB5]/50 resize-none"
                   />
                 </div>
 

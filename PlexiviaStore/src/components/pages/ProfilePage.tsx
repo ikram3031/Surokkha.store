@@ -295,7 +295,7 @@ export const ProfilePage: React.FC = () => {
                     required
                     value={loginName}
                     onChange={(e) => setLoginName(e.target.value)}
-                    className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
                   />
                 </div>
               )}
@@ -308,7 +308,7 @@ export const ProfilePage: React.FC = () => {
                   required
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                  className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
                 />
               </div>
               {authTab === 'register' && (
@@ -321,7 +321,7 @@ export const ProfilePage: React.FC = () => {
                     value={loginPhone}
                     onChange={(e) => setLoginPhone(e.target.value)}
                     placeholder="017XXXXXXXX"
-                    className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
                   />
                 </div>
               )}
@@ -335,7 +335,7 @@ export const ProfilePage: React.FC = () => {
                   minLength={6}
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                  className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
                 />
               </div>
               {authError && (
@@ -532,7 +532,7 @@ export const ProfilePage: React.FC = () => {
                             required
                             value={profileName}
                             onChange={(e) => setProfileName(e.target.value)}
-                            className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
                           />
                         </div>
                         <div>
@@ -544,7 +544,7 @@ export const ProfilePage: React.FC = () => {
                             value={profilePhone}
                             onChange={(e) => setProfilePhone(e.target.value)}
                             placeholder="+880 1700-000000"
-                            className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
                           />
                         </div>
                       </div>
@@ -558,7 +558,7 @@ export const ProfilePage: React.FC = () => {
                           required
                           value={profileEmail}
                           onChange={(e) => setProfileEmail(e.target.value)}
-                          className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                          className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
                         />
                       </div>
 
@@ -732,7 +732,7 @@ export const ProfilePage: React.FC = () => {
                         value={trackingQuery}
                         onChange={(e) => setTrackingQuery(e.target.value)}
                         placeholder="Enter Order # (e.g. PLX-84920)"
-                        className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl pl-10 pr-4 py-2.5 text-sm text-[#F5F7F7]"
+                        className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl pl-10 pr-4 py-2.5 text-sm text-[#F5F7F7]"
                       />
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -883,7 +883,7 @@ export const ProfilePage: React.FC = () => {
                             required
                             value={addrForm.label}
                             onChange={(e) => setAddrForm({ ...addrForm, label: e.target.value })}
-                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                         <div>
@@ -897,7 +897,7 @@ export const ProfilePage: React.FC = () => {
                             onChange={(e) =>
                               setAddrForm({ ...addrForm, fullName: e.target.value })
                             }
-                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                       </div>
@@ -912,7 +912,7 @@ export const ProfilePage: React.FC = () => {
                             required
                             value={addrForm.phone}
                             onChange={(e) => setAddrForm({ ...addrForm, phone: e.target.value })}
-                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                         <div>
@@ -924,7 +924,7 @@ export const ProfilePage: React.FC = () => {
                             required
                             value={addrForm.street}
                             onChange={(e) => setAddrForm({ ...addrForm, street: e.target.value })}
-                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                       </div>
@@ -939,7 +939,7 @@ export const ProfilePage: React.FC = () => {
                             required
                             value={addrForm.city}
                             onChange={(e) => setAddrForm({ ...addrForm, city: e.target.value })}
-                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                         <div>
@@ -953,7 +953,7 @@ export const ProfilePage: React.FC = () => {
                             onChange={(e) =>
                               setAddrForm({ ...addrForm, postalCode: e.target.value })
                             }
-                            className="w-full bg-[#122225] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
+                            className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-[#F5F7F7]"
                           />
                         </div>
                       </div>
@@ -1079,7 +1079,7 @@ export const ProfilePage: React.FC = () => {
                           required
                           value={currentPassword}
                           onChange={(e) => setCurrentPassword(e.target.value)}
-                          className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-[#F5F7F7]"
+                          className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-[#F5F7F7]"
                         />
                         <button
                           type="button"
@@ -1107,7 +1107,7 @@ export const ProfilePage: React.FC = () => {
                           minLength={6}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-[#F5F7F7]"
+                          className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-[#F5F7F7]"
                         />
                         <button
                           type="button"
@@ -1134,7 +1134,7 @@ export const ProfilePage: React.FC = () => {
                         minLength={6}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                        className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
                       />
                     </div>
 

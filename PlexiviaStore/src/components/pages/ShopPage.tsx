@@ -104,7 +104,7 @@ export const ShopPage: React.FC = () => {
                 placeholder="Search products..."
                 value={localSearch}
                 onChange={(e) => setLocalSearch(e.target.value)}
-                className="w-full pl-10 pr-14 py-2.5 bg-[#0C1618] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl text-xs sm:text-sm text-[#F5F7F7] placeholder-[#94AFB5]/70 transition-colors"
+                className="w-full pl-10 pr-14 py-2.5 bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl text-xs sm:text-sm text-[#F5F7F7] placeholder-[#94AFB5]/70 transition-colors"
               />
               {localSearch && (
                 <button
@@ -119,7 +119,7 @@ export const ShopPage: React.FC = () => {
 
             {/* Category Dropdown */}
             <div className="relative lg:col-span-2">
-              <div className="relative flex items-center bg-[#15272B] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
+              <div className="relative flex items-center bg-[#1D353B] border border-[#2B4E56] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
                 <span className="text-xs text-[#94AFB5] mr-1 whitespace-nowrap">Category:</span>
                 <select
                   aria-label="Filter by category"
@@ -139,7 +139,7 @@ export const ShopPage: React.FC = () => {
 
             {/* Price Dropdown */}
             <div className="relative lg:col-span-2">
-              <div className="relative flex items-center bg-[#15272B] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
+              <div className="relative flex items-center bg-[#1D353B] border border-[#2B4E56] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
                 <span className="text-xs text-[#94AFB5] mr-1 whitespace-nowrap">Price:</span>
                 <select
                   aria-label="Filter by price"
@@ -166,7 +166,7 @@ export const ShopPage: React.FC = () => {
 
             {/* Sort Dropdown */}
             <div className="relative lg:col-span-3">
-              <div className="relative flex items-center bg-[#15272B] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
+              <div className="relative flex items-center bg-[#1D353B] border border-[#2B4E56] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
                 <span className="text-xs text-[#94AFB5] mr-1 whitespace-nowrap">Sort:</span>
                 <select
                   aria-label="Sort products"

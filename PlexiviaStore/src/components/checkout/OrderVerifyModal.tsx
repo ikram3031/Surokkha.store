@@ -230,7 +230,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
               />
             </div>
 
@@ -272,7 +272,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
                 placeholder="123456"
-                className="w-full bg-[#15272B] border border-[#1E373D] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-center text-lg font-mono tracking-[0.35em] text-[#F5F7F7]"
+                className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-center text-lg font-mono tracking-[0.35em] text-[#F5F7F7]"
               />
             </div>
 
