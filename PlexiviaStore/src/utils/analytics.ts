@@ -162,7 +162,7 @@ export const trackProductEvents = (
     const referrer = document.referrer || '';
     const pageUrl = window.location.href;
 
-    fetch(`${API_BASE_URL}/store/v1/product-events`, {
+    fetch(`${API_BASE_URL}/api/v1/product-events`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -182,7 +182,7 @@ const sendCapiEvent = (
 ): void => {
   if (!isLiveDomain()) return;
   try {
-    fetch(`${API_BASE_URL}/store/v1/events/${path}`, {
+    fetch(`${API_BASE_URL}/api/v1/events/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -220,7 +220,7 @@ export const trackPageView = (page?: PageView): void => {
   const path = pageType === 'home' ? '/' : `/${pageType}`;
 
   try {
-    fetch(`${API_BASE_URL}/store/v1/page-views`, {
+    fetch(`${API_BASE_URL}/api/v1/page-views`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

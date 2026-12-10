@@ -13,6 +13,7 @@ import MoLineupCarousel from '../components/MoLineupCarousel';
 import CategoryShowcase from '../components/CategoryShowcase';
 import TestimonialCarousel from '../components/TestimonialCarousel';
 import PromoBanner from '../components/PromoBanner';
+import TodaysBestDealsSection from '../components/TodaysBestDealsSection';
 
 const HomeView = () => {
   const navigateTo = useStore((state) => state.navigateTo);
@@ -70,6 +71,8 @@ const HomeView = () => {
     <div className="space-y-6 sm:space-y-8 bg-page pb-4">
       {/* VIDEO HERO (promo-video.mp4 / promo-video-mobile.mp4) */}
       <HeroSlider />
+
+      <TodaysBestDealsSection />
 
       {/* HERO SLIDER (dashboard CMS) — hidden while the video hero is on */}
       {false && <HeroBannerSlider />}

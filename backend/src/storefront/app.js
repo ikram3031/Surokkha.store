@@ -69,6 +69,7 @@ export const createStorefrontApp = async () => {
   });
 
   app.use("/api/v1", storefrontRouter);
+  app.use("/store/v1", storefrontRouter);
 
   app.use((req, res) => {
     res.status(404).json({ status: "error", message: "Resource not found" });

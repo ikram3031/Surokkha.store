@@ -8,7 +8,7 @@ const TRIGGER_LABELS = {
 };
 
 /**
- * Tells the team a backup run has finished: dashboard bell, email to Owners, Webmail inbox copy.
+ * Tells the team a backup run has finished: dashboard bell always, email only on failure.
  * Never throws, so a notification problem can't make a good backup look failed.
  * result: { ok, triggeredBy, bucket, database, uploads, pruned, error }
  */
@@ -37,16 +37,20 @@ export const notifyBackupResult = async (result) => {
         : `Backup FAILED (${triggerLabel}): ${error}`,
       createdBy: triggeredBy,
     },
-    mail: {
-      subject: ok ? `✅ ${brand}: Backup completed` : `❌ ${brand}: Backup FAILED`,
-      html: buildNotificationHtml({
-        heading: ok ? "Backup completed" : "Backup failed",
-        subheading: `${brand} · Cloudflare R2 backup`,
-        rows,
-        accent: ok ? "#059669" : "#dc2626",
-        errorMessage,
-      }),
-      text: rowsToText(rows, errorMessage),
-    },
+    ...(ok
+      ? {}
+      : {
+          mail: {
+            subject: `❌ ${brand}: Backup FAILED`,
+            html: buildNotificationHtml({
+              heading: "Backup failed",
+              subheading: `${brand} · Cloudflare R2 backup`,
+              rows,
+              accent: "#dc2626",
+              errorMessage,
+            }),
+            text: rowsToText(rows, errorMessage),
+          },
+        }),
   });
 };
