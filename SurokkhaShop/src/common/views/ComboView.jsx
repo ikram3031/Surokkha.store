@@ -1,43 +1,97 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 import ProductCard from '../components/ProductCard';
 import GroupOfferCard from '../components/GroupOfferCard';
 import ProductCardSkeleton from '../components/ProductCardSkeleton';
-import { useShowcaseIds, keysForIds } from '../components/MoLineupCarousel';
 import TestimonialCarousel from '../components/TestimonialCarousel';
 import { trackViewContent } from '../utils/analytics';
 
-// Combo view displaying bundle offers and signature wellness variants
+// Computes the highest discount percentage for a simple or variant product
+const getDiscountPercent = (p) => {
+  if (!p) return 0;
+  let bestPct = 0;
+  const regular = Number(p.regularPrice || p.price || 0);
+  const offer = Number(p.offerPrice || 0);
+  if (regular > 0 && offer > 0 && offer < regular) {
+    bestPct = ((regular - offer) / regular) * 100;
+  }
+  if (p.type === 'variant' && Array.isArray(p.variants)) {
+    p.variants.forEach((v) => {
+      const vReg = Number(v?.price || 0);
+      const vOff = Number(v?.offerPrice || 0);
+      if (vReg > 0 && vOff > 0 && vOff < vReg) {
+        const pct = ((vReg - vOff) / vReg) * 100;
+        if (pct > bestPct) bestPct = pct;
+      }
+    });
+  }
+  return bestPct;
+};
+
+// Checks whether a product belongs to the Combo category or is a combo pack
+const isComboProduct = (p, key) => {
+  if (!p) return false;
+  const catName = p.category && (typeof p.category === 'object' ? p.category.name : p.category);
+  const inCategories =
+    Array.isArray(p.categories) &&
+    p.categories.some((c) => {
+      const name = typeof c === 'object' ? `${c?.name || ''} ${c?.slug || ''}` : String(c || '');
+      return name.toLowerCase().includes('combo') || name.includes('কম্বো');
+    });
+  return Boolean(
+    inCategories ||
+    (catName && String(catName).toLowerCase().includes('combo')) ||
+    (p.category_bn && p.category_bn.includes('কম্বো')) ||
+    (p.categorySlug && String(p.categorySlug).toLowerCase().includes('combo')) ||
+    String(key || '').toLowerCase().includes('combo') ||
+    (p.name && String(p.name).toLowerCase().includes('combo'))
+  );
+};
+
+// Combo view displaying discounted combo products sorted by highest discount percentage first
 const ComboView = () => {
   const navigateTo = useStore((state) => state.navigateTo);
-  const addToCart = useStore((state) => state.addToCart);
-  const buyNowDirect = useStore((state) => state.buyNowDirect);
   const isLoadingProducts = useStore((state) => state.isLoadingProducts);
   const products = useStore((state) => state.products);
   const productKeys = useStore((state) => state.productKeys);
   const groupOffers = useStore((state) => state.groupOffers);
   const fetchGroupOffers = useStore((state) => state.fetchGroupOffers);
   useEffect(() => { fetchGroupOffers(); }, [fetchGroupOffers]);
-  const { t, isBn, formatPrice, getLocalizedName, getLocalizedTagline, getLocalizedDescription } = useTranslation();
+  const { t, isBn } = useTranslation();
 
-  // On Sale products picked in the dashboard (Settings → Products Showcases), in that order
-  const onSaleIds = useShowcaseIds('onSale');
-  // Biggest discount first (same percent the card badge shows)
-  const discountPct = (p) => {
-    const regular = Number(p.regularPrice || p.price || 0);
-    const offer = Number(p.offerPrice);
-    return regular > 0 && offer > 0 && offer < regular ? Math.round(((regular - offer) / regular) * 100) : 0;
-  };
-  const comboList = keysForIds(onSaleIds, productKeys, products)
-    .map((k) => products[k])
-    .sort((a, b) => discountPct(b) - discountPct(a));
+  const comboList = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    for (const key of productKeys) {
+      const p = products[key];
+      if (!p) continue;
+      const uid = String(p.id || p._id || key);
+      if (seen.has(uid)) continue;
+      if (p.isActive === false || p.status === 'inactive') continue;
+      if (p.itemType === 'item' || p.type === 'item' || p.entityType === 'item') continue;
+      if (!isComboProduct(p, key)) continue;
+      const isOutOfStock = Boolean(
+        p.isOutOfStock === true ||
+        p.stockStatus === 'outofstock' ||
+        p.stockStatus === 'out_of_stock' ||
+        p.stockAmount === 0
+      );
+      if (isOutOfStock) continue;
+      const pct = getDiscountPercent(p);
+      if (pct <= 0) continue;
+      seen.add(uid);
+      list.push({ key, prod: p, pct });
+    }
+    list.sort((a, b) => b.pct - a.pct);
+    return list;
+  }, [productKeys, products]);
 
   useEffect(() => {
-    if (comboList[0]) {
-      trackViewContent(comboList[0]);
+    if (comboList[0]?.prod) {
+      trackViewContent(comboList[0].prod);
     }
-  }, [comboList[0]?.id]);
+  }, [comboList[0]?.prod?.id]);
 
   return (
     <div className="bg-gradient-to-b from-[#faf5f6]/50 via-white to-[#faf5f6]/40 min-h-screen text-slate-800 pb-16">
@@ -83,16 +137,16 @@ const ComboView = () => {
         </section>
       )}
 
-      {(isLoadingProducts || onSaleIds === null || comboList.length > 0) && (
+      {(isLoadingProducts || comboList.length > 0) && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-12">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-6">
-            {isLoadingProducts || onSaleIds === null ? (
-              Array.from({ length: 4 }).map((_, idx) => (
+            {isLoadingProducts && comboList.length === 0 ? (
+              Array.from({ length: 6 }).map((_, idx) => (
                 <ProductCardSkeleton key={`skeleton-combo-${idx}`} />
               ))
             ) : (
-              comboList.map((prod) => (
-                <ProductCard key={prod.id} productKey={prod.id} />
+              comboList.map(({ key, prod }) => (
+                <ProductCard key={prod.id || key} productKey={key} />
               ))
             )}
           </div>
