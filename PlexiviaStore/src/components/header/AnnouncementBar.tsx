@@ -9,7 +9,7 @@ const PROMO_ITEMS = [
 
 export const AnnouncementBar: React.FC = () => {
   return (
-    <div className="w-full bg-[#070E10] border-b border-[#1E373D] text-[#94AFB5] text-[11px] sm:text-xs py-2 overflow-hidden">
+    <div className="w-full bg-[#0C1618] border-b border-[#1E373D] text-[#94AFB5] text-[11px] sm:text-xs py-2 overflow-hidden">
       <div className="animate-marquee flex items-center whitespace-nowrap">
         {[0, 1].map((dupIndex) => (
           <div key={dupIndex} className="flex items-center gap-8 pr-8" aria-hidden={dupIndex === 1}>

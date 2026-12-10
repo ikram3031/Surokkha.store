@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Minus, Plus, ShoppingBag, Heart, Check, Share2 } from 'lucide-react';
-import { useStore } from '../../store/useStore';
+import { useStore, mapApiItemToProduct } from '../../store/useStore';
 import { PageHeader } from '../common/PageHeader';
 import { trackViewContent } from '../../utils/analytics';
-import { apiGetProductById, resolveMediaUrl } from '../../services/api';
+import { apiGetItemById } from '../../services/api';
 import { Product } from '../../types';
 
 // Displays comprehensive product specifications, media preview, quantity selector, and cart actions
@@ -29,21 +29,16 @@ export const ProductDetailsPage: React.FC = () => {
     setSelectedThumb(0);
     if (!selectedProductId) return;
     let cancelled = false;
-    apiGetProductById(selectedProductId)
+    apiGetItemById(selectedProductId)
       .then((res) => {
         if (cancelled) return;
         const p = res?.data || res;
         if (p && (p._id || p.id)) {
-          const img = resolveMediaUrl(p.images?.[0] || p.image || p.thumbnail || '');
+          const mapped = mapApiItemToProduct(p);
           setFetchedProduct({
-            id: String(p._id || p.id),
-            name: p.name || p.title || storeProduct?.name || '',
-            category: p.category?.name || p.category || storeProduct?.category || 'Bags',
-            price: Number(p.salePrice ?? p.price ?? storeProduct?.price ?? 0),
-            originalPrice: p.originalPrice ? Number(p.originalPrice) : undefined,
-            image: img || storeProduct?.image || '',
-            description: p.description || storeProduct?.description || '',
-            inStock: p.inStock !== undefined ? Boolean(p.inStock) : true,
+            ...mapped,
+            image: mapped.image || storeProduct?.image || '',
+            description: mapped.description || storeProduct?.description || '',
           });
         }
       })

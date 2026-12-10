@@ -10,7 +10,7 @@ import {
 import { PRODUCTS, CATEGORIES, CategoryInfo } from '../data/products';
 import { getTrackingMeta, trackAddToCart, trackOrdered } from '../utils/analytics';
 import {
-  apiGetProducts,
+  apiGetItems,
   apiGetCategories,
   apiCreateOrder,
   apiSubmitContact,
@@ -19,6 +19,50 @@ import {
   resolveMediaUrl,
   CreateOrderPayload,
 } from '../services/api';
+
+// Maps a backend item API payload into the storefront Product shape
+export const mapApiItemToProduct = (p: any): Product => {
+  const firstVariant =
+    p?.type === 'variant' && Array.isArray(p.variants) && p.variants.length > 0
+      ? p.variants[0]
+      : null;
+
+  const basePrice = Number(firstVariant ? firstVariant.price : p?.price ?? p?.regularPrice ?? 0);
+  const rawOffer = firstVariant ? firstVariant.offerPrice : p?.offerPrice ?? p?.salePrice ?? null;
+  const hasOffer = rawOffer != null && Number(rawOffer) > 0 && Number(rawOffer) < basePrice;
+  const effectivePrice = hasOffer ? Number(rawOffer) : basePrice;
+  const categoryName =
+    p?.category?.name ||
+    (Array.isArray(p?.categories) && p.categories[0]?.name) ||
+    (typeof p?.category === 'string' ? p.category : '') ||
+    'General';
+
+  const rawImage =
+    p?.imageUrl ||
+    p?.thumbnailUrl ||
+    (Array.isArray(p?.gallery) && p.gallery[0]) ||
+    (Array.isArray(p?.images) && p.images[0]) ||
+    'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&h=800&q=80';
+
+  return {
+    id: String(p?._id || p?.id || ''),
+    slug: p?.slug || undefined,
+    name: p?.name || p?.title || 'Item',
+    category: categoryName,
+    price: effectivePrice,
+    originalPrice: hasOffer ? basePrice : undefined,
+    priceFormatted: `৳ ${effectivePrice.toLocaleString()}`,
+    image: resolveMediaUrl(rawImage),
+    description: p?.description || p?.shortDescription || '',
+    features: Array.isArray(p?.features)
+      ? p.features
+      : p?.specifications && typeof p.specifications === 'object'
+      ? Object.entries(p.specifications).map(([k, v]) => `${k}: ${v}`)
+      : [],
+    inStock: p?.stockStatus ? p.stockStatus === 'instock' : p?.inStock !== false,
+    featured: Boolean(p?.isFeatured || p?.featured),
+  };
+};
 
 export interface CheckoutFormData {
   firstName: string;
@@ -143,27 +187,10 @@ export const useStore = create<StoreState>((set, get) => ({
   fetchProducts: async () => {
     set({ isLoadingProducts: true });
     try {
-      const res = await apiGetProducts({ limit: 100 });
+      const res = await apiGetItems({ limit: 100 });
       const rawList = res?.data || (Array.isArray(res) ? res : []);
       if (Array.isArray(rawList) && rawList.length > 0) {
-        const mapped: Product[] = rawList.map((p: any) => ({
-          id: String(p._id || p.id),
-          name: p.name || 'Product',
-          category: (p.category?.name || p.category || 'Bags') as any,
-          price: Number(p.salePrice || p.price || 0),
-          priceFormatted: `৳ ${Number(p.salePrice || p.price || 0).toLocaleString()}`,
-          image: resolveMediaUrl(
-            p.imageUrl || p.images?.[0] || 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&h=800&q=80'
-          ),
-          description: p.description || p.shortDescription || '',
-          features: Array.isArray(p.features)
-            ? p.features
-            : p.specifications
-            ? Object.entries(p.specifications).map(([k, v]) => `${k}: ${v}`)
-            : [],
-          inStock: p.stockStatus === 'instock' || (p.totalStock !== undefined ? p.totalStock > 0 : true),
-          featured: Boolean(p.isFeatured || p.featured),
-        }));
+        const mapped: Product[] = rawList.map(mapApiItemToProduct);
         set({ products: mapped, isLoadingProducts: false });
       } else {
         set({ isLoadingProducts: false });
@@ -258,7 +285,9 @@ export const useStore = create<StoreState>((set, get) => ({
         postalCode: formData.postalCode,
       },
       items: cart.map((item) => ({
+        itemId: item.product.id,
         productId: item.product.id,
+        itemType: 'item' as const,
         name: item.product.name,
         quantity: item.quantity,
         price: item.product.price,

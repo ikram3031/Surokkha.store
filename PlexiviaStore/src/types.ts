@@ -1,10 +1,12 @@
-export type ProductCategory = 'Bags' | 'Wallet' | 'Keychains' | 'Tshirts';
+export type ProductCategory = string;
 
 export interface Product {
   id: string;
+  slug?: string;
   name: string;
   category: ProductCategory;
   price: number;
+  originalPrice?: number;
   priceFormatted: string;
   image: string;
   description: string;

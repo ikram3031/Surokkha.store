@@ -47,8 +47,7 @@ export const Header: React.FC = () => {
       {/* LEVEL 1: Marquee Promotional Announcement Bar */}
       <AnnouncementBar />
 
-      {/* LEVEL 2: Main Navbar Container (Dark surface #0C1618) */}
-      <div className="w-full bg-[#0C1618] border-b border-[#1E373D]">
+      <div className="w-full bg-[#070E10] border-b border-[#1E373D]">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* DESKTOP HEADER (Hidden on mobile/tablet < 1024px) */}
           <div className="hidden lg:grid grid-cols-3 items-center py-1">

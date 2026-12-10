@@ -36,6 +36,8 @@ export interface ApiResponse<T> {
 
 export interface OrderItemPayload {
   productId?: string;
+  itemId?: string;
+  itemType?: 'item' | 'product';
   name: string;
   quantity: number;
   price: number;
@@ -72,8 +74,8 @@ export interface ContactPayload {
   message: string;
 }
 
-// Fetches public product catalog from backend API
-export const apiGetProducts = async (params?: {
+// Fetches public items catalog from backend API
+export const apiGetItems = async (params?: {
   category?: string;
   search?: string;
   limit?: number;
@@ -94,21 +96,24 @@ export const apiGetProducts = async (params?: {
   }
 
   const queryStr = searchParams.toString() ? `?${searchParams.toString()}` : '';
-  const res = await fetch(`${API_BASE_URL}/api/v1/products${queryStr}`);
+  const res = await fetch(`${API_BASE_URL}/api/v1/items${queryStr}`);
   if (!res.ok) {
-    throw new Error(`Failed to fetch products: ${res.statusText}`);
+    throw new Error(`Failed to fetch items: ${res.statusText}`);
   }
   return res.json();
 };
 
-// Fetches single product details by ID or slug
-export const apiGetProductById = async (id: string) => {
-  const res = await fetch(`${API_BASE_URL}/api/v1/products/${encodeURIComponent(id)}`);
+// Fetches single item details by ID, DID, or slug
+export const apiGetItemById = async (id: string) => {
+  const res = await fetch(`${API_BASE_URL}/api/v1/items/${encodeURIComponent(id)}`);
   if (!res.ok) {
-    throw new Error(`Failed to fetch product: ${res.statusText}`);
+    throw new Error(`Failed to fetch item: ${res.statusText}`);
   }
   return res.json();
 };
+
+export const apiGetProducts = apiGetItems;
+export const apiGetProductById = apiGetItemById;
 
 // Fetches category list from backend API
 export const apiGetCategories = async () => {

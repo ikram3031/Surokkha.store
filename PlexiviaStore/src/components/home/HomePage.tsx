@@ -11,8 +11,10 @@ export const HomePage: React.FC = () => {
   const navigateTo = useStore((state) => state.navigateTo);
   const products = useStore((state) => state.products);
 
-  const featuredProducts = products.filter((p) => p.featured).slice(0, 4);
-  const newArrivals = products.filter((p) => !p.featured).slice(0, 4);
+  const explicitFeatured = products.filter((p) => p.featured);
+  const featuredProducts = (explicitFeatured.length > 0 ? explicitFeatured : products).slice(0, 4);
+  const featuredIds = new Set(featuredProducts.map((p) => p.id));
+  const newArrivals = products.filter((p) => !featuredIds.has(p.id)).slice(0, 4);
 
   return (
     <div className="w-full bg-[#122225]">

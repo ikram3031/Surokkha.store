@@ -120,16 +120,16 @@ export const getMetaCatalogCsv = async (req, res, next) => {
     
     const pathLower = (req.path || '').toLowerCase();
     const querySite = (req.query?.site || '').toLowerCase().trim();
-    let targetSite = 'shop';
-    if (querySite === 'store' || pathLower.includes('-store') || pathLower.includes('store')) {
-      targetSite = 'store';
-    } else if (querySite === 'shop' || pathLower.includes('-shop')) {
+    let targetSite = 'store';
+    if (querySite === 'shop' || pathLower.includes('-shop')) {
       targetSite = 'shop';
+    } else if (querySite === 'store' || pathLower.includes('-store') || pathLower.includes('store')) {
+      targetSite = 'store';
     }
 
     const siteConfig = config.sites?.[targetSite] || (targetSite === 'store' ? config.sites?.store : config.sites?.shop);
-    const defaultSiteUrl = targetSite === 'store' ? 'https://surokkhastore.shop' : 'https://surokkha.shop';
-    const defaultBrandName = targetSite === 'store' ? 'Surokkha Store' : 'Surokkha Shop';
+    const defaultSiteUrl = targetSite === 'store' ? 'https://plexivia.online' : 'https://surokkha.shop';
+    const defaultBrandName = targetSite === 'store' ? 'Plexivia Store' : 'Surokkha Shop';
     const baseSiteUrl = (siteConfig?.url || siteConfig?.storefrontUrl || (siteConfig?.domain ? `https://${siteConfig.domain}` : defaultSiteUrl)).replace(/\/$/, '');
     const brandName = siteConfig?.name || defaultBrandName;
 
@@ -186,11 +186,16 @@ export const getMetaCatalogCsv = async (req, res, next) => {
       const price = `${numPrice.toFixed(2)} BDT`;
       const salePrice = numOfferPrice ? `${numOfferPrice.toFixed(2)} BDT` : '';
       const quantity = p.stockAmount && p.stockAmount > 0 ? p.stockAmount : (p.stock && p.stock > 0 ? p.stock : 150);
-      const productType = 'Product';
+      const rawCategoryName =
+        (Array.isArray(p.categories) && p.categories.length > 0 && p.categories[0]?.name) ||
+        (p.category && typeof p.category === 'object' && p.category.name) ||
+        (typeof p.category === 'string' && p.category.trim()) ||
+        'Product';
+      const productType = `"${String(rawCategoryName).replace(/"/g, '""')}"`;
       const gender = 'unisex';
       const ageGroup = '';
-      const googleProductCategory = '"Health & Beauty > Personal Care"';
-      const fbProductCategory = '"health & beauty > personal care"';
+      const googleProductCategory = targetSite === 'shop' ? '"Health & Beauty > Personal Care"' : '';
+      const fbProductCategory = targetSite === 'shop' ? '"health & beauty > personal care"' : '';
       
       const row = [
         id,
