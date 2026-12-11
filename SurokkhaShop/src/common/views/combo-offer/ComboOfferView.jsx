@@ -3,15 +3,13 @@ import './specialOffer.css';
 import './comboOffer.css';
 import boxImg from './box.webp';
 import flatlayImg from './box-flatlay.jpg';
-import OrderSuccessModal from './OrderSuccessModal.jsx';
-import DistrictPicker from '../SpecialOfferDistrictPicker.jsx';
 import logoImg from '../../asset/surokkha_logo_dark.png';
 import {
-  STORE_WHATSAPP_NUMBER, bn, tk, cleanPhone, phoneWrongSoFar, FIELD_OK, OFFER_DISTRICT_NAMES as DISTRICT_NAMES,
+  STORE_WHATSAPP_NUMBER, bn, tk, cleanPhone, phoneWrongSoFar, FIELD_OK,
   SITE_CONFIG, trackSitePage, trackProductEvents,
-  placeOrder, trackAddToCart, trackInitiateCheckout, trackViewContent, trackClickedPurchase, minDelay, useCheckoutLead,
+  trackAddToCart, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead,
 } from './comboCompat.js';
-import { getDeliveryCharge as deliveryFee } from '../../utils/deliveryCharge';
+import { saveCheckoutLead } from '../../utils/analytics';
 
 const OFFER = {
   did: '6f05d71e4bd60d2e',
@@ -58,8 +56,26 @@ const trackComboView = () => {
   trackProductEvents([{ eventType: 'view', productKey: OFFER.slug, productName: OFFER.name }]);
 };
 
-// Builds a WhatsApp chat link with a prefilled message
+// Builds a WhatsApp web link with a prefilled message
 const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+
+// Opens the native WhatsApp app directly on mobile (bypassing Facebook IAB wa.me interstitial) with web fallback
+const openWhatsAppDirect = (text) => {
+  const encoded = encodeURIComponent(text);
+  const webUrl = `https://wa.me/${WHATSAPP}?text=${encoded}`;
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (!isMobile) {
+    const win = window.open(webUrl, '_blank', 'noopener,noreferrer');
+    if (!win) window.location.href = webUrl;
+    return webUrl;
+  }
+  const appUrl = `whatsapp://send?phone=${WHATSAPP}&text=${encoded}`;
+  window.location.href = appUrl;
+  window.setTimeout(() => {
+    if (!document.hidden) window.location.href = webUrl;
+  }, 1400);
+  return webUrl;
+};
 
 // Adds the template fonts to the document head once
 const useCampaignFonts = () => {
@@ -91,27 +107,20 @@ const Stack = ({ cls, img }) => (
   </div>
 );
 
-const EMPTY_FORM = { name: '', phone: '', email: '', district: '', thana: '', address: '', note: '' };
+const EMPTY_FORM = { name: '', phone: '', address: '' };
+const REQUIRED_FIELDS = ['name', 'phone', 'address'];
 
-// Standalone All In One Pack campaign page with its own order form, priced live from the product API
+// Standalone All In One Pack campaign page with a 3-field WhatsApp checkout and live product pricing
 const ComboOfferView = () => {
   useCampaignFonts();
   const [qty, setQty] = useState(1);
   const [addonQty, setAddonQty] = useState({ white: 0, pink: 0, blue: 0, care: 0 });
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
-  const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState('');
+  const [waSentUrl, setWaSentUrl] = useState('');
   const [blockedPhone, setBlockedPhone] = useState(null);
-  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const [honeypot, setHoneypot] = useState('');
-  // Dev only: ?previewSuccess opens the order confirmation modal with sample data, without placing an order or firing any pixel/CAPI event
-  const [isPreview] = useState(() => import.meta.env.DEV && new URLSearchParams(window.location.search).has('previewSuccess'));
-  const [success, setSuccess] = useState(() => (import.meta.env.DEV && isPreview
-    ? { phone: '01700000000', email: 'preview@example.com', orderNumber: 'ST-PREVIEW', subtotal: 1850, total: 1850, bonus: { amount: 93, percent: 5 } }
-    : null));
   const [showSticky, setShowSticky] = useState(false);
   const heroRef = useRef(null);
   const orderRef = useRef(null);
@@ -135,29 +144,23 @@ const ComboOfferView = () => {
 
   const discount = Math.max(0, price.regular - price.offer);
   const discountPct = price.regular > 0 ? Math.round((discount / price.regular) * 100) : 0;
-  const shipping = DISTRICT_NAMES.includes(form.district) ? deliveryFee(form.district, form.thana || '') : 0;
-
   const phoneBlocked = blockedPhone && blockedPhone.phone === cleanPhone(form.phone) ? blockedPhone : null;
 
   const addonTotal = ADDONS.reduce((s, a) => s + addonQty[a.key] * a.price, 0);
   const sub = qty * price.offer + addonTotal;
   const save = qty * discount;
-  const total = sub + shipping;
+  const total = sub;
 
-  // Keeps what the customer has typed so an abandoned checkout is saved, like the main checkout does
   const submittingRef = useCheckoutLead(() => ({
     fullName: form.name.trim(),
     phone: cleanPhone(form.phone),
-    email: form.email.trim(),
     address: form.address.trim(),
-    district: form.district,
-    thana: form.thana.trim(),
     cartTotal: total,
     items: [
       { slug: OFFER.slug, name: OFFER.name, quantity: qty, unitPrice: price.offer },
       ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({ slug: a.slug, name: a.fullName, quantity: addonQty[a.key], unitPrice: a.price })),
     ],
-  }), [form.name, form.phone, form.email, form.address, form.district, form.thana, qty, addonQty]);
+  }), [form.name, form.phone, form.address, qty, addonQty]);
 
   // Lists the current order lines for the pixel and product funnel events
   const trackLines = () => [
@@ -176,7 +179,14 @@ const ComboOfferView = () => {
     setBusy(false);
   };
 
-  const waOrderLink = useMemo(() => waLink(`আমি Surokkha All In One Pack (৩৬ পিস, ৳${price.offer}) অর্ডার করতে চাই।`), [price.offer]);
+  const waOrderText = useMemo(() => `আমি Surokkha All In One Pack (৩৬ পিস, ৳${price.offer}) অর্ডার করতে চাই।`, [price.offer]);
+  const waOrderLink = useMemo(() => waLink(waOrderText), [waOrderText]);
+
+  // Opens WhatsApp directly when any general WhatsApp CTA is clicked
+  const onWaLinkClick = (e) => {
+    e.preventDefault();
+    openWhatsAppDirect(waOrderText);
+  };
 
   useEffect(() => {
     trackSitePage('combo-offer');
@@ -236,23 +246,16 @@ const ComboOfferView = () => {
   // Fires AddToCart for the main pack when an order button is pressed
   const onOrderClick = () => trackAddToCart({ id: OFFER.did, slug: OFFER.slug, name: OFFER.name, price: price.offer, qty: 1 });
 
-  // Fires InitiateCheckout when the form gets focus. The value is the product money only:
-  // the delivery charge is the courier's money, so counting it would inflate the funnel value.
-  const onFormFocus = () => trackInitiateCheckout(trackLines(), sub);
-
-  // Checks every mandatory field and focuses the first invalid one
+  // Checks the 3 mandatory fields and focuses the first invalid one
   const validate = () => {
     const v = {
       name: form.name.trim(),
       phone: cleanPhone(form.phone),
-      email: form.email.trim(),
-      district: form.district,
       address: form.address.trim(),
     };
-    const bad = Object.fromEntries(Object.keys(FIELD_OK).map((k) => [k, !FIELD_OK[k](form[k])]));
+    const bad = Object.fromEntries(REQUIRED_FIELDS.map((k) => [k, !FIELD_OK[k](form[k])]));
     if (phoneBlocked) bad.phone = true;
-    bad.agree = !agree;
-    Object.keys(FIELD_OK).forEach((k) => { touchedRef.current[k] = true; });
+    REQUIRED_FIELDS.forEach((k) => { touchedRef.current[k] = true; });
     setErrors(bad);
     const first = Object.keys(bad).find((k) => bad[k]);
     if (first) {
@@ -262,68 +265,39 @@ const ComboOfferView = () => {
     return v;
   };
 
-  // Builds the order line items for the backend
-  const buildItems = () => [
-    { productDid: OFFER.did, itemType: 'product', name: OFFER.name, quantity: qty, unitPrice: price.offer, size: 'Combo Offer' },
-    ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({
-      productDid: a.did, itemType: a.itemType || 'product', name: a.fullName, quantity: addonQty[a.key], unitPrice: a.price, size: a.size || 'Combo Offer Add-on (3 Pcs)',
-    })),
-  ];
+  // Builds the WhatsApp order confirmation message from the submitted form
+  const buildOrderMessage = (v) => {
+    const addonLines = ADDONS.filter((a) => addonQty[a.key] > 0)
+      .map((a) => `+ ${a.fullName} × ${addonQty[a.key]} (৳${addonQty[a.key] * a.price})`);
+    return [
+      'অর্ডার কনফার্মেশন:',
+      `পণ্য: ${OFFER.name} × ${qty} (৳${qty * price.offer})`,
+      ...addonLines,
+      `মোট: ৳${sub} (+ ডেলিভারি চার্জ)`,
+      `নাম: ${v.name}`,
+      `ফোন: ${v.phone}`,
+      `ঠিকানা: ${v.address}`,
+    ].join('\n');
+  };
 
-  // Builds a WhatsApp fallback message from the current order
-  const fallbackLink = (v) => waLink(
-    `অর্ডার: All In One Pack × ${qty}${ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => `\n+ ${a.fullName} × ${addonQty[a.key]}`).join('')}\nনাম: ${v.name}\nফোন: ${v.phone}\nইমেইল: ${v.email}\nজেলা: ${v.district}\nঠিকানা: ${v.address}\nমোট: ৳${total}`,
-  );
-
-  // Sends the order to the shop order API
-  const onSubmit = async (e) => {
+  // Validates the 3 fields, fires InitiateCheckout, saves the lead, and opens WhatsApp directly
+  const onSubmit = (e) => {
     e.preventDefault();
-    if (sending) return;
-    setFailed('');
     const v = validate();
     if (!v) return;
-    trackClickedPurchase(trackLines(), sub, { name: v.name, phone: v.phone, email: v.email, address: v.address, district: v.district, thana: form.thana.trim() });
-    setSending(true);
+    const lines = trackLines();
+    trackInitiateCheckout(lines, sub);
     submittingRef.current = true;
-    try {
-      const res = await placeOrder({
-        customer: { name: v.name, phone: v.phone, email: v.email, address: v.address, district: v.district, thana: form.thana.trim() },
-        items: buildItems(),
-        trackLines: trackLines(),
-        subtotal: sub,
-        shippingFee: shipping,
-        total,
-        notes: [form.note.trim(), 'Combo offer page'].filter(Boolean).join(' | '),
-        honeypot,
-      });
-      if (!res.ok && res.reason === 'contact_required') {
-        setBlockedPhone({ phone: v.phone, message: SPAM_PHONE_MSG });
-        fieldRefs.current.phone?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
-      if (!res.ok) throw new Error(res.message);
-      const orderNumber = res.orderNumber;
-      // memberBonus comes back only when the email is not a member yet; it drives the verify-email step
-      const memberBonus = res.data.memberBonus;
-      setSuccess({
-        phone: v.phone,
-        email: v.email,
-        orderNumber,
-        subtotal: sub,
-        total,
-        bonus: memberBonus?.amount > 0 ? { amount: Number(memberBonus.amount), percent: Number(memberBonus.percent) || 5 } : null,
-      });
-      setForm(EMPTY_FORM);
-      setAgree(false);
-      touchedRef.current = {};
-      setQty(1);
-      setAddonQty({ white: 0, pink: 0, blue: 0, care: 0 });
-    } catch (err) {
-      setFailed(fallbackLink(v));
-    } finally {
-      setSending(false);
-      submittingRef.current = false;
-    }
+    saveCheckoutLead({
+      fullName: v.name,
+      phone: v.phone,
+      address: v.address,
+      cartTotal: sub,
+      items: lines.map((l) => ({ slug: l.slug || l.id, name: l.name, quantity: l.qty, unitPrice: l.price })),
+    }, true);
+    const msg = buildOrderMessage(v);
+    const webUrl = openWhatsAppDirect(msg);
+    setWaSentUrl(webUrl);
   };
 
   // Registers a form control so validation can focus it
@@ -509,15 +483,15 @@ const ComboOfferView = () => {
                   {ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => (
                     <div key={a.key} className="line line-add"><span>{a.name} {bn(addonQty[a.key] * a.pcs)} পিস</span><b>{tk(addonQty[a.key] * a.price)}</b></div>
                   ))}
-                  <div className="line"><span>ডেলিভারি চার্জ</span>{shipping > 0 ? <b>{tk(shipping)}</b> : <span>জেলা বেছে নিন</span>}</div>
+                  <div className="line"><span>ডেলিভারি চার্জ</span><span>এলাকা অনুযায়ী প্রযোজ্য</span></div>
                   {save > 0 && <div className="line line-save"><span>আপনার সেভ ({bn(discountPct)}%)</span><b>{tk(save)}</b></div>}
                 </div>
-                <div className="grand"><span>সর্বমোট</span><b>{tk(total)}</b></div>
+                <div className="grand"><span>মোট মূল্য</span><b>{tk(total)}</b></div>
               </aside>
 
-              <form className="form" noValidate onSubmit={onSubmit} onFocus={onFormFocus}>
+              <form className="form" noValidate onSubmit={onSubmit}>
                 <h3>ডেলিভারির তথ্য দিন</h3>
-                <p className="form-sub">সঠিক নম্বর দিন, এই নম্বরেই কল করে অর্ডার কনফার্ম করা হবে।</p>
+                <p className="form-sub">নাম, মোবাইল নম্বর ও সম্পূর্ণ ঠিকানা দিয়ে অর্ডার কনফার্ম করুন—সরাসরি WhatsApp-এ চলে যাবে।</p>
                 <div className="fields">
                   <div className={`field${errors.name ? ' err' : ''}`}>
                     <label htmlFor="fName">আপনার নাম <em>*</em></label>
@@ -529,54 +503,24 @@ const ComboOfferView = () => {
                     <input id="fPhone" ref={reg('phone')} onBlur={() => onFieldBlur('phone')} type="tel" inputMode="numeric" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={14} value={form.phone} onChange={(e) => setField('phone', e.target.value)} />
                     <div className="msg">{phoneBlocked ? phoneBlocked.message : 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)'}</div>
                   </div>
-                  <div className={`field${errors.email ? ' err' : ''}`}>
-                    <label htmlFor="fEmail">ইমেইল <em>*</em></label>
-                    <input id="fEmail" ref={reg('email')} onBlur={() => onFieldBlur('email')} type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(e) => setField('email', e.target.value)} />
-                    <div className="msg">সঠিক ইমেইল ঠিকানা দিন</div>
-                    <div className="co-member-note">মেম্বারশিপ রেজিস্ট্রেশন করে অতিরিক্ত ৫% ({tk(Math.round(sub * 0.05))}) ডিসকাউন্ট উপভোগ করুন</div>
-                  </div>
-                  <div className="field-row">
-                    <div className={`field${errors.district ? ' err' : ''}`}>
-                      <label htmlFor="fDistrict">জেলা <em>*</em></label>
-                      <DistrictPicker id="fDistrict" ref={reg('district')} value={form.district} options={DISTRICT_NAMES} onSelect={(d) => setField('district', d)} onDismiss={() => onFieldBlur('district')} />
-                      <div className="msg">তালিকা থেকে আপনার জেলা নির্বাচন করুন</div>
-                    </div>
-                    <div className={`field${errors.thana ? ' err' : ''}`}>
-                      <label htmlFor="fThana">থানা / উপজেলা <em>*</em></label>
-                      <input id="fThana" ref={reg('thana')} onBlur={() => onFieldBlur('thana')} placeholder="যেমন: মিরপুর" value={form.thana} onChange={(e) => setField('thana', e.target.value)} />
-                      <div className="msg">থানা / উপজেলার নাম লিখুন</div>
-                    </div>
-                  </div>
                   <div className={`field${errors.address ? ' err' : ''}`}>
                     <label htmlFor="fAddress">সম্পূর্ণ ঠিকানা <em>*</em></label>
-                    <textarea id="fAddress" ref={reg('address')} onBlur={() => onFieldBlur('address')} autoComplete="street-address" placeholder="বাসা/রোড, এলাকা, থানা" value={form.address} onChange={(e) => setField('address', e.target.value)} />
+                    <textarea id="fAddress" ref={reg('address')} onBlur={() => onFieldBlur('address')} autoComplete="street-address" placeholder="বাসা/রোড, এলাকা, থানা, জেলা" value={form.address} onChange={(e) => setField('address', e.target.value)} />
                     <div className="msg">ঠিকানা কমপক্ষে ৫ অক্ষরের লিখুন</div>
                   </div>
-                  <div className="field">
-                    <label htmlFor="fNote">বিশেষ নির্দেশনা (ঐচ্ছিক)</label>
-                    <input id="fNote" value={form.note} onChange={(e) => setField('note', e.target.value)} />
-                  </div>
-                  <input className="hp-field" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
-                  <label className={`agree${errors.agree ? ' err' : ''}`}>
-                    <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); if (e.target.checked && errors.agree) setErrors((p) => ({ ...p, agree: false })); }} />
-                    <span>আমি অর্ডারের তথ্য সঠিক দিয়েছি এবং শর্তাবলীতে সম্মত আছি</span>
-                  </label>
                 </div>
 
-                {phoneBlocked?.isSpam ? (
-                  <a href={waOrderLink} target="_blank" rel="noopener noreferrer" className="btn btn-wa submit">
-                    <IconWa />
-                    <span>WhatsApp-এ অর্ডার করুন</span>
-                  </a>
-                ) : (
-                  <button type="submit" className={`btn btn-primary submit${sending ? ' loading' : ''}`} disabled={sending}>
-                    <span className="spinner" />
-                    <span className="btn-ico" style={{ display: 'inline-flex' }}><IconCheck w={2.2} /></span>
-                    <span>অর্ডার কনফার্ম করুন</span>
-                  </button>
+                <button type="submit" className="btn btn-wa submit">
+                  <IconWa />
+                  <span>অর্ডার কনফার্ম করুন</span>
+                </button>
+                {waSentUrl && (
+                  <div className="form-err show" style={{ background: 'rgba(34,197,94,0.12)', borderColor: 'rgba(34,197,94,0.35)', color: '#15803d' }}>
+                    WhatsApp অটো ওপেন না হলে এখানে ক্লিক করুন:{' '}
+                    <a href={waSentUrl} target="_blank" rel="noopener noreferrer"><b>WhatsApp-এ অর্ডার পাঠান</b></a>
+                  </div>
                 )}
-                <div className={`form-err${failed ? ' show' : ''}`}>দুঃখিত, অর্ডার পাঠানো যায়নি। আবার চেষ্টা করুন, অথবা <a href={failed || '#'} target="_blank" rel="noopener noreferrer">WhatsApp-এ অর্ডার দিন</a>।</div>
-                <p className="form-foot">অর্ডার করতে সমস্যা? <a href={waOrderLink} target="_blank" rel="noopener noreferrer"><b>WhatsApp-এ মেসেজ দিন</b></a></p>
+                <p className="form-foot">সরাসরি কথা বলতে চান? <a href={waOrderLink} onClick={onWaLinkClick}><b>WhatsApp-এ মেসেজ দিন</b></a></p>
               </form>
             </div>
           </div>
@@ -604,7 +548,7 @@ const ComboOfferView = () => {
             <p>{discount > 0 ? `${tk(discount)} ছাড় · ` : ''}ক্যাশ অন ডেলিভারি · প্রিমিয়াম প্যাকেজিং</p>
             <div className="ctas co-final-ctas">
               <a href="#order" onClick={onOrderClick} className="btn btn-primary"><IconCart />এখনই অর্ডার করুন</a>
-              <a href={waOrderLink} target="_blank" rel="noopener noreferrer" className="btn btn-wa"><IconWa />WhatsApp-এ অর্ডার</a>
+              <a href={waOrderLink} onClick={onWaLinkClick} className="btn btn-wa"><IconWa />WhatsApp-এ অর্ডার</a>
             </div>
           </div>
         </section>
@@ -613,22 +557,20 @@ const ComboOfferView = () => {
       <footer className="co-footer">
         <div className="container">
           <b>Surokkha<span>.</span></b>
-          <a href={waOrderLink} target="_blank" rel="noopener noreferrer">WhatsApp-এ যোগাযোগ</a>
+          <a href={waOrderLink} onClick={onWaLinkClick}>WhatsApp-এ যোগাযোগ</a>
           <span>© {bn(new Date().getFullYear())} Surokkha. সর্বস্বত্ব সংরক্ষিত।</span>
         </div>
       </footer>
 
-      <a className="wa-float" href={waOrderLink} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp-এ মেসেজ দিন"><IconWa /></a>
+      <a className="wa-float" href={waOrderLink} onClick={onWaLinkClick} aria-label="WhatsApp-এ মেসেজ দিন"><IconWa /></a>
 
       <div className={`sticky${showSticky ? ' show' : ''}`}>
         <div className="sp"><b>{tk(price.offer)}</b><small><s>{tk(price.regular)}</s>{discount > 0 ? ` ${tk(discount)} ছাড়` : ''}</small></div>
         <div className="co-sticky-actions">
-          <a className="co-sticky-wa" href={waOrderLink} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp-এ মেসেজ দিন"><IconWa /></a>
+          <a className="co-sticky-wa" href={waOrderLink} onClick={onWaLinkClick} aria-label="WhatsApp-এ মেসেজ দিন"><IconWa /></a>
           <a href="#order" onClick={onOrderClick} className="btn btn-primary">অর্ডার করুন</a>
         </div>
       </div>
-
-      <OrderSuccessModal success={success} onClose={() => setSuccess(null)} preview={isPreview} />
     </>
   );
 };
