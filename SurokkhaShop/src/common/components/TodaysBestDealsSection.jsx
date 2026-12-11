@@ -5,6 +5,9 @@ import ProductCard from './ProductCard';
 import ProductCardSkeleton from './ProductCardSkeleton';
 
 const DEAL_PRODUCT_IDS = [
+  'all-in-one-special',
+  'ultimate-30',
+  '30-pieces-combo-blue',
   '6b1b132159fc7523987a3481',
   '6b1b13bd59fc7523987a35ac',
   '6b1b140259fc7523987a3641',
