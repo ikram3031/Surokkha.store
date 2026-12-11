@@ -247,6 +247,7 @@ export const buildOrderDocument = async (payload, req = null) => {
     couponCode: payload.couponCode ? String(payload.couponCode).trim().toUpperCase() : null,
     orderNotes: normalizeText(payload.orderNotes || payload.notes || '').slice(0, 1000),
     orderType: resolvedOrderType,
+    isLead: payload.isLead === true,
     reportToMeta: isCustom && payload.reportToMeta === true,
     metaSite: isCustom && payload.reportToMeta === true && ['store', 'shop'].includes(payload.metaSite) ? payload.metaSite : null,
     // Website orders opt in from the page payload; custom orders only when staff report them to Meta

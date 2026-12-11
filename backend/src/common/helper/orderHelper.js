@@ -28,10 +28,11 @@ export const validateOrderPayload = (body) => {
 
   const isInstore = body.orderType === 'instore';
   const isCustom = body.orderType === 'custom';
+  const isLead = body.isLead === true;
   const orderPrefix = String(body.orderPrefix || '').trim().toUpperCase();
   const isStoreSite = String(body.siteKey || '').trim().toLowerCase() === 'store';
-  const isEmailOptional = orderPrefix === 'ST' || orderPrefix === 'SH' || isStoreSite;
-  const addressOpts = { areaOptional: orderPrefix === 'SH' || orderPrefix === 'ST' || isStoreSite };
+  const isEmailOptional = isLead || orderPrefix === 'ST' || orderPrefix === 'SH' || isStoreSite;
+  const addressOpts = { areaOptional: isLead || orderPrefix === 'SH' || orderPrefix === 'ST' || isStoreSite };
 
   // 1. Validate billingInfo (Mandatory for online and custom orders)
   const billing = body.billingInfo || {};
@@ -62,7 +63,7 @@ export const validateOrderPayload = (body) => {
     if (typeof address !== 'string' || address.trim() === '') {
       errors.push('billingInfo.address is required');
     }
-    if (typeof district !== 'string' || district.trim() === '') {
+    if (!isLead && (typeof district !== 'string' || district.trim() === '')) {
       errors.push('billingInfo.district is required');
     }
     validateAddressDetail(hasBillingInfo ? billing : body, 'billingInfo', errors, addressOpts);
@@ -71,7 +72,7 @@ export const validateOrderPayload = (body) => {
     if (typeof address !== 'string' || address.trim() === '') {
       errors.push('billingInfo.address is required');
     }
-    if (typeof district !== 'string' || district.trim() === '') {
+    if (!isLead && (typeof district !== 'string' || district.trim() === '')) {
       errors.push('billingInfo.district is required');
     }
     if (email && typeof email === 'string' && email.trim() !== '') {

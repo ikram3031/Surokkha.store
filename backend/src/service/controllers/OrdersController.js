@@ -326,6 +326,13 @@ export const listOrders = async (req, res, next) => {
       }
     }
 
+    const wantsLeads = req.query.orderType === 'lead' || req.query.isLead === 'true';
+    if (wantsLeads) {
+      andConditions.push({ isLead: true });
+    } else {
+      andConditions.push({ isLead: { $ne: true } });
+    }
+
     if (req.query.orderType === 'custom') {
       andConditions.push({
         $or: [
@@ -586,6 +593,14 @@ export const updateOrder = async (req, res, next) => {
     if (allowedUpdates.status === 'return') {
       allowedUpdates.paymentStatus = 'returned';
       allowedUpdates.paidAmount = 0;
+    }
+
+    if (existingOrder.isLead === true) {
+      const statusChanged = allowedUpdates.status && allowedUpdates.status !== existingOrder.status;
+      const detailsEdited = Boolean(allowedUpdates.billingInfo || allowedUpdates.shippingInfo || allowedUpdates.items || allowedUpdates.totals);
+      if (statusChanged || detailsEdited || payload.isLead === false) {
+        allowedUpdates.isLead = false;
+      }
     }
 
     if (typeof payload.reportToMeta === 'boolean') {
@@ -880,6 +895,7 @@ export const bulkUpdateOrders = async (req, res, next) => {
       } else if (['pending', 'processing', 'hold', 'shipped', 'completed'].includes(updateFields.status)) {
         updateFields.active = true;
       }
+      updateFields.isLead = false;
     }
     if (paymentStatus) {
       updateFields.paymentStatus = paymentStatus.toLowerCase();

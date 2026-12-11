@@ -186,7 +186,9 @@ export const createOrder = async (req, res, next) => {
     orderData.tracking = buildOrderTracking(req, payload);
     const createdOrder = await OrderModel.create(orderData);
 
-    await syncOrderStock(createdOrder, { init: true, actor: "storefront_checkout" });
+    if (!createdOrder.isLead) {
+      await syncOrderStock(createdOrder, { init: true, actor: "storefront_checkout" });
+    }
     await syncPaymentDocument(createdOrder, payload);
     await upsertCustomerFromOrder({
       order: createdOrder,

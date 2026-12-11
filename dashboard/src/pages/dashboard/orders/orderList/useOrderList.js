@@ -26,6 +26,7 @@ const STATUS_COUNTS_KEY = ['dashboard', 'orderStatusDistribution', 'all'];
 const PAGE_TITLES = {
   online: { key: 'nav.orders', label: 'Orders' },
   custom: { key: 'nav.custom_orders', label: 'Custom Orders' },
+  lead: { key: 'nav.order_leads', label: 'Leads' },
   instore: { key: 'nav.in_store_orders', label: 'In-Store Orders' },
 };
 

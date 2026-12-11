@@ -81,6 +81,7 @@ import OrderTracking from './pages/dashboard/orders/orderTracking';
 import NewOrder from './pages/dashboard/orders/newOrder';
 import InStoreOrders from './pages/dashboard/orders/inStoreOrders';
 import CustomOrders from './pages/dashboard/orders/customOrders';
+import OrderLeads from './pages/dashboard/orders/orderLeads';
 import NewCustomOrder from './pages/dashboard/orders/newCustomOrder';
 import AbandonedCheckouts from './pages/dashboard/orders/abandonedCheckouts';
 import SpamList from './pages/dashboard/orders/SpamList';
@@ -645,6 +646,14 @@ const dashboardRoutes = [
             element: (
               <RoleGuard menuKey="orders.custom">
                 <CustomOrders />
+              </RoleGuard>
+            ),
+          },
+          {
+            path: 'leads',
+            element: (
+              <RoleGuard menuKey="orders.list">
+                <OrderLeads />
               </RoleGuard>
             ),
           },

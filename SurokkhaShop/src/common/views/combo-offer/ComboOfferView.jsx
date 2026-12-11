@@ -9,7 +9,9 @@ import {
   SITE_CONFIG, trackSitePage, trackProductEvents,
   trackAddToCart, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead,
 } from './comboCompat.js';
-import { saveCheckoutLead } from '../../utils/analytics';
+import { getCheckoutSessionId, resetCheckoutSession, getFbp, getFbc, getExternalId, getFbLoginId } from '../../utils/analytics';
+import { ORDER_PREFIX, PAYMENT_METHOD } from '../../checkout-core/config';
+import { collectClientSignals } from '../../checkout-core/botGuard';
 
 const OFFER = {
   did: '6f05d71e4bd60d2e',
@@ -280,7 +282,59 @@ const ComboOfferView = () => {
     ].join('\n');
   };
 
-  // Validates the 3 fields, fires InitiateCheckout, saves the lead, and opens WhatsApp directly
+  // Builds the order line items for the backend lead order
+  const buildLeadItems = () => [
+    { productDid: OFFER.did, itemType: 'product', name: OFFER.name, quantity: qty, unitPrice: price.offer, size: 'Combo Offer' },
+    ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({
+      productDid: a.did, itemType: a.itemType || 'product', name: a.fullName, quantity: addonQty[a.key], unitPrice: a.price, size: a.size || 'Combo Offer Add-on (3 Pcs)',
+    })),
+  ];
+
+  // Submits the 3-field form as an order lead (isLead: true) with keepalive so WhatsApp opens synchronously
+  const sendLeadOrder = (v) => {
+    const nowIso = new Date().toISOString();
+    const base = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.shop').replace(/\/$/, '');
+    const billingInfo = { fullName: v.name, phone: v.phone, email: '', address: v.address, city: '', thana: '', district: '', state: '', division: '', zip: '' };
+    const body = {
+      checkoutSessionId: getCheckoutSessionId(),
+      fbp: getFbp() || undefined,
+      fbc: getFbc() || undefined,
+      fb_login_id: getFbLoginId() || undefined,
+      externalId: getExternalId() || undefined,
+      siteKey: SITE_CONFIG.siteKey,
+      clientDomain: SITE_CONFIG.domain,
+      orderPrefix: ORDER_PREFIX,
+      paymentMethod: PAYMENT_METHOD,
+      giftWrap: false,
+      tax: 0,
+      paymentDetails: null,
+      isLead: true,
+      setNewOrderAsLead: true,
+      timestamp: nowIso,
+      createdAt: nowIso,
+      billingInfo,
+      shippingInfo: null,
+      shipToDifferentAddress: false,
+      orderNotes: 'Combo offer WhatsApp lead',
+      subtotal: sub,
+      shippingFee: 0,
+      shippingTotalAmount: 0,
+      discountTotalAmount: 0,
+      couponCode: null,
+      total: sub,
+      items: buildLeadItems(),
+      clientSignals: collectClientSignals(''),
+    };
+    fetch(`${base}/api/v1/orders/new-order`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      keepalive: true,
+      body: JSON.stringify(body),
+    }).catch(() => {});
+    resetCheckoutSession();
+  };
+
+  // Validates the 3 fields, fires InitiateCheckout, creates the lead order, and opens WhatsApp directly
   const onSubmit = (e) => {
     e.preventDefault();
     const v = validate();
@@ -288,13 +342,7 @@ const ComboOfferView = () => {
     const lines = trackLines();
     trackInitiateCheckout(lines, sub);
     submittingRef.current = true;
-    saveCheckoutLead({
-      fullName: v.name,
-      phone: v.phone,
-      address: v.address,
-      cartTotal: sub,
-      items: lines.map((l) => ({ slug: l.slug || l.id, name: l.name, quantity: l.qty, unitPrice: l.price })),
-    }, true);
+    sendLeadOrder(v);
     const msg = buildOrderMessage(v);
     const webUrl = openWhatsAppDirect(msg);
     setWaSentUrl(webUrl);
