@@ -14,9 +14,9 @@ const CategoryCard: React.FC<{
   return (
     <div
       onClick={() => onSelect(cat.id)}
-      className="group cursor-pointer rounded-2xl bg-[#122225] border border-[#1E373D] hover:border-[#58C1C3]/60 p-3.5 sm:p-4 transition-all duration-300 hover:shadow-xl hover:shadow-[#58C1C3]/5 hover:-translate-y-1 flex flex-col justify-between"
+      className="group cursor-pointer rounded-2xl bg-plexivia-surface border border-plexivia-border hover:border-plexivia-cyan/60 p-3.5 sm:p-4 transition-all duration-300 hover:shadow-xl hover:shadow-plexivia-cyan/5 hover:-translate-y-1 flex flex-col justify-between"
     >
-      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-[#0C1618] mb-3 sm:mb-4">
+      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-plexivia-dark mb-3 sm:mb-4">
         {!imgLoaded && (
           <Skeleton className="absolute inset-0 w-full h-full rounded-xl" />
         )}
@@ -30,14 +30,14 @@ const CategoryCard: React.FC<{
           }`}
           loading="lazy"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0C1618]/70 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
+        <div className="absolute inset-0 bg-gradient-to-t from-plexivia-dark/70 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
       </div>
 
       <div>
-        <h3 className="text-base sm:text-lg font-bold text-[#F5F7F7] group-hover:text-[#58C1C3] transition-colors">
+        <h3 className="text-base sm:text-lg font-bold text-plexivia-white group-hover:text-plexivia-cyan transition-colors">
           {cat.name}
         </h3>
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#58C1C3] group-hover:text-[#97CC6F] mt-1 transition-colors">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-plexivia-cyan group-hover:text-plexivia-green mt-1 transition-colors">
           <span>Explore Collection</span>
           <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
         </div>
@@ -58,13 +58,13 @@ export const CategorySection: React.FC = () => {
   };
 
   return (
-    <section className="w-full py-12 sm:py-16 bg-[#182E33]">
+    <section className="w-full py-12 sm:py-16 bg-plexivia-surface">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8 sm:mb-10 text-left">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#F5F7F7] tracking-tight font-['Space_Grotesk']">
+          <h2 className="text-2xl sm:text-3xl font-bold text-plexivia-white tracking-tight font-['Space_Grotesk']">
             Shop by Category
           </h2>
-          <p className="text-sm text-[#94AFB5] mt-1">
+          <p className="text-sm text-plexivia-muted mt-1">
             Find what matches your style
           </p>
         </div>

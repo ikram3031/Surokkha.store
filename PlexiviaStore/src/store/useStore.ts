@@ -10,6 +10,12 @@ import {
 import { PRODUCTS, CATEGORIES, CategoryInfo } from '../data/products';
 import { getTrackingMeta, trackAddToCart, trackOrdered } from '../utils/analytics';
 import {
+  CatalogCollection,
+  getBrowserTenantDomain,
+  getFallbackSiteConfig,
+  mergeSiteConfig,
+} from '../config/tenants';
+import {
   apiGetItems,
   apiGetCategories,
   apiCreateOrder,
@@ -20,32 +26,63 @@ import {
   CreateOrderPayload,
 } from '../services/api';
 
-// Maps a backend item API payload into the storefront Product shape
+// Resolves the active catalog collection from runtime site config or tenant fallback
+const getActiveCatalogCollection = (): CatalogCollection => {
+  const fallback = getFallbackSiteConfig(getBrowserTenantDomain());
+  if (typeof window !== 'undefined' && window.__SITE_CONFIG__) {
+    return mergeSiteConfig(fallback, window.__SITE_CONFIG__).catalogCollection;
+  }
+  return fallback.catalogCollection;
+};
+
+// Extracts a usable image URL string from a string or media object
+const pickImageUrl = (entry: unknown): string => {
+  if (typeof entry === 'string' && entry.trim()) return entry.trim();
+  if (entry && typeof entry === 'object') {
+    const obj = entry as Record<string, unknown>;
+    const candidate = obj.url || obj.imageUrl || obj.src || obj.preview;
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
+  }
+  return '';
+};
+
+// Maps a backend item or product API payload into the storefront Product shape
 export const mapApiItemToProduct = (p: any): Product => {
   const firstVariant =
     p?.type === 'variant' && Array.isArray(p.variants) && p.variants.length > 0
       ? p.variants[0]
       : null;
 
-  const basePrice = Number(firstVariant ? firstVariant.price : p?.price ?? p?.regularPrice ?? 0);
-  const rawOffer = firstVariant ? firstVariant.offerPrice : p?.offerPrice ?? p?.salePrice ?? null;
+  const basePrice = Number(
+    firstVariant ? firstVariant.price : p?.price ?? p?.sellingPrice ?? p?.regularPrice ?? 0
+  );
+  const rawOffer = firstVariant
+    ? firstVariant.offerPrice
+    : p?.offerPrice ?? p?.salePrice ?? null;
   const hasOffer = rawOffer != null && Number(rawOffer) > 0 && Number(rawOffer) < basePrice;
   const effectivePrice = hasOffer ? Number(rawOffer) : basePrice;
+  const firstCategory = Array.isArray(p?.categories) ? p.categories[0] : null;
   const categoryName =
-    p?.category?.name ||
-    (Array.isArray(p?.categories) && p.categories[0]?.name) ||
+    (typeof p?.category === 'object' ? p.category?.name : '') ||
+    (typeof firstCategory === 'object'
+      ? firstCategory?.name
+      : typeof firstCategory === 'string'
+      ? firstCategory
+      : '') ||
     (typeof p?.category === 'string' ? p.category : '') ||
     'General';
 
   const rawImage =
-    p?.imageUrl ||
-    p?.thumbnailUrl ||
-    (Array.isArray(p?.gallery) && p.gallery[0]) ||
-    (Array.isArray(p?.images) && p.images[0]) ||
+    pickImageUrl(p?.imageUrl) ||
+    pickImageUrl(p?.thumbnailUrl) ||
+    pickImageUrl(p?.thumbnail) ||
+    pickImageUrl(p?.image) ||
+    (Array.isArray(p?.gallery) ? pickImageUrl(p.gallery[0]) : '') ||
+    (Array.isArray(p?.images) ? pickImageUrl(p.images[0]) : '') ||
     'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&h=800&q=80';
 
   return {
-    id: String(p?._id || p?.id || ''),
+    id: String(p?._id || p?.id || p?.did || ''),
     slug: p?.slug || undefined,
     name: p?.name || p?.title || 'Item',
     category: categoryName,
@@ -94,7 +131,7 @@ interface StoreState {
   categories: CategoryInfo[];
   isLoadingProducts: boolean;
   isLoadingCategories: boolean;
-  fetchProducts: () => Promise<void>;
+  fetchProducts: (collectionOverride?: CatalogCollection) => Promise<void>;
   fetchCategories: () => Promise<void>;
 
   // Cart State
@@ -186,10 +223,11 @@ export const useStore = create<StoreState>((set, get) => ({
   categories: CATEGORIES,
   isLoadingProducts: false,
   isLoadingCategories: false,
-  fetchProducts: async () => {
+  fetchProducts: async (collectionOverride) => {
     set({ isLoadingProducts: true });
     try {
-      const res = await apiGetItems({ limit: 100 });
+      const collection = collectionOverride || getActiveCatalogCollection();
+      const res = await apiGetItems({ limit: 100 }, collection);
       const rawList = res?.data || (Array.isArray(res) ? res : []);
       if (Array.isArray(rawList) && rawList.length > 0) {
         const mapped: Product[] = rawList.map(mapApiItemToProduct);
@@ -282,6 +320,14 @@ export const useStore = create<StoreState>((set, get) => ({
     const shippingCost = subtotal >= 2000 || subtotal === 0 ? 0 : 120;
     const total = subtotal + shippingCost;
 
+    const activeDomain = getBrowserTenantDomain();
+    const activeCatalogCollection = getActiveCatalogCollection();
+    const activeItemType: 'item' | 'product' =
+      activeCatalogCollection === 'products' ? 'product' : 'item';
+    const activeOrderPrefix =
+      (typeof window !== 'undefined' && window.__SITE_CONFIG__?.orderPrefix) ||
+      getFallbackSiteConfig(activeDomain).orderPrefix;
+
     const payload: CreateOrderPayload = {
       billingInfo: {
         fullName: `${formData.firstName} ${formData.lastName}`.trim(),
@@ -294,7 +340,7 @@ export const useStore = create<StoreState>((set, get) => ({
       items: cart.map((item) => ({
         itemId: item.product.id,
         productId: item.product.id,
-        itemType: 'item' as const,
+        itemType: activeItemType,
         name: item.product.name,
         quantity: item.quantity,
         price: item.product.price,
@@ -307,7 +353,8 @@ export const useStore = create<StoreState>((set, get) => ({
       total,
       notes: formData.notes,
       couponCode: formData.couponCode,
-      clientDomain: 'plexivia.online',
+      clientDomain: activeDomain,
+      ...(activeOrderPrefix ? { orderPrefix: activeOrderPrefix } : {}),
       siteKey: 'store',
       ...getTrackingMeta(),
     };
@@ -319,7 +366,7 @@ export const useStore = create<StoreState>((set, get) => ({
         res.data?.orderNumber ||
         res.data?._id ||
         res.orderNumber ||
-        `PLX-${Math.floor(10000 + Math.random() * 90000)}`;
+        `${activeOrderPrefix || 'ORD'}-${Math.floor(10000 + Math.random() * 90000)}`;
 
       trackOrdered(orderId, cart, total);
 

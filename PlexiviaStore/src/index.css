@@ -4,7 +4,7 @@
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
   --color-plexivia-dark: #0C1618;
-  --color-plexivia-surface: #122225;
+  --color-plexivia-surface: #182E33;
   --color-plexivia-card: #15272B;
   --color-plexivia-border: #1E373D;
   --color-plexivia-border-light: #284A52;
@@ -28,9 +28,9 @@
 
 html {
   scroll-behavior: smooth;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  background-color: #0C1618;
-  color: #F5F7F7;
+  font-family: var(--font-sans);
+  background-color: var(--color-plexivia-dark);
+  color: var(--color-plexivia-white);
 }
 
 @keyframes marquee {
@@ -70,29 +70,28 @@ html {
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    #15272B 25%,
-    #1E373D 50%,
-    #15272B 75%
+    var(--color-plexivia-card) 25%,
+    var(--color-plexivia-border) 50%,
+    var(--color-plexivia-card) 75%
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.6s ease-in-out infinite;
 }
 
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0C1618;
+  background: var(--color-plexivia-dark);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1F383D;
+  background: var(--color-plexivia-border);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #58C1C3;
+  background: var(--color-plexivia-cyan);
 }

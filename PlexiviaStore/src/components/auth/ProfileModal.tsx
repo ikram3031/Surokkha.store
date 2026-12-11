@@ -67,7 +67,7 @@ export const ProfileModal: React.FC = () => {
         aria-hidden="true"
       />
 
-      <div className="relative w-full max-w-md bg-[#122225] border border-[#1E373D] rounded-2xl shadow-2xl p-6 z-10 overflow-hidden">
+      <div className="relative w-full max-w-md bg-plexivia-surface border border-plexivia-border rounded-2xl shadow-2xl p-6 z-10 overflow-hidden">
         <button
           onClick={() => setIsProfileOpen(false)}
           className="absolute top-4 right-4 bg-[#DC143C] hover:bg-[#B91C1C] text-white p-2 rounded-full transition-colors cursor-pointer"
@@ -79,19 +79,19 @@ export const ProfileModal: React.FC = () => {
         {isLoggedIn && user ? (
           <div>
             <div className="flex items-center gap-4 mb-6">
-              <div className="w-14 h-14 rounded-full bg-[#15272B] border-2 border-[#58C1C3] flex items-center justify-center text-[#58C1C3] text-xl font-bold uppercase">
+              <div className="w-14 h-14 rounded-full bg-plexivia-card border-2 border-plexivia-cyan flex items-center justify-center text-plexivia-cyan text-xl font-bold uppercase">
                 {user.name.charAt(0)}
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[#F5F7F7]">{user.name}</h3>
-                <p className="text-sm text-[#94AFB5]">{user.email}</p>
+                <h3 className="text-lg font-bold text-plexivia-white">{user.name}</h3>
+                <p className="text-sm text-plexivia-muted">{user.email}</p>
               </div>
             </div>
 
             <div className="space-y-3">
               <button
                 onClick={handleGoToProfile}
-                className="w-full py-2.5 px-4 bg-[#97CC6F] hover:bg-[#82ba5a] text-[#0C1618] rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 px-4 bg-plexivia-green hover:bg-plexivia-green text-plexivia-dark rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Open My Profile</span>
                 <ArrowRight className="w-4 h-4" />
@@ -109,18 +109,18 @@ export const ProfileModal: React.FC = () => {
         ) : (
           <form onSubmit={handleSubmit}>
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-12 h-12 rounded-full bg-[#58C1C3]/20 border border-[#58C1C3] flex items-center justify-center text-[#58C1C3]">
+              <div className="w-12 h-12 rounded-full bg-plexivia-cyan/20 border border-plexivia-cyan flex items-center justify-center text-plexivia-cyan">
                 <User className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[#F5F7F7]">
+                <h3 className="text-lg font-bold text-plexivia-white">
                   {authTab === 'login' ? 'Log In to Plexivia' : 'Create Account'}
                 </h3>
-                <p className="text-xs text-[#94AFB5]">Customer Account</p>
+                <p className="text-xs text-plexivia-muted">Customer Account</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0C1618] border border-[#1E373D] mb-5">
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-plexivia-dark border border-plexivia-border mb-5">
               <button
                 type="button"
                 onClick={() => {
@@ -129,8 +129,8 @@ export const ProfileModal: React.FC = () => {
                 }}
                 className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   authTab === 'login'
-                    ? 'bg-[#97CC6F] text-[#0C1618]'
-                    : 'text-[#94AFB5] hover:text-[#F5F7F7]'
+                    ? 'bg-plexivia-green text-plexivia-dark'
+                    : 'text-plexivia-muted hover:text-plexivia-white'
                 }`}
               >
                 Log In
@@ -143,8 +143,8 @@ export const ProfileModal: React.FC = () => {
                 }}
                 className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   authTab === 'register'
-                    ? 'bg-[#97CC6F] text-[#0C1618]'
-                    : 'text-[#94AFB5] hover:text-[#F5F7F7]'
+                    ? 'bg-plexivia-green text-plexivia-dark'
+                    : 'text-plexivia-muted hover:text-plexivia-white'
                 }`}
               >
                 Register
@@ -154,35 +154,35 @@ export const ProfileModal: React.FC = () => {
             <div className="space-y-3.5 mb-5">
               {authTab === 'register' && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#94AFB5] uppercase mb-1">
+                  <label className="block text-xs font-semibold text-plexivia-muted uppercase mb-1">
                     Full Name <span className="text-red-400">*</span>
                   </label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                     required
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#94AFB5] uppercase mb-1">
+                <label className="block text-xs font-semibold text-plexivia-muted uppercase mb-1">
                   Email Address <span className="text-red-400">*</span>
                 </label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                  className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                   required
                 />
               </div>
 
               {authTab === 'register' && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#94AFB5] uppercase mb-1">
+                  <label className="block text-xs font-semibold text-plexivia-muted uppercase mb-1">
                     Phone Number
                   </label>
                   <input
@@ -190,13 +190,13 @@ export const ProfileModal: React.FC = () => {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="017XXXXXXXX"
-                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#94AFB5] uppercase mb-1">
+                <label className="block text-xs font-semibold text-plexivia-muted uppercase mb-1">
                   Password <span className="text-red-400">*</span>
                 </label>
                 <input
@@ -204,7 +204,7 @@ export const ProfileModal: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   minLength={6}
-                  className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                  className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                   required
                 />
               </div>
@@ -219,7 +219,7 @@ export const ProfileModal: React.FC = () => {
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-3 px-4 bg-[#97CC6F] hover:bg-[#82ba5a] disabled:opacity-60 text-[#0C1618] rounded-xl font-bold text-sm transition-all shadow-lg shadow-[#97CC6F]/20 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 px-4 bg-plexivia-green hover:bg-plexivia-green disabled:opacity-60 text-plexivia-dark rounded-xl font-bold text-sm transition-all shadow-lg shadow-plexivia-green/20 flex items-center justify-center gap-2 cursor-pointer"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
               <span>{authTab === 'login' ? 'Log In' : 'Create Account'}</span>

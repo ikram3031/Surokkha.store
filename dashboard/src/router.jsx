@@ -43,6 +43,7 @@ import CouriersSettingsPage from './pages/dashboard/settings/couriers';
 import RedxCourierSettingsPage from './pages/dashboard/settings/redxCourier';
 import SmtpSettingsPage from './pages/dashboard/settings/smtpSettings';
 import BusinessSettingsPage from './pages/dashboard/settings/businessSettings';
+import WhiteLabelSettingsPage from './pages/dashboard/settings/whiteLabelSettings';
 import R2StorageSettingsPage from './pages/dashboard/settings/r2StorageSettings';
 import PlexiviaSyncSettingsPage from './pages/dashboard/settings/plexiviaSyncSettings';
 import TemplatesPage from './pages/dashboard/templates/index';
@@ -875,24 +876,14 @@ const settingsRoutes = [
   },
   {
     path: 'meta-pixel',
-    element: <Navigate to="shop" replace />,
-  },
-  {
-    path: 'meta-pixel/shop',
     element: (
       <RoleGuard menuKey="settings.meta-pixel">
-        <MetaPixelPage key="shop" site="shop" />
+        <MetaPixelPage />
       </RoleGuard>
     ),
   },
-  {
-    path: 'meta-pixel/store',
-    element: (
-      <RoleGuard menuKey="settings.meta-pixel">
-        <MetaPixelPage key="store" site="store" />
-      </RoleGuard>
-    ),
-  },
+  { path: 'meta-pixel/shop', element: <Navigate to="/settings/meta-pixel" replace /> },
+  { path: 'meta-pixel/store', element: <Navigate to="/settings/white-label" replace /> },
   {
     path: 'tiktok-pixel',
     element: (
@@ -903,40 +894,24 @@ const settingsRoutes = [
   },
   {
     path: 'cms-content',
-    element: <Navigate to="shop" replace />,
-  },
-  {
-    path: 'cms-content/shop',
     element: (
       <RoleGuard menuKey="settings.cms-content">
-        <CMSContentPage key="shop" site="shop" />
+        <CMSContentPage />
       </RoleGuard>
     ),
   },
+  { path: 'cms-content/shop', element: <Navigate to="/settings/cms-content" replace /> },
+  { path: 'cms-content/store', element: <Navigate to="/settings/white-label" replace /> },
   {
-    path: 'cms-content/store',
+    path: 'cms-content/slider',
     element: (
       <RoleGuard menuKey="settings.cms-content">
-        <CMSContentPage key="store" site="store" />
+        <HeroSliderPage />
       </RoleGuard>
     ),
   },
-  {
-    path: 'cms-content/slider/shop',
-    element: (
-      <RoleGuard menuKey="settings.cms-content">
-        <HeroSliderPage key="shop" site="shop" />
-      </RoleGuard>
-    ),
-  },
-  {
-    path: 'cms-content/slider/store',
-    element: (
-      <RoleGuard menuKey="settings.cms-content">
-        <HeroSliderPage key="store" site="store" />
-      </RoleGuard>
-    ),
-  },
+  { path: 'cms-content/slider/shop', element: <Navigate to="/settings/cms-content/slider" replace /> },
+  { path: 'cms-content/slider/store', element: <Navigate to="/settings/white-label" replace /> },
   {
     path: 'cms-content/slider/templates',
     element: (
@@ -953,7 +928,7 @@ const settingsRoutes = [
       </RoleGuard>
     ),
   },
-  { path: 'cms', element: <Navigate to="cms-content/shop" replace /> },
+  { path: 'cms', element: <Navigate to="cms-content" replace /> },
   {
     path: 'google-analytics',
     element: (
@@ -964,24 +939,14 @@ const settingsRoutes = [
   },
   {
     path: 'seo',
-    element: <Navigate to="shop" replace />,
-  },
-  {
-    path: 'seo/shop',
     element: (
       <RoleGuard menuKey="settings.seo">
-        <SEOSettingsPage key="shop" site="shop" />
+        <SEOSettingsPage />
       </RoleGuard>
     ),
   },
-  {
-    path: 'seo/store',
-    element: (
-      <RoleGuard menuKey="settings.seo">
-        <SEOSettingsPage key="store" site="store" />
-      </RoleGuard>
-    ),
-  },
+  { path: 'seo/shop', element: <Navigate to="/settings/seo" replace /> },
+  { path: 'seo/store', element: <Navigate to="/settings/white-label" replace /> },
   {
     path: 'couriers',
     element: (
@@ -1030,6 +995,14 @@ const settingsRoutes = [
     element: (
       <RoleGuard menuKey="settings.business">
         <BusinessSettingsPage />
+      </RoleGuard>
+    ),
+  },
+  {
+    path: 'white-label',
+    element: (
+      <RoleGuard menuKey="settings.business">
+        <WhiteLabelSettingsPage />
       </RoleGuard>
     ),
   },

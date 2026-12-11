@@ -16,7 +16,8 @@ import { SearchModal } from './components/common/SearchModal';
 import { Toast } from './components/common/Toast';
 import { trackPageView } from './utils/analytics';
 
-export default function App() {
+// Renders the root multi-tenant storefront application shell
+const App: React.FC = () => {
   const { activePage, fetchProducts, fetchCategories } = useStore();
 
   useEffect(() => {
@@ -24,21 +25,15 @@ export default function App() {
     fetchCategories();
   }, [fetchProducts, fetchCategories]);
 
-  // Scroll to top on route change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     trackPageView(activePage);
   }, [activePage]);
 
   return (
-    <div className="min-h-screen bg-[#122225] text-[#F5F7F7] flex flex-col font-sans selection:bg-[#58C1C3]/30 selection:text-[#58C1C3]">
-      {/* Toast Feedback */}
+    <div className="min-h-screen bg-[var(--color-plexivia-surface)] text-[var(--color-plexivia-white)] flex flex-col font-sans selection:bg-[var(--color-plexivia-cyan)]/30 selection:text-[var(--color-plexivia-cyan)]">
       <Toast />
-
-      {/* Global Header (3 Levels + Mobile Drawer) */}
       <Header />
-
-      {/* Main Content Area */}
       <main className="flex-1 w-full">
         {activePage === 'home' && <HomePage />}
         {activePage === 'shop' && <ShopPage />}
@@ -49,16 +44,12 @@ export default function App() {
         {activePage === 'checkout' && <CheckoutPage />}
         {activePage === 'profile' && <ProfilePage />}
       </main>
-
-      {/* Global Footer */}
       <Footer />
-
-      {/* Slide-over Cart Drawer */}
       <CartDrawer />
-
-      {/* Modals & Drawers */}
       <ProfileModal />
       <SearchModal />
     </div>
   );
-}
+};
+
+export default App;

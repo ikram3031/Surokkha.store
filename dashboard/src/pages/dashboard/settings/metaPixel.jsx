@@ -18,19 +18,14 @@ import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
 
-// Shop and store each keep their own pixel data behind their own API
-const SITES = {
-  shop: { domain: 'surokkha.shop', label: 'Shop', badge: 'SH', apiBase: '/api/v2/settings/meta-pixel' },
-  store: { domain: 'surokkhastore.shop', label: 'Store', badge: 'ST', apiBase: '/store/v2/settings/meta-pixel' },
-};
+const DEFAULT_PIXEL_SITE = { domain: 'surokkha.shop', label: 'Shop', badge: 'SH', apiBase: '/api/v2/settings/meta-pixel' };
 
-// Manages one site's Meta Pixel and Conversions API configuration and verification
-const MetaPixelPage = ({ site = 'shop' }) => {
+// Manages the default shop Meta Pixel and Conversions API configuration and verification
+const MetaPixelPage = () => {
   const queryClient = useQueryClient();
-  const siteInfo = SITES[site] || SITES.shop;
-  const queryKey = ['meta-pixel-settings', site];
+  const siteInfo = DEFAULT_PIXEL_SITE;
+  const queryKey = ['meta-pixel-settings', 'shop'];
 
-  // Form state for the selected site
   const [shopPixelId, setShopPixelId] = useState('');
   const [shopAccessToken, setShopAccessToken] = useState('');
   const [shopTestEventCode, setShopTestEventCode] = useState('');
@@ -171,7 +166,7 @@ const MetaPixelPage = ({ site = 'shop' }) => {
                 </Badge>
               </h4>
               <p className="hidden sm:block text-xs text-muted-foreground mt-0.5 truncate">
-                Storefront webroot at <code className="text-[11px]">/opt/clients/surokkha/{site}</code>
+                Storefront webroot at <code className="text-[11px]">/opt/clients/surokkha/shop</code>
               </p>
             </div>
           </div>

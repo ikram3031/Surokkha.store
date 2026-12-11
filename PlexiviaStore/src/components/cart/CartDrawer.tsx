@@ -63,19 +63,19 @@ export const CartDrawer: React.FC = () => {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 32, stiffness: 320, mass: 0.85 }}
-              className="w-full bg-[#0C1618] border-l border-[#1E373D] p-6 flex flex-col justify-between shadow-2xl pointer-events-auto"
+              className="w-full bg-plexivia-dark border-l border-plexivia-border p-6 flex flex-col justify-between shadow-2xl pointer-events-auto"
               role="dialog"
               aria-modal="true"
               aria-labelledby="cart-drawer-title"
             >
           {/* Drawer Header */}
-          <div className="flex items-center justify-between pb-5 border-b border-[#1E373D]">
+          <div className="flex items-center justify-between pb-5 border-b border-plexivia-border">
             <div className="flex items-center gap-2.5">
-              <ShoppingBag className="w-5 h-5 text-[#58C1C3]" />
-              <h2 id="cart-drawer-title" className="text-lg font-bold text-[#F5F7F7]">
+              <ShoppingBag className="w-5 h-5 text-plexivia-cyan" />
+              <h2 id="cart-drawer-title" className="text-lg font-bold text-plexivia-white">
                 Your Cart
               </h2>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#15272B] text-[#58C1C3] border border-[#1E373D]">
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-plexivia-card text-plexivia-cyan border border-plexivia-border">
                 {itemCount} {itemCount === 1 ? 'item' : 'items'}
               </span>
             </div>
@@ -89,14 +89,14 @@ export const CartDrawer: React.FC = () => {
           </div>
 
           {/* Cart Item List */}
-          <div className="flex-1 overflow-y-auto py-5 space-y-4 divide-y divide-[#1E373D]/40">
+          <div className="flex-1 overflow-y-auto py-5 space-y-4 divide-y divide-plexivia-border/40">
             {cart.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center py-12">
-                <div className="w-16 h-16 rounded-full bg-[#122225] border border-[#1E373D] flex items-center justify-center text-[#94AFB5] mb-4">
+                <div className="w-16 h-16 rounded-full bg-plexivia-surface border border-plexivia-border flex items-center justify-center text-plexivia-muted mb-4">
                   <ShoppingBag className="w-7 h-7" />
                 </div>
-                <h3 className="text-base font-bold text-[#F5F7F7] mb-1">Your cart is empty</h3>
-                <p className="text-xs text-[#94AFB5] max-w-xs mb-6">
+                <h3 className="text-base font-bold text-plexivia-white mb-1">Your cart is empty</h3>
+                <p className="text-xs text-plexivia-muted max-w-xs mb-6">
                   Explore our curated bags, wallets, keychains, and apparel to add items.
                 </p>
                 <button
@@ -104,7 +104,7 @@ export const CartDrawer: React.FC = () => {
                     setIsCartOpen(false);
                     navigateTo('shop');
                   }}
-                  className="px-6 py-2.5 rounded-full bg-[#58C1C3] text-[#0C1618] font-bold text-xs hover:bg-[#97CC6F] transition-colors"
+                  className="px-6 py-2.5 rounded-full bg-plexivia-cyan text-plexivia-dark font-bold text-xs hover:bg-plexivia-green transition-colors"
                 >
                   Start Shopping
                 </button>
@@ -118,7 +118,7 @@ export const CartDrawer: React.FC = () => {
                       setIsCartOpen(false);
                       navigateTo('product-details', product.id);
                     }}
-                    className="w-20 h-20 rounded-xl overflow-hidden bg-[#122225] border border-[#1E373D] flex-shrink-0 cursor-pointer"
+                    className="w-20 h-20 rounded-xl overflow-hidden bg-plexivia-surface border border-plexivia-border flex-shrink-0 cursor-pointer"
                   >
                     <img
                       src={product.image}
@@ -135,7 +135,7 @@ export const CartDrawer: React.FC = () => {
                           setIsCartOpen(false);
                           navigateTo('product-details', product.id);
                         }}
-                        className="text-sm font-semibold text-[#F5F7F7] truncate cursor-pointer hover:text-[#58C1C3]"
+                        className="text-sm font-semibold text-plexivia-white truncate cursor-pointer hover:text-plexivia-cyan"
                       >
                         {product.name}
                       </h4>
@@ -149,32 +149,32 @@ export const CartDrawer: React.FC = () => {
                       </button>
                     </div>
 
-                    <div className="text-xs font-bold text-[#58C1C3] mt-1">
+                    <div className="text-xs font-bold text-plexivia-cyan mt-1">
                       {product.priceFormatted}
                     </div>
 
                     <div className="flex items-center justify-between mt-3">
-                      <div className="inline-flex items-center rounded-lg bg-[#122225] border border-[#1E373D] p-0.5">
+                      <div className="inline-flex items-center rounded-lg bg-plexivia-surface border border-plexivia-border p-0.5">
                         <button
                           onClick={() => updateQuantity(product.id, quantity - 1)}
-                          className="w-7 h-7 flex items-center justify-center text-[#94AFB5] hover:text-[#F5F7F7] transition-colors"
+                          className="w-7 h-7 flex items-center justify-center text-plexivia-muted hover:text-plexivia-white transition-colors"
                           aria-label="Decrease quantity"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
-                        <span className="w-8 text-center text-xs font-bold text-[#F5F7F7]">
+                        <span className="w-8 text-center text-xs font-bold text-plexivia-white">
                           {quantity}
                         </span>
                         <button
                           onClick={() => updateQuantity(product.id, quantity + 1)}
-                          className="w-7 h-7 flex items-center justify-center text-[#94AFB5] hover:text-[#F5F7F7] transition-colors"
+                          className="w-7 h-7 flex items-center justify-center text-plexivia-muted hover:text-plexivia-white transition-colors"
                           aria-label="Increase quantity"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
                       </div>
 
-                      <span className="text-xs font-semibold text-[#94AFB5]">
+                      <span className="text-xs font-semibold text-plexivia-muted">
                         {CONFIG.currencySymbol}{(product.price * quantity).toLocaleString()}
                       </span>
                     </div>
@@ -186,17 +186,17 @@ export const CartDrawer: React.FC = () => {
 
           {/* Cart Footer */}
           {cart.length > 0 && (
-            <div className="pt-5 border-t border-[#1E373D] space-y-4">
+            <div className="pt-5 border-t border-plexivia-border space-y-4">
               <div className="space-y-2 text-xs">
-                <div className="flex items-center justify-between text-[#94AFB5]">
+                <div className="flex items-center justify-between text-plexivia-muted">
                   <span>Subtotal</span>
-                  <span className="text-base font-extrabold text-[#F5F7F7]">
+                  <span className="text-base font-extrabold text-plexivia-white">
                     {CONFIG.currencySymbol}{subtotal.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[#94AFB5]">
+                <div className="flex items-center justify-between text-plexivia-muted">
                   <span>Shipping</span>
-                  <span className="text-[#97CC6F] font-semibold">
+                  <span className="text-plexivia-green font-semibold">
                     {subtotal >= 2000 ? 'Free Shipping' : '৳ 120'}
                   </span>
                 </div>
@@ -205,7 +205,7 @@ export const CartDrawer: React.FC = () => {
               <div className="flex flex-col gap-2.5">
                 <button
                   onClick={handleCheckout}
-                  className="w-full py-3.5 px-4 bg-[#58C1C3] hover:bg-[#97CC6F] text-[#0C1618] font-bold text-sm rounded-xl transition-all shadow-lg shadow-[#58C1C3]/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                  className="w-full py-3.5 px-4 bg-plexivia-cyan hover:bg-plexivia-green text-plexivia-dark font-bold text-sm rounded-xl transition-all shadow-lg shadow-plexivia-cyan/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                 >
                   <span>Proceed to Checkout</span>
                   <ArrowRight className="w-4 h-4" />
@@ -218,7 +218,7 @@ export const CartDrawer: React.FC = () => {
                   >
                     Clear Cart
                   </button>
-                  <span className="text-[11px] text-[#94AFB5]">
+                  <span className="text-[11px] text-plexivia-muted">
                     Secure Checkout • Plexivia
                   </span>
                 </div>

@@ -3,44 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Plexivia.online</title>
-    <meta name="description" content="Modern, responsive e-commerce store for Plexivia.online." />
-    <meta property="og:title" content="Plexivia.online" />
-    <meta property="og:description" content="Modern, responsive e-commerce store for Plexivia.online." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/png" href="/assets/fav.png?v=2" />
-    <link rel="apple-touch-icon" href="/assets/fav.png?v=2" />
+    <!--SITE_META-->
     <link rel="manifest" href="/manifest.webmanifest?v=2" />
-    <meta name="theme-color" content="#0C1618" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <!-- Meta Pixel Code (Live Domains Only) -->
-    <script>
-      if (!/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(window.location.hostname) && !window.location.hostname.endsWith('.local')) {
-        !function(f,b,e,v,n,t,s)
-        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-        n.queue=[];t=b.createElement(e);t.async=!0;
-        t.src=v;s=b.getElementsByTagName(e)[0];
-        s.parentNode.insertBefore(t,s)}(window, document,'script',
-        'https://connect.facebook.net/en_US/fbevents.js');
-        fbq('init', '2642398762860982');
-        fbq('track', 'PageView');
-      }
-    </script>
-    <!-- End Meta Pixel Code -->
+    <!--SITE_BOOTSTRAP-->
   </head>
-  <body class="bg-[#122225] text-[#F5F7F7] selection:bg-[#58C1C3]/30 selection:text-[#58C1C3] antialiased overflow-x-hidden min-h-screen">
-    <noscript>
-      <img height="1" width="1" style="display:none"
-        src="https://www.facebook.com/tr?id=2642398762860982&ev=PageView&noscript=1"
-      />
-    </noscript>
+  <body class="bg-[var(--color-plexivia-surface)] text-[var(--color-plexivia-white)] selection:bg-[var(--color-plexivia-cyan)]/30 selection:text-[var(--color-plexivia-cyan)] antialiased overflow-x-hidden min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

@@ -1,4 +1,5 @@
 import { PageViewModel } from "../../common/models/pageView.model.js";
+import { normalizeDomain } from "../../common/models/siteConfig.model.js";
 import { extractClientIp } from "../../common/services/facebookCapi.service.js";
 import { parseUserAgent } from "../../common/helper/visitorTracking.js";
 import { logger } from "../../common/config/logger.js";
@@ -9,10 +10,12 @@ const BOT_RX = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|ligh
 
 const SKIPPED_TYPES = ["product", "checkout"];
 
-// Resolves storefront site ("store" vs "shop") from route flag, URL prefix, body, or origin/referer headers
+// Resolves storefront site ("store" vs "shop") from route flag, URL prefix, tenant domain, body, or origin/referer headers
 const resolvePageViewSite = (req, bodySite) => {
   if (req.pageViewSite === "store" || bodySite === "store") return "store";
   if (req.originalUrl?.startsWith("/store/")) return "store";
+  const tenantDomain = normalizeDomain(req.headers?.["x-tenant-domain"]);
+  if (tenantDomain && tenantDomain !== "surokkha.shop") return "store";
   const hint = `${req.headers?.origin || ""} ${req.headers?.referer || ""}`.toLowerCase();
   if (hint.includes("plexivia")) return "store";
   return "shop";

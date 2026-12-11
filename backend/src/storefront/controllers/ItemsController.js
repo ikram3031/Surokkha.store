@@ -8,6 +8,7 @@ import {
   parsePagination,
 } from "../../common/utils/productUtils.js";
 import { applyDirectOffers } from "../../common/utils/directOffer.js";
+import { getMetaCatalogCsv as getProductsMetaCatalogCsv } from "./ProductsController.js";
 
 // Lists items matching filter, pagination, and sorting criteria for storefront customers
 export const listItems = async (req, res, next) => {
@@ -91,6 +92,16 @@ export const getSingleItem = async (req, res, next) => {
 // Dynamically generates and returns a CSV file for Meta Commerce Manager Catalog Feed
 export const getMetaCatalogCsv = async (req, res, next) => {
   try {
+    if (String(req.query?.collection || '').toLowerCase() !== 'items') {
+      const delegatedReq = Object.create(req, {
+        query: {
+          value: { ...(req.query || {}), site: req.query?.site || 'store' },
+          enumerable: true,
+        },
+      });
+      return getProductsMetaCatalogCsv(delegatedReq, res, next);
+    }
+
     const items = await ItemModel.find({
       isActive: true,
       excludeFromMetaCatalog: { $ne: true },

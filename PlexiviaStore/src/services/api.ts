@@ -1,14 +1,25 @@
+import { CatalogCollection, getBrowserTenantDomain } from '../config/tenants';
+
 export const API_BASE_URL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
   'https://api.plexivia.online';
 
+// Builds CORS-safe request headers without triggering preflights on public GET calls
+export const getTenantHeaders = (
+  extra: Record<string, string> = {}
+): Record<string, string> => {
+  return { ...extra };
+};
+
+// Resolves a relative media path into a full URL against API_BASE_URL
 export const resolveMediaUrl = (path?: string): string => {
   if (!path) return '';
   if (
     path.startsWith('http://') ||
     path.startsWith('https://') ||
     path.startsWith('data:') ||
-    path.startsWith('blob:')
+    path.startsWith('blob:') ||
+    path.startsWith('/assets/')
   ) {
     return path;
   }
@@ -17,7 +28,11 @@ export const resolveMediaUrl = (path?: string): string => {
   return `${cleanBase}${cleanPath}`;
 };
 
+// Returns the active tenant primary logo URL with a default fallback
 export const getDynamicLogoUrl = (): string => {
+  if (typeof window !== 'undefined' && window.__SITE_CONFIG__?.branding?.primaryLogo) {
+    return resolveMediaUrl(window.__SITE_CONFIG__.branding.primaryLogo);
+  }
   return '/assets/plexiStore.png';
 };
 
@@ -77,13 +92,31 @@ export interface ContactPayload {
   message: string;
 }
 
-// Fetches public items catalog from backend API
-export const apiGetItems = async (params?: {
-  category?: string;
-  search?: string;
-  limit?: number;
-  page?: number;
-}) => {
+// Fetches public tenant site configuration from backend API
+export const apiGetSiteConfig = async (domain?: string) => {
+  const targetDomain = domain || getBrowserTenantDomain();
+  const res = await fetch(
+    `${API_BASE_URL}/api/v1/site-config?domain=${encodeURIComponent(targetDomain)}`,
+    {
+      headers: getTenantHeaders({ Accept: 'application/json' }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`Failed to fetch site config: ${res.statusText}`);
+  }
+  return res.json();
+};
+
+// Fetches public catalog items or products from backend API
+export const apiGetItems = async (
+  params?: {
+    category?: string;
+    search?: string;
+    limit?: number;
+    page?: number;
+  },
+  collection: CatalogCollection = 'items'
+) => {
   const searchParams = new URLSearchParams();
   if (params?.category && params.category !== 'All') {
     searchParams.append('category', params.category);
@@ -98,19 +131,28 @@ export const apiGetItems = async (params?: {
     searchParams.append('page', String(params.page));
   }
 
+  const endpoint = collection === 'products' ? 'products' : 'items';
   const queryStr = searchParams.toString() ? `?${searchParams.toString()}` : '';
-  const res = await fetch(`${API_BASE_URL}/api/v1/items${queryStr}`);
+  const res = await fetch(`${API_BASE_URL}/api/v1/${endpoint}${queryStr}`, {
+    headers: getTenantHeaders(),
+  });
   if (!res.ok) {
-    throw new Error(`Failed to fetch items: ${res.statusText}`);
+    throw new Error(`Failed to fetch ${endpoint}: ${res.statusText}`);
   }
   return res.json();
 };
 
-// Fetches single item details by ID, DID, or slug
-export const apiGetItemById = async (id: string) => {
-  const res = await fetch(`${API_BASE_URL}/api/v1/items/${encodeURIComponent(id)}`);
+// Fetches single item or product details by ID, DID, or slug
+export const apiGetItemById = async (
+  id: string,
+  collection: CatalogCollection = 'items'
+) => {
+  const endpoint = collection === 'products' ? 'products' : 'items';
+  const res = await fetch(`${API_BASE_URL}/api/v1/${endpoint}/${encodeURIComponent(id)}`, {
+    headers: getTenantHeaders(),
+  });
   if (!res.ok) {
-    throw new Error(`Failed to fetch item: ${res.statusText}`);
+    throw new Error(`Failed to fetch ${endpoint === 'products' ? 'product' : 'item'}: ${res.statusText}`);
   }
   return res.json();
 };
@@ -120,7 +162,9 @@ export const apiGetProductById = apiGetItemById;
 
 // Fetches category list from backend API
 export const apiGetCategories = async () => {
-  const res = await fetch(`${API_BASE_URL}/api/v1/categories`);
+  const res = await fetch(`${API_BASE_URL}/api/v1/categories`, {
+    headers: getTenantHeaders(),
+  });
   if (!res.ok) {
     throw new Error(`Failed to fetch categories: ${res.statusText}`);
   }
@@ -131,9 +175,7 @@ export const apiGetCategories = async () => {
 export const apiCreateOrder = async (payload: CreateOrderPayload) => {
   const res = await fetch(`${API_BASE_URL}/api/v1/orders/new-order`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
   });
   const data = await res.json();
@@ -147,9 +189,7 @@ export const apiCreateOrder = async (payload: CreateOrderPayload) => {
 export const apiSubmitContact = async (payload: ContactPayload) => {
   const res = await fetch(`${API_BASE_URL}/api/v1/contact`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
   });
   const data = await res.json();
@@ -163,9 +203,7 @@ export const apiSubmitContact = async (payload: ContactPayload) => {
 export const apiSubscribeNewsletter = async (email: string) => {
   const res = await fetch(`${API_BASE_URL}/api/v1/subscribers`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ email }),
   });
   const data = await res.json();
@@ -179,9 +217,7 @@ export const apiSubscribeNewsletter = async (email: string) => {
 export const apiLogin = async (email: string, password: string) => {
   const res = await fetch(`${API_BASE_URL}/api/v1/customer-auth/login`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
   });
   const data = await res.json().catch(() => ({}));
@@ -200,9 +236,7 @@ export const apiRegister = async (payload: {
 }) => {
   const res = await fetch(`${API_BASE_URL}/api/v1/customer-auth/register`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       name: payload.name.trim(),
       email: payload.email.trim().toLowerCase(),

@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSiteConfig } from '../../context/SiteConfigContext';
+import { resolveMediaUrl } from '../../services/api';
 
 interface PlexiviaLogoProps {
   className?: string;
@@ -7,19 +9,35 @@ interface PlexiviaLogoProps {
   onClick?: () => void;
 }
 
-// Renders the Plexivia store logo with graceful SVG fallback
+// Splits a brand name into primary and accented segments for styled wordmark rendering
+const splitBrandName = (name: string): [string, string] => {
+  const clean = (name || 'Store').trim();
+  const dotIdx = clean.indexOf('.');
+  if (dotIdx > 0) {
+    return [clean.slice(0, dotIdx), clean.slice(dotIdx)];
+  }
+  const mid = Math.ceil(clean.length / 2);
+  return [clean.slice(0, mid), clean.slice(mid)];
+};
+
+// Renders the active tenant logo image or styled brand wordmark fallback
 export const PlexiviaLogo: React.FC<PlexiviaLogoProps> = ({
   className = '',
-  showTagline = false,
   size = 'md',
   onClick,
 }) => {
-  const logoUrl = '/assets/plexiStore.png';
+  const { siteConfig } = useSiteConfig();
+  const rawLogo = siteConfig.branding.primaryLogo || siteConfig.branding.darkLogo || '';
+  const logoUrl = rawLogo ? resolveMediaUrl(rawLogo) : '';
   const [imageError, setImageError] = useState(false);
 
-  const iconSize = size === 'sm' ? 20 : size === 'lg' ? 32 : 24;
+  useEffect(() => {
+    setImageError(false);
+  }, [logoUrl]);
+
   const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl';
   const imgHeight = 'h-[44px] lg:h-[52px]';
+  const [firstPart, secondPart] = splitBrandName(siteConfig.name);
 
   return (
     <div
@@ -27,41 +45,28 @@ export const PlexiviaLogo: React.FC<PlexiviaLogoProps> = ({
       className={`inline-flex flex-col items-center justify-center py-2 cursor-pointer select-none group transition-opacity hover:opacity-90 ${className}`}
       role="button"
       tabIndex={0}
-      aria-label="Plexivia Home"
+      aria-label={`${siteConfig.name} Home`}
     >
       {!imageError && logoUrl ? (
         <div className="flex items-center gap-2">
           <img
             src={logoUrl}
-            alt="PLEXIVIA"
+            alt={siteConfig.name}
             className={`${imgHeight} w-auto object-contain transition-transform duration-300 group-hover:scale-105`}
             onError={() => setImageError(true)}
           />
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <svg
-            width={iconSize}
-            height={iconSize}
-            viewBox="0 0 32 32"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="transition-transform duration-300 group-hover:scale-105"
-          >
-            <path d="M4 7L16 2L16 16L4 21V7Z" fill="#97CC6F" fillOpacity="0.95" />
-            <path d="M16 2L28 7V21L16 26V16L28 11" fill="#58C1C3" />
-            <path d="M16 16L28 21L16 30L4 21L16 16Z" fill="#58C1C3" fillOpacity="0.4" />
-            <circle cx="16" cy="16" r="2.5" fill="#F5F7F7" />
-          </svg>
-
           <span
-            className={`font-black tracking-[0.18em] text-[#F5F7F7] ${textSize} uppercase font-['Space_Grotesk']`}
+            style={{ fontFamily: 'var(--font-display)' }}
+            className={`font-black tracking-[0.14em] text-[var(--color-plexivia-white)] ${textSize} uppercase`}
           >
-            PLEX<span className="text-[#58C1C3]">IVIA</span>
+            {firstPart}
+            <span className="text-[var(--color-plexivia-cyan)]">{secondPart}</span>
           </span>
         </div>
       )}
-
     </div>
   );
 };

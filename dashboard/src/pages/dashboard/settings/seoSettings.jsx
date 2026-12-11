@@ -10,16 +10,13 @@ import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
 
-const SEO_SITES = {
-  shop: { domain: 'surokkha.shop', label: 'Shop', apiBase: '/api/v1/settings/seo' },
-  store: { domain: 'surokkhastore.shop', label: 'Store', apiBase: '/store/v2/settings/seo' },
-};
+const DEFAULT_SEO_SITE = { domain: 'surokkha.shop', label: 'Shop', apiBase: '/api/v1/settings/seo' };
 
-// Manages Search Engine Optimization, OpenGraph metadata, and crawler indexing for one site
-const SEOSettingsPage = ({ site = 'shop' }) => {
+// Manages Search Engine Optimization, OpenGraph metadata, and crawler indexing for the default shop
+const SEOSettingsPage = () => {
   const queryClient = useQueryClient();
-  const siteInfo = SEO_SITES[site] || SEO_SITES.shop;
-  const queryKey = ['seo-settings', site];
+  const siteInfo = DEFAULT_SEO_SITE;
+  const queryKey = ['seo-settings', 'shop'];
 
   const [metaTitle, setMetaTitle] = useState('');
   const [metaDescription, setMetaDescription] = useState('');

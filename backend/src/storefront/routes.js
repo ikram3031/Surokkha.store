@@ -25,6 +25,7 @@ import pageViewRouter from "./routes/PageViewRoute.js";
 // Same customer accounts (members collection, same token) as the StoreWeb API
 import promoRouter from "../storeWeb/routes/PromoRoute.js";
 import customerAuthRouter from "../storeWeb/routes/CustomerAuthRoute.js";
+import siteConfigRouter from "./routes/SiteConfigRoute.js";
 import { searchProducts } from "./controllers/SearchController.js";
 
 const storefrontRouter = Router();
@@ -53,6 +54,7 @@ storefrontRouter.use("/product-events", productEventRouter);
 storefrontRouter.use("/page-views", pageViewRouter);
 storefrontRouter.use("/customer-auth", customerAuthRouter);
 storefrontRouter.use("/promo", promoRouter);
+storefrontRouter.use("/site-config", siteConfigRouter);
 storefrontRouter.get("/search-products", searchProducts);
 
 // Resolves client IP from request headers or socket

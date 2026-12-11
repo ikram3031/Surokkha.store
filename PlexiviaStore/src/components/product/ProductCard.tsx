@@ -34,9 +34,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   return (
     <div
       id={`product-card-${product.id}`}
-      className="group flex flex-col justify-between bg-[#0C1618] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-2xl p-2.5 sm:p-3.5 transition-all duration-300 hover:shadow-xl hover:shadow-[#58C1C3]/5"
+      className="group flex flex-col justify-between bg-plexivia-dark border border-plexivia-border hover:border-plexivia-cyan/60 rounded-2xl p-2.5 sm:p-3.5 transition-all duration-300 hover:shadow-xl hover:shadow-plexivia-cyan/5"
     >
-      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-[#0C1618] cursor-pointer">
+      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-plexivia-dark cursor-pointer">
         {!imgLoaded && (
           <Skeleton className="absolute inset-0 w-full h-full rounded-xl" />
         )}
@@ -59,8 +59,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
           className={`absolute top-2 right-2 sm:top-2.5 sm:right-2.5 p-1.5 sm:p-2 rounded-full backdrop-blur-md transition-all ${
             isWishlisted
-              ? 'bg-[#58C1C3] text-[#0C1618] shadow-md shadow-[#58C1C3]/40'
-              : 'bg-[#0C1618]/60 text-[#94AFB5] hover:text-[#58C1C3] hover:bg-[#0C1618]/90'
+              ? 'bg-plexivia-cyan text-plexivia-dark shadow-md shadow-plexivia-cyan/40'
+              : 'bg-plexivia-dark/60 text-plexivia-muted hover:text-plexivia-cyan hover:bg-plexivia-dark/90'
           }`}
         >
           <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isWishlisted ? 'fill-current' : ''}`} />
@@ -72,22 +72,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {/* Product Name (Clickable) */}
         <h3
           onClick={handleCardClick}
-          className="text-xs sm:text-sm font-semibold text-[#F5F7F7] group-hover:text-[#58C1C3] transition-colors line-clamp-1 cursor-pointer"
+          className="text-xs sm:text-sm font-semibold text-plexivia-white group-hover:text-plexivia-cyan transition-colors line-clamp-1 cursor-pointer"
           title={product.name}
         >
           {product.name}
         </h3>
 
         {/* Bottom Row: Price on Left, Add to Cart on Right */}
-        <div className="flex items-center justify-between mt-2.5 sm:mt-3 pt-1 border-t border-[#1E373D]/50">
-          <span className="text-xs sm:text-sm font-bold text-[#F5F7F7]">
+        <div className="flex items-center justify-between mt-2.5 sm:mt-3 pt-1 border-t border-plexivia-border/50">
+          <span className="text-xs sm:text-sm font-bold text-plexivia-white">
             {product.priceFormatted}
           </span>
 
           <button
             type="button"
             onClick={handleAddToCart}
-            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-[#97CC6F] hover:bg-[#58C1C3] text-[#0C1618] font-bold text-[11px] sm:text-xs rounded-lg sm:rounded-xl transition-all shadow-sm hover:shadow-md hover:shadow-[#97CC6F]/20 active:scale-95 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-plexivia-green hover:bg-plexivia-cyan text-plexivia-dark font-bold text-[11px] sm:text-xs rounded-lg sm:rounded-xl transition-all shadow-sm hover:shadow-md hover:shadow-plexivia-green/20 active:scale-95 cursor-pointer"
             aria-label={`Add ${product.name} to Cart`}
           >
             <ShoppingCart className="w-3 h-3 sm:w-3.5 sm:h-3.5" />

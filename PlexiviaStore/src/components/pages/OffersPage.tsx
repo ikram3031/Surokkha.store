@@ -40,7 +40,7 @@ export const OffersPage: React.FC = () => {
   ];
 
   return (
-    <div className="w-full bg-[#122225] pb-16">
+    <div className="w-full bg-plexivia-surface pb-16">
       <PageHeader
         kicker="Curated Deals & Perks"
         title="Exclusive Store Promotions"
@@ -57,59 +57,59 @@ export const OffersPage: React.FC = () => {
           {offers.map((offer) => (
             <div
               key={offer.code}
-              className="bg-[#122225] border border-[#1E373D] hover:border-[#58C1C3]/60 rounded-2xl p-6 flex flex-col justify-between transition-all group"
+              className="bg-plexivia-surface border border-plexivia-border hover:border-plexivia-cyan/60 rounded-2xl p-6 flex flex-col justify-between transition-all group"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-[#58C1C3]/15 text-[#58C1C3] border border-[#58C1C3]/30">
+                  <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-plexivia-cyan/15 text-plexivia-cyan border border-plexivia-cyan/30">
                     {offer.badge}
                   </span>
-                  <Tag className="w-4 h-4 text-[#94AFB5]" />
+                  <Tag className="w-4 h-4 text-plexivia-muted" />
                 </div>
 
-                <h3 className="text-lg font-bold text-[#F5F7F7] mb-2">{offer.title}</h3>
-                <p className="text-xs text-[#94AFB5] leading-relaxed mb-6">
+                <h3 className="text-lg font-bold text-plexivia-white mb-2">{offer.title}</h3>
+                <p className="text-xs text-plexivia-muted leading-relaxed mb-6">
                   {offer.description}
                 </p>
               </div>
 
               <div>
-                <div className="p-3 bg-[#15272B] rounded-xl border border-[#1E373D] flex items-center justify-between mb-3">
-                  <span className="font-mono text-sm font-bold text-[#58C1C3]">{offer.code}</span>
+                <div className="p-3 bg-plexivia-card rounded-xl border border-plexivia-border flex items-center justify-between mb-3">
+                  <span className="font-mono text-sm font-bold text-plexivia-cyan">{offer.code}</span>
                   <button
                     onClick={() => handleCopyCode(offer.code)}
-                    className="p-1.5 rounded-lg hover:bg-[#1E373D] text-[#94AFB5] hover:text-[#F5F7F7] transition-colors"
+                    className="p-1.5 rounded-lg hover:bg-plexivia-border text-plexivia-muted hover:text-plexivia-white transition-colors"
                     title="Copy code"
                   >
                     {copiedCode === offer.code ? (
-                      <Check className="w-4 h-4 text-[#97CC6F]" />
+                      <Check className="w-4 h-4 text-plexivia-green" />
                     ) : (
                       <Copy className="w-4 h-4" />
                     )}
                   </button>
                 </div>
-                <span className="text-[11px] text-[#94AFB5]">{offer.expiry}</span>
+                <span className="text-[11px] text-plexivia-muted">{offer.expiry}</span>
               </div>
             </div>
           ))}
         </div>
 
         {/* Featured Promotion Product Feature */}
-        <div className="bg-gradient-to-r from-[#122225] to-[#15272B] border border-[#1E373D] rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="bg-gradient-to-r from-plexivia-surface to-plexivia-card border border-plexivia-border rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#58C1C3]/20 flex items-center justify-center text-[#58C1C3] flex-shrink-0">
+            <div className="w-16 h-16 rounded-2xl bg-plexivia-cyan/20 flex items-center justify-center text-plexivia-cyan flex-shrink-0">
               <Truck className="w-8 h-8" />
             </div>
             <div>
-              <h4 className="text-lg font-bold text-[#F5F7F7]">Free Delivery Nationwide</h4>
-              <p className="text-xs text-[#94AFB5]">
+              <h4 className="text-lg font-bold text-plexivia-white">Free Delivery Nationwide</h4>
+              <p className="text-xs text-plexivia-muted">
                 Order ৳ 2,000 or more to qualify for complimentary courier delivery across Bangladesh.
               </p>
             </div>
           </div>
           <button
             onClick={() => navigateTo('shop')}
-            className="px-6 py-3 rounded-full bg-[#58C1C3] hover:bg-[#97CC6F] text-[#0C1618] font-bold text-xs flex items-center gap-2 transition-all whitespace-nowrap"
+            className="px-6 py-3 rounded-full bg-plexivia-cyan hover:bg-plexivia-green text-plexivia-dark font-bold text-xs flex items-center gap-2 transition-all whitespace-nowrap"
           >
             <span>Shop Qualified Items</span>
             <ArrowRight className="w-3.5 h-3.5" />

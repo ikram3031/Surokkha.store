@@ -167,7 +167,7 @@ export const CheckoutPage: React.FC = () => {
 
   if (isOrdered) {
     return (
-      <div className="w-full bg-[#122225] pb-16">
+      <div className="w-full bg-plexivia-surface pb-16">
         <PageHeader
           kicker="Order Complete"
           title="Order Confirmed"
@@ -178,48 +178,48 @@ export const CheckoutPage: React.FC = () => {
           ]}
         />
         <div className="max-w-lg mx-auto px-4 pt-12 text-center">
-          <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-[#97CC6F]/20 border border-[#97CC6F] flex items-center justify-center text-[#97CC6F]">
+          <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-plexivia-green/20 border border-plexivia-green flex items-center justify-center text-plexivia-green">
             <CheckCircle2 className="w-10 h-10" />
           </div>
-          <span className="text-xs uppercase font-bold tracking-widest text-[#58C1C3]">
+          <span className="text-xs uppercase font-bold tracking-widest text-plexivia-cyan">
             Order Confirmed
           </span>
-          <h2 className="text-3xl font-black text-[#F5F7F7] mt-2 mb-4 font-['Space_Grotesk']">
+          <h2 className="text-3xl font-black text-plexivia-white mt-2 mb-4 font-['Space_Grotesk']">
             Thank You for Your Order!
           </h2>
-          <p className="text-sm text-[#94AFB5] leading-relaxed mb-6">
-            Thank you for shopping with Plexivia, <strong className="text-[#F5F7F7]">{formData.firstName} {formData.lastName}</strong>. Your order is now being prepared and you can follow live delivery updates from your profile.
+          <p className="text-sm text-plexivia-muted leading-relaxed mb-6">
+            Thank you for shopping with Plexivia, <strong className="text-plexivia-white">{formData.firstName} {formData.lastName}</strong>. Your order is now being prepared and you can follow live delivery updates from your profile.
           </p>
 
-          <div className="p-5 rounded-2xl bg-[#122225] border border-[#1E373D] text-left text-xs text-[#94AFB5] space-y-2 mb-8">
+          <div className="p-5 rounded-2xl bg-plexivia-surface border border-plexivia-border text-left text-xs text-plexivia-muted space-y-2 mb-8">
             <div className="flex justify-between">
               <span>Order Number:</span>
-              <span className="text-[#F5F7F7] font-mono">{orderNumber}</span>
+              <span className="text-plexivia-white font-mono">{orderNumber}</span>
             </div>
             <div className="flex justify-between">
               <span>Delivery Address:</span>
-              <span className="text-[#F5F7F7]">{formData.address}, {formData.district}</span>
+              <span className="text-plexivia-white">{formData.address}, {formData.district}</span>
             </div>
             <div className="flex justify-between">
               <span>Payment:</span>
-              <span className="text-[#58C1C3] uppercase font-semibold">{paymentMethod}</span>
+              <span className="text-plexivia-cyan uppercase font-semibold">{paymentMethod}</span>
             </div>
-            <div className="flex justify-between border-t border-[#1E373D] pt-2 text-sm font-bold text-[#F5F7F7]">
+            <div className="flex justify-between border-t border-plexivia-border pt-2 text-sm font-bold text-plexivia-white">
               <span>Total Due:</span>
-              <span className="text-[#97CC6F]">{CONFIG.currencySymbol}{confirmedTotal.toLocaleString()}</span>
+              <span className="text-plexivia-green">{CONFIG.currencySymbol}{confirmedTotal.toLocaleString()}</span>
             </div>
           </div>
 
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <button
               onClick={() => navigateTo('profile')}
-              className="px-6 py-3 rounded-xl bg-[#97CC6F] hover:bg-[#58C1C3] text-[#0C1618] font-bold text-sm transition-colors cursor-pointer"
+              className="px-6 py-3 rounded-xl bg-plexivia-green hover:bg-plexivia-cyan text-plexivia-dark font-bold text-sm transition-colors cursor-pointer"
             >
               Track Order in Profile
             </button>
             <button
               onClick={() => navigateTo('shop')}
-              className="px-6 py-3 rounded-xl bg-[#15272B] border border-[#1E373D] text-[#F5F7F7] hover:border-[#58C1C3] text-sm font-semibold transition-colors cursor-pointer"
+              className="px-6 py-3 rounded-xl bg-plexivia-card border border-plexivia-border text-plexivia-white hover:border-plexivia-cyan text-sm font-semibold transition-colors cursor-pointer"
             >
               Continue Shopping
             </button>
@@ -230,7 +230,7 @@ export const CheckoutPage: React.FC = () => {
   }
 
   return (
-    <div className="w-full bg-[#122225] pb-16">
+    <div className="w-full bg-plexivia-surface pb-16">
       <PageHeader
         kicker="Secure Checkout"
         title="Checkout & Shipping Details"
@@ -245,7 +245,7 @@ export const CheckoutPage: React.FC = () => {
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         <button
           onClick={() => navigateTo('shop')}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#58C1C3] hover:text-[#97CC6F] mb-8 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-plexivia-cyan hover:text-plexivia-green mb-8 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Shopping</span>
@@ -264,14 +264,14 @@ export const CheckoutPage: React.FC = () => {
           />
 
           <div className="lg:col-span-7 space-y-6">
-            <div className="bg-[#122225] border border-[#1E373D] rounded-2xl p-6 space-y-4">
-              <h2 className="text-sm uppercase font-bold tracking-wider text-[#58C1C3]">
+            <div className="bg-plexivia-surface border border-plexivia-border rounded-2xl p-6 space-y-4">
+              <h2 className="text-sm uppercase font-bold tracking-wider text-plexivia-cyan">
                 1. Customer & Shipping Address
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#94AFB5] mb-1">
+                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
                     First Name <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -279,11 +279,11 @@ export const CheckoutPage: React.FC = () => {
                     required
                     value={formData.firstName}
                     onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#94AFB5] mb-1">
+                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
                     Last Name <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -291,14 +291,14 @@ export const CheckoutPage: React.FC = () => {
                     required
                     value={formData.lastName}
                     onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#94AFB5] mb-1">
+                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
                     Email Address <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -307,15 +307,15 @@ export const CheckoutPage: React.FC = () => {
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="you@example.com"
-                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                   />
                   {!isLoggedIn && (
-                    <p className="mt-1.5 text-[11px] text-[#94AFB5]">
+                    <p className="mt-1.5 text-[11px] text-plexivia-muted">
                       New here?{' '}
                       <button
                         type="button"
                         onClick={() => navigateTo('profile')}
-                        className="text-[#58C1C3] hover:text-[#97CC6F] underline font-semibold cursor-pointer"
+                        className="text-plexivia-cyan hover:text-plexivia-green underline font-semibold cursor-pointer"
                       >
                         Register an account
                       </button>{' '}
@@ -324,7 +324,7 @@ export const CheckoutPage: React.FC = () => {
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#94AFB5] mb-1">
+                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
                     Phone Number <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -333,13 +333,13 @@ export const CheckoutPage: React.FC = () => {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="017XXXXXXXX"
-                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#94AFB5] mb-1">
+                <label className="block text-xs font-semibold text-plexivia-muted mb-1">
                   Street Address <span className="text-red-400">*</span>
                 </label>
                 <input
@@ -348,20 +348,20 @@ export const CheckoutPage: React.FC = () => {
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   placeholder="House, Road, Area"
-                  className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                  className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#94AFB5] mb-1">
+                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
                     District <span className="text-red-400">*</span>
                   </label>
                   <select
                     required
                     value={formData.district}
                     onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                   >
                     <option value="" disabled>
                       Select District
@@ -374,7 +374,7 @@ export const CheckoutPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#94AFB5] mb-1">
+                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
                     Postal Code
                   </label>
                   <input
@@ -382,14 +382,14 @@ export const CheckoutPage: React.FC = () => {
                     value={formData.postalCode}
                     onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
                     placeholder="e.g. 1207"
-                    className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="hidden bg-[#122225] border border-[#1E373D] rounded-2xl p-6 space-y-4">
-              <h2 className="text-sm uppercase font-bold tracking-wider text-[#58C1C3]">
+            <div className="hidden bg-plexivia-surface border border-plexivia-border rounded-2xl p-6 space-y-4">
+              <h2 className="text-sm uppercase font-bold tracking-wider text-plexivia-cyan">
                 2. Payment Method
               </h2>
 
@@ -399,21 +399,21 @@ export const CheckoutPage: React.FC = () => {
                   onClick={() => setPaymentMethod('cod')}
                   className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                     paymentMethod === 'cod'
-                      ? 'bg-[#172C30] border-[#97CC6F] text-[#F5F7F7]'
-                      : 'bg-[#15272B] border-[#1E373D] text-[#94AFB5]'
+                      ? 'bg-plexivia-card border-plexivia-green text-plexivia-white'
+                      : 'bg-plexivia-card border-plexivia-border text-plexivia-muted'
                   }`}
                 >
-                  <Truck className="w-5 h-5 mb-2 text-[#97CC6F]" />
+                  <Truck className="w-5 h-5 mb-2 text-plexivia-green" />
                   <div className="text-xs font-bold">Cash on Delivery</div>
-                  <div className="text-[10px] text-[#94AFB5]">Pay at doorstep</div>
+                  <div className="text-[10px] text-plexivia-muted">Pay at doorstep</div>
                 </button>
 
                 <button
                   type="button"
                   disabled
-                  className="p-3.5 rounded-xl border text-left bg-[#15272B]/50 border-[#1E373D] text-[#94AFB5]/50 cursor-not-allowed opacity-60"
+                  className="p-3.5 rounded-xl border text-left bg-plexivia-card/50 border-plexivia-border text-plexivia-muted/50 cursor-not-allowed opacity-60"
                 >
-                  <Smartphone className="w-5 h-5 mb-2 text-[#58C1C3]" />
+                  <Smartphone className="w-5 h-5 mb-2 text-plexivia-cyan" />
                   <div className="text-xs font-bold">bKash</div>
                   <div className="text-[10px]">Coming soon (QR)</div>
                 </button>
@@ -421,9 +421,9 @@ export const CheckoutPage: React.FC = () => {
                 <button
                   type="button"
                   disabled
-                  className="p-3.5 rounded-xl border text-left bg-[#15272B]/50 border-[#1E373D] text-[#94AFB5]/50 cursor-not-allowed opacity-60"
+                  className="p-3.5 rounded-xl border text-left bg-plexivia-card/50 border-plexivia-border text-plexivia-muted/50 cursor-not-allowed opacity-60"
                 >
-                  <Smartphone className="w-5 h-5 mb-2 text-[#58C1C3]" />
+                  <Smartphone className="w-5 h-5 mb-2 text-plexivia-cyan" />
                   <div className="text-xs font-bold">Rocket</div>
                   <div className="text-[10px]">Coming soon</div>
                 </button>
@@ -431,46 +431,46 @@ export const CheckoutPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-[#122225] border border-[#1E373D] rounded-2xl p-6 sticky top-28 space-y-4">
-            <h2 className="text-sm uppercase font-bold tracking-wider text-[#58C1C3]">
+          <div className="lg:col-span-5 bg-plexivia-surface border border-plexivia-border rounded-2xl p-6 sticky top-28 space-y-4">
+            <h2 className="text-sm uppercase font-bold tracking-wider text-plexivia-cyan">
               Order Summary ({cart.length})
             </h2>
 
             <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
               {cart.map(({ product, quantity }) => (
-                <div key={product.id} className="flex items-center gap-3 pb-3 border-b border-[#1E373D]/60">
+                <div key={product.id} className="flex items-center gap-3 pb-3 border-b border-plexivia-border/60">
                   <img
                     src={product.image}
                     alt={product.name}
-                    className="w-12 h-12 rounded-lg object-cover bg-[#0C1618]"
+                    className="w-12 h-12 rounded-lg object-cover bg-plexivia-dark"
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold text-[#F5F7F7] truncate">{product.name}</div>
-                    <div className="text-[11px] text-[#94AFB5]">Qty: {quantity}</div>
+                    <div className="text-xs font-semibold text-plexivia-white truncate">{product.name}</div>
+                    <div className="text-[11px] text-plexivia-muted">Qty: {quantity}</div>
                   </div>
-                  <div className="text-xs font-bold text-[#97CC6F]">
+                  <div className="text-xs font-bold text-plexivia-green">
                     {CONFIG.currencySymbol}{(product.price * quantity).toLocaleString()}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-2 pt-2 text-xs text-[#94AFB5]">
+            <div className="space-y-2 pt-2 text-xs text-plexivia-muted">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span className="text-[#F5F7F7]">{CONFIG.currencySymbol}{subtotal.toLocaleString()}</span>
+                <span className="text-plexivia-white">{CONFIG.currencySymbol}{subtotal.toLocaleString()}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
-                <span className="text-[#97CC6F]">{shipping === 0 ? 'Free' : `${CONFIG.currencySymbol}${shipping}`}</span>
+                <span className="text-plexivia-green">{shipping === 0 ? 'Free' : `${CONFIG.currencySymbol}${shipping}`}</span>
               </div>
               <div className="flex justify-between">
                 <span>Payment</span>
-                <span className="text-[#F5F7F7]">Cash on Delivery</span>
+                <span className="text-plexivia-white">Cash on Delivery</span>
               </div>
-              <div className="flex justify-between text-base font-black text-[#F5F7F7] pt-3 border-t border-[#1E373D]">
+              <div className="flex justify-between text-base font-black text-plexivia-white pt-3 border-t border-plexivia-border">
                 <span>Total Due</span>
-                <span className="text-[#97CC6F]">{CONFIG.currencySymbol}{total.toLocaleString()}</span>
+                <span className="text-plexivia-green">{CONFIG.currencySymbol}{total.toLocaleString()}</span>
               </div>
             </div>
 
@@ -483,7 +483,7 @@ export const CheckoutPage: React.FC = () => {
             <button
               type="submit"
               disabled={isPlacingOrder}
-              className="w-full py-3.5 rounded-xl bg-[#97CC6F] hover:bg-[#58C1C3] disabled:opacity-60 text-[#0C1618] font-bold text-sm transition-colors shadow-lg shadow-[#97CC6F]/10 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-xl bg-plexivia-green hover:bg-plexivia-cyan disabled:opacity-60 text-plexivia-dark font-bold text-sm transition-colors shadow-lg shadow-plexivia-green/10 cursor-pointer flex items-center justify-center gap-2"
             >
               {isPlacingOrder ? (
                 <>
@@ -495,8 +495,8 @@ export const CheckoutPage: React.FC = () => {
               )}
             </button>
 
-            <div className="flex items-center gap-2 text-[11px] text-[#94AFB5] pt-1">
-              <ShieldCheck className="w-4 h-4 text-[#58C1C3] shrink-0" />
+            <div className="flex items-center gap-2 text-[11px] text-plexivia-muted pt-1">
+              <ShieldCheck className="w-4 h-4 text-plexivia-cyan shrink-0" />
               <span>100% Authentic Products · Verified Order Protection</span>
             </div>
           </div>

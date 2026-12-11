@@ -122,10 +122,14 @@ export const getMetaCatalogCsv = async (req, res, next) => {
       targetSite = 'shop';
     }
 
+    const queryDomain = String(req.query?.domain || '').trim();
+    const queryDomainUrl = queryDomain
+      ? (/^https?:\/\//i.test(queryDomain) ? queryDomain : `https://${queryDomain}`)
+      : '';
     const siteConfig = config.sites?.[targetSite] || (targetSite === 'store' ? config.sites?.store : config.sites?.shop);
-    const defaultSiteUrl = targetSite === 'store' ? 'https://surokkhastore.shop' : 'https://surokkha.shop';
-    const defaultBrandName = targetSite === 'store' ? 'Surokkha Store' : 'Surokkha Shop';
-    const baseSiteUrl = (siteConfig?.url || siteConfig?.storefrontUrl || (siteConfig?.domain ? `https://${siteConfig.domain}` : defaultSiteUrl)).replace(/\/$/, '');
+    const defaultSiteUrl = targetSite === 'store' ? 'https://plexivia.online' : 'https://surokkha.shop';
+    const defaultBrandName = targetSite === 'store' ? 'Plexivia Store' : 'Surokkha Shop';
+    const baseSiteUrl = (queryDomainUrl || siteConfig?.url || siteConfig?.storefrontUrl || (siteConfig?.domain ? `https://${siteConfig.domain}` : defaultSiteUrl)).replace(/\/$/, '');
     const brandName = siteConfig?.name || defaultBrandName;
 
     // Construct rows

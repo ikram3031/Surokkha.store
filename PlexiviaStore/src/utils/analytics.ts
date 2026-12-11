@@ -1,7 +1,6 @@
-import { API_BASE_URL } from '../services/api';
+import { API_BASE_URL, getTenantHeaders } from '../services/api';
+import { isLiveHost } from '../config/tenants';
 import { CartItem, PageView, Product } from '../types';
-
-export const META_PIXEL_ID = '2642398762860982';
 
 const isBrowser = typeof window !== 'undefined';
 const FBC_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
@@ -11,11 +10,7 @@ let hasTrackedLandingPage = false;
 // Returns true only on live non-localhost domains so local dev never fires pixel or analytics
 const isLiveDomain = (): boolean => {
   if (!isBrowser) return false;
-  const host = (window.location.hostname || '').toLowerCase();
-  if (!host || host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '[::1]' || host.endsWith('.local')) {
-    return false;
-  }
-  return true;
+  return isLiveHost(window.location.hostname);
 };
 
 declare global {
@@ -164,7 +159,7 @@ export const trackProductEvents = (
 
     fetch(`${API_BASE_URL}/api/v1/product-events`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         site: 'store',
         events: events.map((e) => ({ site: 'store', visitorId, source, referrer, pageUrl, ...e })),
@@ -185,7 +180,7 @@ const sendCapiEvent = (
   try {
     fetch(`${API_BASE_URL}/api/v1/events/${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         site: 'store',
         fbp: getFbp(),
@@ -224,12 +219,12 @@ export const trackPageView = (page?: PageView): void => {
   try {
     fetch(`${API_BASE_URL}/api/v1/page-views`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         site: 'store',
         path,
         pageType,
-        title: document.title || 'Plexivia.online',
+        title: document.title || window.__SITE_CONFIG__?.name || 'Storefront',
         visitorId: getExternalId(),
         landing: isLanding,
         source: resolveTrafficSource(),

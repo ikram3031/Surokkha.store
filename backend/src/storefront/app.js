@@ -32,6 +32,8 @@ export const createStorefrontApp = async () => {
       "Accept-Language",
       "X-Language",
       "X-Client-Key",
+      "X-Tenant-Domain",
+      "x-tenant-domain",
       "x-language",
       "accept-language"
     ],

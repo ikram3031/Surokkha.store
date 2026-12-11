@@ -23,7 +23,7 @@ export const SearchModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 sm:p-6 pt-16 sm:pt-24 bg-black/80 backdrop-blur-md animate-fade-in">
       <div
-        className="relative w-full max-w-xl bg-[#122225] border border-[#1E373D] rounded-2xl p-5 shadow-2xl shadow-black/60"
+        className="relative w-full max-w-xl bg-plexivia-surface border border-plexivia-border rounded-2xl p-5 shadow-2xl shadow-black/60"
         role="dialog"
         aria-modal="true"
       >
@@ -35,25 +35,25 @@ export const SearchModal: React.FC = () => {
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-3 bg-[#1D353B] border border-[#2B4E56] rounded-xl px-3.5 py-2.5 mr-10">
-          <Search className="w-5 h-5 text-[#58C1C3]" />
+        <div className="flex items-center gap-3 bg-plexivia-card border border-plexivia-border-light rounded-xl px-3.5 py-2.5 mr-10">
+          <Search className="w-5 h-5 text-plexivia-cyan" />
           <input
             type="text"
             placeholder="Search products (e.g., Tote Bag, Wallet, Kuromi, Tshirt)..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
-            className="w-full bg-transparent text-sm sm:text-base text-[#F5F7F7] placeholder-[#94AFB5] focus:outline-none"
+            className="w-full bg-transparent text-sm sm:text-base text-plexivia-white placeholder-plexivia-muted focus:outline-none"
           />
         </div>
 
         <div className="mt-4 max-h-[60vh] overflow-y-auto space-y-2">
           {query.trim() === '' ? (
-            <div className="py-6 text-center text-xs text-[#94AFB5]">
+            <div className="py-6 text-center text-xs text-plexivia-muted">
               Type a product name to search our catalog
             </div>
           ) : filtered.length === 0 ? (
-            <div className="py-6 text-center text-xs text-[#94AFB5]">
+            <div className="py-6 text-center text-xs text-plexivia-muted">
               No products found for "{query}".
             </div>
           ) : (
@@ -64,9 +64,9 @@ export const SearchModal: React.FC = () => {
                   setIsSearchOpen(false);
                   navigateTo('product-details', product.id);
                 }}
-                className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#15272B] cursor-pointer transition-colors border border-transparent hover:border-[#1E373D]"
+                className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-plexivia-card cursor-pointer transition-colors border border-transparent hover:border-plexivia-border"
               >
-                <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#0C1618] flex-shrink-0 aspect-square">
+                <div className="w-12 h-12 rounded-lg overflow-hidden bg-plexivia-dark flex-shrink-0 aspect-square">
                   <img
                     src={product.image}
                     alt={product.name}
@@ -74,14 +74,14 @@ export const SearchModal: React.FC = () => {
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-sm font-semibold text-[#F5F7F7] truncate">{product.name}</h4>
-                  <div className="flex items-center gap-2 text-xs text-[#94AFB5]">
-                    <span className="text-[#58C1C3]">{product.category}</span>
+                  <h4 className="text-sm font-semibold text-plexivia-white truncate">{product.name}</h4>
+                  <div className="flex items-center gap-2 text-xs text-plexivia-muted">
+                    <span className="text-plexivia-cyan">{product.category}</span>
                     <span>•</span>
-                    <span className="text-[#97CC6F] font-medium">{product.priceFormatted}</span>
+                    <span className="text-plexivia-green font-medium">{product.priceFormatted}</span>
                   </div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#94AFB5]" />
+                <ArrowRight className="w-4 h-4 text-plexivia-muted" />
               </div>
             ))
           )}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { MessageCircle } from 'lucide-react';
-import { getWhatsAppUrl } from '../../config';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 interface WhatsAppButtonProps {
   label?: string;
@@ -10,6 +10,7 @@ interface WhatsAppButtonProps {
   variant?: 'primary' | 'outline' | 'pill';
 }
 
+// Renders a WhatsApp support CTA button wired to the active tenant contact settings
 export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
   label = 'Chat on WhatsApp',
   customMessage,
@@ -17,7 +18,17 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
   size = 'md',
   variant = 'primary',
 }) => {
-  const url = getWhatsAppUrl(customMessage);
+  const { siteConfig } = useSiteConfig();
+  const digits = (siteConfig.contact.whatsappNumber || siteConfig.contact.phone || '').replace(
+    /[^\d]/g,
+    ''
+  );
+  const message = encodeURIComponent(
+    customMessage ||
+      siteConfig.contact.whatsappDefaultMessage ||
+      `Hi ${siteConfig.name}, I have a question about your products or my order.`
+  );
+  const url = `https://wa.me/${digits}?text=${message}`;
 
   const sizeClasses = {
     sm: 'px-4 py-2 text-xs font-semibold rounded-full',
@@ -31,7 +42,7 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
     outline:
       'border border-[#25D366] text-[#25D366] hover:bg-[#25D366]/10 transition-all',
     pill:
-      'bg-[#122225] border border-[#25D366]/50 text-[#F5F7F7] hover:border-[#25D366] hover:bg-[#25D366]/15 transition-all',
+      'bg-[var(--color-plexivia-surface)] border border-[#25D366]/50 text-[var(--color-plexivia-white)] hover:border-[#25D366] hover:bg-[#25D366]/15 transition-all',
   }[variant];
 
   return (
@@ -41,7 +52,7 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
       target="_blank"
       rel="noopener noreferrer"
       className={`inline-flex items-center justify-center gap-2 transition-all ${sizeClasses} ${variantClasses} ${className}`}
-      aria-label="Chat with Plexivia on WhatsApp"
+      aria-label={`Chat with ${siteConfig.name} on WhatsApp`}
     >
       <MessageCircle className={size === 'sm' ? 'w-4 h-4' : 'w-4.5 h-4.5'} />
       <span>{label}</span>

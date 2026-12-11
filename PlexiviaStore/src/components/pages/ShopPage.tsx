@@ -84,7 +84,7 @@ export const ShopPage: React.FC = () => {
         ];
 
   return (
-    <div className="w-full bg-[#122225] pb-12 sm:pb-16">
+    <div className="w-full bg-plexivia-surface pb-12 sm:pb-16">
       <PageHeader
         kicker="Curated Collection"
         title="Shop All Products"
@@ -94,23 +94,23 @@ export const ShopPage: React.FC = () => {
 
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         {/* Unified Filter Bar (matching reference layout) */}
-        <div className="bg-[#101E21] border border-[#1E373D] rounded-2xl p-3 sm:p-4 mb-6">
+        <div className="bg-plexivia-surface border border-plexivia-border rounded-2xl p-3 sm:p-4 mb-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
             {/* Search Input */}
             <div className="relative lg:col-span-5">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94AFB5]" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-plexivia-muted" />
               <input
                 type="text"
                 placeholder="Search products..."
                 value={localSearch}
                 onChange={(e) => setLocalSearch(e.target.value)}
-                className="w-full pl-10 pr-14 py-2.5 bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl text-xs sm:text-sm text-[#F5F7F7] placeholder-[#94AFB5]/70 transition-colors"
+                className="w-full pl-10 pr-14 py-2.5 bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl text-xs sm:text-sm text-plexivia-white placeholder-plexivia-muted/70 transition-colors"
               />
               {localSearch && (
                 <button
                   type="button"
                   onClick={() => setLocalSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#94AFB5] hover:text-[#58C1C3]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-plexivia-muted hover:text-plexivia-cyan"
                 >
                   Clear
                 </button>
@@ -119,81 +119,81 @@ export const ShopPage: React.FC = () => {
 
             {/* Category Dropdown */}
             <div className="relative lg:col-span-2">
-              <div className="relative flex items-center bg-[#1D353B] border border-[#2B4E56] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
-                <span className="text-xs text-[#94AFB5] mr-1 whitespace-nowrap">Category:</span>
+              <div className="relative flex items-center bg-plexivia-card border border-plexivia-border-light hover:border-plexivia-cyan/60 rounded-xl px-3 py-2.5 transition-colors">
+                <span className="text-xs text-plexivia-muted mr-1 whitespace-nowrap">Category:</span>
                 <select
                   aria-label="Filter by category"
                   value={activeFilter}
                   onChange={(e) => setActiveFilter(e.target.value)}
-                  className="w-full appearance-none bg-transparent text-xs sm:text-sm font-semibold text-[#F5F7F7] focus:outline-none pr-5 cursor-pointer"
+                  className="w-full appearance-none bg-transparent text-xs sm:text-sm font-semibold text-plexivia-white focus:outline-none pr-5 cursor-pointer"
                 >
                   {categories.map((cat) => (
-                    <option key={cat} value={cat} className="bg-[#122225] text-[#F5F7F7]">
+                    <option key={cat} value={cat} className="bg-plexivia-surface text-plexivia-white">
                       {cat}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#58C1C3] pointer-events-none absolute right-2.5" />
+                <ChevronDown className="w-4 h-4 text-plexivia-cyan pointer-events-none absolute right-2.5" />
               </div>
             </div>
 
             {/* Price Dropdown */}
             <div className="relative lg:col-span-2">
-              <div className="relative flex items-center bg-[#1D353B] border border-[#2B4E56] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
-                <span className="text-xs text-[#94AFB5] mr-1 whitespace-nowrap">Price:</span>
+              <div className="relative flex items-center bg-plexivia-card border border-plexivia-border-light hover:border-plexivia-cyan/60 rounded-xl px-3 py-2.5 transition-colors">
+                <span className="text-xs text-plexivia-muted mr-1 whitespace-nowrap">Price:</span>
                 <select
                   aria-label="Filter by price"
                   value={priceRange}
                   onChange={(e) => setPriceRange(e.target.value as PriceRange)}
-                  className="w-full appearance-none bg-transparent text-xs sm:text-sm font-semibold text-[#F5F7F7] focus:outline-none pr-5 cursor-pointer"
+                  className="w-full appearance-none bg-transparent text-xs sm:text-sm font-semibold text-plexivia-white focus:outline-none pr-5 cursor-pointer"
                 >
-                  <option value="any" className="bg-[#122225] text-[#F5F7F7]">
+                  <option value="any" className="bg-plexivia-surface text-plexivia-white">
                     Any
                   </option>
-                  <option value="under-1000" className="bg-[#122225] text-[#F5F7F7]">
+                  <option value="under-1000" className="bg-plexivia-surface text-plexivia-white">
                     Under ৳ 1,000
                   </option>
-                  <option value="1000-1800" className="bg-[#122225] text-[#F5F7F7]">
+                  <option value="1000-1800" className="bg-plexivia-surface text-plexivia-white">
                     ৳ 1,000 – ৳ 1,800
                   </option>
-                  <option value="over-1800" className="bg-[#122225] text-[#F5F7F7]">
+                  <option value="over-1800" className="bg-plexivia-surface text-plexivia-white">
                     Over ৳ 1,800
                   </option>
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#58C1C3] pointer-events-none absolute right-2.5" />
+                <ChevronDown className="w-4 h-4 text-plexivia-cyan pointer-events-none absolute right-2.5" />
               </div>
             </div>
 
             {/* Sort Dropdown */}
             <div className="relative lg:col-span-3">
-              <div className="relative flex items-center bg-[#1D353B] border border-[#2B4E56] hover:border-[#58C1C3]/60 rounded-xl px-3 py-2.5 transition-colors">
-                <span className="text-xs text-[#94AFB5] mr-1 whitespace-nowrap">Sort:</span>
+              <div className="relative flex items-center bg-plexivia-card border border-plexivia-border-light hover:border-plexivia-cyan/60 rounded-xl px-3 py-2.5 transition-colors">
+                <span className="text-xs text-plexivia-muted mr-1 whitespace-nowrap">Sort:</span>
                 <select
                   aria-label="Sort products"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="w-full appearance-none bg-transparent text-xs sm:text-sm font-semibold text-[#F5F7F7] focus:outline-none pr-5 cursor-pointer"
+                  className="w-full appearance-none bg-transparent text-xs sm:text-sm font-semibold text-plexivia-white focus:outline-none pr-5 cursor-pointer"
                 >
-                  <option value="featured" className="bg-[#122225] text-[#F5F7F7]">
+                  <option value="featured" className="bg-plexivia-surface text-plexivia-white">
                     Featured
                   </option>
-                  <option value="price-asc" className="bg-[#122225] text-[#F5F7F7]">
+                  <option value="price-asc" className="bg-plexivia-surface text-plexivia-white">
                     Price: Low to High
                   </option>
-                  <option value="price-desc" className="bg-[#122225] text-[#F5F7F7]">
+                  <option value="price-desc" className="bg-plexivia-surface text-plexivia-white">
                     Price: High to Low
                   </option>
-                  <option value="name-asc" className="bg-[#122225] text-[#F5F7F7]">
+                  <option value="name-asc" className="bg-plexivia-surface text-plexivia-white">
                     Name: A to Z
                   </option>
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#58C1C3] pointer-events-none absolute right-2.5" />
+                <ChevronDown className="w-4 h-4 text-plexivia-cyan pointer-events-none absolute right-2.5" />
               </div>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-[#94AFB5] mb-6">
+        <div className="flex items-center justify-between text-xs text-plexivia-muted mb-6">
           <span>
             Showing {filteredProducts.length} of {products.length} products
           </span>
@@ -206,7 +206,7 @@ export const ShopPage: React.FC = () => {
                 setPriceRange('any');
                 setSortBy('featured');
               }}
-              className="text-[#58C1C3] hover:text-[#97CC6F] font-semibold transition-colors"
+              className="text-plexivia-cyan hover:text-plexivia-green font-semibold transition-colors"
             >
               Reset all filters
             </button>
@@ -218,11 +218,11 @@ export const ShopPage: React.FC = () => {
         ) : filteredProducts.length > 0 ? (
           <ProductGrid products={filteredProducts} />
         ) : (
-          <div className="py-16 text-center bg-[#122225] border border-[#1E373D] rounded-2xl p-8">
-            <p className="text-base text-[#F5F7F7] font-semibold mb-2">
+          <div className="py-16 text-center bg-plexivia-surface border border-plexivia-border rounded-2xl p-8">
+            <p className="text-base text-plexivia-white font-semibold mb-2">
               No products found matching your filters
             </p>
-            <p className="text-xs text-[#94AFB5] mb-4">
+            <p className="text-xs text-plexivia-muted mb-4">
               Try adjusting your search term, category, or price range.
             </p>
             <button
@@ -233,7 +233,7 @@ export const ShopPage: React.FC = () => {
                 setPriceRange('any');
                 setSortBy('featured');
               }}
-              className="px-5 py-2 bg-[#58C1C3] text-[#0C1618] font-bold text-xs rounded-full hover:bg-[#97CC6F] transition-colors"
+              className="px-5 py-2 bg-plexivia-cyan text-plexivia-dark font-bold text-xs rounded-full hover:bg-plexivia-green transition-colors"
             >
               Reset Filters
             </button>

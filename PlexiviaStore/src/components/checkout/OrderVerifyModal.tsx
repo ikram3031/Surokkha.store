@@ -177,7 +177,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
 
   return createPortal(
     <div className="fixed inset-0 z-[2147483647] flex items-center justify-center bg-black/75 px-4 backdrop-blur-xs">
-      <div className="relative w-full max-w-md rounded-2xl bg-[#122225] border border-[#1E373D] p-6 text-left shadow-2xl">
+      <div className="relative w-full max-w-md rounded-2xl bg-plexivia-surface border border-plexivia-border p-6 text-left shadow-2xl">
         <button
           type="button"
           onClick={onClose}
@@ -188,10 +188,10 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
           <X className="w-4 h-4" />
         </button>
 
-        <h3 className="pr-8 text-lg font-bold text-[#F5F7F7]">
+        <h3 className="pr-8 text-lg font-bold text-plexivia-white">
           Choose Order Verification Method
         </h3>
-        <p className="mt-1 text-xs text-[#94AFB5]">
+        <p className="mt-1 text-xs text-plexivia-muted">
           To prevent fake orders, please verify your order using one of the methods below.
         </p>
 
@@ -200,7 +200,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
             <button
               type="button"
               onClick={handleWhatsAppRedirect}
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#25D366] px-4 py-3.5 text-sm font-bold text-[#0C1618] shadow-md hover:bg-[#20bd5a] transition-colors cursor-pointer"
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#25D366] px-4 py-3.5 text-sm font-bold text-plexivia-dark shadow-md hover:bg-[#20bd5a] transition-colors cursor-pointer"
             >
               <span>Confirm Order via WhatsApp</span>
             </button>
@@ -211,9 +211,9 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
                 setErrMsg('');
                 setMode('email');
               }}
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#15272B] border border-[#58C1C3]/50 px-4 py-3.5 text-sm font-bold text-[#F5F7F7] hover:border-[#58C1C3] transition-colors cursor-pointer"
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-plexivia-card border border-plexivia-cyan/50 px-4 py-3.5 text-sm font-bold text-plexivia-white hover:border-plexivia-cyan transition-colors cursor-pointer"
             >
-              <Mail className="w-4 h-4 text-[#58C1C3]" />
+              <Mail className="w-4 h-4 text-plexivia-cyan" />
               <span>Verify via Email OTP</span>
             </button>
           </div>
@@ -222,7 +222,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
         {mode === 'email' && (
           <div className="mt-5 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#94AFB5] mb-1">
+              <label className="block text-xs font-semibold text-plexivia-muted mb-1">
                 Email Address <span className="text-red-400">*</span>
               </label>
               <input
@@ -230,7 +230,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#F5F7F7]"
+                className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
               />
             </div>
 
@@ -241,7 +241,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
                 type="button"
                 onClick={() => setMode('choose')}
                 disabled={busy}
-                className="px-4 py-2.5 rounded-xl bg-[#15272B] border border-[#1E373D] text-xs font-semibold text-[#94AFB5] hover:text-[#F5F7F7] cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-plexivia-card border border-plexivia-border text-xs font-semibold text-plexivia-muted hover:text-plexivia-white cursor-pointer"
               >
                 Back
               </button>
@@ -249,7 +249,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
                 type="button"
                 onClick={handleSendOtp}
                 disabled={busy}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#97CC6F] hover:bg-[#58C1C3] text-[#0C1618] font-bold text-sm transition-colors cursor-pointer disabled:opacity-60"
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-plexivia-green hover:bg-plexivia-cyan text-plexivia-dark font-bold text-sm transition-colors cursor-pointer disabled:opacity-60"
               >
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Send 6-Digit OTP</span>
@@ -260,9 +260,9 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
 
         {mode === 'otp' && (
           <form onSubmit={handleVerifyOtp} className="mt-5 space-y-4">
-            {infoMsg && <p className="text-xs text-[#97CC6F]">{infoMsg}</p>}
+            {infoMsg && <p className="text-xs text-plexivia-green">{infoMsg}</p>}
             <div>
-              <label className="block text-xs font-semibold text-[#94AFB5] mb-1">
+              <label className="block text-xs font-semibold text-plexivia-muted mb-1">
                 Enter 6-Digit OTP <span className="text-red-400">*</span>
               </label>
               <input
@@ -272,7 +272,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
                 placeholder="123456"
-                className="w-full bg-[#1D353B] border border-[#2B4E56] focus:border-[#58C1C3] focus:outline-none rounded-xl px-3.5 py-2.5 text-center text-lg font-mono tracking-[0.35em] text-[#F5F7F7]"
+                className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-center text-lg font-mono tracking-[0.35em] text-plexivia-white"
               />
             </div>
 
@@ -283,14 +283,14 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
                 type="button"
                 onClick={() => setMode('email')}
                 disabled={busy}
-                className="px-4 py-2.5 rounded-xl bg-[#15272B] border border-[#1E373D] text-xs font-semibold text-[#94AFB5] hover:text-[#F5F7F7] cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-plexivia-card border border-plexivia-border text-xs font-semibold text-plexivia-muted hover:text-plexivia-white cursor-pointer"
               >
                 Change Email
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#97CC6F] hover:bg-[#58C1C3] text-[#0C1618] font-bold text-sm transition-colors cursor-pointer disabled:opacity-60"
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-plexivia-green hover:bg-plexivia-cyan text-plexivia-dark font-bold text-sm transition-colors cursor-pointer disabled:opacity-60"
               >
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Verify & Place Order</span>

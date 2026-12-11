@@ -97,17 +97,17 @@ const formatBytes = (bytes) => {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 };
 
-// Manages storefront CMS assets, banners, sliders, and logos with automated WebP compression
-const CMSContentPage = ({ site = 'shop' }) => {
+// Manages default shop CMS assets, banners, and brand logos with automated WebP compression
+const CMSContentPage = () => {
+  const site = 'shop';
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
-  const sliderPath = `${pathname.split('/cms-content')[0]}/cms-content/slider/${site}`;
-  const backgroundsPath = `${pathname.split('/cms-content')[0]}/cms-content/backgrounds/store`;
+  const sliderPath = `${pathname.split('/cms-content')[0]}/cms-content/slider`;
   const [copiedKey, setCopiedKey] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [activeUploadingSlot, setActiveUploadingSlot] = useState(null);
   const fileInputRefs = useRef({});
-  const assetsBasePath = site === 'store' ? '/uploads/assets-store' : '/uploads/assets';
+  const assetsBasePath = '/uploads/assets';
 
   const sections = useMemo(() => {
     const all = clientConfig?.assetsConfig?.sections || DEFAULT_ASSET_SECTIONS;
@@ -277,9 +277,9 @@ const CMSContentPage = ({ site = 'shop' }) => {
         icon={<FolderArchive />}
         title="CMS Content & Assets"
         badge={<><Badge variant="outline" className="text-xs font-semibold px-2.5 py-0.5 bg-muted">
-              {site === 'store' ? 'surokkhastore.shop' : (clientConfig?.brandName || 'Store')} Assets
+              {clientConfig?.brandName || 'Shop'} Assets
             </Badge></>}
-        description={<>Manage {site === 'store' ? 'surokkhastore.shop' : 'storefront'} banners, hero slider carousel, and brand assets stored in{' '} <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-primary"> {assetsBasePath} </code> . Upload up to 5MB images with automatic lossless WebP compression to ~230KB keeping 100% full resolution.</>}
+        description={<>Manage storefront banners, hero slider carousel, and brand assets stored in{' '} <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-primary"> {assetsBasePath} </code> . Upload up to 5MB images with automatic lossless WebP compression to ~230KB keeping 100% full resolution.</>}
         actions={
           <>
             <Button
@@ -330,31 +330,6 @@ const CMSContentPage = ({ site = 'shop' }) => {
           </Link>
         </CardContent>
       </Card>
-
-      {site === 'store' && (
-        <Card className="border border-primary/30 shadow-xs bg-primary/5">
-          <CardContent className="flex items-center justify-between gap-4 flex-wrap py-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                <GalleryHorizontal className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-foreground">Section Backgrounds</h3>
-                <p className="text-xs text-muted-foreground">
-                  Set background images for the homepage category and safe-use sections.
-                </p>
-              </div>
-            </div>
-            <Link
-              to={backgroundsPath}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-sm font-medium cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/80 dark:bg-primary dark:text-primary-foreground"
-            >
-              <span>Manage Backgrounds</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </CardContent>
-        </Card>
-      )}
 
       {sections.map((section) => (
         <Card key={section.id} className="border shadow-xs">

@@ -1,4 +1,5 @@
 import { ProductEventModel, PRODUCT_EVENT_TYPES } from "../../common/models/productEvent.model.js";
+import { normalizeDomain } from "../../common/models/siteConfig.model.js";
 import { extractClientIp } from "../../common/services/facebookCapi.service.js";
 import { parseUserAgent } from "../../common/helper/visitorTracking.js";
 import { logger } from "../../common/config/logger.js";
@@ -7,10 +8,12 @@ const str = (v, max = 300) => String(v ?? "").trim().slice(0, max);
 
 const BOT_RX = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|uptime/i;
 
-// Resolves storefront site ("store" vs "shop") from route flag, URL prefix, body, pageUrl, or origin/referer headers
+// Resolves storefront site ("store" vs "shop") from route flag, URL prefix, tenant domain, body, pageUrl, or origin/referer headers
 const resolveProductEventSite = (req, bodySite, pageUrl) => {
   if (req.productEventSite === "store" || bodySite === "store") return "store";
   if (req.originalUrl?.startsWith("/store/")) return "store";
+  const tenantDomain = normalizeDomain(req.headers?.["x-tenant-domain"]);
+  if (tenantDomain && tenantDomain !== "surokkha.shop") return "store";
   const hint = `${req.headers?.origin || ""} ${req.headers?.referer || ""} ${pageUrl || ""}`.toLowerCase();
   if (hint.includes("plexivia")) return "store";
   return "shop";

@@ -90,13 +90,13 @@ export const MobileDrawer: React.FC = () => {
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
             transition={{ type: 'spring', damping: 32, stiffness: 320, mass: 0.85 }}
-            className="fixed inset-y-0 left-0 max-w-xs w-full bg-[#0C1618] border-r border-[#1E373D] px-5 py-3 flex flex-col justify-between shadow-2xl z-10"
+            className="fixed inset-y-0 left-0 max-w-xs w-full bg-plexivia-dark border-r border-plexivia-border px-5 py-3 flex flex-col justify-between shadow-2xl z-10"
             role="dialog"
             aria-modal="true"
             aria-label="Mobile Navigation Menu"
           >
         <div className="overflow-y-auto pr-1">
-          <div className="flex items-center justify-between pb-2.5 border-b border-[#1E373D]">
+          <div className="flex items-center justify-between pb-2.5 border-b border-plexivia-border">
             <PlexiviaLogo
               size="sm"
               onClick={() => {
@@ -112,26 +112,26 @@ export const MobileDrawer: React.FC = () => {
             </button>
           </div>
 
-          <div className="py-3 border-b border-[#1E373D]">
+          <div className="py-3 border-b border-plexivia-border">
             <button
               onClick={() => {
                 setIsMobileMenuOpen(false);
                 setIsSearchOpen(true);
               }}
-              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#122225] border border-[#1E373D] text-sm text-[#94AFB5] hover:text-[#58C1C3] transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-plexivia-surface border border-plexivia-border text-sm text-plexivia-muted hover:text-plexivia-cyan transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2.5">
-                <Search className="w-4 h-4 text-[#58C1C3]" />
+                <Search className="w-4 h-4 text-plexivia-cyan" />
                 <span>Search Products</span>
               </span>
-              <kbd className="text-[10px] bg-[#15272B] px-1.5 py-0.5 rounded border border-[#1E373D]">
+              <kbd className="text-[10px] bg-plexivia-card px-1.5 py-0.5 rounded border border-plexivia-border">
                 Search
               </kbd>
             </button>
           </div>
 
           <nav className="py-3 space-y-1">
-            <span className="block px-3.5 text-[11px] font-semibold uppercase tracking-wider text-[#94AFB5]/70 mb-1.5">
+            <span className="block px-3.5 text-[11px] font-semibold uppercase tracking-wider text-plexivia-muted/70 mb-1.5">
               Menu Navigation
             </span>
             {navItems.map(({ page, label, icon }) => {
@@ -141,8 +141,8 @@ export const MobileDrawer: React.FC = () => {
                     <div
                       className={`w-full flex items-center justify-between rounded-xl text-sm font-medium transition-all ${
                         activePage === 'shop'
-                          ? 'bg-[#58C1C3]/15 text-[#58C1C3] border border-[#58C1C3]/30 font-semibold'
-                          : 'text-[#94AFB5] hover:text-[#F5F7F7] hover:bg-[#122225]'
+                          ? 'bg-plexivia-cyan/15 text-plexivia-cyan border border-plexivia-cyan/30 font-semibold'
+                          : 'text-plexivia-muted hover:text-plexivia-white hover:bg-plexivia-surface'
                       }`}
                     >
                       <button
@@ -156,7 +156,7 @@ export const MobileDrawer: React.FC = () => {
                         type="button"
                         onClick={() => setIsShopExpanded((prev) => !prev)}
                         aria-label="Toggle shop categories"
-                        className="px-3 py-2.5 text-[#94AFB5] hover:text-[#58C1C3] cursor-pointer"
+                        className="px-3 py-2.5 text-plexivia-muted hover:text-plexivia-cyan cursor-pointer"
                       >
                         <ChevronDown
                           className={`w-4 h-4 transition-transform ${isShopExpanded ? 'rotate-180' : ''}`}
@@ -165,10 +165,10 @@ export const MobileDrawer: React.FC = () => {
                     </div>
 
                     {isShopExpanded && (
-                      <div className="mt-1 ml-4 pl-3 border-l border-[#1E373D] space-y-0.5">
+                      <div className="mt-1 ml-4 pl-3 border-l border-plexivia-border space-y-0.5">
                         <button
                           onClick={() => handleNav('shop', 'All')}
-                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-[#97CC6F] hover:bg-[#122225] transition-colors cursor-pointer"
+                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-plexivia-green hover:bg-plexivia-surface transition-colors cursor-pointer"
                         >
                           All Products
                         </button>
@@ -178,10 +178,10 @@ export const MobileDrawer: React.FC = () => {
                           const isSubOpen = expandedCatId === cat.id;
                           return (
                             <div key={cat.id}>
-                              <div className="flex items-center justify-between rounded-lg hover:bg-[#122225] transition-colors">
+                              <div className="flex items-center justify-between rounded-lg hover:bg-plexivia-surface transition-colors">
                                 <button
                                   onClick={() => handleNav('shop', cat.name)}
-                                  className="flex-1 text-left px-3 py-2 text-xs text-[#D6E3E6] hover:text-[#58C1C3] cursor-pointer"
+                                  className="flex-1 text-left px-3 py-2 text-xs text-plexivia-white hover:text-plexivia-cyan cursor-pointer"
                                 >
                                   {cat.name}
                                 </button>
@@ -190,7 +190,7 @@ export const MobileDrawer: React.FC = () => {
                                     type="button"
                                     onClick={() => setExpandedCatId(isSubOpen ? null : cat.id)}
                                     aria-label={`Toggle ${cat.name} subcategories`}
-                                    className="px-2.5 py-2 text-[#94AFB5] hover:text-[#58C1C3] cursor-pointer"
+                                    className="px-2.5 py-2 text-plexivia-muted hover:text-plexivia-cyan cursor-pointer"
                                   >
                                     <ChevronDown
                                       className={`w-3.5 h-3.5 transition-transform ${isSubOpen ? 'rotate-180' : ''}`}
@@ -199,12 +199,12 @@ export const MobileDrawer: React.FC = () => {
                                 )}
                               </div>
                               {hasSubs && isSubOpen && (
-                                <div className="ml-3 pl-2.5 border-l border-[#1E373D]/80 space-y-0.5 my-0.5">
+                                <div className="ml-3 pl-2.5 border-l border-plexivia-border/80 space-y-0.5 my-0.5">
                                   {subs.map((sub) => (
                                     <button
                                       key={sub.id}
                                       onClick={() => handleNav('shop', sub.name)}
-                                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-[#94AFB5] hover:text-[#58C1C3] hover:bg-[#122225] cursor-pointer"
+                                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-plexivia-muted hover:text-plexivia-cyan hover:bg-plexivia-surface cursor-pointer"
                                     >
                                       {sub.name}
                                     </button>
@@ -226,8 +226,8 @@ export const MobileDrawer: React.FC = () => {
                   onClick={() => handleNav(page)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
                     activePage === page
-                      ? 'bg-[#58C1C3]/15 text-[#58C1C3] border border-[#58C1C3]/30 font-semibold'
-                      : 'text-[#94AFB5] hover:text-[#F5F7F7] hover:bg-[#122225]'
+                      ? 'bg-plexivia-cyan/15 text-plexivia-cyan border border-plexivia-cyan/30 font-semibold'
+                      : 'text-plexivia-muted hover:text-plexivia-white hover:bg-plexivia-surface'
                   }`}
                 >
                   {icon}
@@ -238,17 +238,17 @@ export const MobileDrawer: React.FC = () => {
           </nav>
         </div>
 
-        <div className="pt-3 border-t border-[#1E373D]">
+        <div className="pt-3 border-t border-plexivia-border">
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => handleNav('wishlist')}
               aria-label="Wishlist"
               title="Wishlist"
-              className="relative flex items-center justify-center py-2.5 rounded-xl bg-[#58C1C3] hover:bg-[#49aeb0] text-[#0C1618] transition-colors cursor-pointer"
+              className="relative flex items-center justify-center py-2.5 rounded-xl bg-plexivia-cyan hover:bg-plexivia-cyan text-plexivia-dark transition-colors cursor-pointer"
             >
               <Heart className="w-5 h-5" />
               {wishlist.length > 0 && (
-                <span className="absolute top-1.5 right-3 text-[10px] font-bold bg-[#0C1618] text-[#97CC6F] px-1.5 py-0.2 rounded-full">
+                <span className="absolute top-1.5 right-3 text-[10px] font-bold bg-plexivia-dark text-plexivia-green px-1.5 py-0.2 rounded-full">
                   {wishlist.length}
                 </span>
               )}
@@ -260,7 +260,7 @@ export const MobileDrawer: React.FC = () => {
                   onClick={() => handleNav('profile')}
                   aria-label="My Profile"
                   title="My Profile"
-                  className="flex items-center justify-center py-2.5 rounded-xl bg-[#122225] border border-[#1E373D] text-[#94AFB5] hover:text-[#58C1C3] hover:border-[#58C1C3]/40 transition-colors cursor-pointer"
+                  className="flex items-center justify-center py-2.5 rounded-xl bg-plexivia-surface border border-plexivia-border text-plexivia-muted hover:text-plexivia-cyan hover:border-plexivia-cyan/40 transition-colors cursor-pointer"
                 >
                   <User className="w-5 h-5" />
                 </button>
@@ -278,7 +278,7 @@ export const MobileDrawer: React.FC = () => {
                 onClick={() => handleNav('profile')}
                 aria-label="Log In"
                 title="Log In"
-                className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#97CC6F] hover:bg-[#82ba5a] text-[#0C1618] font-bold text-xs transition-colors cursor-pointer"
+                className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-plexivia-green hover:bg-plexivia-green text-plexivia-dark font-bold text-xs transition-colors cursor-pointer"
               >
                 <LogIn className="w-4 h-4" />
                 <span>Log In</span>
