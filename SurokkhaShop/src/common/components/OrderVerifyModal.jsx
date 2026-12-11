@@ -72,11 +72,11 @@ const OrderVerifyModal = ({
 
   if (!open) return null;
 
-  // Redirects the customer directly to WhatsApp with their pre-filled cart and delivery details
+  // Opens WhatsApp in a new tab with the customer's pre-filled cart and delivery details
   const handleWhatsAppRedirect = () => {
     const msg = buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals });
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
-    window.location.href = url;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   // Sends a 6-digit verification OTP to the customer's confirmed email address
