@@ -7,25 +7,31 @@ const str = (v, max = 300) => String(v ?? "").trim().slice(0, max);
 
 const BOT_RX = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|uptime/i;
 
+// Resolves storefront site ("store" vs "shop") from route flag, URL prefix, body, pageUrl, or origin/referer headers
+const resolveProductEventSite = (req, bodySite, pageUrl) => {
+  if (req.productEventSite === "store" || bodySite === "store") return "store";
+  if (req.originalUrl?.startsWith("/store/")) return "store";
+  const hint = `${req.headers?.origin || ""} ${req.headers?.referer || ""} ${pageUrl || ""}`.toLowerCase();
+  if (hint.includes("plexivia")) return "store";
+  return "shop";
+};
 
 // Public storefront endpoint. Accepts { events: [...] } (or a single event) and stores one row per product action.
 export const recordProductEvents = async (req, res) => {
   try {
     const userAgent = str(req.headers?.["user-agent"], 400);
-    // Crawlers and link previews would inflate view counts
     if (BOT_RX.test(userAgent)) return res.json({ status: "success", saved: 0 });
 
     const body = req.body || {};
     const raw = Array.isArray(body.events) ? body.events : [body];
     const ip = extractClientIp(req) || "";
     const { device, os, browser } = parseUserAgent(userAgent);
-    // The StoreWeb route sets this; the shop API leaves it unset
-    const site = req.productEventSite === "store" ? "store" : "shop";
+    const defaultSite = resolveProductEventSite(req, str(body.site, 20).toLowerCase(), str(raw[0]?.pageUrl, 400));
 
     const docs = raw
       .slice(0, 30)
       .map((e) => ({
-        site,
+        site: resolveProductEventSite(req, str(e?.site, 20).toLowerCase(), str(e?.pageUrl, 400)) || defaultSite,
         productKey: str(e?.productKey, 160),
         productName: str(e?.productName, 200),
         eventType: str(e?.eventType, 30),

@@ -9,6 +9,15 @@ const BOT_RX = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|ligh
 
 const SKIPPED_TYPES = ["product", "checkout"];
 
+// Resolves storefront site ("store" vs "shop") from route flag, URL prefix, body, or origin/referer headers
+const resolvePageViewSite = (req, bodySite) => {
+  if (req.pageViewSite === "store" || bodySite === "store") return "store";
+  if (req.originalUrl?.startsWith("/store/")) return "store";
+  const hint = `${req.headers?.origin || ""} ${req.headers?.referer || ""}`.toLowerCase();
+  if (hint.includes("plexivia")) return "store";
+  return "shop";
+};
+
 // Public storefront endpoint: stores one page view for the dashboard's Pages report (never sent to Meta)
 export const recordPageView = async (req, res) => {
   try {
@@ -20,7 +29,7 @@ export const recordPageView = async (req, res) => {
     if (SKIPPED_TYPES.includes(pageType)) return res.json({ status: "success", saved: 0 });
     const { device, os, browser } = parseUserAgent(userAgent);
     await PageViewModel.create({
-      site: req.pageViewSite === "store" ? "store" : "shop",
+      site: resolvePageViewSite(req, str(body.site, 20).toLowerCase()),
       path,
       pageType,
       title: str(body.title, 200),

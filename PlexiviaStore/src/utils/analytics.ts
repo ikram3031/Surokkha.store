@@ -166,7 +166,8 @@ export const trackProductEvents = (
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        events: events.map((e) => ({ visitorId, source, referrer, pageUrl, ...e })),
+        site: 'store',
+        events: events.map((e) => ({ site: 'store', visitorId, source, referrer, pageUrl, ...e })),
       }),
       keepalive: true,
     }).catch(() => {});
@@ -186,6 +187,7 @@ const sendCapiEvent = (
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        site: 'store',
         fbp: getFbp(),
         fbc: getFbc(),
         externalId: getExternalId(),
@@ -224,6 +226,7 @@ export const trackPageView = (page?: PageView): void => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        site: 'store',
         path,
         pageType,
         title: document.title || 'Plexivia.online',

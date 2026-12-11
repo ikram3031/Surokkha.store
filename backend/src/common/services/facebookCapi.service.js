@@ -31,9 +31,19 @@ const toCategoryString = (value) => {
 // The store (plexivia.online) keeps its Meta Pixel in its own settings document, separate from the shop's
 export const STORE_META_PIXEL_KEY = "store-meta-pixel";
 
-// Requests served by the storeWeb API (/store/...) belong to the store
+// Requests served by the storeWeb API (/store/...) or originating from plexivia.online belong to the store
 const isStoreRequest = (...sources) =>
-  sources.some((s) => s === "store" || String(s?.originalUrl || s?.baseUrl || "").startsWith("/store/"));
+  sources.some((s) => {
+    if (!s) return false;
+    if (s === "store") return true;
+    if (typeof s === "object") {
+      if (s.siteKey === "store" || s.metaSite === "store" || s.site === "store" || s.body?.site === "store") return true;
+      if (String(s.originalUrl || s.baseUrl || "").startsWith("/store/")) return true;
+      const hint = `${s.headers?.origin || ""} ${s.headers?.referer || ""} ${s.body?.eventSourceUrl || ""} ${s.clientDomain || ""}`.toLowerCase();
+      if (hint.includes("plexivia")) return true;
+    }
+    return false;
+  });
 
 // Resolves the store's Meta Pixel configuration from its own settings document
 export const getStoreMetaPixelConfig = async () => {

@@ -29,10 +29,9 @@ export const validateOrderPayload = (body) => {
   const isInstore = body.orderType === 'instore';
   const isCustom = body.orderType === 'custom';
   const orderPrefix = String(body.orderPrefix || '').trim().toUpperCase();
-  // Store (ST) marks email optional, and the Shop (SH) mobile checkout does not ask for it at all
-  const isEmailOptional = orderPrefix === 'ST' || orderPrefix === 'SH';
-  // Shop mobile checkout takes district only and Store checkout treats thana as optional
-  const addressOpts = { areaOptional: orderPrefix === 'SH' || orderPrefix === 'ST' };
+  const isStoreSite = String(body.siteKey || '').trim().toLowerCase() === 'store';
+  const isEmailOptional = orderPrefix === 'ST' || orderPrefix === 'SH' || isStoreSite;
+  const addressOpts = { areaOptional: orderPrefix === 'SH' || orderPrefix === 'ST' || isStoreSite };
 
   // 1. Validate billingInfo (Mandatory for online and custom orders)
   const billing = body.billingInfo || {};
@@ -174,17 +173,17 @@ const buildStoreOrderNumber = async () => {
 };
 
 // Which Business Settings ID format an order uses; null for a dashboard-chosen prefix, which keeps its own numbering
-const orderIdType = (orderTypeParam, customPrefix) => {
+const orderIdType = (orderTypeParam, customPrefix, siteOrDomain) => {
   const prefix = String(customPrefix || '').trim().toUpperCase();
   if (orderTypeParam === 'custom' || orderTypeParam === 'co') return 'orderCustom';
   if (orderTypeParam === true || orderTypeParam === 'instore' || orderTypeParam === 'is') return 'orderInstore';
-  if (prefix === 'ST') return 'orderStore';
+  if (prefix === 'ST' || siteOrDomain === 'store') return 'orderStore';
   if (!prefix || prefix === 'SH' || prefix === String(config.sites?.shop?.orderPrefix || '').toUpperCase()) return 'orderShop';
   return null;
 };
 
 export const buildOrderNumber = async (orderTypeParam = false, siteOrDomain = null, customPrefix = null) => {
-  const idType = orderIdType(orderTypeParam, customPrefix);
+  const idType = orderIdType(orderTypeParam, customPrefix, siteOrDomain);
   if (idType) {
     const formatted = await nextFormattedId(idType, (id) => OrderModel.exists({ orderNumber: id }));
     if (formatted) return formatted;

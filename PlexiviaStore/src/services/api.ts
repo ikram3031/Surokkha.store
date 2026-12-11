@@ -61,6 +61,9 @@ export interface CreateOrderPayload {
   total: number;
   notes?: string;
   couponCode?: string;
+  orderPrefix?: string;
+  clientDomain?: string;
+  siteKey?: string;
   fbp?: string;
   fbc?: string | null;
   externalId?: string;

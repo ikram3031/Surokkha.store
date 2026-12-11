@@ -307,6 +307,8 @@ export const useStore = create<StoreState>((set, get) => ({
       total,
       notes: formData.notes,
       couponCode: formData.couponCode,
+      clientDomain: 'plexivia.online',
+      siteKey: 'store',
       ...getTrackingMeta(),
     };
 
