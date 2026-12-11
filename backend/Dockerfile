@@ -20,21 +20,19 @@ WORKDIR /app
 # Set NODE_ENV to production
 ENV NODE_ENV=production
 
+# mongodump for the scheduled R2 database backup (installed before copying src so Docker caches this layer)
+RUN apk add --no-cache mongodb-tools && \
+    addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001 && \
+    mkdir -p /app/public /app/uploads /app/src/uploads
+
 # Copy only necessary files from builder
 COPY --from=builder /app/package.json /app/package-lock.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/src ./src
 
-# mongodump for the scheduled R2 database backup (connects with MONGODB_URI, no docker needed)
-RUN apk add --no-cache mongodb-tools
-
-# Create public and uploads directories for compatibility with existing deployments
-RUN mkdir -p /app/public /app/uploads /app/src/uploads
-
-# Create non-root user for security and set ownership of app directories
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001 && \
-    chown -R nodejs:nodejs /app/public /app/uploads /app/src/uploads
+# Set ownership of writable app directories
+RUN chown -R nodejs:nodejs /app/public /app/uploads /app/src/uploads
 
 USER nodejs
 

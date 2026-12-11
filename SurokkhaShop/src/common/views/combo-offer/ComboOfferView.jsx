@@ -9,7 +9,7 @@ import {
   SITE_CONFIG, trackSitePage, trackProductEvents,
   trackAddToCart, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead,
 } from './comboCompat.js';
-import { getCheckoutSessionId, resetCheckoutSession, getFbp, getFbc, getExternalId, getFbLoginId } from '../../utils/analytics';
+import { getCheckoutSessionId, resetCheckoutSession, getFbp, getFbc, getExternalId, getFbLoginId, syncMetaUserProperties } from '../../utils/analytics';
 import { ORDER_PREFIX, PAYMENT_METHOD } from '../../checkout-core/config';
 import { collectClientSignals } from '../../checkout-core/botGuard';
 
@@ -301,6 +301,7 @@ const ComboOfferView = () => {
       fbc: getFbc() || undefined,
       fb_login_id: getFbLoginId() || undefined,
       externalId: getExternalId() || undefined,
+      eventSourceUrl: window.location.href,
       siteKey: SITE_CONFIG.siteKey,
       clientDomain: SITE_CONFIG.domain,
       orderPrefix: ORDER_PREFIX,
@@ -340,6 +341,7 @@ const ComboOfferView = () => {
     const v = validate();
     if (!v) return;
     const lines = trackLines();
+    syncMetaUserProperties({ phone: v.phone, name: v.name });
     trackInitiateCheckout(lines, sub);
     submittingRef.current = true;
     sendLeadOrder(v);
