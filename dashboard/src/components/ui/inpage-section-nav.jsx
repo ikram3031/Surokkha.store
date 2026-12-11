@@ -27,7 +27,7 @@ export function InpageSectionNav({ sections, activeId, onChange, children, class
       <nav
         ref={navRef}
         aria-label="Section navigation"
-        className="relative flex flex-row gap-1 overflow-x-auto pb-1 lg:sticky lg:top-2 lg:flex-col lg:overflow-visible lg:rounded-xl lg:border lg:border-border/60 lg:bg-card lg:p-2 lg:pb-2"
+        className="sticky top-0 z-10 flex flex-row gap-1 overflow-x-auto bg-background/95 py-2 backdrop-blur-xs lg:top-0 lg:max-h-[calc(100svh-5rem)] lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:rounded-xl lg:border lg:border-border/60 lg:bg-card lg:p-2 lg:backdrop-blur-none"
       >
         {groups.map((group) => (
           <div key={group.key || 'default'} className="contents lg:flex lg:flex-col lg:gap-1 lg:[&:not(:first-child)]:mt-2">

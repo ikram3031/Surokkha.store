@@ -8,7 +8,7 @@ import { useCheckoutLead, noteCheckoutAction } from '../checkout-core';
 import { useTranslation } from '../i18n/useTranslation';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { fetchCheckoutDetails, getCustomerToken } from '../utils/customerAuth';
-import OrderVerifyModal from '../components/OrderVerifyModal';
+import OrderVerifyModal, { WHATSAPP_NUMBER, buildWhatsAppOrderMessage } from '../components/OrderVerifyModal';
 
 // Checkout view handling customer details, shipping address, coupon codes, and order placement
 const CheckoutView = () => {
@@ -55,6 +55,9 @@ const CheckoutView = () => {
   const [phoneError, setPhoneError] = useState('');
   const [shipPhoneError, setShipPhoneError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const [isSpamPhone, setIsSpamPhone] = useState(false);
+  const [isSpamEmail, setIsSpamEmail] = useState(false);
+  const isSpamUser = isSpamPhone || isSpamEmail;
 
   // Phones get the short checkout (name, phone, address, district); desktop keeps the full form
   const MOBILE_QUERY = '(max-width: 767px)';
@@ -185,18 +188,31 @@ const CheckoutView = () => {
   const loadingText = isBn ? 'লোড হচ্ছে...' : 'Loading...';
   const selectDistrictFirstText = isBn ? 'আগে জেলা নির্বাচন করুন' : 'Select district first';
 
+  // Checks whether the selected district is Dhaka (which requires picking a Pathao thana/area from the dropdown)
+  const isDhakaDistrict = (d) => String(d || '').trim().toLowerCase() === 'dhaka';
+  const isBillingDhaka = isDhakaDistrict(shippingInfo.district);
+
   // District/thana must be picked from the dropdown lists
   const getLocationErrors = () => {
     const errs = {};
     const districtMsg = isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার জেলা নির্বাচন করুন' : 'Please select your district from the list';
+    const dhakaThanaMsg = isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার থানা / এলাকা নির্বাচন করুন' : 'Please select your thana / area from the list';
     const thanaMsg = isBn ? 'থানা / উপজেলার নাম লিখুন' : 'Enter your thana / upazila';
-    const check = (district, thana, dKey, tKey) => {
-      if (!district || !DISTRICT_NAMES.includes(district)) errs[dKey] = districtMsg;
-      else if (!isMobile && String(thana || '').trim().length < 2) errs[tKey] = thanaMsg;
+    const check = (district, thana, dKey, tKey, thanaOptions) => {
+      if (!district || !DISTRICT_NAMES.includes(district)) {
+        errs[dKey] = districtMsg;
+      } else if (isDhakaDistrict(district)) {
+        const cleanThana = String(thana || '').trim();
+        if (!cleanThana || (thanaOptions.length > 0 && !thanaOptions.includes(cleanThana))) {
+          errs[tKey] = dhakaThanaMsg;
+        }
+      } else if (!isMobile && String(thana || '').trim().length < 2) {
+        errs[tKey] = thanaMsg;
+      }
     };
-    check(shippingInfo.district, shippingInfo.thana, 'district', 'thana');
+    check(shippingInfo.district, shippingInfo.thana, 'district', 'thana', billingThanas.options);
     if (!sameAsBilling) {
-      check(shippingAddress.district, shippingAddress.thana, 'shipDistrict', 'shipThana');
+      check(shippingAddress.district, shippingAddress.thana, 'shipDistrict', 'shipThana', shippingThanas.options);
     }
     return errs;
   };
@@ -224,12 +240,16 @@ const CheckoutView = () => {
   // Email typed: check it against the fake-order / spam lists (block by phone or email only, never IP)
   const checkBlockedEmail = async (value) => {
     const trimmed = (value || '').trim().toLowerCase();
-    if (!trimmed || validateEmail(trimmed)) return;
+    if (!trimmed || validateEmail(trimmed)) {
+      setIsSpamEmail(false);
+      return;
+    }
     try {
       const cleanBase = (SITE_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
       const res = await fetch(`${cleanBase}/api/v1/orders/check-phone?email=${encodeURIComponent(trimmed)}`);
       if (res.ok) {
         const json = await res.json();
+        setIsSpamEmail(Boolean(json.isSpam));
         if (json.isFake) setEmailError(json.message || (isBn ? 'অনুগ্রহ করে অন্য একটি ইমেইল ব্যবহার করুন।' : 'Please use a different email.'));
       }
     } catch (_) {}
@@ -268,17 +288,22 @@ const CheckoutView = () => {
     return '';
   };
 
+  // Checks whether the entered phone number is on the spam or fake-order list
   const checkFakePhone = async (phoneToCheck) => {
     const raw = convertBnToEnDigits(phoneToCheck || '').trim();
     const digits = raw.replace(/\D/g, '');
     const corePhone = digits.length >= 10 ? digits.slice(-10) : digits;
-    if (corePhone.length < 10) return;
+    if (corePhone.length < 10) {
+      setIsSpamPhone(false);
+      return;
+    }
 
     try {
       const cleanBase = (SITE_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
       const res = await fetch(`${cleanBase}/api/v1/orders/check-phone?phone=${encodeURIComponent(corePhone)}`);
       if (res.ok) {
         const json = await res.json();
+        setIsSpamPhone(Boolean(json.isSpam));
         if (json.isFake) {
           const fakeMsg = json.isSpam && json.message ? json.message : isBn
             ? 'অনুগ্রহ করে অন্য একটি বৈধ ফোন নম্বর ব্যবহার করুন।'
@@ -328,6 +353,7 @@ const CheckoutView = () => {
     const suffix = sanitizeBdPhoneSuffix(value);
     const fullPhone = suffix ? `01${suffix}` : '';
     setShippingInfo({ phone: fullPhone });
+    setIsSpamPhone(false);
     clearTimeout(phoneTimerRef.current);
     if (!suffix) {
       setPhoneError('');
@@ -359,7 +385,7 @@ const CheckoutView = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (isSubmittingRef.current || isProcessing) return;
+    if (isSubmittingRef.current || isProcessing || isSpamUser) return;
 
     let billingPh = shippingInfo.phone || '';
     let shipPh = shippingAddress.phone || '';
@@ -486,6 +512,7 @@ const CheckoutView = () => {
       isSubmittingRef.current = false;
       setIsProcessing(false);
       if (err?.code === 'CONTACT_REQUIRED') {
+        if (err.reason === 'spam') setIsSpamPhone(true);
         setContactModal({ reason: err.reason, message: err.message });
         return;
       }
@@ -497,6 +524,45 @@ const CheckoutView = () => {
         userMsg = rawMsg;
       }
       showToast(userMsg);
+    }
+  };
+
+  // Submits a pending order as a lead when the customer chooses WhatsApp confirmation
+  const executeWhatsAppOrder = async () => {
+    trackCheckoutClickedPurchase(cart, products, totals, {
+      name: shippingInfo.fullName,
+      phone: shippingInfo.phone,
+      email: shippingInfo.email,
+      address: shippingInfo.address,
+      district: shippingInfo.district,
+      thana: shippingInfo.thana,
+    });
+
+    isSubmittingRef.current = true;
+    setIsProcessing(true);
+
+    try {
+      const result = await submitOrder();
+      setVerifyModalOpen(false);
+      return result;
+    } catch (err) {
+      isSubmittingRef.current = false;
+      setIsProcessing(false);
+      setVerifyModalOpen(false);
+      if (err?.code === 'CONTACT_REQUIRED') {
+        if (err.reason === 'spam') setIsSpamPhone(true);
+        setContactModal({ reason: err.reason, message: err.message });
+        return null;
+      }
+      const rawMsg = err?.message || '';
+      let userMsg = t('checkout.error_order_failed');
+      if (rawMsg.toLowerCase().includes('failed to fetch') || rawMsg.toLowerCase().includes('networkerror')) {
+        userMsg = t('checkout.error_network');
+      } else if (rawMsg) {
+        userMsg = rawMsg;
+      }
+      showToast(userMsg);
+      return null;
     }
   };
 
@@ -516,6 +582,7 @@ const CheckoutView = () => {
         totals={totals}
         onClose={() => setVerifyModalOpen(false)}
         onEmailVerified={executeVerifiedOrder}
+        onWhatsAppConfirm={executeWhatsAppOrder}
       />
 
       {/* Portalled to <body> so no transformed parent traps it under the header/footer; solid black covers the whole screen */}
@@ -661,6 +728,7 @@ const CheckoutView = () => {
                       const value = e.target.value;
                       setShippingInfo({ email: value });
                       setEmailError('');
+                      setIsSpamEmail(false);
                       clearTimeout(emailTimerRef.current);
                       emailTimerRef.current = setTimeout(() => { setEmailError(validateEmail(value)); checkBlockedEmail(value); }, 1000);
                     }}
@@ -712,9 +780,10 @@ const CheckoutView = () => {
                     value={shippingInfo.district || ''}
                     options={DISTRICT_NAMES}
                     onSelect={(name) => {
-                      setShippingInfo({ district: name });
+                      const patch = { district: name };
+                      if (name !== shippingInfo.district) patch.thana = '';
+                      setShippingInfo(patch);
                       clearFieldError('district', 'thana');
-                      // Typed text that is not in the list gets cleared: say so right away on mobile
                       if (!name) liveFieldError('district', isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার জেলা নির্বাচন করুন' : 'Please select your district from the list');
                     }}
                     onOpenChange={setIsDistrictOpen}
@@ -725,24 +794,41 @@ const CheckoutView = () => {
                   />
                 </div>
                 
-                {/* Thana: typed by the customer; the thana list is offered as suggestions (optional on mobile) */}
                 <div>
                   <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingThana">
-                    {t('checkout.thana')} {isMobile ? <span className="font-medium text-black">{isBn ? '(ঐচ্ছিক)' : '(optional)'}</span> : <span className="text-rose-500">*</span>}
+                    {t('checkout.thana')} {isBillingDhaka || !isMobile ? <span className="text-rose-500">*</span> : <span className="font-medium text-black">{isBn ? '(ঐচ্ছিক)' : '(optional)'}</span>}
                   </label>
-                  <input
-                    type="text"
-                    id="billingThana"
-                    list="billingThanaList"
-                    autoComplete="address-level3"
-                    value={shippingInfo.thana || ''}
-                    onChange={(e) => { setShippingInfo({ thana: e.target.value }); clearFieldError('thana'); }}
-                    placeholder={isBn ? 'যেমন: মিরপুর, সাভার' : 'e.g. Mirpur, Savar'}
-                    className={`w-full text-base bg-zinc-50 border ${fieldErrors.thana ? 'border-rose-500' : 'border-zinc-300'} rounded-xl px-4 py-3 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 transition`}
-                  />
-                  <datalist id="billingThanaList">
-                    {billingThanas.options.map((o) => <option key={o} value={o} />)}
-                  </datalist>
+                  {isBillingDhaka ? (
+                    <LocationSelect
+                      id="billingThana"
+                      value={shippingInfo.thana || ''}
+                      options={billingThanas.options}
+                      onSelect={(name) => {
+                        setShippingInfo({ thana: name });
+                        clearFieldError('thana');
+                      }}
+                      onOpenChange={setIsThanaOpen}
+                      placeholder={billingThanas.loading ? loadingText : (isBn ? 'থানা / এলাকা নির্বাচন করুন' : 'Select thana / area')}
+                      error={fieldErrors.thana}
+                      emptyText={noMatchText}
+                    />
+                  ) : (
+                    <>
+                      <input
+                        type="text"
+                        id="billingThana"
+                        list="billingThanaList"
+                        autoComplete="address-level3"
+                        value={shippingInfo.thana || ''}
+                        onChange={(e) => { setShippingInfo({ thana: e.target.value }); clearFieldError('thana'); }}
+                        placeholder={isBn ? 'যেমন: মিরপুর, সাভার' : 'e.g. Mirpur, Savar'}
+                        className={`w-full text-base bg-zinc-50 border ${fieldErrors.thana ? 'border-rose-500' : 'border-zinc-300'} rounded-xl px-4 py-3 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 transition`}
+                      />
+                      <datalist id="billingThanaList">
+                        {billingThanas.options.map((o) => <option key={o} value={o} />)}
+                      </datalist>
+                    </>
+                  )}
                   {fieldErrors.thana && <p className="mt-1 text-sm text-rose-600 font-semibold">{fieldErrors.thana}</p>}
                 </div>
               </div>
@@ -1121,28 +1207,42 @@ const CheckoutView = () => {
                 </label>
                 {fieldErrors.terms && <p className="text-sm text-rose-600 font-semibold">{fieldErrors.terms}</p>}
 
-                <button
-                  type="submit" 
-                  disabled={isProcessing}
-                  className={`w-full bg-brand-700 hover:bg-brand-800 disabled:opacity-60 text-white font-bold text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer`}
-                >
-                  {isProcessing ? (
-                    <>
-                      <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{t('checkout.placing_order')}</span>
-                    </>
-                  ) : (
-                    <>
-                      <svg className="w-5 h-5 text-rose-300" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                      <span>{t('checkout.confirm_order', 'অর্ডার কনফার্ম করুন')} · {formatPrice(totals.grandTotal)}</span>
-                    </>
-                  )}
-                </button>
+                {isSpamUser ? (
+                  <a
+                    href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-[#25D366] hover:bg-[#1fb858] text-white font-bold text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg transition flex items-center justify-center gap-2.5 cursor-pointer"
+                  >
+                    <svg className="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24">
+                      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                    </svg>
+                    <span>{isBn ? 'WhatsApp-এ অর্ডার করুন' : 'Order via WhatsApp'}</span>
+                  </a>
+                ) : (
+                  <button
+                    type="submit" 
+                    disabled={isProcessing}
+                    className={`w-full bg-brand-700 hover:bg-brand-800 disabled:opacity-60 text-white font-bold text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer`}
+                  >
+                    {isProcessing ? (
+                      <>
+                        <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                        </svg>
+                        <span>{t('checkout.placing_order')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-5 h-5 text-rose-300" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                        <span>{t('checkout.confirm_order', 'অর্ডার কনফার্ম করুন')} · {formatPrice(totals.grandTotal)}</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
 
             </div>

@@ -84,7 +84,7 @@ const HomeView = () => {
 
       {/* 3 DEDICATED FEATURE CARDS (Directly Under Hero Slider, White Theme) */}
       {/* SPECIAL OFFERS (products with a dashboard offer price) */}
-      <CategoryShowcase />
+      {false && <CategoryShowcase />}
 
       <section className="bg-[#0b0a0e] mt-6 sm:mt-10 py-6 sm:py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">

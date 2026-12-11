@@ -212,7 +212,8 @@ const ComboOfferView = () => {
       const res = await fetch(`${base}/api/v1/orders/check-phone?phone=${encodeURIComponent(phone.slice(-10))}`);
       if (!res.ok) return;
       const json = await res.json();
-      if (json.isFake) setBlockedPhone({ phone, message: json.isSpam ? SPAM_PHONE_MSG : FAKE_PHONE_MSG });
+      if (json.isFake) setBlockedPhone({ phone, isSpam: Boolean(json.isSpam), message: json.isSpam ? SPAM_PHONE_MSG : FAKE_PHONE_MSG });
+      else setBlockedPhone((prev) => (prev?.phone === phone ? null : prev));
     } catch (_) { return; }
   };
 
@@ -562,11 +563,18 @@ const ComboOfferView = () => {
                   </label>
                 </div>
 
-                <button type="submit" className={`btn btn-primary submit${sending ? ' loading' : ''}`} disabled={sending}>
-                  <span className="spinner" />
-                  <span className="btn-ico" style={{ display: 'inline-flex' }}><IconCheck w={2.2} /></span>
-                  <span>অর্ডার কনফার্ম করুন</span>
-                </button>
+                {phoneBlocked?.isSpam ? (
+                  <a href={waOrderLink} target="_blank" rel="noopener noreferrer" className="btn btn-wa submit">
+                    <IconWa />
+                    <span>WhatsApp-এ অর্ডার করুন</span>
+                  </a>
+                ) : (
+                  <button type="submit" className={`btn btn-primary submit${sending ? ' loading' : ''}`} disabled={sending}>
+                    <span className="spinner" />
+                    <span className="btn-ico" style={{ display: 'inline-flex' }}><IconCheck w={2.2} /></span>
+                    <span>অর্ডার কনফার্ম করুন</span>
+                  </button>
+                )}
                 <div className={`form-err${failed ? ' show' : ''}`}>দুঃখিত, অর্ডার পাঠানো যায়নি। আবার চেষ্টা করুন, অথবা <a href={failed || '#'} target="_blank" rel="noopener noreferrer">WhatsApp-এ অর্ডার দিন</a>।</div>
                 <p className="form-foot">অর্ডার করতে সমস্যা? <a href={waOrderLink} target="_blank" rel="noopener noreferrer"><b>WhatsApp-এ মেসেজ দিন</b></a></p>
               </form>
