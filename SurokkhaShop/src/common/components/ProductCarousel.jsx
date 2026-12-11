@@ -3,12 +3,9 @@ import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 import ProductCard from './ProductCard';
 import ProductCardSkeleton from './ProductCardSkeleton';
-import { isMoProduct } from '../utils/moProducts';
 
-// Renders the curated product carousel.
-// mode="default" → non-combo wellness products (shuffled)
-// mode="combo"   → combo packs only (stable order)
-const ProductCarousel = ({ maxItems = 10, mode = 'default' }) => {
+// Renders the curated product section (mode="default" shows items collection; mode="combo" shows combo packs)
+const ProductCarousel = ({ maxItems = 6, mode = 'default' }) => {
   const isComboMode = mode === 'combo';
   const products = useStore((state) => state.products);
   const productKeys = useStore((state) => state.productKeys);
@@ -26,10 +23,6 @@ const ProductCarousel = ({ maxItems = 10, mode = 'default' }) => {
 
     const seenIds = new Set();
     const collected = [];
-    const mo3Keys = new Set([
-      'mo-smart-pack-18-pcs',
-      'mo-smart-pack-15-pcs'
-    ]);
 
     const isComboProduct = (p, key) => Boolean(
       (p.category && String(typeof p.category === 'object' ? p.category.name : p.category).toLowerCase().includes('combo')) ||
@@ -55,14 +48,11 @@ const ProductCarousel = ({ maxItems = 10, mode = 'default' }) => {
 
       const isCombo = isComboProduct(p, key);
       const isItem = p.itemType === 'item' || p.type === 'item' || p.entityType === 'item';
-      if (isItem) continue;
 
       if (isComboMode) {
-        if (!isCombo) continue;
+        if (isItem || !isCombo) continue;
       } else {
-        if (isCombo) continue;
-        const isMo = isMoProduct(p, key) || mo3Keys.has(key) || mo3Keys.has(p.slug) || mo3Keys.has(p.did);
-        if (isMo) continue;
+        if (!isItem) continue;
       }
 
       const uniqueId = p.did || p.slug || p._id || key;
@@ -70,39 +60,10 @@ const ProductCarousel = ({ maxItems = 10, mode = 'default' }) => {
       seenIds.add(uniqueId);
 
       collected.push(key);
+      if (collected.length >= maxItems) break;
     }
 
-    // Combo mode: keep a stable order so the star combo stays consistent
-    if (isComboMode) {
-      return collected.slice(0, maxItems);
-    }
-
-    // Default mode fallback: if too few, include any remaining active in-stock non-combo products
-    if (collected.length < 3) {
-      for (const key of productKeys) {
-        const p = products[key];
-        if (!p || p.isActive === false || p.status === 'inactive') continue;
-        const isItem = p.itemType === 'item' || p.type === 'item' || p.entityType === 'item';
-        if (isItem) continue;
-        const isOutOfStock = Boolean(
-          p.isOutOfStock === true ||
-          p.stockStatus === 'outofstock' ||
-          p.stockStatus === 'out_of_stock' ||
-          (p.stockStatus !== 'instock' && (p.stockAmount === 0 || p.stock === 0))
-        );
-        if (isOutOfStock) continue;
-        const isCombo = key.toLowerCase().includes('combo') || (p.name && p.name.toLowerCase().includes('combo'));
-        if (isCombo) continue;
-        const uniqueId = p.did || p.slug || p._id || key;
-        if (!seenIds.has(uniqueId)) {
-          seenIds.add(uniqueId);
-          collected.push(key);
-        }
-      }
-    }
-
-    // productKeys are most-ordered first, so the carousel opens with the best sellers
-    return collected.slice(0, maxItems);
+    return collected;
   }, [productKeys, products, maxItems, isComboMode]);
 
   const checkScrollability = () => {
@@ -279,12 +240,12 @@ const ProductCarousel = ({ maxItems = 10, mode = 'default' }) => {
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
             {isLoadingProducts ? (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 w-full flex-shrink-0 snap-start">
-                {Array.from({ length: 4 }).map((_, idx) => <ProductCardSkeleton key={`other-skeleton-${idx}`} />)}
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6 w-full flex-shrink-0 snap-start">
+                {Array.from({ length: maxItems }).map((_, idx) => <ProductCardSkeleton key={`other-skeleton-${idx}`} />)}
               </div>
             ) : (
               pages.map((pageKeys, i) => (
-                <div key={`other-page-${i}`} className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 content-start w-full flex-shrink-0 snap-start">
+                <div key={`other-page-${i}`} className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6 content-start w-full flex-shrink-0 snap-start">
                   {pageKeys.map((key) => <ProductCard key={`other-${key}`} productKey={key} className="h-full" />)}
                 </div>
               ))

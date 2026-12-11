@@ -17,11 +17,12 @@ export default function PromoComboBanner() {
   const products = useStore((state) => state.products);
   const { isBn, formatPrice, formatNumber, getLocalizedName } = useTranslation();
 
-  // Site-wide featured combo (Smart Pack / Combo Pack)
-  const activeCombo = getFeaturedCombo(products);
+  const isActiveProd = (p) => Boolean(p && p.isActive !== false && !p.isOutOfStock && p.stockStatus !== 'outofstock' && p.stockStatus !== 'out_of_stock' && p.stockAmount !== 0);
+  const ultimate30 = products['ultimate-30'] || Object.values(products).find((p) => isActiveProd(p) && /3-in-1/i.test(`${p.slug || ''} ${p.name || ''}`) && /30/.test(`${p.slug || ''} ${p.name || ''}`));
+  const activeCombo = (isActiveProd(ultimate30) ? ultimate30 : null) || getFeaturedCombo(products);
 
-  const comboKey = activeCombo?.slug || activeCombo?.id || 'mo-smart-pack-18-pcs';
-  const comboProd = activeCombo || products[comboKey] || products['mo-smart-pack-18-pcs'] || products['mo-combo-pack'];
+  const comboKey = activeCombo?.slug || activeCombo?.id || 'ultimate-30';
+  const comboProd = activeCombo || products[comboKey];
 
   if (!comboProd || comboProd.isActive === false || comboProd.isOutOfStock || comboProd.stockStatus === 'outofstock' || comboProd.stockStatus === 'out_of_stock' || comboProd.stockAmount === 0) {
     return null;
@@ -174,10 +175,10 @@ export default function PromoComboBanner() {
               ) : savingsAmount > 0 ? (
                 <div className="text-right">
                   <div className="inline-block bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-xs sm:text-sm px-3 py-1 rounded-xl shadow-md">
-                    {isBn ? `নগদ ৳${savingsAmount} সাশ্রয় (${savingsPercent}% ছাড়)` : `Save ৳${savingsAmount} (${savingsPercent}% OFF)`}
+                    {isBn ? `নগদ ৳${formatNumber(savingsAmount)} সাশ্রয় (${formatNumber(savingsPercent)}% ছাড়)` : `Save ৳${savingsAmount} (${savingsPercent}% OFF)`}
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1">
-                    {isBn ? `রেগুলার: ৳${currentRegularPrice}` : `Regular: ৳${currentRegularPrice}`}
+                    {isBn ? `রেগুলার: ৳${formatNumber(currentRegularPrice)}` : `Regular: ৳${currentRegularPrice}`}
                   </div>
                 </div>
               ) : null}
