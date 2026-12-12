@@ -255,6 +255,20 @@ const getCookie = (req, name) => {
   return match ? decodeURIComponent(match[1]) : "";
 };
 
+const FBC_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+
+// Validates a Meta fbc value without altering its case or fbclid payload; drops malformed or expired values
+const sanitizeFbc = (raw) => {
+  const val = String(raw || "").trim();
+  if (!val || !/^fb\.\d+\.\d+\.[^\s%]+$/.test(val)) return "";
+  const parts = val.split(".");
+  const ts = Number(parts[2]);
+  const clickId = parts.slice(3).join(".");
+  if (!Number.isFinite(ts) || Date.now() - ts > FBC_MAX_AGE_MS || ts > Date.now() + 86400000) return "";
+  if (clickId.length < 10) return "";
+  return val;
+};
+
 // Browser visitor id (_sk_ext_id) that the storefront pixel is initialised with. CAPI events lead with
 // this same id so Meta matches each server event to its pixel twin; a known member/customer id follows.
 export const resolveExternalIds = (user = {}, req = null, ...fallbacks) => {
@@ -406,7 +420,7 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
     const clientUserAgent = req?.headers?.["user-agent"] || tracking.userAgent || "";
 
     const fbp = req?.body?.fbp || req?.query?.fbp || getCookie(req, "_fbp") || tracking.fbp || "";
-    const fbc = req?.body?.fbc || req?.query?.fbc || getCookie(req, "_fbc") || tracking.fbc || "";
+    const fbc = sanitizeFbc(req?.body?.fbc || req?.query?.fbc || getCookie(req, "_fbc") || tracking.fbc || "");
     const fbLoginId = extractFbLoginId(order, req);
 
     const rawEmail = (
@@ -684,7 +698,7 @@ export const sendServerViewContentEvent = async ({
     const clientIp = extractClientIp(req);
     const clientUserAgent = req?.headers?.["user-agent"] || "";
     const fbp = req?.body?.fbp || req?.query?.fbp || getCookie(req, "_fbp") || "";
-    const fbc = req?.body?.fbc || req?.query?.fbc || getCookie(req, "_fbc") || "";
+    const fbc = sanitizeFbc(req?.body?.fbc || req?.query?.fbc || getCookie(req, "_fbc") || "");
     const fbLoginId = extractFbLoginId(user, req);
 
     const userData = {
@@ -806,7 +820,7 @@ export const sendServerAddToCartEvent = async ({
     const clientIp = extractClientIp(req);
     const clientUserAgent = req?.headers?.["user-agent"] || "";
     const fbp = req?.body?.fbp || req?.query?.fbp || getCookie(req, "_fbp") || "";
-    const fbc = req?.body?.fbc || req?.query?.fbc || getCookie(req, "_fbc") || "";
+    const fbc = sanitizeFbc(req?.body?.fbc || req?.query?.fbc || getCookie(req, "_fbc") || "");
     const fbLoginId = extractFbLoginId(user, req);
 
     const userData = {
@@ -915,7 +929,7 @@ const sendServerCheckoutFunnelEvent = async ({ eventName = 'InitiateCheckout', c
     const clientIp = extractClientIp(req);
     const clientUserAgent = req?.headers?.['user-agent'] || '';
     const fbp = req?.body?.fbp || req?.query?.fbp || getCookie(req, '_fbp') || '';
-    const fbc = req?.body?.fbc || req?.query?.fbc || getCookie(req, '_fbc') || '';
+    const fbc = sanitizeFbc(req?.body?.fbc || req?.query?.fbc || getCookie(req, '_fbc') || '');
     const fbLoginId = extractFbLoginId(user, req);
 
     const userData = {
@@ -998,7 +1012,7 @@ export const sendServerAddPaymentInfoEvent = async ({ customData, req = null, ev
     const clientIp = extractClientIp(req);
     const clientUserAgent = req?.headers?.['user-agent'] || '';
     const fbp = req?.body?.fbp || req?.query?.fbp || getCookie(req, '_fbp') || '';
-    const fbc = req?.body?.fbc || req?.query?.fbc || getCookie(req, '_fbc') || '';
+    const fbc = sanitizeFbc(req?.body?.fbc || req?.query?.fbc || getCookie(req, '_fbc') || '');
     const fbLoginId = extractFbLoginId(user, req);
 
     const userData = {

@@ -135,8 +135,30 @@
       s.parentNode.insertBefore(t, s)
     }(window, document, 'script',
       'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '2225748248325264');
-    fbq('track', 'PageView');
+    fbq('set', 'autoConfig', false, '2225748248325264');
+    var skExtId = '';
+    try {
+      skExtId = localStorage.getItem('_sk_ext_id') || '';
+      if (!skExtId) {
+        skExtId = 'sk_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+        localStorage.setItem('_sk_ext_id', skExtId);
+      }
+    } catch (e) {}
+    var am = { country: 'bd', ct: 'dhaka', st: 'dhaka' };
+    if (skExtId) am.external_id = skExtId;
+    try {
+      var ph = (localStorage.getItem('_sk_user_phone') || '').replace(/\D/g, '').replace(/^0+/, '');
+      if (ph) am.ph = ph.indexOf('880') === 0 ? ph : (ph.indexOf('1') === 0 ? '880' + ph : ph);
+      var em = (localStorage.getItem('_sk_user_email') || '').trim().toLowerCase();
+      if (em) am.em = em;
+      var nm = (localStorage.getItem('_sk_user_name') || '').trim().toLowerCase().split(/\s+/);
+      if (nm[0]) { am.fn = nm[0]; am.ln = nm.slice(1).join(' ') || nm[0]; }
+      var ds = (localStorage.getItem('_sk_user_district') || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (ds) { am.ct = ds; am.st = ds; }
+    } catch (e) {}
+    var skPvId = 'pv_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+    fbq('init', '2225748248325264', am);
+    fbq('track', 'PageView', {}, { eventID: skPvId });
   </script>
   <!-- End Meta Pixel Code -->
 </head>

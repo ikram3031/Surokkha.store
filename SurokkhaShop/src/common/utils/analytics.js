@@ -29,26 +29,32 @@ function getCookie(name) {
 // Meta ignores a click id older than 90 days, so an fbc older than that is not worth sending
 const FBC_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 
-// An fbc is "fb.1.<click time ms>.<fbclid>"; it is usable only while that click is under 90 days old
-function isFreshFbc(fbc) {
-  const clickedAt = Number(String(fbc || '').split('.')[2]);
-  return Number.isFinite(clickedAt) && Date.now() - clickedAt < FBC_MAX_AGE_MS;
-}
+// Extracts raw fbclid from the query string without mutating '+' or percent-encoded characters
+const readRawFbclid = () => {
+  if (!isBrowser || !window.location.search) return '';
+  const match = window.location.search.match(/(?:^|[?&])fbclid=([^&#]*)/);
+  return match ? match[1].trim() : '';
+};
 
-// Helper: Get the click id Meta should attribute this visit to.
-// The fbclid in the URL is the visitor's latest ad click, so it wins over a cookie left by an earlier
-// click; sending the older one is what Meta reports as a "modified fbclid value in fbc parameter".
-export function getFbc() {
-  const fbclid = isBrowser && window.location.search ? new URLSearchParams(window.location.search).get('fbclid') : '';
+// Returns true when an fbc string has Meta's exact unmodified fb.<index>.<ms>.<fbclid> format and is under 90 days old
+const isFreshFbc = (fbc) => {
+  const value = String(fbc || '').trim();
+  if (!/^fb\.\d+\.\d+\.[^\s%]+$/.test(value)) return false;
+  const clickedAt = Number(value.split('.')[2]);
+  return Number.isFinite(clickedAt) && Date.now() - clickedAt < FBC_MAX_AGE_MS;
+};
+
+// Returns the unmodified fbc value for Meta attribution without URL-encoding or mutating fbclid
+export const getFbc = () => {
+  const fbclid = readRawFbclid();
   const fbcCookie = getCookie('_fbc');
 
-  if (fbclid) {
-    // Same click as the cookie already holds (e.g. the Meta pixel wrote it): keep its original click time
-    if (fbcCookie && fbcCookie.endsWith(`.${fbclid}`)) return fbcCookie;
+  if (fbclid && !/[\s%]/.test(fbclid)) {
+    if (fbcCookie && isFreshFbc(fbcCookie) && fbcCookie.endsWith(`.${fbclid}`)) return fbcCookie;
     const generatedFbc = `fb.1.${Date.now()}.${fbclid}`;
     safeStorageSet('_sk_fbc', generatedFbc);
     try {
-      document.cookie = `_fbc=${encodeURIComponent(generatedFbc)}; path=/; max-age=7776000; SameSite=Lax`;
+      document.cookie = `_fbc=${generatedFbc}; path=/; max-age=7776000; SameSite=Lax`;
     } catch (_) {}
     return generatedFbc;
   }
@@ -57,7 +63,7 @@ export function getFbc() {
   const storedFbc = safeStorageGet('_sk_fbc');
   if (storedFbc && isFreshFbc(storedFbc)) return storedFbc;
   return null;
-}
+};
 
 // Immediately capture fbclid on script load if present
 if (isBrowser) {
