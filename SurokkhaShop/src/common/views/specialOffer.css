@@ -171,7 +171,7 @@ a{color:inherit}
 .sum-prod p{margin-top:4px;font-size:14px;color:rgba(255,245,247,.65)}
 .pack-pick-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;font-weight:700;color:#fff}
 .pack-pick-head small{font-size:13px;font-weight:500;color:rgba(255,245,247,.6)}
-.pack-list{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pack-list{margin-top:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .pack-opt{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:12px 10px;border-radius:14px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.12);cursor:pointer;transition:border-color .2s,background .2s}
 .pack-opt input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .pack-opt.on{background:rgba(225,29,72,.16);border-color:rgba(251,113,133,.8)}

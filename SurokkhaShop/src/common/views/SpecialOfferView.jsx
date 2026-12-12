@@ -21,7 +21,7 @@ const PACKS = [
     perVariant: 4,
     pcs: 12,
     regularPrice: 540,
-    offerPrice: 456,
+    offerPrice: 450,
     freeDelivery: false,
     maxQty: 5,
   },
@@ -36,7 +36,7 @@ const PACKS = [
     perVariant: 6,
     pcs: 18,
     regularPrice: 810,
-    offerPrice: 648,
+    offerPrice: 640,
     freeDelivery: true,
     maxQty: 5,
   },
@@ -51,7 +51,7 @@ const PACKS = [
     perVariant: 8,
     pcs: 24,
     regularPrice: 1080,
-    offerPrice: 816,
+    offerPrice: 810,
     freeDelivery: false,
     maxQty: 5,
   },
@@ -66,7 +66,7 @@ const PACKS = [
     perVariant: 10,
     pcs: 30,
     regularPrice: 1350,
-    offerPrice: 960,
+    offerPrice: 945,
     freeDelivery: false,
     maxQty: 5,
   },
@@ -74,9 +74,6 @@ const PACKS = [
 
 const ADDONS = [
   { key: 'care', did: '5f3afc27eaaef962', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 330, img: 'skh-i-care', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
-  { key: 'ed1', sku: 'GC-ADDON-02', name: 'Strawberry flavoured', fullName: 'Strawberry flavoured 3 Pcs', metaName: 'Imported Edition A', pcs: 3, price: 120, color: '#f472b6', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
-  { key: 'ed2', sku: 'GC-ADDON-03', name: 'Bubblegum flavoured', fullName: 'Bubblegum flavoured 3 Pcs', metaName: 'Imported Edition B', pcs: 3, price: 120, color: '#a855f7', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
-  { key: 'ed3', sku: 'GC-ADDON-04', name: 'Durex', fullName: 'Durex 3 Pcs', metaName: 'Imported Edition C', pcs: 3, price: 100, color: '#eab308', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
 ];
 
 // The neutral name and id Meta sees for every add-on, so no product names reach the pixel
@@ -482,7 +479,7 @@ const SpecialOfferView = () => {
               <span className="eyebrow"><b>NEW</b> MO প্রথমবার? এই প্যাক দিয়ে শুরু করুন</span>
               <div className="brandline">MO Personal Care</div>
               <h1 className="hero-title">Smart <em>Pack</em></h1>
-              <p className="hero-sub">একই কম্বোতে <strong>MO-এর তিনটি ভ্যারিয়েন্ট</strong>: MO White, MO Pink এবং MO Blue। <strong>২৯% পর্যন্ত ছাড়!</strong></p>
+              <p className="hero-sub">একই কম্বোতে <strong>MO-এর তিনটি ভ্যারিয়েন্ট</strong>: MO White, MO Pink এবং MO Blue। <strong>৩০% পর্যন্ত ছাড়!</strong></p>
 
               <div className="ctas">
                 <a href="#order" onClick={onOrderClick} className="btn btn-primary"><IconCart />এখনই অর্ডার করুন</a>
@@ -737,9 +734,9 @@ const SpecialOfferView = () => {
             <div className="faq">
               <details open><summary>প্যাকেজিং কি নিরাপদ ও সুরক্ষিত হবে?</summary><p>হ্যাঁ। আমরা প্রতিটি অর্ডার মজবুত ও প্রিমিয়াম প্যাকেজিংয়ে পাঠাই, যাতে কুরিয়ার বা হোম ডেলিভারিতে পণ্যের কোনো ড্যামেজ না হয়।</p></details>
               <details><summary>পেমেন্ট কীভাবে করব?</summary><p>ক্যাশ অন ডেলিভারি। প্রোডাক্ট হাতে পেয়ে ডেলিভারিম্যানকে টাকা দেবেন, আগে কিছু দিতে হবে না।</p></details>
-              <details><summary>ডেলিভারি চার্জ কত?</summary><p>১৮ পিস Smart Pack অথবা ৳১,৫০০+ অর্ডারে ডেলিভারি সম্পূর্ণ ফ্রি। ১২ পিস ও ৩০ পিস প্যাকে ঢাকার ভেতরে ৳৭০ এবং ঢাকার বাইরে ৳১২০ ডেলিভারি চার্জ প্রযোজ্য।</p></details>
+              <details><summary>ডেলিভারি চার্জ কত?</summary><p>১৮ পিস Smart Pack অথবা ৳১,৫০০+ অর্ডারে ডেলিভারি সম্পূর্ণ ফ্রি। ১২, ২৪ ও ৩০ পিস প্যাকে ঢাকার ভেতরে ৳৭০ এবং ঢাকার বাইরে ৳১২০ ডেলিভারি চার্জ প্রযোজ্য।</p></details>
               <details><summary>অর্ডারের পর কী হবে?</summary><p>আমাদের টিম আপনার দেওয়া নম্বরে কল করে অর্ডার কনফার্ম করবে এবং ডেলিভারির সময় জানিয়ে দেবে।</p></details>
-              <details><summary>তিন ধরনের মধ্যে পার্থক্য কী?</summary><p>Smart Pack-এ MO White, MO Pink এবং MO Blue — তিনটি ভ্যারিয়েন্টই সমান পিসে (৪, ৬ বা ১০ পিস করে) আছে, তাই ট্রাই করে নিজেই বুঝতে পারবেন কোনটা আপনার পছন্দ।</p></details>
+              <details><summary>তিন ধরনের মধ্যে পার্থক্য কী?</summary><p>Smart Pack-এ MO White, MO Pink এবং MO Blue — তিনটি ভ্যারিয়েন্টই সমান পিসে (৪, ৬, ৮ বা ১০ পিস করে) আছে, তাই ট্রাই করে নিজেই বুঝতে পারবেন কোনটা আপনার পছন্দ।</p></details>
             </div>
           </div>
         </section>
@@ -747,7 +744,7 @@ const SpecialOfferView = () => {
         <section className="sec final">
           <div className="container">
             <h2>৩ ধরনের MO, এক বক্সে <span>Smart Pack</span></h2>
-            <p>১২ পিস, ১৮ পিস বা ৩০ পিস · ক্যাশ অন ডেলিভারি · প্রিমিয়াম প্যাকেজিং</p>
+            <p>১২, ১৮, ২৪ বা ৩০ পিস · ক্যাশ অন ডেলিভারি · প্রিমিয়াম প্যাকেজিং</p>
             <div className="ctas">
               <a href="#order" onClick={onOrderClick} className="btn btn-primary"><IconCart />এখনই অর্ডার করুন</a>
               <a href={waOrderLink} target="_blank" rel="noopener noreferrer" className="btn btn-wa"><IconWa />WhatsApp-এ অর্ডার</a>
@@ -767,7 +764,7 @@ const SpecialOfferView = () => {
       <a className="wa-float" href={waOrderLink} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp-এ মেসেজ দিন"><IconWa /></a>
 
       <div className={`sticky${showSticky ? ' show' : ''}`}>
-        <div className="sp"><b>MO 3-in-1 Smart Pack</b><small>১২ / ১৮ / ৩০ পিস প্যাক</small></div>
+        <div className="sp"><b>MO 3-in-1 Smart Pack</b><small>১২ / ১৮ / ২৪ / ৩০ পিস প্যাক</small></div>
         <a href="#order" onClick={onOrderClick} className="btn btn-primary">অর্ডার করুন</a>
       </div>
 
