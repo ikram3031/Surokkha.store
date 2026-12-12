@@ -21,7 +21,7 @@ const PACKS = [
     perVariant: 4,
     pcs: 12,
     regularPrice: 540,
-    offerPrice: 450,
+    offerPrice: 456,
     freeDelivery: false,
     maxQty: 5,
   },
@@ -35,9 +35,24 @@ const PACKS = [
     subBn: 'MO White ৬ + MO Pink ৬ + MO Blue ৬',
     perVariant: 6,
     pcs: 18,
-    regularPrice: 900,
-    offerPrice: 800,
+    regularPrice: 810,
+    offerPrice: 648,
     freeDelivery: true,
+    maxQty: 5,
+  },
+  {
+    key: '24',
+    did: 'd5a81e97721c8101',
+    slug: 'mo-smart-pack-18-pcs',
+    name: 'MO 3-in-1 Smart Pack (24 Pcs)',
+    titleBn: '২৪ পিস',
+    boxLabelBn: '২৪ পিসের বক্স',
+    subBn: 'MO White ৮ + MO Pink ৮ + MO Blue ৮',
+    perVariant: 8,
+    pcs: 24,
+    regularPrice: 1080,
+    offerPrice: 816,
+    freeDelivery: false,
     maxQty: 5,
   },
   {
@@ -51,7 +66,7 @@ const PACKS = [
     perVariant: 10,
     pcs: 30,
     regularPrice: 1350,
-    offerPrice: 980,
+    offerPrice: 960,
     freeDelivery: false,
     maxQty: 5,
   },
@@ -59,9 +74,9 @@ const PACKS = [
 
 const ADDONS = [
   { key: 'care', did: '5f3afc27eaaef962', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 330, img: 'skh-i-care', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
-  { key: 'ed1', sku: 'GC-ADDON-02', name: 'Imported Edition A', fullName: 'Imported Edition A 3 Pcs', pcs: 3, price: 120, color: '#f472b6', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
-  { key: 'ed2', sku: 'GC-ADDON-03', name: 'Imported Edition B', fullName: 'Imported Edition B 3 Pcs', pcs: 3, price: 120, color: '#a855f7', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
-  { key: 'ed3', sku: 'GC-ADDON-04', name: 'Imported Edition C', fullName: 'Imported Edition C 3 Pcs', pcs: 3, price: 100, color: '#eab308', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
+  { key: 'ed1', sku: 'GC-ADDON-02', name: 'Strawberry flavoured', fullName: 'Strawberry flavoured 3 Pcs', metaName: 'Imported Edition A', pcs: 3, price: 120, color: '#f472b6', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
+  { key: 'ed2', sku: 'GC-ADDON-03', name: 'Bubblegum flavoured', fullName: 'Bubblegum flavoured 3 Pcs', metaName: 'Imported Edition B', pcs: 3, price: 120, color: '#a855f7', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
+  { key: 'ed3', sku: 'GC-ADDON-04', name: 'Durex', fullName: 'Durex 3 Pcs', metaName: 'Imported Edition C', pcs: 3, price: 100, color: '#eab308', itemType: 'custom', size: 'Special Offer Add-on (3 Pcs)' },
 ];
 
 // The neutral name and id Meta sees for every add-on, so no product names reach the pixel
@@ -239,7 +254,7 @@ const SpecialOfferView = () => {
   // Changes one add-on count within its limits and tracks additions
   const changeAddon = (a, delta) => {
     setAddonQty((prev) => ({ ...prev, [a.key]: Math.max(0, Math.min(MAX_ADDON, prev[a.key] + delta)) }));
-    if (delta > 0) trackAddToCart({ id: metaAddonId(a), slug: a.slug || a.sku, name: META_ADDON_NAME, price: a.price, qty: 1 });
+    if (delta > 0) trackAddToCart({ id: metaAddonId(a), slug: a.slug || a.sku, name: a.metaName || META_ADDON_NAME, price: a.price, qty: 1 });
   };
 
   // Selects a pack option from the box breakdown section and scrolls to checkout
@@ -281,7 +296,7 @@ const SpecialOfferView = () => {
   // Lists the current order lines for the pixel, Conversions API and product funnel events
   const trackLines = () => [
     { id: activePack.did, slug: activePack.slug, name: activePack.name, price: activePack.offerPrice, qty },
-    ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({ id: metaAddonId(a), slug: a.slug || a.sku, name: META_ADDON_NAME, price: a.price, qty: addonQty[a.key] })),
+    ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({ id: metaAddonId(a), slug: a.slug || a.sku, name: a.metaName || META_ADDON_NAME, price: a.price, qty: addonQty[a.key] })),
   ];
 
   // Fires AddToCart for the main pack the first time any order button is pressed
@@ -377,7 +392,7 @@ const SpecialOfferView = () => {
         ADDONS.forEach((a) => {
           if (addonQty[a.key] > 0) {
             items[metaAddonId(a)] = addonQty[a.key];
-            products[metaAddonId(a)] = { did: metaAddonId(a), slug: a.slug || a.sku, name: META_ADDON_NAME, price: a.price };
+            products[metaAddonId(a)] = { did: metaAddonId(a), slug: a.slug || a.sku, name: a.metaName || META_ADDON_NAME, price: a.price };
           }
         });
         trackOrderPlaced({
@@ -467,7 +482,7 @@ const SpecialOfferView = () => {
               <span className="eyebrow"><b>NEW</b> MO প্রথমবার? এই প্যাক দিয়ে শুরু করুন</span>
               <div className="brandline">MO Personal Care</div>
               <h1 className="hero-title">Smart <em>Pack</em></h1>
-              <p className="hero-sub">একই কম্বোতে <strong>MO-এর তিনটি ভ্যারিয়েন্ট</strong>: MO White, MO Pink এবং MO Blue। <strong>২৫% পর্যন্ত ছাড়!</strong></p>
+              <p className="hero-sub">একই কম্বোতে <strong>MO-এর তিনটি ভ্যারিয়েন্ট</strong>: MO White, MO Pink এবং MO Blue। <strong>২৯% পর্যন্ত ছাড়!</strong></p>
 
               <div className="ctas">
                 <a href="#order" onClick={onOrderClick} className="btn btn-primary"><IconCart />এখনই অর্ডার করুন</a>
@@ -508,7 +523,7 @@ const SpecialOfferView = () => {
             </div>
             <div className="inside-grid">
               <div className="photo skh-i-photo" role="img" aria-label="MO Smart Pack-এর প্যাকেটসমূহ">
-                <div className="photo-badge">MO 3-in-1 Smart Pack<small>১২, ১৮ ও ৩০ পিস · ৩ ভ্যারিয়েন্ট</small></div>
+                <div className="photo-badge">MO 3-in-1 Smart Pack<small>১২, ১৮, ২৪ ও ৩০ পিস · ৩ ভ্যারিয়েন্ট</small></div>
               </div>
               <div className="variants">
                 <div className="variants-cols">
@@ -526,15 +541,22 @@ const SpecialOfferView = () => {
                   </div>
                 </div>
                 <div className="box-options">
-                  {PACKS.map((p) => (
-                    <button key={p.key} type="button" className={`box-opt${packKey === p.key ? ' on' : ''}`} onClick={() => chooseBoxPack(p.key)}>
-                      <div>
-                        <div className="box-title">{p.boxLabelBn}</div>
-                        <div className="box-sub">{p.subBn}</div>
-                      </div>
-                      <span className="box-pcs">{tk(p.offerPrice)}</span>
-                    </button>
-                  ))}
+                  {PACKS.map((p) => {
+                    const save = Math.max(0, p.regularPrice - p.offerPrice);
+                    const pct = p.regularPrice > 0 ? Math.round((save / p.regularPrice) * 100) : 0;
+                    return (
+                      <button key={p.key} type="button" className={`box-opt${packKey === p.key ? ' on' : ''}`} onClick={() => chooseBoxPack(p.key)}>
+                        <div>
+                          <div className="box-title">{p.boxLabelBn}</div>
+                          <div className="box-sub">{p.subBn} · {tk(save)} ছাড় ({bn(pct)}%)</div>
+                        </div>
+                        <span className="box-pcs" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1.2 }}>
+                          <s style={{ fontSize: '0.78em', opacity: 0.65, fontWeight: 500 }}>{tk(p.regularPrice)}</s>
+                          <span>{tk(p.offerPrice)}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -570,14 +592,20 @@ const SpecialOfferView = () => {
                   <div className="pack-list">
                     {PACKS.map((p) => {
                       const active = packKey === p.key;
+                      const save = Math.max(0, p.regularPrice - p.offerPrice);
+                      const pct = p.regularPrice > 0 ? Math.round((save / p.regularPrice) * 100) : 0;
                       return (
                         <label key={p.key} className={`pack-opt${active ? ' on' : ''}`}>
                           <input type="checkbox" checked={active} onChange={() => setPackKey(p.key)} />
                           <span className="pack-box" aria-hidden="true">{active ? <IconCheck w={2.8} /> : null}</span>
                           <span className="pack-info">
                             <strong>{p.titleBn}</strong>
+                            <small style={{ display: 'block', fontSize: '0.75rem', opacity: 0.8 }}>{tk(save)} ছাড় ({bn(pct)}%)</small>
                           </span>
-                          <span className="pack-price">{tk(p.offerPrice)}</span>
+                          <span className="pack-price" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1.2 }}>
+                            <s style={{ fontSize: '0.75em', opacity: 0.6, fontWeight: 500 }}>{tk(p.regularPrice)}</s>
+                            <span>{tk(p.offerPrice)}</span>
+                          </span>
                         </label>
                       );
                     })}
@@ -617,7 +645,16 @@ const SpecialOfferView = () => {
                   </div>
                 </div>
                 <div className="lines">
-                  <div className="line"><span>দাম ({bn(qty)} × {tk(activePack.offerPrice)})</span><b>{tk(qty * activePack.offerPrice)}</b></div>
+                  <div className="line">
+                    <span>দাম ({bn(qty)} × {tk(activePack.offerPrice)})</span>
+                    <span><s style={{ opacity: 0.6, marginRight: 6 }}>{tk(qty * activePack.regularPrice)}</s><b>{tk(qty * activePack.offerPrice)}</b></span>
+                  </div>
+                  {activePack.regularPrice > activePack.offerPrice && (
+                    <div className="line line-save">
+                      <span>আপনার সেভ ({bn(Math.round(((activePack.regularPrice - activePack.offerPrice) / activePack.regularPrice) * 100))}%)</span>
+                      <b>{tk(qty * (activePack.regularPrice - activePack.offerPrice))}</b>
+                    </div>
+                  )}
                   {ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => (
                     <div key={a.key} className="line line-add"><span>{a.name} {bn(addonQty[a.key] * a.pcs)} পিস</span><b>{tk(addonQty[a.key] * a.price)}</b></div>
                   ))}
