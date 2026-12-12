@@ -17,13 +17,17 @@ export const ProductDetailsPage: React.FC = () => {
     isInWishlist,
     showNotification,
     products,
+    featuredProducts,
   } = useStore();
 
   const [quantity, setQuantity] = useState(1);
   const [selectedThumb, setSelectedThumb] = useState(0);
   const [fetchedProduct, setFetchedProduct] = useState<Product | null>(null);
 
-  const storeProduct = products.find((p) => p.id === selectedProductId) || products[0];
+  const storeProduct =
+    products.find((p) => p.id === selectedProductId) ||
+    featuredProducts.find((p) => p.id === selectedProductId) ||
+    products[0];
   const product = fetchedProduct && fetchedProduct.id === selectedProductId ? fetchedProduct : storeProduct;
 
   useEffect(() => {

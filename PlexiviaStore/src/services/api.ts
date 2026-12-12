@@ -160,6 +160,17 @@ export const apiGetItemById = async (
 export const apiGetProducts = apiGetItems;
 export const apiGetProductById = apiGetItemById;
 
+// Fetches dashboard-configured product showcases (featured, onSale, bestSeller)
+export const apiGetStoreUtils = async () => {
+  const res = await fetch(`${API_BASE_URL}/api/v1/store-utils`, {
+    headers: getTenantHeaders(),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch store utils: ${res.statusText}`);
+  }
+  return res.json();
+};
+
 // Fetches category list from backend API
 export const apiGetCategories = async () => {
   const res = await fetch(`${API_BASE_URL}/api/v1/categories`, {

@@ -17,6 +17,7 @@ import {
 } from '../config/tenants';
 import {
   apiGetItems,
+  apiGetStoreUtils,
   apiGetCategories,
   apiCreateOrder,
   apiSubmitContact,
@@ -128,6 +129,7 @@ interface StoreState {
 
   // Products & Categories (Dynamic with fallback)
   products: Product[];
+  featuredProducts: Product[];
   categories: CategoryInfo[];
   isLoadingProducts: boolean;
   isLoadingCategories: boolean;
@@ -220,6 +222,7 @@ export const useStore = create<StoreState>((set, get) => ({
 
   // Products & Categories
   products: PRODUCTS,
+  featuredProducts: [],
   categories: CATEGORIES,
   isLoadingProducts: false,
   isLoadingCategories: false,
@@ -227,14 +230,44 @@ export const useStore = create<StoreState>((set, get) => ({
     set({ isLoadingProducts: true });
     try {
       const collection = collectionOverride || getActiveCatalogCollection();
-      const res = await apiGetItems({ limit: 100 }, collection);
+      const [res, utilsRes] = await Promise.all([
+        apiGetItems({ limit: 100 }, collection),
+        apiGetStoreUtils().catch(() => null),
+      ]);
       const rawList = res?.data || (Array.isArray(res) ? res : []);
-      if (Array.isArray(rawList) && rawList.length > 0) {
-        const mapped: Product[] = rawList.map(mapApiItemToProduct);
-        set({ products: mapped, isLoadingProducts: false });
-      } else {
-        set({ isLoadingProducts: false });
+      const mapped: Product[] = Array.isArray(rawList) ? rawList.map(mapApiItemToProduct) : [];
+
+      const rawFeatured = utilsRes?.data?.featured || utilsRes?.featured || [];
+      const featuredIds: string[] = Array.isArray(rawFeatured)
+        ? rawFeatured
+            .map((v: any) => (typeof v === 'string' ? v : String(v?._id || v?.id || '')))
+            .filter(Boolean)
+        : [];
+
+      let resolvedFeatured: Product[] = [];
+      if (featuredIds.length > 0) {
+        const byId = new Map<string, Product>();
+        mapped.forEach((p) => byId.set(String(p.id), p));
+        const hasMissing = featuredIds.some((id) => !byId.has(id));
+        if (hasMissing && collection !== 'products') {
+          const prodRes = await apiGetItems({ limit: 200 }, 'products').catch(() => null);
+          const prodRaw = prodRes?.data || (Array.isArray(prodRes) ? prodRes : []);
+          if (Array.isArray(prodRaw)) {
+            prodRaw.map(mapApiItemToProduct).forEach((p) => {
+              if (!byId.has(String(p.id))) byId.set(String(p.id), p);
+            });
+          }
+        }
+        resolvedFeatured = featuredIds
+          .map((id) => byId.get(id))
+          .filter((p): p is Product => Boolean(p));
       }
+
+      set({
+        ...(mapped.length > 0 ? { products: mapped } : {}),
+        featuredProducts: resolvedFeatured,
+        isLoadingProducts: false,
+      });
     } catch {
       set({ isLoadingProducts: false });
     }

@@ -10,10 +10,14 @@ import { useStore } from '../../store/useStore';
 export const HomePage: React.FC = () => {
   const navigateTo = useStore((state) => state.navigateTo);
   const products = useStore((state) => state.products);
+  const dashboardFeatured = useStore((state) => state.featuredProducts);
   const isLoadingProducts = useStore((state) => state.isLoadingProducts);
 
   const explicitFeatured = products.filter((p) => p.featured);
-  const featuredProducts = (explicitFeatured.length > 0 ? explicitFeatured : products).slice(0, 4);
+  const featuredProducts =
+    dashboardFeatured.length > 0
+      ? dashboardFeatured
+      : (explicitFeatured.length > 0 ? explicitFeatured : products).slice(0, 4);
   const featuredIds = new Set(featuredProducts.map((p) => p.id));
   const newArrivals = products.filter((p) => !featuredIds.has(p.id)).slice(0, 4);
 

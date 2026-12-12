@@ -218,12 +218,12 @@ export const SUROKKHA_CONFIG: SiteConfig = {
     promoMessages: [
       'Plain discreet packaging on every order',
       'Cash on delivery across Bangladesh',
-      '100% genuine personal wellness essentials',
+      '100% genuine everyday care essentials',
       'Fast delivery inside Dhaka and nationwide',
     ],
     copyright: '© 2026 SurokkhaShop.store. All rights reserved.',
     about:
-      'SurokkhaShop.store delivers 100% genuine personal wellness essentials across Bangladesh with plain discreet packaging and cash on delivery.',
+      'SurokkhaShop.store delivers 100% genuine everyday care essentials across Bangladesh with plain discreet packaging and cash on delivery.',
   },
   slides: [
     {
@@ -249,12 +249,12 @@ export const SUROKKHA_CONFIG: SiteConfig = {
   ],
   seo: {
     title: 'SurokkhaShop.store',
-    keywords: 'surokkhashop, personal wellness, discreet delivery, cash on delivery bangladesh',
+    keywords: 'surokkhashop, personal care, discreet delivery, cash on delivery bangladesh',
     description:
-      '100% genuine personal wellness essentials delivered across Bangladesh in plain discreet packaging with cash on delivery.',
+      '100% genuine everyday care essentials delivered across Bangladesh in plain discreet packaging with cash on delivery.',
     ogTitle: 'SurokkhaShop.store',
     ogDescription:
-      '100% genuine personal wellness essentials delivered across Bangladesh in plain discreet packaging with cash on delivery.',
+      '100% genuine everyday care essentials delivered across Bangladesh in plain discreet packaging with cash on delivery.',
     ogImage: '',
   },
   pixel: {
