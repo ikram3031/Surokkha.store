@@ -1001,6 +1001,9 @@ const sendServerCheckoutFunnelEvent = async ({ eventName = 'InitiateCheckout', c
 // Sends server-side InitiateCheckout event to Meta Conversions API
 export const sendServerInitiateCheckoutEvent = (params = {}) => sendServerCheckoutFunnelEvent({ ...params, eventName: 'InitiateCheckout' });
 
+// Sends server-side Lead event to Meta Conversions API
+export const sendServerLeadEvent = (params = {}) => sendServerCheckoutFunnelEvent({ ...params, eventName: 'Lead' });
+
 // Sends server-side AddPaymentInfo event to Meta Conversions API
 export const sendServerAddPaymentInfoEvent = async ({ customData, req = null, eventId = '', eventSourceUrl = '', user = {} }) => {
   try {

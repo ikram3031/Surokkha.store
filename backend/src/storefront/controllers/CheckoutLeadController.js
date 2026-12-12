@@ -1,7 +1,7 @@
 import { CheckoutLeadModel } from "../../common/models/checkoutLead.model.js";
 import { LOG_TYPE_DIDS } from "../../common/models/log.model.js";
 import { recordNotification } from "../../common/services/notification.service.js";
-import { sendServerInitiateCheckoutEvent, extractClientIp } from "../../common/services/facebookCapi.service.js";
+import { sendServerInitiateCheckoutEvent, sendServerLeadEvent, extractClientIp } from "../../common/services/facebookCapi.service.js";
 import { logger } from "../../common/config/logger.js";
 import { seenRecently } from "../../common/utils/recentEvents.js";
 import { findSpamEntry, notifySpamCheckout } from "../../common/utils/spamCheckoutAlert.js";
@@ -51,7 +51,24 @@ const initiateCheckoutData = (body, cartTotal) => {
   };
 };
 
-// Saves (upserts) the checkout details a customer has typed so far; public storefront endpoint
+// Checks whether a phone number or email exists in the spam list
+export const checkCheckoutLeadSpam = async (req, res) => {
+  try {
+    const body = req.body || {};
+    const phoneKey = phoneKeyOf(body.phone);
+    const email = str(body.email, 160).toLowerCase();
+    if (!phoneKey && !email) {
+      return res.json({ status: "success", isSpam: false });
+    }
+    const entry = await findSpamEntry({ phone: phoneKey, email });
+    return res.json({ status: "success", isSpam: Boolean(entry) });
+  } catch (err) {
+    logger?.warn?.(`[CheckoutLead] spam check failed: ${err.message}`);
+    return res.json({ status: "success", isSpam: false });
+  }
+};
+
+// Saves (upserts) the checkout or lead form details; public storefront endpoint
 export const saveCheckoutLead = async (req, res) => {
   try {
     const body = req.body || {};
@@ -60,15 +77,14 @@ export const saveCheckoutLead = async (req, res) => {
       return res.status(400).json({ status: "error", message: "A valid sessionId is required." });
     }
 
-    // The checkout page just opened: send InitiateCheckout right away (even if the customer never types a phone),
-    // with the same event_id as the browser pixel event so Meta merges the pair. Sent once per checkout session.
-    if (body.initiateCheckout === true && !seenRecently(`ic:${sessionId}`, SIX_HOURS_MS)) {
+    const isLeadEvent = str(body.eventType, 30) === "Lead";
+
+    if (!isLeadEvent && body.initiateCheckout === true && !seenRecently(`ic:${sessionId}`, SIX_HOURS_MS)) {
       sendServerInitiateCheckoutEvent({
         customData: initiateCheckoutData(body, Math.max(0, Number(body.cartTotal) || 0)),
         req,
         eventId: `ic_${sessionId}`,
         eventSourceUrl: str(body.sourceUrl, 400),
-        // external_id comes from body.externalId: the visitor id the browser pixel was initialised with
         user: {},
       });
     }
@@ -77,9 +93,15 @@ export const saveCheckoutLead = async (req, res) => {
     const fullName = str(body.fullName, 120);
     const email = str(body.email, 160).toLowerCase();
 
-    // Nothing worth saving until the customer has typed a phone number or a name
     if (!phoneKey && !fullName && !email) {
       return res.json({ status: "success", saved: false });
+    }
+
+    if (body.skipIfSpam === true && (phoneKey || email)) {
+      const spamEntry = await findSpamEntry({ phone: phoneKey, email });
+      if (spamEntry) {
+        return res.json({ status: "success", saved: false, isSpam: true });
+      }
     }
 
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 30).map((i) => ({
@@ -158,28 +180,43 @@ export const saveCheckoutLead = async (req, res) => {
       }
     }
 
-    // One InitiateCheckout per lead, with customer data, once the phone is known.
-    // Same event_id as the browser pixel event so Meta merges the pair.
     if (phoneKey && !lead.metaSent) {
-      // Already sent when the checkout opened: same event_id, nothing more to send
-      const alreadySent = seenRecently(`ic:${sessionId}`, SIX_HOURS_MS);
       const claimed = await CheckoutLeadModel.findOneAndUpdate(
         { _id: lead._id, metaSent: false },
         { $set: { metaSent: true } }
       );
-      if (claimed && !alreadySent) {
-        sendServerInitiateCheckoutEvent({
-          customData: initiateCheckoutData(body, set.cartTotal),
-          req,
-          eventId: `ic_${sessionId}`,
-          eventSourceUrl: set.sourceUrl,
-          user: {
-            name: fullName,
-            email,
-            phone: set.phone,
-            district: set.district,
-          },
-        });
+      if (claimed) {
+        if (isLeadEvent) {
+          sendServerLeadEvent({
+            customData: {
+              content_name: str(body.customData?.content_name, 160) || "Special Offer Lead",
+              currency: "BDT",
+              ...(set.cartTotal > 0 ? { value: set.cartTotal } : {}),
+            },
+            req,
+            eventId: str(body.eventId, 120) || `lead_${sessionId}`,
+            eventSourceUrl: set.sourceUrl,
+            user: {
+              name: fullName,
+              email,
+              phone: set.phone,
+              district: set.district,
+            },
+          });
+        } else if (!seenRecently(`ic:${sessionId}`, SIX_HOURS_MS)) {
+          sendServerInitiateCheckoutEvent({
+            customData: initiateCheckoutData(body, set.cartTotal),
+            req,
+            eventId: `ic_${sessionId}`,
+            eventSourceUrl: set.sourceUrl,
+            user: {
+              name: fullName,
+              email,
+              phone: set.phone,
+              district: set.district,
+            },
+          });
+        }
       }
     }
 

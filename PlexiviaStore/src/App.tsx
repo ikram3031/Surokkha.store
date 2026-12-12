@@ -6,6 +6,7 @@ import { HomePage } from './components/home/HomePage';
 import { ShopPage } from './components/pages/ShopPage';
 import { ProductDetailsPage } from './components/pages/ProductDetailsPage';
 import { OffersPage } from './components/pages/OffersPage';
+import { SpecialOfferPage } from './components/pages/SpecialOfferPage';
 import { ContactPage } from './components/pages/ContactPage';
 import { WishlistPage } from './components/pages/WishlistPage';
 import { CheckoutPage } from './components/pages/CheckoutPage';
@@ -18,12 +19,24 @@ import { trackPageView } from './utils/analytics';
 
 // Renders the root multi-tenant storefront application shell
 const App: React.FC = () => {
-  const { activePage, fetchProducts, fetchCategories } = useStore();
+  const { activePage, navigateTo, fetchProducts, fetchCategories } = useStore();
 
   useEffect(() => {
     fetchProducts();
     fetchCategories();
   }, [fetchProducts, fetchCategories]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+      const nextPage = path === '/special-offer' ? 'special-offer' : 'home';
+      if (useStore.getState().activePage !== nextPage) {
+        navigateTo(nextPage);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [navigateTo]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -39,6 +52,7 @@ const App: React.FC = () => {
         {activePage === 'shop' && <ShopPage />}
         {activePage === 'product-details' && <ProductDetailsPage />}
         {activePage === 'offers' && <OffersPage />}
+        {activePage === 'special-offer' && <SpecialOfferPage />}
         {activePage === 'contact' && <ContactPage />}
         {activePage === 'wishlist' && <WishlistPage />}
         {activePage === 'checkout' && <CheckoutPage />}

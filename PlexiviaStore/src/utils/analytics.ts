@@ -203,6 +203,38 @@ export const getTrackingMeta = () => ({
   externalId: getExternalId(),
 });
 
+// Tracks a Meta Pixel Lead event using the shared deduplication event ID
+export const trackLead = (
+  eventId: string,
+  params: Record<string, unknown> = {}
+): void => {
+  fbqTrack(
+    'Lead',
+    {
+      content_name: 'Special Offer Lead',
+      currency: 'BDT',
+      ...params,
+    },
+    eventId
+  );
+};
+
+// Tracks a Meta Pixel InitiateCheckout event for the special-offer form with matching event ID
+export const trackSpecialOfferInitiateCheckout = (
+  eventId: string,
+  contentName = 'Special Offer Lead'
+): void => {
+  fbqTrack(
+    'InitiateCheckout',
+    {
+      content_name: contentName,
+      content_type: 'product',
+      currency: 'BDT',
+    },
+    eventId
+  );
+};
+
 // Tracks a SPA page view in Meta Pixel and Dashboard Pages Analytics on live domains
 export const trackPageView = (page?: PageView): void => {
   fbqTrack('PageView');

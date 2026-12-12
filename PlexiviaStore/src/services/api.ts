@@ -92,6 +92,24 @@ export interface ContactPayload {
   message: string;
 }
 
+export interface SpecialOfferLeadPayload {
+  sessionId: string;
+  eventId: string;
+  eventType: 'Lead';
+  skipIfSpam: boolean;
+  fullName: string;
+  phone: string;
+  address: string;
+  district: string;
+  fbp?: string;
+  fbc?: string | null;
+  externalId?: string;
+  sourceUrl?: string;
+  customData?: {
+    content_name?: string;
+  };
+}
+
 // Fetches public tenant site configuration from backend API
 export const apiGetSiteConfig = async (domain?: string) => {
   const targetDomain = domain || getBrowserTenantDomain();
@@ -260,4 +278,62 @@ export const apiRegister = async (payload: {
     throw new Error(data.message || data.error || 'Registration failed');
   }
   return data;
+};
+
+// Checks whether a phone number is flagged on the backend spam list
+export const apiCheckLeadSpam = async (phone: string): Promise<{ isSpam: boolean }> => {
+  const res = await fetch(`${API_BASE_URL}/api/v1/checkout-leads/check-spam`, {
+    method: 'POST',
+    headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ phone }),
+  });
+  const data = await res.json().catch(() => ({}));
+  return { isSpam: Boolean(data?.isSpam) };
+};
+
+// Fires server-side InitiateCheckout CAPI event when a user starts the special-offer form
+export const apiTrackSpecialOfferInitiateCheckout = async (payload: {
+  sessionId: string;
+  fbp?: string;
+  fbc?: string | null;
+  externalId?: string;
+  sourceUrl?: string;
+  contentName?: string;
+}): Promise<void> => {
+  try {
+    await fetch(`${API_BASE_URL}/api/v1/checkout-leads`, {
+      method: 'POST',
+      headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        sessionId: payload.sessionId,
+        initiateCheckout: true,
+        fbp: payload.fbp,
+        fbc: payload.fbc,
+        externalId: payload.externalId,
+        sourceUrl: payload.sourceUrl,
+        customData: {
+          content_name: payload.contentName || 'Special Offer Lead',
+        },
+      }),
+      keepalive: true,
+    });
+  } catch {
+    return;
+  }
+};
+
+// Submits a special-offer lead to backend checkout-leads and triggers server CAPI Lead
+export const apiSubmitSpecialOfferLead = async (
+  payload: SpecialOfferLeadPayload
+): Promise<{ saved: boolean; isSpam?: boolean }> => {
+  const res = await fetch(`${API_BASE_URL}/api/v1/checkout-leads`, {
+    method: 'POST',
+    headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || data.error || 'Failed to submit lead');
+  }
+  return { saved: Boolean(data?.saved), isSpam: Boolean(data?.isSpam) };
 };

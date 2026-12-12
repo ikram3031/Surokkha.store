@@ -204,14 +204,29 @@ interface StoreState {
   showNotification: (msg: string) => void;
 }
 
+// Resolves the initial storefront page view from the browser URL pathname
+const resolveInitialPage = (): PageView => {
+  if (typeof window === 'undefined') return 'home';
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  if (path === '/special-offer') return 'special-offer';
+  return 'home';
+};
+
 export const useStore = create<StoreState>((set, get) => ({
-  // Navigation
-  activePage: 'home',
+  activePage: resolveInitialPage(),
   selectedProductId: null,
   selectedCategory: 'All',
   searchQuery: '',
   navigateTo: (page, productId, category) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined' && window.history?.pushState) {
+      const targetPath = page === 'special-offer' ? '/special-offer' : '/';
+      if (page === 'special-offer' && window.location.pathname !== '/special-offer') {
+        window.history.pushState({ page }, '', targetPath);
+      } else if (page !== 'special-offer' && window.location.pathname === '/special-offer') {
+        window.history.pushState({ page }, '', '/');
+      }
+    }
     set({
       activePage: page,
       selectedProductId: productId || null,

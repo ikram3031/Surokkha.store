@@ -80,6 +80,7 @@ export type PageView =
   | 'home'
   | 'shop'
   | 'offers'
+  | 'special-offer'
   | 'contact'
   | 'product-details'
   | 'checkout'
