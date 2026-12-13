@@ -50,22 +50,8 @@
   }
   </script>
 
-  <!-- Google Fonts: Noto Serif Bengali, Hind Siliguri, Inter & Plus Jakarta Sans -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;500;600;700&family=Jost:wght@400;500;600&family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
-    rel="stylesheet" />
-
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=%VITE_GA_MEASUREMENT_ID%"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-
-    gtag('config', '%VITE_GA_MEASUREMENT_ID%');
-  </script>
+  <link rel="preconnect" href="https://connect.facebook.net" crossorigin />
+  <link rel="preconnect" href="https://api.surokkha.store" crossorigin />
 
   <!-- Meta's Conversions API Gateway (*.on.aws) mirrors every pixel event to Meta server-side. Our backend
        already sends Purchase via CAPI (same event_id, full customer data), so the gateway copy made Meta
@@ -112,7 +98,6 @@
                 data.forEach(function (v, k) { if (typeof v === 'string') parts.push(k + '=' + v); });
                 txt = parts.join('&');
               }
-              // Blob bodies can't be read synchronously; those are re-checked via the fetch path only.
               if (txt !== null && (PURCHASE_RE.test(txt) || PURCHASE_RE.test(decodeURIComponent(txt)))) return true;
             }
           } catch (_) {}
@@ -161,6 +146,28 @@
     fbq('track', 'PageView', {}, { eventID: skPvId });
   </script>
   <!-- End Meta Pixel Code -->
+
+  <!-- Non-blocking Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;500;600;700&family=Jost:wght@400;500;600&family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;500;600;700&family=Jost:wght@400;500;600&family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet" />
+  </noscript>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=%VITE_GA_MEASUREMENT_ID%"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+
+    gtag('config', '%VITE_GA_MEASUREMENT_ID%');
+  </script>
 </head>
 
 <body class="min-h-screen flex flex-col bg-white antialiased text-slate-800">

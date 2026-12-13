@@ -66,7 +66,7 @@ const HeroSlider = () => {
               loop
               muted
               playsInline
-              preload="auto"
+              preload="metadata"
               onError={() => setVideoError(true)}
               className={`w-full h-full object-cover object-center scale-105 opacity-85 transition-opacity duration-1000`}
             />

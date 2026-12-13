@@ -1,5 +1,4 @@
-import React, { useEffect } from 'react';
-import NotFoundView from './views/NotFoundView';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { useStore, parseRouteFromLocation } from './store/useStore';
 import { trackSitePage } from './utils/analytics';
 import Navbar from './components/SurokkhaNavbar';
@@ -12,17 +11,19 @@ import CartDrawer from './components/CartDrawer';
 import SeoHead from './components/SeoHead';
 
 import HomeView from './views/HomeView';
-import ShopView from './views/ShopView';
-import ProductDetailView from './views/ProductDetailView';
-import ComboView from './views/ComboView';
-import CheckoutView from './views/CheckoutView';
-import ConfirmationView from './views/ConfirmationView';
-import TermsView from './views/TermsView';
-import PrivacyView from './views/PrivacyView';
-import RefundView from './views/RefundView';
-import FaqView from './views/FaqView';
-import ContactView from './views/ContactView';
-import AccountView from './views/AccountView';
+
+const ShopView = lazy(() => import('./views/ShopView'));
+const ProductDetailView = lazy(() => import('./views/ProductDetailView'));
+const ComboView = lazy(() => import('./views/ComboView'));
+const CheckoutView = lazy(() => import('./views/CheckoutView'));
+const ConfirmationView = lazy(() => import('./views/ConfirmationView'));
+const TermsView = lazy(() => import('./views/TermsView'));
+const PrivacyView = lazy(() => import('./views/PrivacyView'));
+const RefundView = lazy(() => import('./views/RefundView'));
+const FaqView = lazy(() => import('./views/FaqView'));
+const ContactView = lazy(() => import('./views/ContactView'));
+const AccountView = lazy(() => import('./views/AccountView'));
+const NotFoundView = lazy(() => import('./views/NotFoundView'));
 
 export default function App() {
   const currentView = useStore((state) => state.currentView);
@@ -71,19 +72,21 @@ export default function App() {
       <Navbar />
 
       <main id="appContent" className="flex-grow">
-        {currentView === 'home' && <HomeView />}
-        {currentView === 'shop' && <ShopView />}
-        {currentView === 'product' && <ProductDetailView />}
-        {currentView === 'combo' && <ComboView />}
-        {currentView === 'checkout' && <CheckoutView />}
-        {currentView === 'confirmation' && <ConfirmationView />}
-        {currentView === 'terms' && <TermsView />}
-        {currentView === 'privacy' && <PrivacyView />}
-        {currentView === 'refund' && <RefundView />}
-        {currentView === 'faq' && <FaqView />}
-        {currentView === 'contact' && <ContactView />}
-        {currentView === 'account' && <AccountView />}
-        {currentView === 'notfound' && <NotFoundView />}
+        <Suspense fallback={null}>
+          {currentView === 'home' && <HomeView />}
+          {currentView === 'shop' && <ShopView />}
+          {currentView === 'product' && <ProductDetailView />}
+          {currentView === 'combo' && <ComboView />}
+          {currentView === 'checkout' && <CheckoutView />}
+          {currentView === 'confirmation' && <ConfirmationView />}
+          {currentView === 'terms' && <TermsView />}
+          {currentView === 'privacy' && <PrivacyView />}
+          {currentView === 'refund' && <RefundView />}
+          {currentView === 'faq' && <FaqView />}
+          {currentView === 'contact' && <ContactView />}
+          {currentView === 'account' && <AccountView />}
+          {currentView === 'notfound' && <NotFoundView />}
+        </Suspense>
       </main>
 
       <Footer />
