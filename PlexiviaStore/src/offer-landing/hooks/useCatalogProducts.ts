@@ -100,27 +100,7 @@ export const useOfferCatalog = () => {
             .map((p) => toOfferProduct(p, readyCombo))
             .filter((p) => p.inStock)
 
-        const singles10 = pickList(picks.singles, false)
-        const SIX_PCS_NAMES: Record<string, { name: string; displayName: string }> = {
-          b9de8b186df2b554: { name: 'MO Multi-Texture Pack (6 Pcs)', displayName: 'MO Micro Texture (6 Pcs)' },
-          '68c019a9c15c38dc': { name: 'MO White Pack (6 Pcs)', displayName: 'MO Ultra White (6 Pcs)' },
-          '788b855254ac89fa': { name: 'MO Blue Pack (6 Pcs)', displayName: 'MO Micro Thin (6 Pcs)' },
-        }
-        const singles6: OfferProduct[] = singles10.map((p) => {
-          const meta = SIX_PCS_NAMES[p.did]
-          return {
-            ...p,
-            id: `${p.did}-6pcs`,
-            slug: p.slug ? `${p.slug}-6pcs` : `${p.did}-6pcs`,
-            sku: `${p.sku}-6`,
-            name: meta?.name ?? `${p.name} (6 Pcs)`,
-            displayName: meta?.displayName ?? `${p.displayName || p.name} (6 Pcs)`,
-            pieces: 6,
-            price: 270,
-          }
-        })
-
-        setSingleProducts([...singles10, ...singles6])
+        setSingleProducts(pickList(picks.singles, false))
         setFocusedProducts(pickList(picks.focused, true))
         setComboProducts(pickList(picks.combos, true))
         setLoading(false)

@@ -637,52 +637,26 @@ export function OfferHome() {
             </div>
           </div>
           {catalogLoading ? (
-            <div className="space-y-4 sm:space-y-5">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="aspect-[3/5] animate-pulse rounded-3xl border border-gray-200 bg-gray-100" />
-                ))}
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:gap-5">
-                {[0, 1].map((i) => (
-                  <div key={i} className="aspect-[3/5] animate-pulse rounded-3xl border border-gray-200 bg-gray-100" />
-                ))}
-              </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="aspect-[3/5] animate-pulse rounded-3xl border border-gray-200 bg-gray-100" />
+              ))}
             </div>
           ) : (
-            <div className="space-y-4 sm:space-y-5">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
-                {singleProducts.map((p) => (
-                  <OfferProductCard
-                    key={p.id}
-                    product={p}
-                    priority
-                    qty={productQty(p)}
-                    onInc={() => change(p.id, undefined, 1)}
-                    onDec={() => change(p.id, undefined, -1)}
-                    onChooseOptions={() => setVariantFor(p)}
-                    onQuickView={() => setQuickView(p)}
-                    onMediaClick={() => addFromPhoto(p)}
-                  />
-                ))}
-              </div>
-              {focusedProducts.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 sm:gap-5">
-                  {focusedProducts.map((p) => (
-                    <OfferProductCard
-                      key={p.id}
-                      product={p}
-                      priority
-                      qty={productQty(p)}
-                      onInc={() => change(p.id, undefined, 1)}
-                      onDec={() => change(p.id, undefined, -1)}
-                      onChooseOptions={() => setVariantFor(p)}
-                      onQuickView={() => setQuickView(p)}
-                      onMediaClick={() => addFromPhoto(p)}
-                    />
-                  ))}
-                </div>
-              )}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
+              {singleProducts.map((p) => (
+                <OfferProductCard
+                  key={p.id}
+                  product={p}
+                  priority
+                  qty={productQty(p)}
+                  onInc={() => change(p.id, undefined, 1)}
+                  onDec={() => change(p.id, undefined, -1)}
+                  onChooseOptions={() => setVariantFor(p)}
+                  onQuickView={() => setQuickView(p)}
+                  onMediaClick={() => addFromPhoto(p)}
+                />
+              ))}
             </div>
           )}
         </section>
@@ -717,30 +691,48 @@ export function OfferHome() {
           </div>
         </section>
 
-        {(catalogLoading || comboProducts.length > 0) && (
+        {(catalogLoading || focusedProducts.length > 0 || comboProducts.length > 0) && (
           <section className="bg-white">
             <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12">
               <div className="mx-auto mb-6 max-w-2xl text-center">
                 <h2 className="text-2xl font-bold text-black sm:text-3xl">{READY_COMBOS_TITLE}</h2>
                 <p className="mt-2 text-sm text-gray-600 sm:text-base">বাছাই করা কম্বো প্যাক — এক ক্লিকেই যোগ করুন।</p>
               </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
-                {catalogLoading &&
-                  [0, 1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="aspect-[3/5] animate-pulse rounded-3xl border border-gray-200 bg-gray-100" />
+              <div className="space-y-4 sm:space-y-5">
+                {focusedProducts.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3 sm:gap-5">
+                    {focusedProducts.map((p) => (
+                      <OfferProductCard
+                        key={p.id}
+                        product={p}
+                        qty={productQty(p)}
+                        onInc={() => change(p.id, undefined, 1)}
+                        onDec={() => change(p.id, undefined, -1)}
+                        onChooseOptions={() => setVariantFor(p)}
+                        onQuickView={() => setQuickView(p)}
+                        onMediaClick={() => addFromPhoto(p)}
+                      />
+                    ))}
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
+                  {catalogLoading &&
+                    [0, 1, 2, 3, 4, 5].map((i) => (
+                      <div key={i} className="aspect-[3/5] animate-pulse rounded-3xl border border-gray-200 bg-gray-100" />
+                    ))}
+                  {comboProducts.map((p) => (
+                    <OfferProductCard
+                      key={p.id}
+                      product={p}
+                      qty={productQty(p)}
+                      onInc={() => change(p.id, undefined, 1)}
+                      onDec={() => change(p.id, undefined, -1)}
+                      onChooseOptions={() => setVariantFor(p)}
+                      onQuickView={() => setQuickView(p)}
+                      onMediaClick={() => addFromPhoto(p)}
+                    />
                   ))}
-                {comboProducts.map((p) => (
-                  <OfferProductCard
-                    key={p.id}
-                    product={p}
-                    qty={productQty(p)}
-                    onInc={() => change(p.id, undefined, 1)}
-                    onDec={() => change(p.id, undefined, -1)}
-                    onChooseOptions={() => setVariantFor(p)}
-                    onQuickView={() => setQuickView(p)}
-                    onMediaClick={() => addFromPhoto(p)}
-                  />
-                ))}
+                </div>
               </div>
             </div>
           </section>
