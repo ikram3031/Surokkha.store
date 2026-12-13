@@ -13,16 +13,68 @@ import { getCheckoutSessionId, resetCheckoutSession, getFbp, getFbc, getExternal
 import { ORDER_PREFIX, PAYMENT_METHOD } from '../../checkout-core/config';
 import { collectClientSignals } from '../../checkout-core/botGuard';
 
+const API_ORIGIN = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.store').replace(/\/$/, '');
+
 const OFFER = {
+  key: 'all-in-one-special',
   did: '6f05d71e4bd60d2e',
   slug: 'all-in-one-special',
   name: 'Surokkha All In One Pack (36 Pcs)',
+  shortName: 'All In One Pack',
+  subtitle: '৩৬ পিস · MO ও ইম্পোর্টেড এডিশন',
   regularPrice: 1540,
   offerPrice: 1370,
   pcs: 36,
   maxQty: 3,
   image: 'https://api.surokkha.shop/uploads/2611/261125/all-in-one-special_main_1795641253344.webp',
 };
+
+const LIMITED_COMBOS = [
+  {
+    key: 'muwmt-20',
+    did: '05e9a03a6e1ea4ef',
+    slug: 'muwmt-20',
+    name: 'MO Ultra White & Micro Texture (20 Pcs) Combo',
+    shortName: 'Ultra White + Micro Texture',
+    subtitle: '২০ পিস · লিমিটেড এডিশন কম্বো',
+    badge: 'লিমিটেড এডিশন',
+    regularPrice: 900,
+    offerPrice: 650,
+    pcs: 20,
+    maxQty: 5,
+    image: `${API_ORIGIN}/uploads/2612/261210/muwmt-20_main_1796936689401.webp`,
+  },
+  {
+    key: 'mmtmt-20',
+    did: '18e35e377e236b01',
+    slug: 'mmtmt-20',
+    name: 'MO Mico Thin & Micro Texture (20 Pcs) Combo',
+    shortName: 'Mico Thin + Micro Texture',
+    subtitle: '২০ পিস · লিমিটেড এডিশন কম্বো',
+    badge: 'লিমিটেড এডিশন',
+    regularPrice: 900,
+    offerPrice: 700,
+    pcs: 20,
+    maxQty: 5,
+    image: `${API_ORIGIN}/uploads/2612/261210/mmtmt-20_main_1796936629702.webp`,
+  },
+  {
+    key: 'mmtuw-20',
+    did: 'a8c164d32f903605',
+    slug: 'mmtuw-20',
+    name: 'MO Mico Thin & Ultra White (20 Pcs) Combo',
+    shortName: 'Mico Thin + Ultra White',
+    subtitle: '২০ পিস · লিমিটেড এডিশন কম্বো',
+    badge: 'লিমিটেড এডিশন',
+    regularPrice: 900,
+    offerPrice: 650,
+    pcs: 20,
+    maxQty: 5,
+    image: `${API_ORIGIN}/uploads/2612/261210/mmtuw-20_main_1796936477085.webp`,
+  },
+];
+
+const ALL_PACKS = [OFFER, ...LIMITED_COMBOS];
 
 const ADDONS = [
   { key: 'white', did: '091bfca429b96b19', slug: 'mo-white-5-pcs', name: 'MO White', fullName: 'MO White 3 Pcs', pcs: 3, price: 90, img: 'skh-i-white', color: '#f1f5f9' },
@@ -129,28 +181,46 @@ const ComboOfferView = () => {
   const fieldRefs = useRef({});
   const touchedRef = useRef({});
 
-  const [price, setPrice] = useState({ regular: OFFER.regularPrice, offer: OFFER.offerPrice });
+  const [selectedPackKey, setSelectedPackKey] = useState(OFFER.key);
+  const [packPrices, setPackPrices] = useState(() =>
+    Object.fromEntries(ALL_PACKS.map((p) => [p.key, { regular: p.regularPrice, offer: p.offerPrice, image: p.image }]))
+  );
 
   useEffect(() => {
     const base = (SITE_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
-    fetch(`${base}/api/v1/products/${OFFER.slug}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        const p = json?.data || json;
-        const regular = Number(p?.price);
-        const offer = Number(p?.offerPrice);
-        if (regular > 0) setPrice({ regular, offer: offer > 0 && offer < regular ? offer : regular });
-      })
-      .catch(() => {});
+    ALL_PACKS.forEach((pack) => {
+      fetch(`${base}/api/v1/products/${pack.slug}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          const p = json?.data || json;
+          const regular = Number(p?.price);
+          const offer = Number(p?.offerPrice);
+          const rawImg = p?.mainImage || p?.imageUrl || p?.image || '';
+          const image = rawImg ? (/^https?:/.test(rawImg) ? rawImg : `${base}/${String(rawImg).replace(/^\//, '')}`) : pack.image;
+          if (regular > 0) {
+            setPackPrices((prev) => ({
+              ...prev,
+              [pack.key]: { regular, offer: offer > 0 && offer < regular ? offer : regular, image },
+            }));
+          }
+        })
+        .catch(() => {});
+    });
   }, []);
+
+  const price = packPrices[OFFER.key] || { regular: OFFER.regularPrice, offer: OFFER.offerPrice, image: OFFER.image };
+  const activePack = ALL_PACKS.find((p) => p.key === selectedPackKey) || OFFER;
+  const activePrice = packPrices[activePack.key] || { regular: activePack.regularPrice, offer: activePack.offerPrice, image: activePack.image };
 
   const discount = Math.max(0, price.regular - price.offer);
   const discountPct = price.regular > 0 ? Math.round((discount / price.regular) * 100) : 0;
+  const activeDiscount = Math.max(0, activePrice.regular - activePrice.offer);
+  const activeDiscountPct = activePrice.regular > 0 ? Math.round((activeDiscount / activePrice.regular) * 100) : 0;
   const phoneBlocked = blockedPhone && blockedPhone.phone === cleanPhone(form.phone) ? blockedPhone : null;
 
   const addonTotal = ADDONS.reduce((s, a) => s + addonQty[a.key] * a.price, 0);
-  const sub = qty * price.offer + addonTotal;
-  const save = qty * discount;
+  const sub = qty * activePrice.offer + addonTotal;
+  const save = qty * activeDiscount;
   const total = sub;
 
   const submittingRef = useCheckoutLead(() => ({
@@ -159,14 +229,14 @@ const ComboOfferView = () => {
     address: form.address.trim(),
     cartTotal: total,
     items: [
-      { slug: OFFER.slug, name: OFFER.name, quantity: qty, unitPrice: price.offer },
+      { slug: activePack.slug, name: activePack.name, quantity: qty, unitPrice: activePrice.offer },
       ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({ slug: a.slug, name: a.fullName, quantity: addonQty[a.key], unitPrice: a.price })),
     ],
-  }), [form.name, form.phone, form.address, qty, addonQty]);
+  }), [form.name, form.phone, form.address, selectedPackKey, qty, addonQty]);
 
   // Lists the current order lines for the pixel and product funnel events
   const trackLines = () => [
-    { id: OFFER.did, slug: OFFER.slug, name: OFFER.name, price: price.offer, qty },
+    { id: activePack.did, slug: activePack.slug, name: activePack.name, price: activePrice.offer, qty },
     ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({ id: a.did, slug: a.slug, name: a.fullName, price: a.price, qty: addonQty[a.key] })),
   ];
 
@@ -211,9 +281,18 @@ const ComboOfferView = () => {
 
   // Changes the main pack count within its limits
   const changeQty = (delta) => guarded(() => {
-    setQty((q) => Math.max(1, Math.min(OFFER.maxQty, q + delta)));
-    if (delta > 0) trackAddToCart({ id: OFFER.did, slug: OFFER.slug, name: OFFER.name, price: price.offer, qty: 1 });
+    setQty((q) => Math.max(1, Math.min(activePack.maxQty, q + delta)));
+    if (delta > 0) trackAddToCart({ id: activePack.did, slug: activePack.slug, name: activePack.name, price: activePrice.offer, qty: 1 });
   });
+
+  // Selects a limited-edition 20-piece combo or All In One pack and scrolls to the order form
+  const selectComboAndOrder = (pack) => {
+    const p = packPrices[pack.key] || { offer: pack.offerPrice };
+    setSelectedPackKey(pack.key);
+    setQty(1);
+    trackAddToCart({ id: pack.did, slug: pack.slug, name: pack.name, price: p.offer, qty: 1 });
+    orderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Asks the backend whether a complete phone number is on the spam / fake list
   const checkPhoneListed = async (raw) => {
@@ -273,7 +352,7 @@ const ComboOfferView = () => {
       .map((a) => `+ ${a.fullName} × ${addonQty[a.key]} (৳${addonQty[a.key] * a.price})`);
     return [
       'অর্ডার কনফার্মেশন:',
-      `পণ্য: ${OFFER.name} × ${qty} (৳${qty * price.offer})`,
+      `পণ্য: ${activePack.name} × ${qty} (৳${qty * activePrice.offer})`,
       ...addonLines,
       `মোট: ৳${sub} (+ ডেলিভারি চার্জ)`,
       `নাম: ${v.name}`,
@@ -284,7 +363,7 @@ const ComboOfferView = () => {
 
   // Builds the order line items for the backend lead order
   const buildLeadItems = () => [
-    { productDid: OFFER.did, itemType: 'product', name: OFFER.name, quantity: qty, unitPrice: price.offer, size: 'Combo Offer' },
+    { productDid: activePack.did, itemType: 'product', name: activePack.name, quantity: qty, unitPrice: activePrice.offer, size: activePack.key === OFFER.key ? 'Combo Offer' : 'Limited Edition 20 Pcs Combo' },
     ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({
       productDid: a.did, itemType: a.itemType || 'product', name: a.fullName, quantity: addonQty[a.key], unitPrice: a.price, size: a.size || 'Combo Offer Add-on (3 Pcs)',
     })),
@@ -367,6 +446,46 @@ const ComboOfferView = () => {
             {BOX_CONTENTS.map((c) => <li key={c.name}><b>{c.name}</b><span>{bn(c.pcs)} পিস</span></li>)}
           </ul>
           <a href="#order" onClick={onOrderClick} className="btn btn-primary"><IconCart />এখনই অর্ডার করুন</a>
+        </div>
+      </section>
+
+      <section className="co-limited" id="limited-combos">
+        <div className="container">
+          <div className="co-limited-head">
+            <span className="co-limited-kicker">লিমিটেড এডিশন · ২০ পিস কম্বো</span>
+            <h2 className="co-limited-title">নতুন <em>৩টি লিমিটেড এডিশন</em> ২০ পিস কম্বো</h2>
+            <p className="co-limited-sub">পছন্দের কম্বো বেছে নিন — ক্লিক করলেই সরাসরি অর্ডার ফর্মে চলে যাবে।</p>
+          </div>
+          <div className="co-limited-grid">
+            {LIMITED_COMBOS.map((item) => {
+              const p = packPrices[item.key] || { regular: item.regularPrice, offer: item.offerPrice, image: item.image };
+              const itemSave = Math.max(0, p.regular - p.offer);
+              const itemPct = p.regular > 0 ? Math.round((itemSave / p.regular) * 100) : 0;
+              const isSelected = selectedPackKey === item.key;
+              return (
+                <article key={item.key} className={`co-lim-card${isSelected ? ' on' : ''}`}>
+                  <div className="co-lim-media">
+                    <img src={p.image} alt={item.name} loading="eager" />
+                    <span className="co-lim-badge">{item.badge}</span>
+                    {itemPct > 0 && <span className="co-lim-off">-{bn(itemPct)}%</span>}
+                  </div>
+                  <div className="co-lim-body">
+                    <h3>{item.shortName}</h3>
+                    <p className="co-lim-meta">{item.subtitle}</p>
+                    <div className="co-lim-price">
+                      <b>{tk(p.offer)}</b>
+                      {p.regular > p.offer && <s>{tk(p.regular)}</s>}
+                      {itemSave > 0 && <span className="co-lim-save">{tk(itemSave)} ছাড়</span>}
+                    </div>
+                    <button type="button" className="btn btn-primary co-lim-btn" onClick={() => selectComboAndOrder(item)}>
+                      <IconCart />
+                      <span>{isSelected ? 'সিলেক্টেড · অর্ডার করুন' : 'অর্ডার করুন'}</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
 
@@ -491,9 +610,29 @@ const ComboOfferView = () => {
 
             <div className="order-card">
               <aside className="summary">
+                <div className="co-pack-switch">
+                  <div className="co-pack-switch-head">কম্বো প্যাক বেছে নিন</div>
+                  <div className="co-pack-switch-list">
+                    {ALL_PACKS.map((p) => {
+                      const pr = packPrices[p.key] || { offer: p.offerPrice };
+                      const isOn = selectedPackKey === p.key;
+                      return (
+                        <button
+                          key={p.key}
+                          type="button"
+                          className={`co-pack-pill${isOn ? ' on' : ''}`}
+                          onClick={() => { setSelectedPackKey(p.key); setQty(1); }}
+                        >
+                          <span>{p.shortName} ({bn(p.pcs)} পিস)</span>
+                          <b>{tk(pr.offer)}</b>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <div className="sum-prod">
-                  <div className="sum-thumb" style={{ backgroundImage: `url('${OFFER.image}')` }} />
-                  <div><h3>Surokkha All In One Pack</h3><p>৩৬ পিস · MO ও ইম্পোর্টেড এডিশন</p></div>
+                  <div className="sum-thumb" style={{ backgroundImage: `url('${activePrice.image}')` }} />
+                  <div><h3>{activePack.shortName}</h3><p>{activePack.subtitle}</p></div>
                 </div>
                 <div className="qty">
                   <label htmlFor="qtyOut">পরিমাণ (বক্স)</label>
@@ -529,12 +668,12 @@ const ComboOfferView = () => {
                   </div>
                 </div>
                 <div className="lines">
-                  <div className="line"><span>দাম ({bn(qty)} × {tk(price.offer)})</span><span><s>{tk(qty * price.regular)}</s><b>{tk(qty * price.offer)}</b></span></div>
+                  <div className="line"><span>দাম ({bn(qty)} × {tk(activePrice.offer)})</span><span><s>{tk(qty * activePrice.regular)}</s><b>{tk(qty * activePrice.offer)}</b></span></div>
                   {ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => (
                     <div key={a.key} className="line line-add"><span>{a.name} {bn(addonQty[a.key] * a.pcs)} পিস</span><b>{tk(addonQty[a.key] * a.price)}</b></div>
                   ))}
                   <div className="line"><span>ডেলিভারি চার্জ</span><span>এলাকা অনুযায়ী প্রযোজ্য</span></div>
-                  {save > 0 && <div className="line line-save"><span>আপনার সেভ ({bn(discountPct)}%)</span><b>{tk(save)}</b></div>}
+                  {save > 0 && <div className="line line-save"><span>আপনার সেভ ({bn(activeDiscountPct)}%)</span><b>{tk(save)}</b></div>}
                 </div>
                 <div className="grand"><span>মোট মূল্য</span><b>{tk(total)}</b></div>
               </aside>
@@ -615,7 +754,7 @@ const ComboOfferView = () => {
       <a className="wa-float" href={waOrderLink} onClick={onWaLinkClick} aria-label="WhatsApp-এ মেসেজ দিন"><IconWa /></a>
 
       <div className={`sticky${showSticky ? ' show' : ''}`}>
-        <div className="sp"><b>{tk(price.offer)}</b><small><s>{tk(price.regular)}</s>{discount > 0 ? ` ${tk(discount)} ছাড়` : ''}</small></div>
+        <div className="sp"><b>{tk(activePrice.offer)}</b><small><s>{tk(activePrice.regular)}</s>{activeDiscount > 0 ? ` ${tk(activeDiscount)} ছাড়` : ''}</small></div>
         <div className="co-sticky-actions">
           <a className="co-sticky-wa" href={waOrderLink} onClick={onWaLinkClick} aria-label="WhatsApp-এ মেসেজ দিন"><IconWa /></a>
           <a href="#order" onClick={onOrderClick} className="btn btn-primary">অর্ডার করুন</a>

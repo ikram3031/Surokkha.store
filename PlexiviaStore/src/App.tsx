@@ -43,6 +43,15 @@ const App: React.FC = () => {
     trackPageView(activePage);
   }, [activePage]);
 
+  if (activePage === 'special-offer') {
+    return (
+      <div className="min-h-screen w-full">
+        <Toast />
+        <SpecialOfferPage />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--color-plexivia-surface)] text-[var(--color-plexivia-white)] flex flex-col font-sans selection:bg-[var(--color-plexivia-cyan)]/30 selection:text-[var(--color-plexivia-cyan)]">
       <Toast />
@@ -52,7 +61,6 @@ const App: React.FC = () => {
         {activePage === 'shop' && <ShopPage />}
         {activePage === 'product-details' && <ProductDetailsPage />}
         {activePage === 'offers' && <OffersPage />}
-        {activePage === 'special-offer' && <SpecialOfferPage />}
         {activePage === 'contact' && <ContactPage />}
         {activePage === 'wishlist' && <WishlistPage />}
         {activePage === 'checkout' && <CheckoutPage />}

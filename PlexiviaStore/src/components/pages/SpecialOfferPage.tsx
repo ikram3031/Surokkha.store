@@ -1,27 +1,42 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle,
-  CheckCircle2,
+  Check,
   Loader2,
-  MapPin,
   MessageCircle,
-  Phone,
-  Send,
+  Package,
   ShieldCheck,
-  Sparkles,
-  User,
+  Truck,
 } from 'lucide-react';
+import './specialOffer.css';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import { mapApiItemToProduct } from '../../store/useStore';
+import { Product } from '../../types';
 import {
   apiCheckLeadSpam,
+  apiGetItems,
   apiSubmitSpecialOfferLead,
   apiTrackSpecialOfferInitiateCheckout,
+  getDynamicLogoUrl,
 } from '../../services/api';
 import {
   getTrackingMeta,
   trackLead,
   trackSpecialOfferInitiateCheckout,
 } from '../../utils/analytics';
+
+const SPAM_PHONE_MSG =
+  'আপনার এই নম্বরটি আমাদের স্প্যাম লিস্টে আছে। দয়া করে আমাদের সাথে যোগাযোগ করুন।';
+const OFFER_PRODUCT_SLUGS = ['muwmt-20', 'mmtmt-20', 'mmtuw-20'];
+
+// Converts western digits in a value to Bangla digits
+const bn = (n: number | string): string => {
+  return String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+};
+
+// Formats a numeric amount into a Bangla Taka string
+const tk = (n: number): string => {
+  return `৳${bn(Number(n || 0).toLocaleString('en-IN'))}`;
+};
 
 // Normalizes Bangla digits and +880 prefix into an 11-digit BD mobile number
 const normalizeBdPhone = (raw: string): string => {
@@ -41,33 +56,137 @@ const isValidBdPhone = (raw: string): boolean => {
   return true;
 };
 
-// Builds a unique session identifier for lead tracking and deduplication
+// Flags a phone number prefix that is already invalid while being typed
+const phoneWrongSoFar = (raw: string): boolean => {
+  const p = normalizeBdPhone(raw);
+  if (!p || '880'.startsWith(p)) return false;
+  return !/^0(1([3-9]\d{0,8})?)?$/.test(p);
+};
+
+// Creates a unique session identifier for lead tracking and Meta deduplication
 const createLeadSessionId = (): string => {
   return `so_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
 };
 
-// Renders the dynamic multi-tenant /special-offer lead capture form with spam-aware WhatsApp routing
+type FieldKey = 'name' | 'phone' | 'district' | 'address';
+
+const FIELD_OK: Record<FieldKey, (v: string) => boolean> = {
+  name: (v) => v.trim().length >= 2,
+  phone: (v) => isValidBdPhone(v),
+  district: (v) => v.trim().length >= 2,
+  address: (v) => v.trim().length >= 5,
+};
+
+// Loads Noto Sans Bengali font for crisp Bangla typography on the standalone offer page
+const useBanglaFont = (siteName: string) => {
+  useEffect(() => {
+    document.title = `Special Offer | ${siteName}`;
+    if (document.getElementById('pxso-bn-font')) return;
+    const link = document.createElement('link');
+    link.id = 'pxso-bn-font';
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap';
+    document.head.appendChild(link);
+  }, [siteName]);
+};
+
+// Standalone multi-tenant /special-offer page modeled on SurokkhaShop with dynamic products collection and spam-aware WhatsApp lead flow
 export const SpecialOfferPage: React.FC = () => {
   const { siteConfig } = useSiteConfig();
+  useBanglaFont(siteConfig.name);
 
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
-  const [district, setDistrict] = useState('');
-
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
+  const [selectedQty, setSelectedQty] = useState<Record<string, number>>({});
+  const [form, setForm] = useState<Record<FieldKey, string>>({
+    name: '',
+    phone: '',
+    district: '',
+    address: '',
+  });
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, boolean>>>({});
   const [isSpam, setIsSpam] = useState(false);
   const [checkingSpam, setCheckingSpam] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [whatsappRedirectUrl, setWhatsappRedirectUrl] = useState('');
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const sessionIdRef = useRef<string>(createLeadSessionId());
   const lastCheckedPhoneRef = useRef<string>('');
   const initiateCheckoutSentRef = useRef<boolean>(false);
+  const touchedRef = useRef<Partial<Record<FieldKey, boolean>>>({});
+  const fieldRefs = useRef<Partial<Record<FieldKey, HTMLElement | null>>>({});
+
+  useEffect(() => {
+    let active = true;
+    const loadProductsCollection = async () => {
+      setLoadingProducts(true);
+      try {
+        const res = await apiGetItems({ limit: 100 }, 'products');
+        const rawList = res?.data || (Array.isArray(res) ? res : []);
+        const mapped: Product[] = Array.isArray(rawList)
+          ? rawList.map(mapApiItemToProduct).filter((p) => p.inStock !== false)
+          : [];
+        const bySlug = new Map<string, Product>();
+        mapped.forEach((p) => {
+          if (p.slug) bySlug.set(p.slug.toLowerCase(), p);
+        });
+        const picked = OFFER_PRODUCT_SLUGS.map((slug) => bySlug.get(slug)).filter(
+          (p): p is Product => Boolean(p)
+        );
+        if (active) {
+          setCatalogProducts(picked.length > 0 ? picked : mapped.slice(0, 3));
+        }
+      } catch {
+        if (active) {
+          setCatalogProducts([]);
+        }
+      } finally {
+        if (active) {
+          setLoadingProducts(false);
+        }
+      }
+    };
+    loadProductsCollection();
+    return () => {
+      active = false;
+    };
+  }, [siteConfig.domain]);
+
+  const selectedItems = useMemo(() => {
+    return catalogProducts
+      .filter((p) => (selectedQty[p.id] || 0) > 0)
+      .map((p) => ({
+        product: p,
+        qty: selectedQty[p.id] || 0,
+      }));
+  }, [catalogProducts, selectedQty]);
+
+  const totalItems = useMemo(() => {
+    return selectedItems.reduce((sum, entry) => sum + entry.qty, 0);
+  }, [selectedItems]);
+
+  const subtotal = useMemo(() => {
+    return selectedItems.reduce((sum, entry) => sum + entry.product.price * entry.qty, 0);
+  }, [selectedItems]);
+
+  const waDigits = useMemo(() => {
+    return (siteConfig.contact.whatsappNumber || siteConfig.contact.phone || '').replace(
+      /[^\d]/g,
+      ''
+    );
+  }, [siteConfig.contact.whatsappNumber, siteConfig.contact.phone]);
+
+  // Adjusts the selected quantity for a product in the left summary panel
+  const changeProductQty = (productId: string, delta: number) => {
+    setSelectedQty((prev) => {
+      const next = Math.max(0, Math.min(20, (prev[productId] || 0) + delta));
+      return { ...prev, [productId]: next };
+    });
+  };
 
   // Fires InitiateCheckout once when the visitor starts filling the form
-  const handleFormStart = () => {
+  const handleFormFocus = () => {
     if (initiateCheckoutSentRef.current) return;
     initiateCheckoutSentRef.current = true;
     const sessionId = sessionIdRef.current;
@@ -85,33 +204,15 @@ export const SpecialOfferPage: React.FC = () => {
     });
   };
 
-  // Builds the tenant WhatsApp deep-link containing the customer's submitted details
-  const buildWhatsAppUrl = (cleanPhone: string): string => {
-    const digits = (siteConfig.contact.whatsappNumber || siteConfig.contact.phone || '').replace(
-      /[^\d]/g,
-      ''
-    );
-    const lines = [
-      `Special Offer Inquiry — ${siteConfig.name}`,
-      `Name: ${fullName.trim()}`,
-      `Phone: ${cleanPhone}`,
-      `Address: ${address.trim()}`,
-      `District: ${district.trim()}`,
-    ];
-    return `https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`;
-  };
-
   useEffect(() => {
-    const cleanPhone = normalizeBdPhone(phone);
+    const cleanPhone = normalizeBdPhone(form.phone);
     if (!isValidBdPhone(cleanPhone)) {
       setIsSpam(false);
       setCheckingSpam(false);
       lastCheckedPhoneRef.current = '';
       return;
     }
-    if (lastCheckedPhoneRef.current === cleanPhone) {
-      return;
-    }
+    if (lastCheckedPhoneRef.current === cleanPhone) return;
 
     let cancelled = false;
     setCheckingSpam(true);
@@ -138,35 +239,82 @@ export const SpecialOfferPage: React.FC = () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [phone]);
+  }, [form.phone]);
 
-  // Validates all four mandatory manual inputs before submission or WhatsApp redirect
-  const validateFields = (): string | null => {
-    if (!fullName.trim()) return 'Please enter your full name.';
-    if (!isValidBdPhone(phone)) {
-      return 'Please enter a valid 11-digit Bangladeshi phone number (e.g., 017XXXXXXXX).';
+  // Updates a form field and live-validates once touched or on invalid phone prefix
+  const setField = (key: FieldKey, value: string) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    if (submitError) setSubmitError(null);
+    const bad = touchedRef.current[key]
+      ? !FIELD_OK[key](value)
+      : key === 'phone' && phoneWrongSoFar(value);
+    if (bad !== Boolean(errors[key])) {
+      setErrors((prev) => ({ ...prev, [key]: bad }));
     }
-    if (!address.trim()) return 'Please enter your full address.';
-    if (!district.trim()) return 'Please enter your district.';
-    return null;
   };
 
-  // Handles form submit: spam numbers redirect directly to WhatsApp without saving a lead
+  // Validates an individual field when focus leaves it
+  const onFieldBlur = (key: FieldKey) => {
+    touchedRef.current[key] = true;
+    const bad = !FIELD_OK[key](form[key]);
+    if (bad !== Boolean(errors[key])) {
+      setErrors((prev) => ({ ...prev, [key]: bad }));
+    }
+  };
+
+  // Builds a prefilled WhatsApp message containing selected products and customer details
+  const buildWhatsAppUrl = (cleanPhone: string): string => {
+    const lines = [`স্পেশাল অফার অর্ডার — ${siteConfig.name}`];
+    if (selectedItems.length > 0) {
+      lines.push(
+        ...selectedItems.map(
+          (entry) =>
+            `• ${entry.product.name} × ${entry.qty} = ৳${(
+              entry.product.price * entry.qty
+            ).toLocaleString('en-IN')}`
+        )
+      );
+      lines.push(`মোট: ৳${subtotal.toLocaleString('en-IN')}`);
+    }
+    lines.push(
+      `নাম: ${form.name.trim()}`,
+      `ফোন: ${cleanPhone}`,
+      `জেলা: ${form.district.trim()}`,
+      `ঠিকানা: ${form.address.trim()}`
+    );
+    return `https://wa.me/${waDigits}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
+
+  // Validates all four mandatory fields and scrolls to the first invalid control
+  const validateAll = (): boolean => {
+    const keys: FieldKey[] = ['name', 'phone', 'district', 'address'];
+    const bad: Partial<Record<FieldKey, boolean>> = {};
+    keys.forEach((k) => {
+      touchedRef.current[k] = true;
+      bad[k] = !FIELD_OK[k](form[k]);
+    });
+    setErrors(bad);
+    const firstBad = keys.find((k) => bad[k]);
+    if (firstBad) {
+      fieldRefs.current[firstBad]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      fieldRefs.current[firstBad]?.focus?.();
+      return false;
+    }
+    return true;
+  };
+
+  // Handles form submit: spam numbers go straight to WhatsApp, normal leads save + fire Lead + redirect to WhatsApp
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    if (submitting) return;
+    setSubmitError(null);
 
-    const validationError = validateFields();
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
+    if (!validateAll()) return;
 
-    const cleanPhone = normalizeBdPhone(phone);
+    const cleanPhone = normalizeBdPhone(form.phone);
     const waUrl = buildWhatsAppUrl(cleanPhone);
 
     if (isSpam) {
-      setWhatsappRedirectUrl(waUrl);
       window.location.href = waUrl;
       return;
     }
@@ -182,10 +330,17 @@ export const SpecialOfferPage: React.FC = () => {
         eventId,
         eventType: 'Lead',
         skipIfSpam: true,
-        fullName: fullName.trim(),
+        fullName: form.name.trim(),
         phone: cleanPhone,
-        address: address.trim(),
-        district: district.trim(),
+        address: form.address.trim(),
+        district: form.district.trim(),
+        cartTotal: subtotal,
+        items: selectedItems.map((entry) => ({
+          slug: entry.product.slug || entry.product.id,
+          name: entry.product.name,
+          quantity: entry.qty,
+          unitPrice: entry.product.price,
+        })),
         fbp: tracking.fbp,
         fbc: tracking.fbc,
         externalId: tracking.externalId,
@@ -197,215 +352,331 @@ export const SpecialOfferPage: React.FC = () => {
 
       if (res.isSpam) {
         setIsSpam(true);
-        setWhatsappRedirectUrl(waUrl);
         window.location.href = waUrl;
         return;
       }
 
       trackLead(eventId, {
         content_name: `${siteConfig.name} Special Offer`,
+        ...(subtotal > 0 ? { value: subtotal } : {}),
       });
 
-      setWhatsappRedirectUrl(waUrl);
-      setSubmitted(true);
       window.location.href = waUrl;
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'দুঃখিত, সাবমিট করা যায়নি। আবার চেষ্টা করুন।'
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
+  const quickWaUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(
+    `আসসালামু আলাইকুম, আমি ${siteConfig.name}-এর স্পেশাল অফার সম্পর্কে জানতে চাই।`
+  )}`;
+  const logoUrl = getDynamicLogoUrl();
+  const displayPhone = siteConfig.contact.phone || siteConfig.contact.whatsappNumber;
+
   return (
-    <div className="w-full min-h-[70vh] bg-[var(--color-plexivia-surface)] py-6 sm:py-10 px-4">
-      <div className="max-w-lg mx-auto">
-        <div className="bg-[var(--color-plexivia-card)] border border-[var(--color-plexivia-border)] rounded-3xl p-5 sm:p-7 shadow-2xl">
-          <div className="text-center mb-5">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--color-plexivia-cyan)]/15 border border-[var(--color-plexivia-cyan)]/30 text-[var(--color-plexivia-cyan)] text-[11px] font-bold uppercase tracking-wider mb-3">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Special Offer</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-plexivia-white)] tracking-tight">
-              {siteConfig.name}
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--color-plexivia-muted)] mt-2">
-              Fill in your details below to claim your special offer on WhatsApp.
-            </p>
+    <div className="pxso-root">
+      <div className="pxso-topbar">
+        স্পেশাল অফার: <b>{siteConfig.name}</b> — সারা বাংলাদেশে হোম ডেলিভারি · ক্যাশ অন ডেলিভারি
+      </div>
+
+      <header className="pxso-hero">
+        <div className="pxso-container pxso-hero-inner">
+          {logoUrl && (
+            <img src={logoUrl} alt={siteConfig.name} className="pxso-brand-logo" />
+          )}
+          <span className="pxso-eyebrow">
+            <b>SPECIAL OFFER</b> পছন্দের প্রোডাক্ট বেছে নিয়ে অর্ডার করুন
+          </span>
+          <h1 className="pxso-hero-title">{siteConfig.name} স্পেশাল অফার</h1>
+          <p className="pxso-hero-sub">
+            নিচ থেকে পছন্দের প্রোডাক্ট যোগ করুন এবং আপনার নাম, নম্বর ও ঠিকানা দিয়ে সাবমিট করুন —
+            সরাসরি WhatsApp-এ অর্ডার কনফার্ম হবে।
+          </p>
+          <div className="pxso-trust">
+            <span>
+              <Package />
+              প্রিমিয়াম প্যাকেজিং
+            </span>
+            <span>
+              <Truck />
+              ক্যাশ অন ডেলিভারি
+            </span>
+            <span>
+              <ShieldCheck />
+              ১০০% অথেন্টিক
+            </span>
           </div>
+        </div>
+      </header>
 
-          {submitted ? (
-            <div className="text-center py-6 space-y-5">
-              <div className="w-14 h-14 rounded-full bg-[#25D366]/15 border border-[#25D366]/40 text-[#25D366] flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-7 h-7" />
+      <main className="pxso-main">
+        <div className="pxso-container">
+          <div className="pxso-order-card">
+            <aside className="pxso-summary">
+              <div className="pxso-summary-head">
+                <h2>প্রোডাক্ট বেছে নিন</h2>
+                <small>{bn(catalogProducts.length)}টি প্রোডাক্ট</small>
               </div>
-              <div>
-                <h2 className="text-lg font-bold text-[var(--color-plexivia-white)]">
-                  Request Received
-                </h2>
-                <p className="text-xs sm:text-sm text-[var(--color-plexivia-muted)] mt-1">
-                  Redirecting you to WhatsApp to confirm your details...
-                </p>
-              </div>
-              {whatsappRedirectUrl && (
-                <a
-                  href={whatsappRedirectUrl}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-black font-bold text-sm transition-all"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Continue on WhatsApp</span>
-                </a>
+
+              {loadingProducts ? (
+                <div className="pxso-empty-hint">প্রোডাক্ট লোড হচ্ছে...</div>
+              ) : catalogProducts.length === 0 ? (
+                <div className="pxso-empty-hint">
+                  এই মুহূর্তে কোনো প্রোডাক্ট পাওয়া যায়নি। ডান পাশের ফর্ম পূরণ করে সরাসরি WhatsApp-এ অর্ডার করতে পারেন।
+                </div>
+              ) : (
+                <div className="pxso-prod-list">
+                  {catalogProducts.map((product) => {
+                    const count = selectedQty[product.id] || 0;
+                    return (
+                      <div key={product.id} className={`pxso-prod${count > 0 ? ' on' : ''}`}>
+                        <img
+                          src={product.image}
+                          alt={product.name}
+                          className="pxso-prod-img"
+                          loading="lazy"
+                        />
+                        <div className="pxso-prod-info">
+                          <div className="pxso-prod-name">{product.name}</div>
+                          <div className="pxso-prod-price">
+                            <span>{tk(product.price)}</span>
+                            {product.originalPrice && product.originalPrice > product.price && (
+                              <s>{tk(product.originalPrice)}</s>
+                            )}
+                          </div>
+                        </div>
+                        <div>
+                          {count === 0 ? (
+                            <button
+                              type="button"
+                              className="pxso-add-btn"
+                              onClick={() => changeProductQty(product.id, 1)}
+                            >
+                              + যোগ করুন
+                            </button>
+                          ) : (
+                            <div className="pxso-qty-ctl">
+                              <button
+                                type="button"
+                                aria-label="কমান"
+                                onClick={() => changeProductQty(product.id, -1)}
+                              >
+                                −
+                              </button>
+                              <output>{bn(count)}</output>
+                              <button
+                                type="button"
+                                aria-label="বাড়ান"
+                                onClick={() => changeProductQty(product.id, 1)}
+                              >
+                                +
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} onFocus={handleFormStart} className="space-y-4" noValidate>
-              <div>
-                <label
-                  htmlFor="special-offer-name"
-                  className="block text-xs font-semibold text-[var(--color-plexivia-white)] mb-1.5"
-                >
-                  Full Name <span className="text-red-400">*</span>
-                </label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-[var(--color-plexivia-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+
+              {selectedItems.length > 0 ? (
+                <>
+                  <div className="pxso-lines">
+                    {selectedItems.map((entry) => (
+                      <div key={entry.product.id} className="pxso-line">
+                        <span>
+                          {entry.product.name} × {bn(entry.qty)}
+                        </span>
+                        <b>{tk(entry.product.price * entry.qty)}</b>
+                      </div>
+                    ))}
+                    <div className="pxso-line">
+                      <span>মোট প্রোডাক্ট</span>
+                      <b>{bn(totalItems)}টি</b>
+                    </div>
+                  </div>
+                  <div className="pxso-grand">
+                    <span>সর্বমোট</span>
+                    <b>{tk(subtotal)}</b>
+                  </div>
+                </>
+              ) : (
+                <div className="pxso-empty-hint">
+                  পছন্দের প্রোডাক্ট এখান থেকে <b>+ যোগ করুন</b> বাটনে ক্লিক করে সিলেক্ট করতে পারেন,
+                  অথবা সরাসরি ডান পাশের ফর্ম পূরণ করে WhatsApp-এ কথা বলতে পারেন।
+                </div>
+              )}
+            </aside>
+
+            <form
+              className="pxso-form"
+              noValidate
+              onSubmit={handleSubmit}
+              onFocus={handleFormFocus}
+            >
+              <h3>ডেলিভারির তথ্য দিন</h3>
+              <p className="pxso-form-sub">
+                সব তথ্য হাতে লিখে পূরণ করুন। সাবমিট করলেই সরাসরি WhatsApp-এ চলে যাবেন।
+              </p>
+
+              <div className="pxso-fields">
+                <div className={`pxso-field${errors.name ? ' err' : ''}`}>
+                  <label htmlFor="pxso-name">
+                    আপনার নাম <em>*</em>
+                  </label>
                   <input
-                    id="special-offer-name"
+                    id="pxso-name"
+                    ref={(el) => {
+                      fieldRefs.current.name = el;
+                    }}
                     type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      if (error) setError(null);
-                    }}
-                    placeholder="Enter your full name"
                     autoComplete="name"
-                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--color-plexivia-surface)] border border-[var(--color-plexivia-border)] focus:border-[var(--color-plexivia-cyan)] focus:outline-none text-sm text-[var(--color-plexivia-white)] placeholder:text-[var(--color-plexivia-muted)]/60 transition-colors"
+                    placeholder="যেমন: রাকিব হাসান"
+                    value={form.name}
+                    onBlur={() => onFieldBlur('name')}
+                    onChange={(e) => setField('name', e.target.value)}
                   />
+                  <div className="pxso-msg">আপনার সম্পূর্ণ নাম লিখুন</div>
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="special-offer-phone"
-                  className="block text-xs font-semibold text-[var(--color-plexivia-white)] mb-1.5"
-                >
-                  Phone Number <span className="text-red-400">*</span>
-                </label>
-                <div className="relative">
-                  <Phone className="w-4 h-4 text-[var(--color-plexivia-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <div className={`pxso-field${errors.phone || isSpam ? ' err' : ''}`}>
+                  <label htmlFor="pxso-phone">
+                    মোবাইল নম্বর <em>*</em>
+                  </label>
+                  <div className="pxso-input-wrap">
+                    <input
+                      id="pxso-phone"
+                      ref={(el) => {
+                        fieldRefs.current.phone = el;
+                      }}
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      maxLength={14}
+                      placeholder="01XXXXXXXXX"
+                      value={form.phone}
+                      onBlur={() => onFieldBlur('phone')}
+                      onChange={(e) => setField('phone', e.target.value)}
+                    />
+                    {checkingSpam && (
+                      <Loader2 className="w-4 h-4 animate-spin text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    )}
+                  </div>
+                  <div className="pxso-msg">
+                    {isSpam
+                      ? SPAM_PHONE_MSG
+                      : 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)'}
+                  </div>
+                </div>
+
+                <div className={`pxso-field${errors.district ? ' err' : ''}`}>
+                  <label htmlFor="pxso-district">
+                    জেলা <em>*</em>
+                  </label>
                   <input
-                    id="special-offer-phone"
-                    type="tel"
-                    inputMode="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => {
-                      setPhone(e.target.value);
-                      if (error) setError(null);
+                    id="pxso-district"
+                    ref={(el) => {
+                      fieldRefs.current.district = el;
                     }}
-                    placeholder="01XXXXXXXXX"
-                    autoComplete="tel"
-                    className="w-full pl-10 pr-10 py-3 rounded-xl bg-[var(--color-plexivia-surface)] border border-[var(--color-plexivia-border)] focus:border-[var(--color-plexivia-cyan)] focus:outline-none text-sm text-[var(--color-plexivia-white)] placeholder:text-[var(--color-plexivia-muted)]/60 transition-colors"
+                    type="text"
+                    autoComplete="address-level2"
+                    placeholder="যেমন: ঢাকা"
+                    value={form.district}
+                    onBlur={() => onFieldBlur('district')}
+                    onChange={(e) => setField('district', e.target.value)}
                   />
-                  {checkingSpam && (
-                    <Loader2 className="w-4 h-4 text-[var(--color-plexivia-cyan)] animate-spin absolute right-3.5 top-1/2 -translate-y-1/2" />
-                  )}
+                  <div className="pxso-msg">আপনার জেলার নাম লিখুন</div>
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="special-offer-address"
-                  className="block text-xs font-semibold text-[var(--color-plexivia-white)] mb-1.5"
-                >
-                  Full Address <span className="text-red-400">*</span>
-                </label>
-                <div className="relative">
-                  <MapPin className="w-4 h-4 text-[var(--color-plexivia-muted)] absolute left-3.5 top-3.5 pointer-events-none" />
+                <div className={`pxso-field${errors.address ? ' err' : ''}`}>
+                  <label htmlFor="pxso-address">
+                    সম্পূর্ণ ঠিকানা <em>*</em>
+                  </label>
                   <textarea
-                    id="special-offer-address"
-                    required
-                    rows={2}
-                    value={address}
-                    onChange={(e) => {
-                      setAddress(e.target.value);
-                      if (error) setError(null);
+                    id="pxso-address"
+                    ref={(el) => {
+                      fieldRefs.current.address = el;
                     }}
-                    placeholder="House, road, area"
                     autoComplete="street-address"
-                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--color-plexivia-surface)] border border-[var(--color-plexivia-border)] focus:border-[var(--color-plexivia-cyan)] focus:outline-none text-sm text-[var(--color-plexivia-white)] placeholder:text-[var(--color-plexivia-muted)]/60 transition-colors resize-none"
+                    placeholder="বাসা/রোড, এলাকা, থানা"
+                    value={form.address}
+                    onBlur={() => onFieldBlur('address')}
+                    onChange={(e) => setField('address', e.target.value)}
                   />
+                  <div className="pxso-msg">সম্পূর্ণ ঠিকানা লিখুন (কমপক্ষে ৫ অক্ষর)</div>
                 </div>
               </div>
-
-              <div>
-                <label
-                  htmlFor="special-offer-district"
-                  className="block text-xs font-semibold text-[var(--color-plexivia-white)] mb-1.5"
-                >
-                  District <span className="text-red-400">*</span>
-                </label>
-                <input
-                  id="special-offer-district"
-                  type="text"
-                  required
-                  value={district}
-                  onChange={(e) => {
-                    setDistrict(e.target.value);
-                    if (error) setError(null);
-                  }}
-                  placeholder="Enter your district"
-                  autoComplete="address-level2"
-                  className="w-full px-4 py-3 rounded-xl bg-[var(--color-plexivia-surface)] border border-[var(--color-plexivia-border)] focus:border-[var(--color-plexivia-cyan)] focus:outline-none text-sm text-[var(--color-plexivia-white)] placeholder:text-[var(--color-plexivia-muted)]/60 transition-colors"
-                />
-              </div>
-
-              {error && (
-                <div
-                  role="alert"
-                  className="p-3.5 rounded-xl bg-white border border-red-300 text-red-600 text-xs font-semibold flex items-center gap-2 shadow-sm"
-                >
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-                  <span>{error}</span>
-                </div>
-              )}
 
               {isSpam ? (
                 <button
                   type="submit"
                   disabled={checkingSpam}
-                  className="w-full py-3.5 px-6 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-black font-bold text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(37,211,102,0.3)] transition-all active:scale-[0.99] disabled:opacity-60"
+                  className="pxso-btn pxso-btn-wa"
                 >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Message on WhatsApp</span>
+                  <MessageCircle className="w-5 h-5" />
+                  <span>WhatsApp-এ মেসেজ করুন</span>
                 </button>
               ) : (
                 <button
                   type="submit"
                   disabled={submitting || checkingSpam}
-                  className="w-full py-3.5 px-6 rounded-xl bg-[var(--color-plexivia-cyan)] hover:bg-[var(--color-plexivia-green)] text-[var(--color-plexivia-dark)] font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-60"
+                  className="pxso-btn pxso-btn-primary"
                 >
                   {submitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Submitting...</span>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>সাবমিট হচ্ছে...</span>
                     </>
                   ) : (
                     <>
-                      <Send className="w-4 h-4" />
-                      <span>Submit & Continue to WhatsApp</span>
+                      <Check className="w-5 h-5" />
+                      <span>Order Now</span>
                     </>
                   )}
                 </button>
               )}
 
-              <div className="flex items-center justify-center gap-2 pt-2 text-[11px] text-[var(--color-plexivia-muted)]">
-                <ShieldCheck className="w-3.5 h-3.5 text-[var(--color-plexivia-cyan)]" />
-                <span>Your information is kept private and secure.</span>
-              </div>
+              {submitError && <div className="pxso-form-err">{submitError}</div>}
+
+              {displayPhone && (
+                <p className="pxso-form-foot">
+                  অর্ডার করতে সমস্যা? কল বা WhatsApp করুন:{' '}
+                  <a href={`tel:${displayPhone}`}>{displayPhone}</a>
+                </p>
+              )}
             </form>
-          )}
+          </div>
         </div>
-      </div>
+      </main>
+
+      <footer className="pxso-footer">
+        <div className="pxso-container pxso-footer-inner">
+          <b>{siteConfig.name}</b>
+          {displayPhone && (
+            <span>
+              কল / WhatsApp: <a href={`tel:${displayPhone}`}>{displayPhone}</a>
+            </span>
+          )}
+          <span>© {bn(new Date().getFullYear())} {siteConfig.name}. সর্বস্বত্ব সংরক্ষিত।</span>
+        </div>
+      </footer>
+
+      <a
+        className="pxso-wa-float"
+        href={quickWaUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="WhatsApp-এ মেসেজ দিন"
+      >
+        <MessageCircle className="w-7 h-7" />
+      </a>
     </div>
   );
 };

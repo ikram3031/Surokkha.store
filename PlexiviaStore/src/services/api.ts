@@ -101,6 +101,13 @@ export interface SpecialOfferLeadPayload {
   phone: string;
   address: string;
   district: string;
+  cartTotal?: number;
+  items?: Array<{
+    slug?: string;
+    name: string;
+    quantity: number;
+    unitPrice: number;
+  }>;
   fbp?: string;
   fbc?: string | null;
   externalId?: string;
