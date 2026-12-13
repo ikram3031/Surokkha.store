@@ -209,6 +209,7 @@ const resolveInitialPage = (): PageView => {
   if (typeof window === 'undefined') return 'home';
   const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
   if (path === '/offer') return 'offer';
+  if (path === '/combo-offer') return 'combo-offer';
   if (path === '/special-offer') return 'special-offer';
   return 'home';
 };
@@ -224,9 +225,16 @@ export const useStore = create<StoreState>((set, get) => ({
       const currentPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
       if (page === 'offer' && currentPath !== '/offer') {
         window.history.pushState({ page }, '', '/offer');
+      } else if (page === 'combo-offer' && currentPath !== '/combo-offer') {
+        window.history.pushState({ page }, '', '/combo-offer');
       } else if (page === 'special-offer' && currentPath !== '/special-offer') {
         window.history.pushState({ page }, '', '/special-offer');
-      } else if (page !== 'offer' && page !== 'special-offer' && (currentPath === '/offer' || currentPath === '/special-offer')) {
+      } else if (
+        page !== 'offer' &&
+        page !== 'combo-offer' &&
+        page !== 'special-offer' &&
+        (currentPath === '/offer' || currentPath === '/combo-offer' || currentPath === '/special-offer')
+      ) {
         window.history.pushState({ page }, '', '/');
       }
     }

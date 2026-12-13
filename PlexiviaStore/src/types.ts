@@ -81,6 +81,7 @@ export type PageView =
   | 'shop'
   | 'offers'
   | 'offer'
+  | 'combo-offer'
   | 'special-offer'
   | 'contact'
   | 'product-details'
