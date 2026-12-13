@@ -14,6 +14,7 @@ export default defineConfig({
       '@common': path.resolve(import.meta.dirname, 'src/common'),
       '@shop': path.resolve(import.meta.dirname, 'src/shop'),
       '@': path.resolve(import.meta.dirname, 'src/common'),
+      '@offer': path.resolve(import.meta.dirname, 'src/common/offer-landing'),
     },
   },
   build: {
