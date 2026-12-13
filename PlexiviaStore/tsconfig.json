@@ -18,6 +18,9 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@offer/*": [
+        "./src/offer-landing/*"
       ]
     },
     "allowImportingTsExtensions": true,

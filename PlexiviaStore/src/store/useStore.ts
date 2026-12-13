@@ -208,6 +208,7 @@ interface StoreState {
 const resolveInitialPage = (): PageView => {
   if (typeof window === 'undefined') return 'home';
   const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  if (path === '/offer') return 'offer';
   if (path === '/special-offer') return 'special-offer';
   return 'home';
 };
@@ -220,10 +221,12 @@ export const useStore = create<StoreState>((set, get) => ({
   navigateTo: (page, productId, category) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (typeof window !== 'undefined' && window.history?.pushState) {
-      const targetPath = page === 'special-offer' ? '/special-offer' : '/';
-      if (page === 'special-offer' && window.location.pathname !== '/special-offer') {
-        window.history.pushState({ page }, '', targetPath);
-      } else if (page !== 'special-offer' && window.location.pathname === '/special-offer') {
+      const currentPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+      if (page === 'offer' && currentPath !== '/offer') {
+        window.history.pushState({ page }, '', '/offer');
+      } else if (page === 'special-offer' && currentPath !== '/special-offer') {
+        window.history.pushState({ page }, '', '/special-offer');
+      } else if (page !== 'offer' && page !== 'special-offer' && (currentPath === '/offer' || currentPath === '/special-offer')) {
         window.history.pushState({ page }, '', '/');
       }
     }

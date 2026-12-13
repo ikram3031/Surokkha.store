@@ -217,8 +217,33 @@ const injectSiteConfigIntoHtml = (
 };
 
 // Health check endpoint
+const OFFER_UPSTREAM_BASE = (
+  process.env.OFFER_API_BASE_URL || 'https://api.surokkha.store/store/v1'
+).replace(/\/$/, '');
+
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', app: 'PLEXIVIA Multi-Tenant Storefront' });
+});
+
+// Proxies /offer landing API calls to StoreWeb upstream to prevent cross-domain CORS blocks
+app.use('/offer-api', async (req, res) => {
+  try {
+    const upstreamUrl = `${OFFER_UPSTREAM_BASE}${req.url}`;
+    const headers: Record<string, string> = {};
+    if (req.headers['content-type']) headers['content-type'] = String(req.headers['content-type']);
+    if (req.headers.authorization) headers.authorization = String(req.headers.authorization);
+    const hasBody = !['GET', 'HEAD'].includes(req.method.toUpperCase());
+    const upstreamRes = await fetch(upstreamUrl, {
+      method: req.method,
+      headers,
+      body: hasBody && req.body !== undefined ? JSON.stringify(req.body) : undefined,
+    });
+    const text = await upstreamRes.text();
+    const contentType = upstreamRes.headers.get('content-type') || 'application/json';
+    res.status(upstreamRes.status).set('Content-Type', contentType).send(text);
+  } catch {
+    res.status(502).json({ message: 'Upstream offer API unavailable' });
+  }
 });
 
 // Starts Vite middleware in dev or serves the production build with dynamic tenant HTML injection

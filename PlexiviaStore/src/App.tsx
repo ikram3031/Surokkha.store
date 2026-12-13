@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { useStore } from './store/useStore';
 import { Header } from './components/header/Header';
 import { Footer } from './components/footer/Footer';
@@ -17,6 +17,8 @@ import { SearchModal } from './components/common/SearchModal';
 import { Toast } from './components/common/Toast';
 import { trackPageView } from './utils/analytics';
 
+const OfferLandingPage = lazy(() => import('./offer-landing/OfferLandingPage'));
+
 // Renders the root multi-tenant storefront application shell
 const App: React.FC = () => {
   const { activePage, navigateTo, fetchProducts, fetchCategories } = useStore();
@@ -29,7 +31,7 @@ const App: React.FC = () => {
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
-      const nextPage = path === '/special-offer' ? 'special-offer' : 'home';
+      const nextPage = path === '/offer' ? 'offer' : path === '/special-offer' ? 'special-offer' : 'home';
       if (useStore.getState().activePage !== nextPage) {
         navigateTo(nextPage);
       }
@@ -42,6 +44,17 @@ const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     trackPageView(activePage);
   }, [activePage]);
+
+  if (activePage === 'offer') {
+    return (
+      <div className="min-h-screen w-full">
+        <Toast />
+        <Suspense fallback={null}>
+          <OfferLandingPage />
+        </Suspense>
+      </div>
+    );
+  }
 
   if (activePage === 'special-offer') {
     return (

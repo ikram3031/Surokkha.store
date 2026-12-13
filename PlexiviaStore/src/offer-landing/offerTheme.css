@@ -1,0 +1,124 @@
+.offer-landing-root {
+  --radius: 0.5rem;
+  --background: #fffcfd;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+  --primary: #e11d48;
+  --primary-hover: #be123c;
+  --primary-foreground: #ffffff;
+  --secondary: #f8f1f3;
+  --secondary-foreground: #09090b;
+  --muted: #f4f4f5;
+  --muted-foreground: #27272a;
+  --text-secondary: #18181b;
+  --accent: #f8f1f3;
+  --accent-foreground: #09090b;
+  --brand-accent: #e11d48;
+  --destructive: #d9480f;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --success-bg: #ecfdf3;
+  --price: #09090b;
+  --badge: #9f1239;
+  --badge-foreground: #ffe4e9;
+  --gold: #b7862f;
+  --gold-text: #8a6420;
+  --wine: #fdf2f4;
+  --link: #be123c;
+  --link-hover: #e11d48;
+  --link-foreground: #ffffff;
+  --border: #d4d4d8;
+  --input: #52525b;
+  --ring: #e11d48;
+  --font-display: "Noto Serif Bengali", "Marcellus", Georgia, serif;
+  --font-body: "Noto Sans Bengali", "Manrope", system-ui, sans-serif;
+  --font-product: "Jost", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-price: "Noto Sans Bengali", "Jost", system-ui, sans-serif;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  min-height: 100vh;
+}
+
+.offer-landing-root .bg-background { background-color: var(--background); }
+.offer-landing-root .text-foreground { color: var(--foreground); }
+.offer-landing-root .bg-card { background-color: var(--card); }
+.offer-landing-root .text-card-foreground { color: var(--card-foreground); }
+.offer-landing-root .bg-popover { background-color: var(--popover); }
+.offer-landing-root .text-popover-foreground { color: var(--popover-foreground); }
+.offer-landing-root .bg-primary { background-color: var(--primary); }
+.offer-landing-root .text-primary { color: var(--primary); }
+.offer-landing-root .text-primary-foreground { color: var(--primary-foreground); }
+.offer-landing-root .bg-secondary { background-color: var(--secondary); }
+.offer-landing-root .text-secondary-foreground { color: var(--secondary-foreground); }
+.offer-landing-root .bg-muted { background-color: var(--muted); }
+.offer-landing-root .text-muted-foreground { color: var(--muted-foreground); }
+.offer-landing-root .bg-accent { background-color: var(--accent); }
+.offer-landing-root .text-accent-foreground { color: var(--accent-foreground); }
+.offer-landing-root .text-price { color: var(--price); }
+.offer-landing-root .text-destructive { color: var(--destructive); }
+.offer-landing-root .bg-destructive { background-color: var(--destructive); }
+.offer-landing-root .text-success { color: var(--success); }
+.offer-landing-root .bg-success-bg { background-color: var(--success-bg); }
+.offer-landing-root .border-border { border-color: var(--border); }
+.offer-landing-root .border-primary { border-color: var(--primary); }
+.offer-landing-root .border-input { border-color: var(--input); }
+
+.offer-landing-root .offer-font,
+[data-slot="dialog-content"].offer-font {
+  font-family: var(--font-body);
+}
+
+.offer-landing-root .offer-combo {
+  display: inline-block;
+  padding: 0 0.1em;
+  color: #e11d48;
+  animation: offer-combo-color 4s linear infinite, offer-combo-pop 1.8s ease-in-out infinite;
+}
+
+@keyframes offer-combo-color {
+  0%, 100% { color: #e11d48; }
+  25% { color: #f97316; }
+  50% { color: #059669; }
+  75% { color: #7c3aed; }
+}
+
+@keyframes offer-combo-pop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.08); }
+}
+
+.offer-landing-root .offer-cart-fab {
+  animation: offer-cart-fab-bg 3s ease-in-out infinite;
+}
+
+@keyframes offer-cart-fab-bg {
+  0%, 100% { background-color: #ffe4e6; color: var(--primary); }
+  40% { background-color: #fb7185; color: #ffffff; }
+  70% { background-color: var(--primary); color: #ffffff; }
+}
+
+@keyframes price-tremble {
+  0%, 60%, 100% { transform: scale(1) rotate(0deg); }
+  15% { transform: scale(1.08) rotate(-2deg); }
+  30% { transform: scale(1.08) rotate(2deg); }
+  45% { transform: scale(1.08) rotate(-1.5deg); }
+}
+
+.offer-landing-root .animate-price-shake {
+  display: inline-block;
+  animation: price-tremble 2.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offer-landing-root .offer-combo,
+  .offer-landing-root .offer-cart-fab,
+  .offer-landing-root .animate-price-shake {
+    animation: none;
+  }
+}
