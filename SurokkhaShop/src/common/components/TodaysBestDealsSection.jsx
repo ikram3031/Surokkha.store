@@ -120,7 +120,7 @@ const TodaysBestDealsSection = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-6">
           {isLoadingProducts && dealKeys.length === 0
             ? DEAL_PRODUCT_IDS.map((id) => <ProductCardSkeleton key={id} />)
             : dealKeys.map((key) => <ProductCard key={key} productKey={key} />)}

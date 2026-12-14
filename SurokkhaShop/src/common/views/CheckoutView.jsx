@@ -188,16 +188,13 @@ const CheckoutView = () => {
   const loadingText = isBn ? 'লোড হচ্ছে...' : 'Loading...';
   const selectDistrictFirstText = isBn ? 'আগে জেলা নির্বাচন করুন' : 'Select district first';
 
-  // Checks whether the selected district is Dhaka (which requires picking a Pathao thana/area from the dropdown)
   const isDhakaDistrict = (d) => String(d || '').trim().toLowerCase() === 'dhaka';
   const isBillingDhaka = isDhakaDistrict(shippingInfo.district);
 
-  // District/thana must be picked from the dropdown lists
   const getLocationErrors = () => {
     const errs = {};
     const districtMsg = isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার জেলা নির্বাচন করুন' : 'Please select your district from the list';
     const dhakaThanaMsg = isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার থানা / এলাকা নির্বাচন করুন' : 'Please select your thana / area from the list';
-    const thanaMsg = isBn ? 'থানা / উপজেলার নাম লিখুন' : 'Enter your thana / upazila';
     const check = (district, thana, dKey, tKey, thanaOptions) => {
       if (!district || !DISTRICT_NAMES.includes(district)) {
         errs[dKey] = districtMsg;
@@ -206,8 +203,6 @@ const CheckoutView = () => {
         if (!cleanThana || (thanaOptions.length > 0 && !thanaOptions.includes(cleanThana))) {
           errs[tKey] = dhakaThanaMsg;
         }
-      } else if (!isMobile && String(thana || '').trim().length < 2) {
-        errs[tKey] = thanaMsg;
       }
     };
     check(shippingInfo.district, shippingInfo.thana, 'district', 'thana', billingThanas.options);
@@ -229,10 +224,9 @@ const CheckoutView = () => {
     return String(str).replace(/[০-৯]/g, (char) => bnToEn[char] || char);
   };
 
-  // Email is required: it is the order's own contact detail and what Meta matches the customer on
   const validateEmail = (value) => {
     const trimmed = (value || '').trim();
-    if (!trimmed) return t('checkout.error_email_required');
+    if (!trimmed) return '';
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(trimmed) ? '' : t('checkout.error_email_invalid');
   };
@@ -440,15 +434,6 @@ const CheckoutView = () => {
       return;
     }
 
-    if (!agreedToTerms) {
-      if (isMobile) {
-        setFieldErrors({ terms: t('checkout.error_agree_terms') });
-        scrollToField('agreeTerms');
-      }
-      showToast(t('checkout.error_agree_terms'));
-      return;
-    }
-
     if (!shippingInfo.fullName?.trim() && !shippingAddress.fullName?.trim()) {
       showToast(t('checkout.error_missing_billing'));
       return;
@@ -542,7 +527,7 @@ const CheckoutView = () => {
     setIsProcessing(true);
 
     try {
-      const result = await submitOrder();
+      const result = await submitOrder(null, { isLead: true });
       setVerifyModalOpen(false);
       return result;
     } catch (err) {
@@ -636,7 +621,7 @@ const CheckoutView = () => {
           <button 
             type="button" 
             onClick={openCartDrawer}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800 bg-white hover:bg-rose-50 border border-zinc-300 hover:border-brand-500 hover:text-brand-800 px-3.5 py-1.5 rounded-xl shadow-xs transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 border border-rose-600 px-3.5 py-1.5 rounded-xl shadow-xs transition-all cursor-pointer"
           >
             {t('checkout.back_to_cart')}
           </button>
@@ -715,10 +700,9 @@ const CheckoutView = () => {
                   {phoneError && <p className="mt-1 text-sm text-rose-600 font-semibold">{phoneError}</p>}
                 </div>
 
-                {/* Email Address (required) */}
                 <div>
                   <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingEmail">
-                    {t('checkout.email_address')} <span className="text-rose-500">*</span>
+                    {t('checkout.email_address')} <span className="font-normal text-zinc-500 text-xs">{isBn ? '(ঐচ্ছিক)' : '(optional)'}</span>
                   </label>
                   <input 
                     type="email" 
@@ -740,8 +724,8 @@ const CheckoutView = () => {
                   {!getCustomerToken() && memberBonusPreview > 0 && (
                     <p className="mt-1.5 text-sm font-semibold text-emerald-700 leading-snug">
                       {isBn
-                        ? `আপনার ইমেইল অ্যাড্রেস দিয়ে মেম্বারশিপ রেজিস্ট্রেশন সম্পন্ন করুন এবং অতিরিক্ত ${formatPrice(memberBonusPreview)} ছাড় পান`
-                        : `Complete your membership with your email address and get an extra ${formatPrice(memberBonusPreview)} off`}
+                        ? `আপনার ইমেইল অ্যাড্রেস দিয়ে মেম্বারশিপ রেজিস্ট্রেশন সম্পন্ন করুন এবং অতিরিক্ত ${formatPrice(memberBonusPreview).replace(/^৳/, '')} টাকা ছাড় পান`
+                        : `Complete your membership with your email address and get an extra ${memberBonusPreview} BDT off`}
                     </p>
                   )}
                 </div>
@@ -770,8 +754,7 @@ const CheckoutView = () => {
                   {fieldErrors.address && <p className="mt-1 text-sm text-rose-600 font-semibold">{fieldErrors.address}</p>}
                 </div>
 
-                {/* District Dropdown (must pick from list) */}
-                <div>
+                <div className={isBillingDhaka ? '' : 'sm:col-span-2'}>
                   <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingDistrict">
                     {t('checkout.district')} <span className="text-rose-500">*</span>
                   </label>
@@ -794,169 +777,35 @@ const CheckoutView = () => {
                   />
                 </div>
                 
+                {isBillingDhaka && (
                 <div>
                   <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingThana">
-                    {t('checkout.thana')} {isBillingDhaka || !isMobile ? <span className="text-rose-500">*</span> : <span className="font-medium text-black">{isBn ? '(ঐচ্ছিক)' : '(optional)'}</span>}
+                    {t('checkout.thana')} <span className="text-rose-500">*</span>
                   </label>
-                  {isBillingDhaka ? (
-                    <LocationSelect
-                      id="billingThana"
-                      value={shippingInfo.thana || ''}
-                      options={billingThanas.options}
-                      onSelect={(name) => {
-                        setShippingInfo({ thana: name });
-                        clearFieldError('thana');
-                      }}
-                      onOpenChange={setIsThanaOpen}
-                      placeholder={billingThanas.loading ? loadingText : (isBn ? 'থানা / এলাকা নির্বাচন করুন' : 'Select thana / area')}
-                      error={fieldErrors.thana}
-                      emptyText={noMatchText}
-                    />
-                  ) : (
-                    <>
-                      <input
-                        type="text"
-                        id="billingThana"
-                        list="billingThanaList"
-                        autoComplete="address-level3"
-                        value={shippingInfo.thana || ''}
-                        onChange={(e) => { setShippingInfo({ thana: e.target.value }); clearFieldError('thana'); }}
-                        placeholder={isBn ? 'যেমন: মিরপুর, সাভার' : 'e.g. Mirpur, Savar'}
-                        className={`w-full text-base bg-zinc-50 border ${fieldErrors.thana ? 'border-rose-500' : 'border-zinc-300'} rounded-xl px-4 py-3 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 transition`}
-                      />
-                      <datalist id="billingThanaList">
-                        {billingThanas.options.map((o) => <option key={o} value={o} />)}
-                      </datalist>
-                    </>
-                  )}
+                  <LocationSelect
+                    id="billingThana"
+                    value={shippingInfo.thana || ''}
+                    options={billingThanas.options}
+                    onSelect={(name) => {
+                      setShippingInfo({ thana: name });
+                      clearFieldError('thana');
+                    }}
+                    onOpenChange={setIsThanaOpen}
+                    placeholder={billingThanas.loading ? loadingText : (isBn ? 'থানা / এলাকা নির্বাচন করুন' : 'Select thana / area')}
+                    error={fieldErrors.thana}
+                    emptyText={noMatchText}
+                  />
                   {fieldErrors.thana && <p className="mt-1 text-sm text-rose-600 font-semibold">{fieldErrors.thana}</p>}
                 </div>
+                )}
               </div>
 
-            </div>
-
-            {/* Delivery Charge Tier Info (Auto calculated based on active location; desktop only) */}
-            {!isMobile && (
-            <div className="bg-zinc-50/90 border border-zinc-200 rounded-3xl p-6 space-y-3 relative z-0">
-              <div className="border-b border-zinc-200 pb-2.5 flex items-center justify-between">
-                <h4 className="text-xs font-heading font-bold text-zinc-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <span>📦</span> {t('checkout.delivery_tier_title')}
-                </h4>
-                <span className="text-[11px] text-black">{t('checkout.auto_calculated')}</span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {/* Tier 1: Inside Dhaka */}
-                <div className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
-                  (totals.originalDeliveryFee ?? totals.deliveryFee) === 70
-                    ? 'border-brand-700 bg-brand-50/70 text-brand-900 font-bold shadow-xs'
-                    : 'border-zinc-200 bg-white text-zinc-400 opacity-60'
-                }`}>
-                  <div>
-                    <span className="text-xs font-bold block">{t('checkout.inside_dhaka')}</span>
-                    <span className="text-[10px] text-black">{t('checkout.inside_dhaka_time')}</span>
-                  </div>
-                  {totals.isFreeDelivery && (totals.originalDeliveryFee ?? totals.deliveryFee) === 70 ? (
-                    <span className="text-xs font-mono font-bold text-emerald-700">
-                      <span className="line-through text-zinc-400 font-normal text-[10px] mr-1">৳70</span>
-                      {isBn ? 'ফ্রি' : 'FREE'}
-                    </span>
-                  ) : (
-                    <span className="text-xs font-mono font-bold text-brand-800">৳70</span>
-                  )}
-                </div>
-
-                {/* Tier 2: Dhaka Suburbs */}
-                <div className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
-                  (totals.originalDeliveryFee ?? totals.deliveryFee) === 90
-                    ? 'border-brand-700 bg-brand-50/70 text-brand-900 font-bold shadow-xs'
-                    : 'border-zinc-200 bg-white text-zinc-400 opacity-60'
-                }`}>
-                  <div>
-                    <span className="text-xs font-bold block">{t('checkout.dhaka_suburbs')}</span>
-                    <span className="text-[10px] text-black">{t('checkout.dhaka_suburbs_time')}</span>
-                  </div>
-                  {totals.isFreeDelivery && (totals.originalDeliveryFee ?? totals.deliveryFee) === 90 ? (
-                    <span className="text-xs font-mono font-bold text-emerald-700">
-                      <span className="line-through text-zinc-400 font-normal text-[10px] mr-1">৳90</span>
-                      {isBn ? 'ফ্রি' : 'FREE'}
-                    </span>
-                  ) : (
-                    <span className="text-xs font-mono font-bold text-brand-800">৳90</span>
-                  )}
-                </div>
-
-                {/* Tier 3: Outside Dhaka */}
-                <div className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
-                  (totals.originalDeliveryFee ?? totals.deliveryFee) === 120
-                    ? 'border-brand-700 bg-brand-50/70 text-brand-900 font-bold shadow-xs'
-                    : 'border-zinc-200 bg-white text-zinc-400 opacity-60'
-                }`}>
-                  <div>
-                    <span className="text-xs font-bold block">{t('checkout.outside_dhaka')}</span>
-                    <span className="text-[10px] text-black">{t('checkout.outside_dhaka_time')}</span>
-                  </div>
-                  {totals.isFreeDelivery && (totals.originalDeliveryFee ?? totals.deliveryFee) === 120 ? (
-                    <span className="text-xs font-mono font-bold text-emerald-700">
-                      <span className="line-through text-zinc-400 font-normal text-[10px] mr-1">৳120</span>
-                      {isBn ? 'ফ্রি' : 'FREE'}
-                    </span>
-                  ) : (
-                    <span className="text-xs font-mono font-bold text-brand-800">৳120</span>
-                  )}
-                </div>
-              </div>
-            </div>
-            )}
-
-            {/* Order Notes Section */}
-            <div className="bg-white border border-zinc-200 rounded-2xl md:rounded-3xl p-3.5 md:p-6 shadow-xs space-y-2">
-              <label className="block text-xs font-heading font-bold text-zinc-900 uppercase tracking-wider flex items-center justify-between" htmlFor="orderNotes">
-                <span className="flex items-center gap-1.5">
-                  <span>📝</span> {t('checkout.order_notes')}
-                </span>
-                <span className="text-zinc-400 font-normal lowercase text-[10px]">{t('checkout.optional')}</span>
-              </label>
-              <textarea
-                id="orderNotes"
-                rows={2}
-                value={orderNotes || ''}
-                onChange={(e) => setOrderNotes(e.target.value)}
-                placeholder={t('checkout.notes_placeholder')}
-                className="w-full text-base bg-zinc-50 border border-zinc-300 rounded-xl px-4 py-3 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 transition resize-y"
-              />
             </div>
 
           </div>
 
-          {/* Right Column: Payment Method & Order Summary Sidebar */}
           <div className="lg:col-span-5 space-y-3 md:space-y-6">
-            
-            {/* Payment Method Card - COD Only (desktop only) */}
-            {!isMobile && (
-            <div className="bg-white border border-zinc-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
-              <div className="border-b border-zinc-100 pb-3 flex items-center justify-between">
-                <h3 className="text-sm font-heading font-bold text-zinc-900 uppercase tracking-wider">
-                  {t('checkout.payment_method')}
-                </h3>
-                <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md">{t('checkout.verified')}</span>
-              </div>
 
-              {/* Cash on Delivery Selection */}
-              <div className="border-2 border-brand-700 bg-brand-50/50 rounded-2xl p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-5 h-5 rounded-full bg-brand-800 text-white flex items-center justify-center text-xs font-bold">✓</div>
-                  <div>
-                    <span className="text-xs sm:text-sm font-bold text-zinc-900 block">{t('checkout.cod')}</span>
-                    <span className="text-[11px] text-black">{t('checkout.cod_desc')}</span>
-                  </div>
-                </div>
-                <span className="text-xs font-bold text-brand-900 bg-brand-100 px-2 py-0.5 rounded">{t('checkout.primary')}</span>
-              </div>
-            </div>
-            )}
-
-            {/* Order Summary Sidebar */}
             <div className="bg-zinc-50/90 border border-zinc-200 rounded-2xl md:rounded-3xl p-3.5 md:p-6 shadow-xs space-y-3 md:space-y-4">
               <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
                 <h3 className="text-sm font-heading font-bold text-zinc-900 uppercase tracking-wider">{t('checkout.order_items', { n: totals.itemCount })}</h3>
@@ -1128,85 +977,29 @@ const CheckoutView = () => {
                 )}
 
                 <div className="flex justify-between text-black font-medium">
-                  <span>{t('checkout.delivery_charge', { area: activeDistrict ? activeDistrict.toUpperCase() : 'STANDARD' })}</span>
+                  <span>{activeDistrict ? t('checkout.delivery_charge', { area: activeDistrict.toUpperCase() }) : (isBn ? 'ডেলিভারি চার্জ' : 'Delivery Charge')}</span>
                   {totals.isFreeDelivery ? (
                     <span className="font-bold text-emerald-700 font-mono flex items-center gap-1">
-                      <span className="line-through text-zinc-400 font-normal text-[11px]">৳{totals.originalDeliveryFee}</span>
+                      {activeDistrict && totals.originalDeliveryFee > 0 && (
+                        <span className="line-through text-zinc-400 font-normal text-[11px]">৳{totals.originalDeliveryFee}</span>
+                      )}
                       <span>{isBn ? 'ফ্রি' : 'FREE'}</span>
                     </span>
+                  ) : !activeDistrict ? (
+                    <span className="text-xs text-zinc-500 font-medium">{isBn ? 'জেলা নির্বাচনের পর যোগ হবে' : 'Added after selecting district'}</span>
                   ) : (
                     <span className="font-bold text-zinc-900 font-mono">৳{totals.deliveryFee}</span>
                   )}
                 </div>
                 <div className="border-t border-zinc-200 pt-2 flex justify-between items-baseline">
                   <span className="text-sm font-bold text-zinc-900">{t('checkout.grand_total')}</span>
-                  <span className="text-xl font-extrabold text-brand-800 font-mono">৳{totals.grandTotal}</span>
-                </div>
-              </div>
-
-              {/* Delivery Timeline Notice (Replaces advance payment warning) */}
-              <div className="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-4 text-xs text-zinc-900 space-y-2 shadow-2xs">
-                <div className="flex items-center gap-2 font-bold text-amber-950 text-xs sm:text-sm">
-                  <span className="text-base">🚚</span>
-                  <span>{isBn ? 'ডেলিভারি সময়সীমা:' : 'Estimated Delivery Time:'}</span>
-                </div>
-                <div className="space-y-1.5 pl-6 text-zinc-800 font-semibold text-xs leading-relaxed">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0"></span>
-                    <strong className="font-bold text-zinc-900">{isBn ? 'ঢাকার ভেতরে —' : 'Inside Dhaka —'}</strong>
-                    <span>{isBn ? '১-২ দিনের মধ্যে' : 'Within 1-2 days'}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0"></span>
-                    <strong className="font-bold text-zinc-900">{isBn ? 'ঢাকার বাইরে —' : 'Outside Dhaka —'}</strong>
-                    <span>{isBn ? '২-৩ দিনের মধ্যে ডেলিভারি পাবেন' : 'Within 2-3 days delivery'}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Terms & Conditions Agreement */}
-              <div className="pt-2 border-t border-zinc-200 space-y-3">
-                {!isMobile && (
-                <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 space-y-2">
-                  <div className="flex items-center gap-2 font-bold text-zinc-900 text-xs sm:text-sm">
-                    <span className="text-base">📋</span>
-                    <span>{isBn ? 'শর্তাবলী (Terms & Conditions)' : 'Terms & Conditions'}</span>
-                  </div>
-                  <ol className="list-decimal pl-5 space-y-1.5 text-zinc-800 font-medium text-xs leading-relaxed">
-                    <li>
-                      {isBn
-                        ? 'ডেলিভারিম্যানের কাছ থেকে পণ্য গ্রহণের সময় টাকা দেওয়ার আগে অবশ্যই পণ্য চেক করে নিন। পণ্য গ্রহণ করার পর তা আর ফেরত দেওয়া যাবে না।'
-                        : 'Please check the product before paying the delivery man. Once received, the product cannot be returned.'}
-                    </li>
-                    <li>
-                      {isBn
-                        ? 'যেসব পণ্য ফুল প্যাকেট হিসেবে নয়, ভেঙে (খুচরা) বিক্রি করা হয়, সেগুলোর কোনো রিটার্ন হবে না।'
-                        : 'Products sold loose (not as a full sealed pack) are not eligible for return.'}
-                    </li>
-                    <li>
-                      {isBn
-                        ? '১০০০ টাকার বেশি অর্ডারের ক্ষেত্রে ডেলিভারি চার্জের সমপরিমাণ টাকা মোবাইল ওয়ালেটে (বিকাশ/নগদ) অগ্রিম সেন্ড মানি করতে হতে পারে। অর্ডার করার পর আমাদের টিম এ বিষয়ে আপনার সাথে যোগাযোগ করবে।'
-                        : 'For orders above 1000 BDT, an advance equal to the delivery charge may need to be sent via mobile wallet (bKash/Nagad). Our team will contact you about this after you place the order.'}
-                    </li>
-                  </ol>
-                </div>
-                )}
-
-                <label className="flex items-start gap-3 cursor-pointer text-sm sm:text-base text-zinc-900 font-medium select-none">
-                  <input
-                    type="checkbox"
-                    id="agreeTerms"
-                    required={!isMobile}
-                    checked={agreedToTerms}
-                    onChange={(e) => { setAgreedToTerms(e.target.checked); clearFieldError('terms'); }}
-                    className="mt-0.5 h-5 w-5 rounded border-zinc-300 text-brand-700 focus:ring-brand-700 accent-brand-700 cursor-pointer shrink-0"
-                  />
-                  <span className="leading-snug">
-                    {t('checkout.agree_terms')} <span className="text-rose-500 font-bold">*</span>
+                  <span className="text-xl font-extrabold text-brand-800 font-mono">
+                    ৳{activeDistrict ? totals.grandTotal : Math.max(0, (totals.grandTotal || 0) - (totals.isFreeDelivery ? 0 : (totals.deliveryFee || 0)))}
                   </span>
-                </label>
-                {fieldErrors.terms && <p className="text-sm text-rose-600 font-semibold">{fieldErrors.terms}</p>}
+                </div>
+              </div>
 
+              <div className="pt-2 border-t border-zinc-200 space-y-3">
                 {isSpamUser ? (
                   <a
                     href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
@@ -1238,7 +1031,7 @@ const CheckoutView = () => {
                         <svg className="w-5 h-5 text-rose-300" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                         </svg>
-                        <span>{t('checkout.confirm_order', 'অর্ডার কনফার্ম করুন')} · {formatPrice(totals.grandTotal)}</span>
+                        <span>{isBn ? 'অর্ডার করুন' : 'Place Order'}</span>
                       </>
                     )}
                   </button>

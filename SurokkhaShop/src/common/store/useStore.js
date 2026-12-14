@@ -1340,7 +1340,10 @@ export const useStore = create((set, get) => ({
       }
     }
 
-    if (isDirectOfferFreeDelivery || siteWideFreeDelivery) deliveryFee = 0;
+    const FREE_DELIVERY_THRESHOLD = 1000;
+    const isThresholdFreeDelivery = subtotal >= FREE_DELIVERY_THRESHOLD;
+
+    if (isDirectOfferFreeDelivery || siteWideFreeDelivery || isThresholdFreeDelivery) deliveryFee = 0;
 
     const couponDiscount = discountAmount;
     const clampedSiteWide = Math.min(Math.max(0, subtotal - couponDiscount - groupDiscount), siteWideDiscount);
@@ -1350,7 +1353,9 @@ export const useStore = create((set, get) => ({
     return {
       isDirectOfferFreeDelivery,
       siteWideFreeDelivery,
-      isFreeDelivery: isFreeShippingCoupon || isDirectOfferFreeDelivery || siteWideFreeDelivery,
+      isThresholdFreeDelivery,
+      freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD,
+      isFreeDelivery: isFreeShippingCoupon || isDirectOfferFreeDelivery || siteWideFreeDelivery || isThresholdFreeDelivery,
       subtotal,
       deliveryFee,
       originalDeliveryFee,
@@ -1369,7 +1374,7 @@ export const useStore = create((set, get) => ({
   },
 
   // Order submission with exact Decantre-compatible Payload & live backend API dispatch
-  submitOrder: async (customPayload = null) => {
+  submitOrder: async (customPayload = null, options = {}) => {
     const totals = get().getCartTotals();
     const appliedCoupon = totals.appliedCoupon || get().appliedCoupon;
     const cart = get().cart;
@@ -1381,6 +1386,7 @@ export const useStore = create((set, get) => ({
     const nowIso = new Date().toISOString();
 
     const orderPayload = customPayload || {
+      ...(options?.isLead ? { isLead: true, setNewOrderAsLead: true } : {}),
       billingInfo: {
         fullName: (shippingInfo.fullName || '').trim(),
         phone: (shippingInfo.phone || '').trim(),

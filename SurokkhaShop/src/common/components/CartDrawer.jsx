@@ -194,7 +194,32 @@ export default function CartDrawer() {
             </button>
           </div>
 
-          {/* 3. DRAWER BODY (Scrollable Items) */}
+          <div className={`px-4 sm:px-5 py-2.5 border-b flex-shrink-0 ${totals.isFreeDelivery ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50/80 border-rose-200/70'}`}>
+            <div className="flex items-center justify-between gap-2 text-xs font-bold">
+              <span className={`flex items-center gap-1.5 ${totals.isFreeDelivery ? 'text-emerald-800' : 'text-rose-900'}`}>
+                <span>🚚</span>
+                <span>
+                  {totals.isFreeDelivery
+                    ? (isBn ? '১,০০০ টাকার উপরে ফ্রি হোম ডেলিভারি আনলক হয়েছে!' : 'Free Home Delivery Unlocked!')
+                    : (isBn ? '১,০০০ টাকার উপরে অর্ডারে ফ্রি হোম ডেলিভারি' : 'Free Home Delivery on Orders Over ৳1,000')}
+                </span>
+              </span>
+              {!totals.isFreeDelivery && totals.subtotal > 0 && (
+                <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-extrabold text-rose-700 border border-rose-200">
+                  {isBn ? `আরও ${formatPrice(Math.max(0, 1000 - totals.subtotal))}` : `+${formatPrice(Math.max(0, 1000 - totals.subtotal))}`}
+                </span>
+              )}
+            </div>
+            {totals.subtotal > 0 && (
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/90 border border-slate-200/60">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${totals.isFreeDelivery ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                  style={{ width: `${Math.min(100, Math.round((totals.subtotal / 1000) * 100))}%` }}
+                />
+              </div>
+            )}
+          </div>
+
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
             
             {cartKeys.length === 0 ? (
@@ -371,10 +396,10 @@ export default function CartDrawer() {
 
                 <TodayOfferCartCard />
 
-                {totals.isDirectOfferFreeDelivery ? (
+                {totals.isFreeDelivery ? (
                   <div className="bg-emerald-50 border border-emerald-300 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-emerald-900 flex items-center gap-2">
                     <span>🚚</span>
-                    <span>Free delivery unlocked on your whole order!</span>
+                    <span>{isBn ? 'আপনার অর্ডারে ফ্রি হোম ডেলিভারি আনলক হয়েছে!' : 'Free delivery unlocked on your whole order!'}</span>
                   </div>
                 ) : (
                   <TrialPackOfferCard compact />
