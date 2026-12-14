@@ -711,7 +711,7 @@ export function OfferHome() {
               </div>
               <div className="space-y-4 sm:space-y-5">
                 {focusedProducts.length > 0 && (
-                  <div className="grid grid-cols-2 gap-3 sm:gap-5">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
                     {focusedProducts.map((p) => (
                       <OfferProductCard
                         key={p.id}
