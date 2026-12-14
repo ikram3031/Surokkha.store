@@ -59,8 +59,9 @@ store: build-store
 build-shop:
 	@echo "🐳 Building & starting SurokkhaShop (surokkha.shop)..."
 	$(COMPOSE) up -d --build --no-deps frontend
+	@mkdir -p /opt/clients/surokkha/shop && rm -rf /opt/clients/surokkha/shop/* && docker cp surokkha-frontend-live:/usr/share/nginx/html/. /opt/clients/surokkha/shop/
 	@docker image prune -f >/dev/null 2>&1 || true
-	@echo "✓ SurokkhaShop running on 127.0.0.1:$${FRONTEND_PORT:-3000}"
+	@echo "✓ SurokkhaShop running on 127.0.0.1:$${FRONTEND_PORT:-3000} & synced to /opt/clients/surokkha/shop"
 
 shop: build-shop
 
@@ -77,8 +78,9 @@ build-admin:
 	@echo "🐳 Building & starting Admin Dashboard..."
 	@$(MAKE) sync-config
 	$(COMPOSE) up -d --build --no-deps dashboard
+	@mkdir -p /opt/clients/surokkha/dashboard/dist && rm -rf /opt/clients/surokkha/dashboard/dist/* && docker cp surokkha-dashboard-live:/usr/share/nginx/html/. /opt/clients/surokkha/dashboard/dist/
 	@docker image prune -f >/dev/null 2>&1 || true
-	@echo "✓ Admin Dashboard running on 127.0.0.1:$${DASHBOARD_PORT:-8015}"
+	@echo "✓ Admin Dashboard running on 127.0.0.1:$${DASHBOARD_PORT:-8015} & synced to /opt/clients/surokkha/dashboard/dist"
 
 build-dashboard: build-admin
 
