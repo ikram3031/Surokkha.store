@@ -18,15 +18,10 @@ const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮'
 // Converts ASCII digits to Bengali numerals
 const toBnDigits = (val) => String(val).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 
-// Computes seconds remaining until 11:59:59 PM tonight
-const getSecondsUntilMidnight = () => {
-  const now = new Date();
-  const midnight = new Date(now);
-  midnight.setHours(23, 59, 59, 999);
-  return Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
-};
+const DEAL_END_MS = new Date('2026-12-18T23:59:59+06:00').getTime();
 
-// Resolves a product store key by MongoDB id, did, or slug
+const getSecondsUntilDealEnd = () => Math.max(0, Math.floor((DEAL_END_MS - Date.now()) / 1000));
+
 const resolveDealKey = (products, targetId) => {
   if (!products || !targetId) return null;
   if (products[targetId]) return targetId;
@@ -42,16 +37,15 @@ const resolveDealKey = (products, targetId) => {
   return entry ? entry[0] : null;
 };
 
-// Renders the "আজকের সেরা ডিল" 3-product grid with a live midnight countdown right after the hero
 const TodaysBestDealsSection = () => {
   const products = useStore((state) => state.products);
   const isLoadingProducts = useStore((state) => state.isLoadingProducts);
   const { isBn } = useTranslation();
-  const [secondsLeft, setSecondsLeft] = useState(getSecondsUntilMidnight);
+  const [secondsLeft, setSecondsLeft] = useState(getSecondsUntilDealEnd);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setSecondsLeft(getSecondsUntilMidnight());
+      setSecondsLeft(getSecondsUntilDealEnd());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -61,11 +55,13 @@ const TodaysBestDealsSection = () => {
     [products]
   );
 
-  const hours = String(Math.floor(secondsLeft / 3600)).padStart(2, '0');
+  const days = String(Math.floor(secondsLeft / 86400)).padStart(2, '0');
+  const hours = String(Math.floor((secondsLeft % 86400) / 3600)).padStart(2, '0');
   const minutes = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
   const seconds = String(secondsLeft % 60).padStart(2, '0');
 
   const timeParts = [
+    { value: isBn ? toBnDigits(days) : days, label: isBn ? 'দিন' : 'Day' },
     { value: isBn ? toBnDigits(hours) : hours, label: isBn ? 'ঘণ্টা' : 'Hr' },
     { value: isBn ? toBnDigits(minutes) : minutes, label: isBn ? 'মিনিট' : 'Min' },
     { value: isBn ? toBnDigits(seconds) : seconds, label: isBn ? 'সেকেন্ড' : 'Sec' },
@@ -76,28 +72,40 @@ const TodaysBestDealsSection = () => {
   return (
     <section className="w-full py-6 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div
+          className="mb-4 sm:mb-5 flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-center text-xs sm:text-sm font-extrabold text-emerald-900 shadow-2xs"
+          style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
+        >
+          <span className="text-base">🚚</span>
+          <span>
+            {isBn
+              ? '১,০০০ টাকার উপরে যেকোনো অর্ডারে পাচ্ছেন ফ্রি হোম ডেলিভারি'
+              : 'Free Home Delivery on Any Order Over ৳1,000'}
+          </span>
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
           <h2
             className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight"
             style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
           >
-            {isBn ? 'আজকের সেরা ডিল' : "Today's Best Deals"}
+            {isBn ? 'বেস্ট ডিল' : 'Best Deals'}
           </h2>
 
-          <div className="flex items-center gap-2.5 self-start sm:self-auto" aria-live="off">
+          <div className="flex items-center gap-2 sm:gap-2.5 self-start sm:self-auto" aria-live="off">
             <span
               className="text-xs sm:text-sm font-semibold text-rose-700"
               style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
             >
-              {isBn ? 'রাত ১২টা পর্যন্ত:' : 'Ends at 12 AM:'}
+              {isBn ? '১৮ ডিসেম্বর পর্যন্ত:' : 'Ends Dec 18:'}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5">
               {timeParts.map((part, idx) => (
                 <React.Fragment key={part.label}>
                   {idx > 0 && (
                     <span className="text-base font-extrabold text-rose-600">:</span>
                   )}
-                  <div className="flex flex-col items-center justify-center min-w-[2.9rem] sm:min-w-[3.25rem] px-2 py-1 rounded-xl bg-[#1c1416] border border-rose-500/30 text-white">
+                  <div className="flex flex-col items-center justify-center min-w-[2.6rem] sm:min-w-[3.25rem] px-1.5 sm:px-2 py-1 rounded-xl bg-[#1c1416] border border-rose-500/30 text-white">
                     <span
                       className="text-sm sm:text-base font-extrabold leading-tight"
                       style={{

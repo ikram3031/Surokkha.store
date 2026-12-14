@@ -57,7 +57,7 @@ export default function ComboHomeHero() {
             <span className="eyebrow"><b>COMBO</b> ৪ প্রিমিয়াম এডিশন, এক বক্সে</span>
             <div className="brandline">Surokkha Shop</div>
             <h2 className="hero-title">All In <em>One</em></h2>
-            <p className="hero-sub"><strong>MO ও সিলেক্টেড ইম্পোর্টেড এডিশন</strong> — চারটি বিশ্বস্ত কালেকশন এক বক্সে। ৬ ধরন, মোট ৩৬ পিস, বারবার অর্ডারের ঝামেলা নেই।</p>
+            <p className="hero-sub"><strong>MO ও সিলেক্টেড ইম্পোর্টেড এডিশন</strong> — চারটি বিশ্বস্ত কালেকশন এক বক্সে। ৬ ধরন, মোট ৩০ পিস, বারবার অর্ডারের ঝামেলা নেই।</p>
 
             <div className="mix">
               <span className="chip"><i style={{ background: 'linear-gradient(135deg,#f1f5f9 33%,#f4a7c4 33% 66%,#38bdf8 66%)' }} />MO</span>
@@ -68,7 +68,7 @@ export default function ComboHomeHero() {
               <span className="op">+</span>
               <span className="chip"><i style={{ background: '#18181b' }} />Select</span>
               <span className="op">=</span>
-              <span className="total">৩৬ <small>পিস</small></span>
+              <span className="total">৩০ <small>পিস</small></span>
             </div>
 
             <div className="price-row">
@@ -101,7 +101,7 @@ export default function ComboHomeHero() {
               <div className="co-orb" style={{ '--a': '120deg' }}><div className="co-pk"><div className="skh-img skh-i-pink" style={{ '--t': '10deg', '--d': '-1s' }} /></div></div>
               <div className="co-orb" style={{ '--a': '240deg' }}><div className="co-pk"><div className="skh-img skh-i-white" style={{ '--t': '-6deg', '--d': '-2s' }} /></div></div>
             </div>
-            <div className="seal"><div><b>৩৬ পিস</b>কম্বো</div></div>
+            <div className="seal"><div><b>৩০ পিস</b>কম্বো</div></div>
             <div className="ftag">
               <div className="ic"><IconBox /></div>
               <div><b>প্রিমিয়াম প্যাকেজিং</b><small>ডেলিভারিতে কোনো ড্যামেজ হবে না</small></div>

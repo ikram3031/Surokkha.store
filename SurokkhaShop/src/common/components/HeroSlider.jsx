@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
+import heroMobileBg from '../views/combo-offer/box-flatlay.jpg';
 
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://api.surokkha.shop';
 
-// Hero banner video and showcase slider component
 const HeroSlider = () => {
   const [videoError, setVideoError] = useState(false);
-  const [mobileVideoFailed, setMobileVideoFailed] = useState(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches);
   const videoRef = useRef(null);
 
@@ -25,14 +24,11 @@ const HeroSlider = () => {
   const regularPrice = Number(comboProd?.regularPrice) || 0;
   const discountPct = regularPrice > comboPrice ? Math.round(((regularPrice - comboPrice) / regularPrice) * 100) : 0;
 
-  // Opens the 6-variant All In One Special combo product page
   const handleComboCta = () => {
     openProduct(comboKey);
   };
 
   const videoUrl = `${API_BASE_URL}/uploads/assets/promo-video.mp4`;
-  const mobileVideoUrl = `${API_BASE_URL}/uploads/assets/promo-video-mobile.mp4`;
-  const useMobileVideo = isMobile && !mobileVideoFailed;
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)');
@@ -41,7 +37,7 @@ const HeroSlider = () => {
     return () => mq.removeEventListener('change', onChange);
   }, []);
   useEffect(() => {
-    if (videoRef.current) {
+    if (!isMobile && videoRef.current) {
       videoRef.current.defaultMuted = true;
       videoRef.current.muted = true;
       const playPromise = videoRef.current.play();
@@ -49,7 +45,7 @@ const HeroSlider = () => {
         playPromise.catch(() => {});
       }
     }
-  }, []);
+  }, [isMobile]);
 
   return (
     <section className={`w-full relative overflow-hidden ${
@@ -58,7 +54,15 @@ const HeroSlider = () => {
       <div className="relative w-full overflow-hidden flex-1 flex flex-col justify-center">
         
         <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
-          {!videoError && (
+          {isMobile || videoError ? (
+            <img
+              src={heroMobileBg}
+              alt=""
+              fetchPriority="high"
+              decoding="async"
+              className="w-full h-full object-cover object-center scale-105 opacity-85"
+            />
+          ) : (
             <video
               ref={videoRef}
               src={videoUrl}
@@ -68,7 +72,7 @@ const HeroSlider = () => {
               playsInline
               preload="metadata"
               onError={() => setVideoError(true)}
-              className={`w-full h-full object-cover object-center scale-105 opacity-85 transition-opacity duration-1000`}
+              className="w-full h-full object-cover object-center scale-105 opacity-85 transition-opacity duration-1000"
             />
           )}
 

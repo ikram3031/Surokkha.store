@@ -19,12 +19,12 @@ const OFFER = {
   key: 'all-in-one-special',
   did: '6f05d71e4bd60d2e',
   slug: 'all-in-one-special',
-  name: 'Surokkha All In One Pack (36 Pcs)',
+  name: 'Surokkha All In One Pack (30 Pcs)',
   shortName: 'All In One Pack',
-  subtitle: '৩৬ পিস · MO ও ইম্পোর্টেড এডিশন',
-  regularPrice: 1540,
-  offerPrice: 1370,
-  pcs: 36,
+  subtitle: '৩০ পিস · MO ও ইম্পোর্টেড এডিশন',
+  regularPrice: 1240,
+  offerPrice: 990,
+  pcs: 30,
   maxQty: 3,
   image: 'https://api.surokkha.shop/uploads/2611/261125/all-in-one-special_main_1795641253344.webp',
 };
@@ -134,7 +134,7 @@ const openWhatsAppDirect = (text) => {
 // Adds the template fonts to the document head once
 const useCampaignFonts = () => {
   useEffect(() => {
-    document.title = 'Surokkha All In One Pack — ৩৬ পিস | Surokkha';
+    document.title = 'Surokkha All In One Pack — ৩০ পিস | Surokkha';
     if (document.getElementById('so-fonts')) return;
     const link = document.createElement('link');
     link.id = 'so-fonts';
@@ -251,7 +251,7 @@ const ComboOfferView = () => {
     setBusy(false);
   };
 
-  const waOrderText = useMemo(() => `আমি Surokkha All In One Pack (৩৬ পিস, ৳${price.offer}) অর্ডার করতে চাই।`, [price.offer]);
+  const waOrderText = useMemo(() => `আমি Surokkha All In One Pack (৩০ পিস, ৳${price.offer}) অর্ডার করতে চাই।`, [price.offer]);
   const waOrderLink = useMemo(() => waLink(waOrderText), [waOrderText]);
 
   // Opens WhatsApp directly when any general WhatsApp CTA is clicked
@@ -497,7 +497,7 @@ const ComboOfferView = () => {
               <span className="eyebrow"><b>COMBO</b> ৪ প্রিমিয়াম এডিশন, এক বক্সে</span>
               <div className="brandline">Surokkha Store</div>
               <h1 className="hero-title">All In <em>One</em></h1>
-              <p className="hero-sub"><strong>MO ও সিলেক্টেড ইম্পোর্টেড এডিশন</strong>, চারটি বিশ্বস্ত কালেকশন এক বক্সে। ৬ ধরন, মোট ৩৬ পিস, বারবার অর্ডারের ঝামেলা নেই।</p>
+              <p className="hero-sub"><strong>MO ও সিলেক্টেড ইম্পোর্টেড এডিশন</strong>, চারটি বিশ্বস্ত কালেকশন এক বক্সে। ৬ ধরন, মোট ৩০ পিস, বারবার অর্ডারের ঝামেলা নেই।</p>
 
               <div className="mix">
                 <span className="chip"><i style={{ background: 'linear-gradient(135deg,#f1f5f9 33%,#f4a7c4 33% 66%,#38bdf8 66%)' }} />MO</span>
@@ -508,7 +508,7 @@ const ComboOfferView = () => {
                 <span className="op">+</span>
                 <span className="chip"><i style={{ background: '#18181b' }} />Select</span>
                 <span className="op">=</span>
-                <span className="total">৩৬ <small>পিস</small></span>
+                <span className="total">৩০ <small>পিস</small></span>
               </div>
 
               <div className="price-row">
@@ -541,7 +541,7 @@ const ComboOfferView = () => {
                 <div className="co-orb" style={{ '--a': '120deg' }}><div className="co-pk"><div className="skh-img skh-i-pink" style={{ '--t': '10deg', '--d': '-1s' }} /></div></div>
                 <div className="co-orb" style={{ '--a': '240deg' }}><div className="co-pk"><div className="skh-img skh-i-white" style={{ '--t': '-6deg', '--d': '-2s' }} /></div></div>
               </div>
-              <div className="seal"><div><b>৩৬ পিস</b>কম্বো</div></div>
+              <div className="seal"><div><b>৩০ পিস</b>কম্বো</div></div>
               <div className="ftag">
                 <div className="ic"><IconBox /></div>
                 <div><b>প্রিমিয়াম প্যাকেজিং</b><small>ডেলিভারিতে কোনো ড্যামেজ হবে না</small></div>
@@ -557,30 +557,30 @@ const ComboOfferView = () => {
             <div className="sec-head">
               <span className="kicker">বক্সে যা আছে</span>
               <h2 className="sec-title">৬ ধরন, ৪টি বিশ্বস্ত ব্র্যান্ড, এক বক্সে</h2>
-              <p className="sec-sub">প্রতিটি ধরন আলাদা ছোট বক্সে, ৬ পিস করে। মোট ৩৬ পিস।</p>
+              <p className="sec-sub">প্রতিটি ধরন আলাদা ছোট বক্সে, ৫ পিস করে। মোট ৩০ পিস।</p>
             </div>
             <div className="inside-grid">
               <div className="photo" style={{ backgroundImage: `url('${OFFER.image}')` }} role="img" aria-label="Surokkha All In One Pack">
-                <div className="photo-badge">Surokkha All In One Pack<small>MO · Classic · Premium · Select · ৩৬ পিস</small></div>
+                <div className="photo-badge">Surokkha All In One Pack<small>MO · Classic · Premium · Select · ৩০ পিস</small></div>
               </div>
               <div className="variants">
                 <div className="variant">
                   <div className="v-img skh-img skh-i-blue" style={{ '--bg': '#e0f2fe' }} />
-                  <div><div className="v-name"><i style={{ background: '#38bdf8' }} />MO</div><p className="v-desc">White, Pink আর Blue, তিন ধরন, ৬ পিস করে মোট ১৮ পিস।</p></div>
+                  <div><div className="v-name"><i style={{ background: '#38bdf8' }} />MO</div><p className="v-desc">White, Pink আর Blue, তিন ধরন, ৫ পিস করে মোট ১৫ পিস।</p></div>
                 </div>
                 <div className="variant">
                   <div className="v-img co-tile co-x">C</div>
-                  <div><div className="v-name"><i style={{ background: '#dc2626' }} />Classic Edition</div><p className="v-desc">ইম্পোর্টেড ক্লাসিক এডিশন, ৬ পিস।</p></div>
+                  <div><div className="v-name"><i style={{ background: '#dc2626' }} />Classic Edition</div><p className="v-desc">ইম্পোর্টেড ক্লাসিক এডিশন, ৫ পিস।</p></div>
                 </div>
                 <div className="variant">
                   <div className="v-img co-tile co-premium">P</div>
-                  <div><div className="v-name"><i style={{ background: '#1d4ed8' }} />Premium Edition</div><p className="v-desc">ইম্পোর্টেড প্রিমিয়াম এডিশন, ৬ পিস।</p></div>
+                  <div><div className="v-name"><i style={{ background: '#1d4ed8' }} />Premium Edition</div><p className="v-desc">ইম্পোর্টেড প্রিমিয়াম এডিশন, ৫ পিস।</p></div>
                 </div>
                 <div className="variant">
                   <div className="v-img co-tile co-select">Select</div>
-                  <div><div className="v-name"><i style={{ background: '#18181b' }} />Select Edition</div><p className="v-desc">ইম্পোর্টেড সিলেক্ট এডিশন, ৬ পিস।</p></div>
+                  <div><div className="v-name"><i style={{ background: '#18181b' }} />Select Edition</div><p className="v-desc">ইম্পোর্টেড সিলেক্ট এডিশন, ৫ পিস।</p></div>
                 </div>
-                <div className="inside-total"><span>মোট এক বক্সে</span><b>৩৬ পিস</b></div>
+                <div className="inside-total"><span>মোট এক বক্সে</span><b>৩০ পিস</b></div>
               </div>
             </div>
           </div>
@@ -726,14 +726,14 @@ const ComboOfferView = () => {
               <details><summary>পেমেন্ট কীভাবে করব?</summary><p>ক্যাশ অন ডেলিভারি। প্রোডাক্ট হাতে পেয়ে ডেলিভারিম্যানকে টাকা দেবেন, আগে কিছু দিতে হবে না।</p></details>
               <details><summary>ডেলিভারি চার্জ কত?</summary><p>ঢাকা সিটিতে ৳৭০, ঢাকার আশেপাশে (সাভার, গাজীপুর, নারায়ণগঞ্জ) ৳৯০, আর ঢাকার বাইরে ৳১২০।</p></details>
               <details><summary>অর্ডারের পর কী হবে?</summary><p>আমাদের টিম আপনার দেওয়া নম্বরে কল করে অর্ডার কনফার্ম করবে এবং ডেলিভারির সময় জানিয়ে দেবে।</p></details>
-              <details><summary>এই প্যাকে কোন কোন ভ্যারিয়েন্ট আছে?</summary><p>MO (White, Pink, Blue) এবং ৩টি সিলেক্টেড ইম্পোর্টেড এডিশন — প্রতিটি ৬ পিস করে মোট ৩৬ পিস। সব প্রোডাক্ট ১০০% অরিজিনাল।</p></details>
+              <details><summary>এই প্যাকে কোন কোন ভ্যারিয়েন্ট আছে?</summary><p>MO (White, Pink, Blue) এবং ৩টি সিলেক্টেড ইম্পোর্টেড এডিশন — প্রতিটি ৫ পিস করে মোট ৩০ পিস। সব প্রোডাক্ট ১০০% অরিজিনাল।</p></details>
             </div>
           </div>
         </section>
 
         <section className="sec final">
           <div className="container">
-            <h2>৬ ব্র্যান্ড, ৩৬ পিস, মাত্র <span>{tk(price.offer)}</span></h2>
+            <h2>৬ ব্র্যান্ড, ৩০ পিস, মাত্র <span>{tk(price.offer)}</span></h2>
             <p>{discount > 0 ? `${tk(discount)} ছাড় · ` : ''}ক্যাশ অন ডেলিভারি · প্রিমিয়াম প্যাকেজিং</p>
             <div className="ctas co-final-ctas">
               <a href="#order" onClick={onOrderClick} className="btn btn-primary"><IconCart />এখনই অর্ডার করুন</a>
