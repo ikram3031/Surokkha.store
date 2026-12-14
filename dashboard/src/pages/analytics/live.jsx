@@ -6,6 +6,7 @@ import { Radio, List, Eye, ShoppingCart, CreditCard, PackageCheck } from 'lucide
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
 import { EVENT_LABELS, formatTime, tooltipStyle } from './shared';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { VisitorJourney } from '@/components/dashboard/analytics/VisitorJourney';
@@ -44,6 +45,13 @@ const SERIES = [
   { id: 'checkout', color: '#9333ea', label: 'Checkout' },
   { id: 'purchase', color: '#16a34a', label: 'Purchased' },
 ];
+
+const EVENT_BADGE_STYLE = {
+  view: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+  add_to_cart: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  checkout: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+  purchase: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+};
 
 // Real-time view of today: refreshes every 15 seconds
 export default function AnalyticsLive() {
@@ -118,46 +126,98 @@ export default function AnalyticsLive() {
             ))}
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="divide-y rounded-md border">
-            {(data?.recent || []).length === 0 && (
-              <p className="p-4 text-center text-sm text-muted-foreground">{t('analytics.no_data_today', 'No activity yet today.')}</p>
-            )}
-            {(data?.recent || []).map((e) => (
-              <div key={e._id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 truncate">
-                    <span
-                      className={`inline-flex h-4 shrink-0 items-center rounded px-1 text-[10px] font-bold leading-none text-white ${
-                        e.site === 'store' ? 'bg-green-600' : 'bg-blue-600'
-                      }`}
-                      title={e.site === 'store' ? 'plexivia.online' : 'surokkha.shop'}
-                    >
-                      {e.site === 'store' ? 'ST' : 'SH'}
-                    </span>
-                    <span className="font-medium">{EVENT_LABELS[e.eventType] || e.eventType}</span>
-                    {' · '}
-                    {e.productName || e.productKey}
-                  </div>
-                  <div className="flex items-center gap-1.5 truncate text-[11px] text-muted-foreground">
-                    <span className="truncate">{[e.source, e.device, e.os, e.browser, e.ipAddress || '-'].filter(Boolean).join(' · ')}</span>
-                    {e.visitorId && (
-                      <button type="button" onClick={() => setOpenVisitor(e.visitorId)} className="shrink-0 rounded bg-muted px-1 font-mono text-foreground hover:bg-primary hover:text-primary-foreground">
-                        {e.visitorId.slice(-6)}
-                      </button>
-                    )}
-                    {todayStart && flags[e.visitorId]?.firstSeen && new Date(flags[e.visitorId].firstSeen) < todayStart && (
-                      <span className="shrink-0 rounded bg-amber-500 px-1 font-semibold text-white">Returning · {flags[e.visitorId].activeDays}d</span>
-                    )}
-                    {flags[e.visitorId]?.orders > 0 && (
-                      <span className="shrink-0 rounded bg-green-600 px-1 font-semibold text-white">Ordered {flags[e.visitorId].orders}</span>
-                    )}
-                  </div>
-                </div>
-                <span className="shrink-0 text-[11px] text-muted-foreground">{formatTime(e.createdAt)}</span>
-              </div>
-            ))}
-          </div>
+        <CardContent className="overflow-x-auto">
+          {(data?.recent || []).length === 0 ? (
+            <p className="p-4 text-center text-sm text-muted-foreground">{t('analytics.no_data_today', 'No activity yet today.')}</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">Site</TableHead>
+                  <TableHead className="w-36">Event</TableHead>
+                  <TableHead className="w-64">Product</TableHead>
+                  <TableHead className="w-28">Platform</TableHead>
+                  <TableHead className="w-52">Device</TableHead>
+                  <TableHead className="w-40">IP</TableHead>
+                  <TableHead className="w-32">Visitor</TableHead>
+                  <TableHead className="w-20 text-right">Time</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(data?.recent || []).map((e) => {
+                  const deviceInfo = [e.device, e.os, e.browser].filter(Boolean).join(' · ') || '—';
+                  const productLabel = e.productName || e.productKey || '—';
+                  const isReturning = todayStart && flags[e.visitorId]?.firstSeen && new Date(flags[e.visitorId].firstSeen) < todayStart;
+                  const orderCount = flags[e.visitorId]?.orders || 0;
+                  return (
+                    <TableRow key={e._id} className="text-xs">
+                      <TableCell>
+                        <span
+                          className={`inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold leading-none text-white ${
+                            e.site === 'store' ? 'bg-green-600' : 'bg-blue-600'
+                          }`}
+                          title={e.site === 'store' ? 'plexivia.online' : 'surokkha.shop'}
+                        >
+                          {e.site === 'store' ? 'ST' : 'SH'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${
+                            EVENT_BADGE_STYLE[e.eventType] || 'border-border bg-muted text-foreground'
+                          }`}
+                        >
+                          {EVENT_LABELS[e.eventType] || e.eventType}
+                        </span>
+                      </TableCell>
+                      <TableCell className="w-64 max-w-[260px]">
+                        <div className="truncate font-medium text-foreground" title={productLabel}>
+                          {productLabel}
+                        </div>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground" title={e.source || 'direct'}>
+                        <div className="max-w-[110px] truncate">{e.source || 'direct'}</div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground" title={deviceInfo}>
+                        <div className="max-w-[210px] truncate">{deviceInfo}</div>
+                      </TableCell>
+                      <TableCell className="font-mono text-[11px] text-muted-foreground" title={e.ipAddress || '—'}>
+                        <div className="max-w-[155px] truncate">{e.ipAddress || '—'}</div>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <div className="flex items-center gap-1">
+                          {e.visitorId ? (
+                            <button
+                              type="button"
+                              onClick={() => setOpenVisitor(e.visitorId)}
+                              className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground transition hover:bg-primary hover:text-primary-foreground"
+                            >
+                              {e.visitorId.slice(-6)}
+                            </button>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                          {isReturning && (
+                            <span className="rounded bg-amber-500 px-1 py-0.5 text-[10px] font-semibold text-white" title={`Returning · ${flags[e.visitorId].activeDays}d`}>
+                              {flags[e.visitorId].activeDays}d
+                            </span>
+                          )}
+                          {orderCount > 0 && (
+                            <span className="rounded bg-green-600 px-1 py-0.5 text-[10px] font-semibold text-white" title={`Ordered ${orderCount}`}>
+                              #{orderCount}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-right text-[11px] text-muted-foreground">
+                        {formatTime(e.createdAt)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
       <VisitorSheet visitorId={openVisitor} onClose={() => setOpenVisitor(null)} />
