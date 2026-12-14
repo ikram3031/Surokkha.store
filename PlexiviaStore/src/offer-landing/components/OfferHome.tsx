@@ -31,7 +31,7 @@ import { api } from '@offer/lib/api/client'
 import { checkPhone } from '@offer/lib/api/orders'
 import { bdPhoneSuffix, normalizePhone, sanitizeBdPhoneSuffix } from '@offer/lib/checkout'
 import { pixelTrack as track } from '@offer/lib/pixel'
-import { firstTime, isFieldOptional, isFieldRequired, isFieldShown, noteAction, OrderConfirmModal, placeOrder, trackClickedPurchase, trackInitiateCheckout, useCheckoutLead, validateCustomerField, validateCustomerForm, type TrackLine } from '@offer/lib/checkout-core'
+import { firstTime, isFieldOptional, isFieldRequired, isFieldShown, noteAction, OrderConfirmModal, placeOrder, trackClickedPurchase, useCheckoutLead, validateCustomerField, validateCustomerForm, type TrackLine } from '@offer/lib/checkout-core'
 import { newEventId, trackAddToCart, trackViewContent } from '@offer/lib/api/events'
 import { trackProductEvents, trackProductView } from '@offer/lib/api/productEvents'
 import { bn, taka } from '@offer/lib/bn'
@@ -306,7 +306,6 @@ export function OfferHome() {
 
   const goCheckout = () => {
     if (!count) return toast.error(L('Please select at least one product first', 'অনুগ্রহ করে আগে অন্তত একটি প্রোডাক্ট নির্বাচন করুন'))
-    trackInitiateCheckout(trackLines(), subtotal - discount)
     checkoutRef.current?.scrollIntoView({ behavior: 'smooth' })
   }
 

@@ -65,6 +65,7 @@ function bootstrap(pixelId: string) {
   // Manual advanced matching: returning customers' saved checkout details go out with every event.
   activePixelId = pixelId
   fbq('init', pixelId, { ...loadMatchData(), external_id: getExternalId() })
+  fbq('track', 'PageView', {}, { eventID: `pv_${Date.now()}_${Math.random().toString(36).slice(2, 10)}` })
 }
 
 // ---- Manual advanced matching (Meta normalises and hashes these in the browser) ----
@@ -125,12 +126,18 @@ export function setPixelUserData(customer: { phone?: string; email?: string; ful
 export function initPixel() {
   if (starting || typeof window === 'undefined') return
   starting = true
+  if (typeof window.fbq === 'function') {
+    const queued = pending ?? []
+    pending = null
+    queued.forEach((args) => window.fbq?.(...args))
+    return
+  }
   resolvePixelId()
     .catch(() => STORE_FALLBACK_PIXEL_ID)
     .then((pixelId) => {
       const queued = pending ?? []
       pending = null
-      if (!pixelId) return // browser pixel disabled in the dashboard: drop queued events
+      if (!pixelId) return
       bootstrap(pixelId)
       queued.forEach((args) => window.fbq?.(...args))
     })
