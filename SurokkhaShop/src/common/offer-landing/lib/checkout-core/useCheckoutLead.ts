@@ -55,6 +55,10 @@ const sendLead = (lead: LeadInput, keepalive = false) => {
   )
 }
 
+// Returns true once the customer has typed into any checkout form field
+const hasAnyFormInput = (lead: LeadInput): boolean =>
+  Boolean(lead.fullName?.trim() || lead.phone?.trim() || lead.email?.trim() || lead.address?.trim() || lead.district?.trim())
+
 // Saves what the customer typed once they pause, and once more when the page closes, unless an order is being placed
 export const useCheckoutLead = (buildLead: () => LeadInput, deps: unknown[]) => {
   const buildRef = useRef(buildLead)
@@ -63,7 +67,7 @@ export const useCheckoutLead = (buildLead: () => LeadInput, deps: unknown[]) => 
   const sig = JSON.stringify(deps)
   useEffect(() => {
     const lead = buildRef.current()
-    if (!lead.fullName && !lead.phone && !lead.email) return undefined
+    if (!hasAnyFormInput(lead)) return undefined
     const timer = setTimeout(() => sendLead(buildRef.current()), LEAD_DEBOUNCE_MS)
     return () => clearTimeout(timer)
   }, [sig])
@@ -71,7 +75,7 @@ export const useCheckoutLead = (buildLead: () => LeadInput, deps: unknown[]) => 
     const flush = () => {
       if (submittingRef.current) return
       const lead = buildRef.current()
-      if (lead.fullName || lead.phone || lead.email) sendLead(lead, true)
+      if (hasAnyFormInput(lead)) sendLead(lead, true)
     }
     window.addEventListener('pagehide', flush)
     return () => window.removeEventListener('pagehide', flush)

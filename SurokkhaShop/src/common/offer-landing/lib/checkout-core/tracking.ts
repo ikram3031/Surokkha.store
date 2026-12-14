@@ -93,12 +93,23 @@ export const trackOrderPlaced = (orderNumber: string, lines: TrackLine[], total:
   trackProductEvents(lines.map((l) => ({ eventType: 'purchase', productKey: l.slug || l.id, productName: l.name, quantity: l.qty, value: l.price * l.qty })))
 }
 
-// Records ClickedPurchase on the checkout lead once per session without firing AddPaymentInfo
+// Records ClickedPurchase on the checkout lead and ensures InitiateCheckout fired before confirmation if user typed faster than debounce
 export const trackClickedPurchase = (lines: TrackLine[], total: number, customer?: { name?: string; phone?: string; email?: string; address?: string; district?: string; thana?: string }) => {
   noteAction('checkout')
   if (!firstTime('cp')) return
   const { fbp, fbc, externalId } = getFbIdentifiers()
   const customData = cartCustomData(lines, total)
+  const fireIc = lines.length > 0 && firstTime('ic')
+  if (fireIc) {
+    if (customer) setPixelUserData({ phone: customer.phone, email: customer.email, fullName: customer.name, district: customer.district })
+    pixelTrack('InitiateCheckout', {
+      value: total,
+      currency: 'BDT',
+      content_ids: lines.map((l) => l.id),
+      content_type: 'product',
+      num_items: lines.reduce((s, l) => s + l.qty, 0),
+    }, `ic_${getCheckoutSessionId()}`)
+  }
   saveCheckoutLead({
     fullName: customer?.name || '',
     phone: customer?.phone || '',
@@ -109,6 +120,7 @@ export const trackClickedPurchase = (lines: TrackLine[], total: number, customer
     cartTotal: total,
     items: lines.map((l) => ({ slug: l.slug || l.id, name: l.name, quantity: l.qty, unitPrice: l.price })),
     clickedPurchase: true,
+    ...(fireIc ? { initiateCheckout: true } : {}),
     customData,
     fbp,
     fbc,
