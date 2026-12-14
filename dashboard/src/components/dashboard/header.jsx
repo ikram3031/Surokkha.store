@@ -47,11 +47,11 @@ export const Header = () => {
             variant="outline"
             size="icon"
             onClick={goBack}
-            className="h-8.5 w-8.5 rounded-lg border-primary bg-transparent text-primary hover:bg-primary/10 hover:text-primary shrink-0 cursor-pointer"
+            className="h-8.5 w-8.5 rounded-lg border-destructive! bg-transparent! text-destructive! hover:bg-destructive/15! hover:text-destructive! shrink-0 cursor-pointer"
             title={t('common.back', 'Back')}
             aria-label={t('common.back', 'Back')}
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 text-destructive" />
           </Button>
         )}
         <Button
