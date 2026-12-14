@@ -256,27 +256,39 @@ export function OfferHome() {
   const total = subtotal - discount + shipping
   const topTier = DISCOUNT_TIERS[DISCOUNT_TIERS.length - 1]
 
-  // Add to cart, the same way the main site sends it: pixel and server CAPI with one event id, plus dashboard analytics
+  // Sends ViewContent once per product per session (Pixel + CAPI + dashboard view)
+  const sendViewContent = (contentId: string, productKey: string, name: string, unitPrice: number): boolean => {
+    if (!firstTime(`vc:${contentId}`)) return false
+    const eventId = newEventId('vc')
+    trackViewContent({ productDid: contentId, productName: name, price: unitPrice, eventId })
+    trackProductView(productKey, name)
+    track('ViewContent', { content_ids: [contentId], content_name: name, content_type: 'product', value: unitPrice, currency: 'BDT' }, eventId)
+    return true
+  }
+
+  // Serializes ViewContent -> 500ms -> AddToCart asynchronously so /offer never fires AddToCart without a prior ViewContent
   const sendAddToCart = (contentId: string, productKey: string, name: string, unitPrice: number, qtyAdded: number) => {
     noteAction('cart')
     if (!firstTime(`atc:${contentId}`)) return
-    const eventId = newEventId('atc')
-    trackAddToCart({ productDid: contentId, productName: name, price: unitPrice, qty: qtyAdded, eventId })
-    trackProductEvents([{ eventType: 'add_to_cart', productKey, productName: name, quantity: qtyAdded, value: unitPrice * qtyAdded }])
-    track('AddToCart', { content_ids: [contentId], content_name: name, content_type: 'product', value: unitPrice * qtyAdded, currency: 'BDT' }, eventId)
+    const firedView = sendViewContent(contentId, productKey, name, unitPrice)
+    const dispatchAtc = () => {
+      const eventId = newEventId('atc')
+      trackAddToCart({ productDid: contentId, productName: name, price: unitPrice, qty: qtyAdded, eventId })
+      trackProductEvents([{ eventType: 'add_to_cart', productKey, productName: name, quantity: qtyAdded, value: unitPrice * qtyAdded }])
+      track('AddToCart', { content_ids: [contentId], content_name: name, content_type: 'product', value: unitPrice * qtyAdded, currency: 'BDT' }, eventId)
+    }
+    if (firedView) {
+      window.setTimeout(dispatchAtc, 500)
+    } else {
+      dispatchAtc()
+    }
   }
 
-
-
-
-  // Opening a product's quick view counts as a product view, as a product page does on the main site
+  // Opening a product's quick view counts as a product view, deduplicated against AddToCart's ViewContent
   useEffect(() => {
     if (!quickView) return
     const contentId = quickView.sku || quickView.id
-    const eventId = newEventId('vc')
-    trackViewContent({ productDid: contentId, productName: quickView.name, price: quickView.price, eventId })
-    trackProductView(quickView.slug || quickView.id, quickView.name)
-    track('ViewContent', { content_ids: [contentId], content_name: quickView.name, content_type: 'product', value: quickView.price, currency: 'BDT' }, eventId)
+    sendViewContent(contentId, quickView.slug || quickView.id, quickView.name, quickView.price)
   }, [quickView])
 
   const fail = (message: string) => {
