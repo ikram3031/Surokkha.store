@@ -290,7 +290,7 @@ export const getLiveActivity = async (req, res) => {
         { $count: "n" },
       ]),
       ProductEventModel.find({ createdAt: { $gte: since }, ...(PRODUCT_EVENT_TYPES.includes(req.query.type) ? { eventType: req.query.type } : {}) })
-        .select("site productKey productName eventType quantity value source device os browser ipAddress visitorId createdAt")
+        .select("site productKey productName eventType pageUrl quantity value source device os browser ipAddress visitorId createdAt")
         .sort({ createdAt: -1 })
         .limit(40)
         .lean(),

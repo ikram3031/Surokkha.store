@@ -53,6 +53,30 @@ const EVENT_BADGE_STYLE = {
   purchase: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
 };
 
+// Extracts a clean page pathname from a full URL or relative path
+const formatPagePath = (rawUrl) => {
+  if (!rawUrl) return '—';
+  try {
+    const parsed = /^https?:\/\//i.test(rawUrl) ? new URL(rawUrl) : new URL(rawUrl, 'https://surokkha.shop');
+    return parsed.pathname || '/';
+  } catch {
+    return String(rawUrl).split('?')[0] || '—';
+  }
+};
+
+// Shortens a traffic source string into a compact platform label
+const shortPlatform = (source) => {
+  const s = String(source || '').trim().toLowerCase();
+  if (!s || s === 'direct') return 'direct';
+  if (s === 'fb' || s.includes('facebook') || s.includes('fb.com')) return 'fb';
+  if (s === 'ig' || s.includes('instagram')) return 'ig';
+  if (s.includes('google')) return 'google';
+  if (s.includes('tiktok')) return 'tiktok';
+  if (s.includes('youtube') || s === 'youtu.be') return 'yt';
+  if (s.includes('whatsapp') || s === 'wa.me') return 'wa';
+  return s.replace(/^www\./, '').slice(0, 14);
+};
+
 // Real-time view of today: refreshes every 15 seconds
 export default function AnalyticsLive() {
   const { t } = useTranslation();
@@ -135,17 +159,19 @@ export default function AnalyticsLive() {
                 <TableRow>
                   <TableHead className="w-12">Site</TableHead>
                   <TableHead className="w-36">Event</TableHead>
-                  <TableHead className="w-64">Product</TableHead>
-                  <TableHead className="w-28">Platform</TableHead>
-                  <TableHead className="w-52">Device</TableHead>
-                  <TableHead className="w-40">IP</TableHead>
-                  <TableHead className="w-32">Visitor</TableHead>
+                  <TableHead className="w-36">Page</TableHead>
+                  <TableHead className="w-60">Product</TableHead>
+                  <TableHead className="w-52">Details</TableHead>
+                  <TableHead className="w-36">IP</TableHead>
+                  <TableHead className="w-28">Visitor</TableHead>
                   <TableHead className="w-20 text-right">Time</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {(data?.recent || []).map((e) => {
                   const deviceInfo = [e.device, e.os, e.browser].filter(Boolean).join(' · ') || '—';
+                  const platformLabel = shortPlatform(e.source);
+                  const pagePath = formatPagePath(e.pageUrl);
                   const productLabel = e.productName || e.productKey || '—';
                   const isReturning = todayStart && flags[e.visitorId]?.firstSeen && new Date(flags[e.visitorId].firstSeen) < todayStart;
                   const orderCount = flags[e.visitorId]?.orders || 0;
@@ -170,19 +196,22 @@ export default function AnalyticsLive() {
                           {EVENT_LABELS[e.eventType] || e.eventType}
                         </span>
                       </TableCell>
-                      <TableCell className="w-64 max-w-[260px]">
+                      <TableCell className="w-36 max-w-[150px] font-mono text-[11px] text-muted-foreground" title={e.pageUrl || pagePath}>
+                        <div className="truncate">{pagePath}</div>
+                      </TableCell>
+                      <TableCell className="w-60 max-w-[240px]">
                         <div className="truncate font-medium text-foreground" title={productLabel}>
                           {productLabel}
                         </div>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground" title={e.source || 'direct'}>
-                        <div className="max-w-[110px] truncate">{e.source || 'direct'}</div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground" title={deviceInfo}>
-                        <div className="max-w-[210px] truncate">{deviceInfo}</div>
+                      <TableCell className="w-52 max-w-[215px]">
+                        <div className="truncate text-foreground/85" title={deviceInfo}>{deviceInfo}</div>
+                        <div className="mt-0.5 text-[10px] font-medium text-muted-foreground" title={e.source || 'direct'}>
+                          {platformLabel}
+                        </div>
                       </TableCell>
                       <TableCell className="font-mono text-[11px] text-muted-foreground" title={e.ipAddress || '—'}>
-                        <div className="max-w-[155px] truncate">{e.ipAddress || '—'}</div>
+                        <div className="max-w-[140px] truncate">{e.ipAddress || '—'}</div>
                       </TableCell>
                       <TableCell className="whitespace-nowrap">
                         <div className="flex items-center gap-1">
