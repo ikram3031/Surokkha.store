@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/lib/api-client';
 import { Radio, List, Eye, ShoppingCart, CreditCard, PackageCheck } from 'lucide-react';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
@@ -113,16 +113,34 @@ export default function AnalyticsLive() {
         <CardContent>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={hourly} margin={{ left: -16, right: 8, top: 8 }}>
+              <AreaChart data={hourly} margin={{ left: -16, right: 12, top: 8 }}>
+                <defs>
+                  {SERIES.map((s) => (
+                    <linearGradient key={s.id} id={`live-grad-${s.id}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={s.color} stopOpacity={0.28} />
+                      <stop offset="95%" stopColor={s.color} stopOpacity={0.02} />
+                    </linearGradient>
+                  ))}
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} interval={1} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--muted)', opacity: 0.4 }} />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 {SERIES.map((s) => (
-                  <Bar key={s.id} dataKey={s.id} name={s.label} fill={s.color} radius={[3, 3, 0, 0]} />
+                  <Area
+                    key={s.id}
+                    type="monotone"
+                    dataKey={s.id}
+                    name={s.label}
+                    stroke={s.color}
+                    strokeWidth={2}
+                    fill={`url(#live-grad-${s.id})`}
+                    dot={false}
+                    activeDot={{ r: 4, strokeWidth: 0 }}
+                  />
                 ))}
-              </BarChart>
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </CardContent>

@@ -216,13 +216,17 @@ export const listCapiEvents = async ({ page = 1, limit = 50, ...filters } = {}) 
       .sort({ createdAt: -1 })
       .skip((safePage - 1) * safeLimit)
       .limit(safeLimit)
-      .select("eventName eventId orderNumber site pixelId status attempts httpStatus lastError skipReason sentAt nextRetryAt createdAt updatedAt")
+      .select("eventName eventId orderNumber site pixelId status attempts httpStatus lastError skipReason sentAt nextRetryAt createdAt updatedAt requestBody.data.event_source_url")
       .lean(),
     MetaCapiEventModel.countDocuments(query),
     MetaCapiEventModel.aggregate([{ $match: query }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
   ]);
+  const formattedRows = rows.map(({ requestBody, ...rest }) => ({
+    ...rest,
+    eventSourceUrl: requestBody?.data?.[0]?.event_source_url || "",
+  }));
   return {
-    rows,
+    rows: formattedRows,
     total,
     page: safePage,
     limit: safeLimit,

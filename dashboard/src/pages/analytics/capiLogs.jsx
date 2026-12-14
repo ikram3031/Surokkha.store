@@ -1,16 +1,13 @@
 import React, { useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/lib/api-client';
-import { ArrowLeft } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { RangeBar, useAnalyticsRange } from './shared';
 import { CapiEventsTableCard, EVENT_ORDER } from './capiShared';
 
-// Full paginated Meta CAPI Events Log sub-page (50 rows per page across any date range)
+// Full paginated Meta CAPI Events Log sub-page (50 rows per page, full-width without nested cards)
 const AnalyticsCapiLogs = () => {
   const { t } = useTranslation();
   const range = useAnalyticsRange('7');
@@ -31,23 +28,12 @@ const AnalyticsCapiLogs = () => {
     <div className="space-y-4">
       <PageHeader
         title={t('analytics.capi_logs', 'Events Log')}
-        description={t('analytics.capi_logs_desc', 'Complete paginated log of every Conversions API event sent to Meta across any date range.')}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link to="/analytics/capi">
-                <ArrowLeft className="mr-1.5 h-4 w-4" />
-                {t('analytics.capi', 'Meta Events')}
-              </Link>
-            </Button>
-            <RangeBar range={range} />
-          </div>
-        }
+        description={t('analytics.capi_logs_desc', 'Click a row to see what was sent to Meta and what Meta replied.')}
+        actions={<RangeBar range={range} />}
       />
 
       <CapiEventsTableCard
-        title={t('analytics.capi_logs', 'Events Log')}
-        description={t('analytics.capi_events_desc', 'Click a row to see what was sent to Meta and what Meta replied.')}
+        standalone
         baseQuery={range.query}
         enabled={range.enabled}
         limit={50}

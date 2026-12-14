@@ -9,9 +9,33 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
+
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+
+// Computes compact page numbers with ellipses around the active page
+const buildPageWindow = (current, total) => {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push('ellipsis-left');
+  for (let p = start; p <= end; p += 1) pages.push(p);
+  if (end < total - 1) pages.push('ellipsis-right');
+  pages.push(total);
+  return pages;
+};
 
 export const STATUSES = [
-  { id: 'all', label: 'All' },
+  { id: 'all', label: 'All statuses' },
   { id: 'sent', label: 'Sent' },
   { id: 'failed', label: 'Failed' },
   { id: 'skipped', label: 'Skipped' },
@@ -20,8 +44,8 @@ export const STATUSES = [
 
 export const SITES = [
   { id: 'all', label: 'Both sites' },
-  { id: 'store', label: 'plexivia.online' },
-  { id: 'shop', label: 'surokkha.shop' },
+  { id: 'shop', label: 'Shop' },
+  { id: 'store', label: 'Store' },
 ];
 
 export const EVENT_ORDER = ['ViewContent', 'AddToCart', 'InitiateCheckout', 'AddPaymentInfo', 'Lead', 'Purchase'];
@@ -31,6 +55,17 @@ const STATUS_STYLE = {
   failed: 'bg-rose-500/10 text-rose-600 border-rose-500/30',
   skipped: 'bg-amber-500/10 text-amber-600 border-amber-500/30',
   pending: 'bg-sky-500/10 text-sky-600 border-sky-500/30',
+};
+
+// Extracts a clean /pathname from a full event_source_url
+const formatEventPage = (rawUrl) => {
+  if (!rawUrl) return '—';
+  try {
+    const parsed = /^https?:\/\//i.test(rawUrl) ? new URL(rawUrl) : new URL(rawUrl, 'https://surokkha.shop');
+    return parsed.pathname || '/';
+  } catch {
+    return String(rawUrl).split('?')[0] || '—';
+  }
 };
 
 // Renders a color-coded status badge for a Meta CAPI event
@@ -150,7 +185,7 @@ export const CapiEventDetailSheet = ({ openId, onClose }) => {
   );
 };
 
-// Reusable paginated and filterable Meta CAPI events table card
+// Reusable paginated and filterable Meta CAPI events table (supports card-wrapped or standalone full-width layout)
 export const CapiEventsTableCard = ({
   title,
   description,
@@ -160,6 +195,7 @@ export const CapiEventsTableCard = ({
   eventNames = EVENT_ORDER,
   headerAction = null,
   onTotalsChange = null,
+  standalone = false,
 }) => {
   const { t } = useTranslation();
   const [status, setStatus] = useState('all');
@@ -168,6 +204,7 @@ export const CapiEventsTableCard = ({
   const [orderSearch, setOrderSearch] = useState('');
   const [orderQuery, setOrderQuery] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(limit);
   const [openId, setOpenId] = useState(null);
 
   const filterQuery = useMemo(() => {
@@ -180,10 +217,10 @@ export const CapiEventsTableCard = ({
   }, [baseQuery, status, site, eventName, orderQuery]);
 
   const list = useQuery({
-    queryKey: ['capi-events', filterQuery, page, limit],
+    queryKey: ['capi-events', filterQuery, page, pageSize],
     enabled,
     queryFn: async () => {
-      const data = (await apiClient.get(`/api/v1/capi-events?${filterQuery}&page=${page}&limit=${limit}`)).data;
+      const data = (await apiClient.get(`/api/v1/capi-events?${filterQuery}&page=${page}&limit=${pageSize}`)).data;
       if (onTotalsChange && data?.totals) onTotalsChange(data.totals);
       return data;
     },
@@ -192,7 +229,11 @@ export const CapiEventsTableCard = ({
 
   const rows = list.data?.rows || [];
   const total = list.data?.total || 0;
-  const pageCount = Math.max(Math.ceil(total / (list.data?.limit || limit)), 1);
+  const activeLimit = list.data?.limit || pageSize;
+  const pageCount = Math.max(Math.ceil(total / activeLimit), 1);
+  const pageNumbers = useMemo(() => buildPageWindow(page, pageCount), [page, pageCount]);
+  const startRow = total === 0 ? 0 : (page - 1) * activeLimit + 1;
+  const endRow = Math.min(page * activeLimit, total);
 
   const applySearch = (e) => {
     e.preventDefault();
@@ -205,98 +246,195 @@ export const CapiEventsTableCard = ({
     setPage(1);
   };
 
+  const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring';
+
+  const filterBar = (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium text-muted-foreground">Status</label>
+        <select value={status} onChange={(e) => pick(setStatus)(e.target.value)} className={selectCls}>
+          {STATUSES.map((s) => (
+            <option key={s.id} value={s.id}>{s.label}</option>
+          ))}
+        </select>
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium text-muted-foreground">Site</label>
+        <select value={site} onChange={(e) => pick(setSite)(e.target.value)} className={selectCls}>
+          {SITES.map((s) => (
+            <option key={s.id} value={s.id}>{s.label}</option>
+          ))}
+        </select>
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium text-muted-foreground">Event</label>
+        <select value={eventName} onChange={(e) => pick(setEventName)(e.target.value)} className={selectCls}>
+          <option value="all">All events</option>
+          {eventNames.map((name) => <option key={name} value={name}>{name}</option>)}
+        </select>
+      </div>
+      <form onSubmit={applySearch} className="flex flex-col gap-1">
+        <label className="text-xs font-medium text-muted-foreground">Order</label>
+        <div className="flex items-stretch gap-1.5">
+          <Input
+            value={orderSearch}
+            onChange={(e) => setOrderSearch(e.target.value)}
+            placeholder="Order number"
+            className="h-9 flex-1"
+          />
+          <Button type="submit" variant="outline" className="h-9 shrink-0 px-3">
+            Search
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+
+  const tableContent = list.isLoading ? (
+    <p className="py-8 text-center text-sm text-muted-foreground">{t('common.loading', 'Loading…')}</p>
+  ) : rows.length === 0 ? (
+    <p className="py-8 text-center text-sm text-muted-foreground">{t('common.no_data', 'Nothing in this range.')}</p>
+  ) : (
+    <>
+      <div className="w-full overflow-x-auto rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-20">Site</TableHead>
+              <TableHead className="w-40">Page</TableHead>
+              <TableHead className="w-56">Event</TableHead>
+              <TableHead className="w-24">Status</TableHead>
+              <TableHead className="w-16 text-right">Tries</TableHead>
+              <TableHead>Why not sent</TableHead>
+              <TableHead className="w-44 text-right">When</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => {
+              const pagePath = formatEventPage(row.eventSourceUrl);
+              return (
+                <TableRow key={row._id} className="cursor-pointer" onClick={() => setOpenId(row._id)}>
+                  <TableCell><SiteBadge site={row.site} /></TableCell>
+                  <TableCell className="max-w-[170px] font-mono text-xs text-muted-foreground" title={row.eventSourceUrl || pagePath}>
+                    <div className="truncate">{pagePath}</div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{row.eventName}</span>
+                      {row.orderNumber && (
+                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                          {row.orderNumber}
+                        </span>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell><StatusBadge status={row.status} /></TableCell>
+                  <TableCell className="text-right tabular-nums">{row.attempts || 0}</TableCell>
+                  <TableCell className="max-w-xs truncate text-xs text-muted-foreground" title={row.lastError || row.skipReason || ''}>
+                    {row.lastError || row.skipReason || '—'}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground" title={fullTime(row.createdAt)}>
+                    {formatEventTime(row.createdAt)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3">
+          <span>
+            Showing <strong className="text-foreground">{startRow}–{endRow}</strong> of <strong className="text-foreground">{total}</strong> events
+          </span>
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="capi-page-size" className="text-xs text-muted-foreground">Per page</label>
+            <select
+              id="capi-page-size"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            >
+              {PAGE_SIZE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {pageCount > 1 && (
+          <Pagination className="mx-0 w-auto justify-end">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (page > 1) setPage((p) => p - 1);
+                  }}
+                  className={page <= 1 ? 'pointer-events-none opacity-40' : 'cursor-pointer'}
+                />
+              </PaginationItem>
+              {pageNumbers.map((item) => (
+                <PaginationItem key={item}>
+                  {typeof item === 'string' ? (
+                    <PaginationEllipsis />
+                  ) : (
+                    <PaginationLink
+                      href="#"
+                      isActive={item === page}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setPage(item);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      {item}
+                    </PaginationLink>
+                  )}
+                </PaginationItem>
+              ))}
+              <PaginationItem>
+                <PaginationNext
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (page < pageCount) setPage((p) => p + 1);
+                  }}
+                  className={page >= pageCount ? 'pointer-events-none opacity-40' : 'cursor-pointer'}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <>
-      <Card>
-        <CardHeader className="gap-3 pb-3">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <CardTitle>{title}</CardTitle>
-              <CardDescription>{description}</CardDescription>
-            </div>
-            {headerAction}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap gap-1">
-              {STATUSES.map((s) => (
-                <Button key={s.id} size="sm" variant={status === s.id ? 'default' : 'outline'} onClick={() => pick(setStatus)(s.id)}>
-                  {s.label}
-                </Button>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {SITES.map((s) => (
-                <Button key={s.id} size="sm" variant={site === s.id ? 'default' : 'outline'} onClick={() => pick(setSite)(s.id)}>
-                  {s.label}
-                </Button>
-              ))}
-            </div>
-            <select
-              value={eventName}
-              onChange={(e) => pick(setEventName)(e.target.value)}
-              className="h-8 rounded-md border bg-background px-2 text-sm"
-            >
-              <option value="all">All events</option>
-              {eventNames.map((name) => <option key={name} value={name}>{name}</option>)}
-            </select>
-            <form onSubmit={applySearch} className="flex items-center gap-1">
-              <Input
-                value={orderSearch}
-                onChange={(e) => setOrderSearch(e.target.value)}
-                placeholder="Order number"
-                className="h-8 w-40"
-              />
-              <Button size="sm" type="submit" variant="outline">Search</Button>
-            </form>
-          </div>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {list.isLoading ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">{t('common.loading', 'Loading…')}</p>
-          ) : rows.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">{t('common.no_data', 'Nothing in this range.')}</p>
-          ) : (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>When</TableHead>
-                    <TableHead>Event</TableHead>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Site</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Tries</TableHead>
-                    <TableHead>Why not sent</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row._id} className="cursor-pointer" onClick={() => setOpenId(row._id)}>
-                      <TableCell className="whitespace-nowrap" title={fullTime(row.createdAt)}>{formatEventTime(row.createdAt)}</TableCell>
-                      <TableCell className="font-medium">{row.eventName}</TableCell>
-                      <TableCell className="font-mono text-xs">{row.orderNumber || '—'}</TableCell>
-                      <TableCell><SiteBadge site={row.site} /></TableCell>
-                      <TableCell><StatusBadge status={row.status} /></TableCell>
-                      <TableCell className="text-right tabular-nums">{row.attempts || 0}</TableCell>
-                      <TableCell className="max-w-xs truncate text-xs text-muted-foreground" title={row.lastError || row.skipReason || ''}>
-                        {row.lastError || row.skipReason || '—'}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <div className="flex items-center justify-between pt-3 text-sm text-muted-foreground">
-                <span>{total} events</span>
-                <div className="flex items-center gap-2">
-                  <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-                  <span>{page} / {pageCount}</span>
-                  <Button size="sm" variant="outline" disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)}>Next</Button>
-                </div>
+      {standalone ? (
+        <div className="space-y-4">
+          {filterBar}
+          {tableContent}
+        </div>
+      ) : (
+        <Card>
+          <CardHeader className="gap-3 pb-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <CardTitle>{title}</CardTitle>
+                <CardDescription>{description}</CardDescription>
               </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+              {headerAction}
+            </div>
+            {filterBar}
+          </CardHeader>
+          <CardContent>{tableContent}</CardContent>
+        </Card>
+      )}
 
       <CapiEventDetailSheet openId={openId} onClose={() => setOpenId(null)} />
     </>
