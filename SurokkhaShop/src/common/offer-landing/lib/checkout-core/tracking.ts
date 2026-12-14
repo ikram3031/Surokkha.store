@@ -1,7 +1,7 @@
 import { getFbIdentifiers, pixelTrack, setPixelUserData } from '@offer/lib/pixel'
 import { trackProductEvents } from '@offer/lib/api/productEvents'
 import { getCheckoutSessionId, saveCheckoutLead } from '@offer/lib/api/checkoutLeads'
-import { newEventId, trackAddToCart as capiAddToCart, trackViewContent as capiViewContent, trackAddPaymentInfo as capiAddPaymentInfo } from '@offer/lib/api/events'
+import { newEventId, trackAddToCart as capiAddToCart, trackViewContent as capiViewContent } from '@offer/lib/api/events'
 import { firstTime, noteAction } from './botGuard'
 
 export interface TrackLine {
@@ -93,20 +93,12 @@ export const trackOrderPlaced = (orderNumber: string, lines: TrackLine[], total:
   trackProductEvents(lines.map((l) => ({ eventType: 'purchase', productKey: l.slug || l.id, productName: l.name, quantity: l.qty, value: l.price * l.qty })))
 }
 
-// Sends ClickedPurchase once per checkout session and persists the checkout lead with clickedPurchase flag
+// Records ClickedPurchase on the checkout lead once per session without firing AddPaymentInfo
 export const trackClickedPurchase = (lines: TrackLine[], total: number, customer?: { name?: string; phone?: string; email?: string; address?: string; district?: string; thana?: string }) => {
   noteAction('checkout')
   if (!firstTime('cp')) return
   const { fbp, fbc, externalId } = getFbIdentifiers()
-  const sid = getCheckoutSessionId()
   const customData = cartCustomData(lines, total)
-  // The customer has committed to Cash on Delivery: AddPaymentInfo goes out with its server twin
-  pixelTrack('AddPaymentInfo', { ...customData, payment_type: 'Cash on Delivery' }, `api_${sid}`)
-  capiAddPaymentInfo({
-    customData,
-    eventId: `api_${sid}`,
-    user: { name: customer?.name, email: customer?.email, phone: customer?.phone, district: customer?.district },
-  })
   saveCheckoutLead({
     fullName: customer?.name || '',
     phone: customer?.phone || '',
