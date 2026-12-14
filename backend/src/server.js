@@ -12,6 +12,7 @@ import { initHeartbeatScheduler, stopHeartbeatScheduler } from "./common/schedul
 import { loadSiteConfigOverrides, startSiteConfigRefresh } from "./common/services/siteConfig.service.js";
 import { initBackupScheduler, stopBackupScheduler } from "./common/schedulers/backupScheduler.js";
 import { initMetaCapiRetryScheduler, stopMetaCapiRetryScheduler } from "./service/schedulers/metaCapiRetry.scheduler.js";
+import { initAbandonedCheckoutScheduler, stopAbandonedCheckoutScheduler } from "./service/schedulers/abandonedCheckout.scheduler.js";
 
 // Bootstraps backend server instances (Storefront on 4001, Service on 4002, or both in dual mode)
 const bootstrap = async () => {
@@ -50,6 +51,7 @@ const bootstrap = async () => {
     initHeartbeatScheduler();
     initBackupScheduler();
     initMetaCapiRetryScheduler();
+    initAbandonedCheckoutScheduler();
 
     import("./common/services/imapSync.service.js")
       .then(({ startImapIdleListener }) => {
@@ -82,6 +84,7 @@ const bootstrap = async () => {
     initHeartbeatScheduler();
     initBackupScheduler();
     initMetaCapiRetryScheduler();
+    initAbandonedCheckoutScheduler();
 
     import("./common/services/imapSync.service.js")
       .then(({ startImapIdleListener }) => {
@@ -99,6 +102,7 @@ const bootstrap = async () => {
     stopMediaSchedulers();
     stopBackupScheduler();
     stopMetaCapiRetryScheduler();
+    stopAbandonedCheckoutScheduler();
     servers.forEach((srv) => {
       const handler = createShutdownHandler(srv);
       handler(signal);

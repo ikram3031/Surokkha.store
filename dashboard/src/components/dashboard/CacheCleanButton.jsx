@@ -6,6 +6,24 @@ import { Button } from '@/components/ui/button';
 import { RotateCw, Sparkles, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
+// Formats backend cache purge details into a readable summary string
+const formatPurgeDetails = (rawDetails) => {
+  if (typeof rawDetails === 'string') return rawDetails.trim();
+  if (Array.isArray(rawDetails)) {
+    return rawDetails
+      .map((item) => {
+        if (typeof item === 'string') return item.trim();
+        if (!item || typeof item !== 'object') return '';
+        const label = item.domain || item.zoneId || 'Zone';
+        const status = item.message || (item.success ? 'Purged' : 'Failed');
+        return `${label}: ${status}`;
+      })
+      .filter(Boolean)
+      .join(', ');
+  }
+  return '';
+};
+
 // Renders the cache purge button on the navbar to clear edge and dashboard caches
 export const CacheCleanButton = () => {
   const { t } = useTranslation();
@@ -24,12 +42,15 @@ export const CacheCleanButton = () => {
 
       setIsSuccess(true);
       const cfPurged = res.data?.data?.cloudflarePurged;
-      const details = res.data?.data?.details || t('nav.cache_cleaned', 'Cache Cleaned Successfully');
+      const detailsText = formatPurgeDetails(res.data?.data?.details);
+      const fallbackText = t('nav.cache_cleaned', 'Cache Cleaned Successfully');
 
       toast.success(
         cfPurged
           ? 'Cloudflare Edge & Dashboard cache cleaned!'
-          : `${t('nav.cache_cleaned', 'Cache Cleaned Successfully')}: ${details}`
+          : detailsText
+            ? `${fallbackText} (${detailsText})`
+            : fallbackText
       );
 
       setTimeout(() => {

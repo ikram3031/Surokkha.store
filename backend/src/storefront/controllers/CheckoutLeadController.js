@@ -1,6 +1,4 @@
 import { CheckoutLeadModel } from "../../common/models/checkoutLead.model.js";
-import { LOG_TYPE_DIDS } from "../../common/models/log.model.js";
-import { recordNotification } from "../../common/services/notification.service.js";
 import { sendServerInitiateCheckoutEvent, sendServerLeadEvent, extractClientIp } from "../../common/services/facebookCapi.service.js";
 import { logger } from "../../common/config/logger.js";
 import { seenRecently } from "../../common/utils/recentEvents.js";
@@ -127,33 +125,15 @@ export const saveCheckoutLead = async (req, res) => {
       userAgent: str(req.headers?.["user-agent"], 400),
       sourceUrl: str(body.sourceUrl, 400),
       lastActivityAt: new Date(),
+      ...(isLeadEvent ? { isLeadSubmission: true, adminNotified: true, status: "converted" } : {}),
     };
 
-    // Never reopen a lead that already turned into an order
     const lead = await CheckoutLeadModel.findOneAndUpdate(
       { sessionId },
-      { $set: set, $setOnInsert: { status: "open" } },
+      { $set: set, $setOnInsert: { status: isLeadEvent ? "converted" : "open" } },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    if (!lead.adminNotified && lead.status === "open") {
-      const claimed = await CheckoutLeadModel.findOneAndUpdate(
-        { _id: lead._id, adminNotified: { $ne: true } },
-        { $set: { adminNotified: true } }
-      );
-      if (claimed) {
-        const who = [fullName, set.phone || email].filter(Boolean).join(" · ") || "Guest";
-        const totalPart = set.cartTotal > 0 ? ` (৳${set.cartTotal})` : "";
-        recordNotification({
-          type: "abandonedCheckout",
-          typeDid: LOG_TYPE_DIDS.abandonedCheckout,
-          description: `New abandoned checkout: ${who}${totalPart}`,
-          createdBy: "system",
-        });
-      }
-    }
-
-    // Spam list customer typed their details: one alert per checkout session (bell + Webmail inbox)
     if (!lead.spamAlerted) {
       const entry = await findSpamEntry({ phone: phoneKey, email });
       if (entry) {
