@@ -5,7 +5,7 @@ import { loadSiteConfig } from '@offer/lib/siteConfig'
 // The pixel id is the one saved in the dashboard (Settings > Meta Pixel > Store), served by
 // GET /store/v1/site-config: the same settings the backend's store CAPI events use.
 // Used only when the site-config API cannot be reached, so tracking keeps working during an API outage
-const STORE_FALLBACK_PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID || '1565104865301894'
+const STORE_FALLBACK_PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID || '2225748248325264'
 
 type Fbq = ((...args: unknown[]) => void) & { callMethod?: (...args: unknown[]) => void; queue: unknown[][]; loaded?: boolean; version?: string; push?: unknown }
 
