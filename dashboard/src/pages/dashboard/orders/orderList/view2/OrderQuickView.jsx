@@ -95,6 +95,7 @@ export function OrderQuickView({ list }) {
   const order = current ?? lastOrderRef.current;
 
   const [orderStatus, setOrderStatus] = useState('Pending');
+  const [leadAction, setLeadAction] = useState('lead');
   const [paymentStatus, setPaymentStatus] = useState('Pending');
   const [returnFee, setReturnFee] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
@@ -105,6 +106,7 @@ export function OrderQuickView({ list }) {
   useEffect(() => {
     if (!order) return;
     setOrderStatus(order.orderStatus || 'Pending');
+    setLeadAction('lead');
     setPaymentStatus(order.paymentStatus || 'Pending');
     setReturnFee('');
     setOrderNotes(order.orderNotes || '');
@@ -133,16 +135,27 @@ export function OrderQuickView({ list }) {
   const address = formatFullAddress(shipping) || formatFullAddress(billing);
   const method = getPaymentMethodLabel(order?.paymentMethod);
 
+  const isLeadOrder = Boolean(list.orderType === 'lead' || order?.isLead);
   const isReturn = orderStatus === 'Return';
   const hasChanges =
     order &&
-    (orderStatus !== (order.orderStatus || 'Pending') ||
-      (!isReturn && paymentStatus !== (order.paymentStatus || 'Pending')) ||
-      orderNotes.trim() !== (order.orderNotes || '').trim());
+    (isLeadOrder
+      ? leadAction !== 'lead' || orderNotes.trim() !== (order.orderNotes || '').trim()
+      : orderStatus !== (order.orderStatus || 'Pending') ||
+        (!isReturn && paymentStatus !== (order.paymentStatus || 'Pending')) ||
+        orderNotes.trim() !== (order.orderNotes || '').trim());
 
   const save = async () => {
     setIsSaving(true);
-    await orderActions.updateStatus(order, { orderStatus, paymentStatus, returnFee, orderNotes });
+    if (isLeadOrder) {
+      if (leadAction !== 'lead') {
+        await orderActions.handleLeadAction(order, leadAction, orderNotes);
+      } else {
+        await orderActions.updateNotes(order, orderNotes);
+      }
+    } else {
+      await orderActions.updateStatus(order, { orderStatus, paymentStatus, returnFee, orderNotes });
+    }
     setIsSaving(false);
   };
 
@@ -294,6 +307,52 @@ export function OrderQuickView({ list }) {
 
               {!isReadOnly && (
                 <Section title={t('orders.update_status', 'Update status')}>
+                  {isLeadOrder ? (
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-medium">{t('orders.lead_action', 'Lead Status')}</p>
+                      <Select value={leadAction} onValueChange={(v) => v && setLeadAction(v)} disabled={isSaving}>
+                        <SelectTrigger className="h-9 w-full px-3 data-[size=default]:h-9" aria-label="Lead Status">
+                          <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                            <span
+                              className={cn(
+                                'size-2 shrink-0 rounded-full',
+                                leadAction === 'approve'
+                                  ? 'bg-emerald-500'
+                                  : leadAction === 'reject'
+                                    ? 'bg-amber-500'
+                                    : leadAction === 'fake'
+                                      ? 'bg-destructive'
+                                      : 'bg-sky-500'
+                              )}
+                            />
+                            <span className="truncate">
+                              {leadAction === 'approve'
+                                ? 'Approve (Move to Pending)'
+                                : leadAction === 'reject'
+                                  ? 'Reject'
+                                  : leadAction === 'fake'
+                                    ? 'Fake (Add to Spam)'
+                                    : 'Lead'}
+                            </span>
+                          </span>
+                        </SelectTrigger>
+                        <SelectContent side="bottom">
+                          <SelectItem value="approve" className="font-medium text-emerald-600 dark:text-emerald-400">
+                            <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
+                            Approve (Move to Pending)
+                          </SelectItem>
+                          <SelectItem value="reject" className="font-medium text-amber-600 dark:text-amber-400">
+                            <span className="size-1.5 shrink-0 rounded-full bg-amber-500" />
+                            Reject
+                          </SelectItem>
+                          <SelectItem value="fake" className="font-medium text-destructive">
+                            <span className="size-1.5 shrink-0 rounded-full bg-destructive" />
+                            Fake (Add to Spam)
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <StatusSelect
                       kind="order"
@@ -327,6 +386,7 @@ export function OrderQuickView({ list }) {
                       />
                     )}
                   </div>
+                  )}
                   <div className="mt-3 space-y-1.5">
                     <label htmlFor="quick-order-notes" className="text-xs font-medium">
                       {t('orders.order_notes', 'Order Notes')}

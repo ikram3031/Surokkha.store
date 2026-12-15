@@ -145,6 +145,8 @@ export const NotificationBell = () => {
       navigate('/dashboard/registered-members');
     } else if (log.type === 'abandonedCheckout') {
       navigate('/dashboard/orders/abandoned');
+    } else if (/lead order/i.test(log.description || '')) {
+      navigate('/dashboard/orders/leads');
     } else {
       navigate('/dashboard/orders');
     }

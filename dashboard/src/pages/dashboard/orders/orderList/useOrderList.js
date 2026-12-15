@@ -276,6 +276,42 @@ export function useOrderList({ fetchData = true, orderType = 'online' } = {}) {
     }
   };
 
+  const handleLeadAction = async (order, action, orderNotes) => {
+    if (!order || !action) return false;
+    const notesPatch = orderNotes !== undefined ? { orderNotes: orderNotes.trim() } : {};
+    const config = {
+      approve: {
+        payload: { status: 'pending', isLead: false, ...notesPatch },
+        log: `Lead #${order.orderNumber} approved and moved to Pending by "${actorName}"`,
+        toast: `Lead #${order.orderNumber} approved and moved to Pending.`,
+      },
+      reject: {
+        payload: { active: false, ...notesPatch },
+        log: `Lead #${order.orderNumber} rejected by "${actorName}"`,
+        toast: `Lead #${order.orderNumber} rejected.`,
+      },
+      fake: {
+        payload: { status: 'fake', active: false, ...notesPatch },
+        log: `Lead #${order.orderNumber} marked as Fake and added to spam list by "${actorName}"`,
+        toast: `Lead #${order.orderNumber} marked as Fake & added to spam list.`,
+      },
+    }[action];
+    if (!config) return false;
+    try {
+      await apiClient.put(`/api/v1/orders/${order.id}`, config.payload);
+      logActivity({ type: 'updated', description: config.log });
+      toast.success(config.toast);
+      if (quickView?.id === order.id) setQuickView(null);
+      invalidateOrders(order.id);
+      if (action === 'fake') queryClient.invalidateQueries({ queryKey: ['spam-list'] });
+      return true;
+    } catch (err) {
+      console.error(err);
+      toast.error(getApiErrorMessage(err, 'Failed to update lead.'));
+      return false;
+    }
+  };
+
   // Saves only the order notes (inline edit in the table). Returns true on success.
   const updateOrderNotes = async (order, orderNotes) => {
     try {
@@ -581,6 +617,7 @@ export function useOrderList({ fetchData = true, orderType = 'online' } = {}) {
       openQuickView: (order) => setQuickView(order),
       closeQuickView: () => setQuickView(null),
       updateStatus: updateOrderStatus,
+      handleLeadAction,
       updateNotes: updateOrderNotes,
       viewDetails,
       tracking: viewTracking,

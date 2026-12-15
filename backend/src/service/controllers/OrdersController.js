@@ -238,7 +238,9 @@ export const createOrder = async (req, res, next) => {
         "Customer";
       const actorDid = req.user?.did || "staff";
       const actorName = req.user?.name || "System Admin";
-      let descriptionStr = `${customerName} placed a new order #${createdOrder.orderNumber}`;
+      let descriptionStr = createdOrder.isLead
+        ? `New Lead Order Submitted: ${customerName} (#${createdOrder.orderNumber})`
+        : `${customerName} placed a new order #${createdOrder.orderNumber}`;
       
       if (isCustomOrder) {
         descriptionStr = `${actorName} added a new custom order #${createdOrder.orderNumber}`;
@@ -586,6 +588,8 @@ export const updateOrder = async (req, res, next) => {
 
     if (allowedUpdates.status === 'fake') {
       allowedUpdates.active = false;
+    } else if (payload.active === false) {
+      allowedUpdates.active = false;
     } else if (['pending', 'processing', 'hold', 'shipped', 'completed'].includes(allowedUpdates.status)) {
       allowedUpdates.active = true;
     }
@@ -596,9 +600,10 @@ export const updateOrder = async (req, res, next) => {
     }
 
     if (existingOrder.isLead === true) {
+      const isDeactivating = allowedUpdates.active === false || allowedUpdates.status === 'fake';
       const statusChanged = allowedUpdates.status && allowedUpdates.status !== existingOrder.status;
       const detailsEdited = Boolean(allowedUpdates.billingInfo || allowedUpdates.shippingInfo || allowedUpdates.items || allowedUpdates.totals);
-      if (statusChanged || detailsEdited || payload.isLead === false) {
+      if (!isDeactivating && (statusChanged || detailsEdited || payload.isLead === false)) {
         allowedUpdates.isLead = false;
       }
     }

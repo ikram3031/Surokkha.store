@@ -1,4 +1,5 @@
 import { ProductEventModel, PRODUCT_EVENT_TYPES } from "../../common/models/productEvent.model.js";
+import { PageViewModel } from "../../common/models/pageView.model.js";
 import { OrderModel } from "../../common/models/order.model.js";
 import { getVisitorProfile, getVisitorFlags } from "../../common/services/visitorProfile.service.js";
 import { logger } from "../../common/config/logger.js";
@@ -267,13 +268,15 @@ export const getProductTrend = async (req, res) => {
   }
 };
 
-// Real-time view of today: hourly activity, visitors active right now and the latest actions
 export const getLiveActivity = async (req, res) => {
   try {
     const since = startOfDhakaToday();
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
+    const filterType = String(req.query.type || "").trim();
+    const wantPageViews = !filterType || filterType === "page_view";
+    const wantProductEvents = !filterType || PRODUCT_EVENT_TYPES.includes(filterType);
 
-    const [hourly, activeNow, recent] = await Promise.all([
+    const [hourly, pageViewHourly, activeProductVisitors, activePageVisitors, recentProducts, recentPages] = await Promise.all([
       ProductEventModel.aggregate([
         { $match: { createdAt: { $gte: since } } },
         {
@@ -283,25 +286,71 @@ export const getLiveActivity = async (req, res) => {
           },
         },
       ]),
-      // Not distinct(): the database connection runs in Stable API strict mode, which rejects that command
+      PageViewModel.aggregate([
+        { $match: { createdAt: { $gte: since } } },
+        {
+          $group: {
+            _id: { $hour: { date: "$createdAt", timezone: "Asia/Dhaka" } },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
       ProductEventModel.aggregate([
         { $match: { createdAt: { $gte: fiveMinAgo }, visitorId: { $ne: "" } } },
         { $group: { _id: "$visitorId" } },
-        { $count: "n" },
       ]),
-      ProductEventModel.find({ createdAt: { $gte: since }, ...(PRODUCT_EVENT_TYPES.includes(req.query.type) ? { eventType: req.query.type } : {}) })
-        .select("site productKey productName eventType pageUrl quantity value source device os browser ipAddress visitorId createdAt")
-        .sort({ createdAt: -1 })
-        .limit(40)
-        .lean(),
+      PageViewModel.aggregate([
+        { $match: { createdAt: { $gte: fiveMinAgo }, visitorId: { $ne: "" } } },
+        { $group: { _id: "$visitorId" } },
+      ]),
+      wantProductEvents
+        ? ProductEventModel.find({ createdAt: { $gte: since }, ...(PRODUCT_EVENT_TYPES.includes(filterType) ? { eventType: filterType } : {}) })
+            .select("site productKey productName eventType pageUrl quantity value source device os browser ipAddress visitorId createdAt")
+            .sort({ createdAt: -1 })
+            .limit(40)
+            .lean()
+        : Promise.resolve([]),
+      wantPageViews
+        ? PageViewModel.find({ createdAt: { $gte: since } })
+            .select("site path pageType title source device os browser ipAddress visitorId createdAt")
+            .sort({ createdAt: -1 })
+            .limit(40)
+            .lean()
+        : Promise.resolve([]),
     ]);
 
-    const hours = Array.from({ length: 24 }, (_, h) => ({ hour: h, view: 0, add_to_cart: 0, checkout: 0, purchase: 0 }));
+    const hours = Array.from({ length: 24 }, (_, h) => ({ hour: h, page_view: 0, view: 0, add_to_cart: 0, checkout: 0, purchase: 0 }));
     for (const r of hourly) hours[r._id.hour][r._id.type] = r.count;
+    for (const r of pageViewHourly) hours[r._id].page_view = r.count;
+
+    const activeSet = new Set([
+      ...activeProductVisitors.map((v) => v._id),
+      ...activePageVisitors.map((v) => v._id),
+    ]);
+
+    const normalizedPages = recentPages.map((pv) => ({
+      _id: `pv_${pv._id}`,
+      site: pv.site || "shop",
+      productKey: "",
+      productName: "",
+      eventType: "page_view",
+      pageUrl: pv.path || "/",
+      source: pv.source || "direct",
+      device: pv.device || "",
+      os: pv.os || "",
+      browser: pv.browser || "",
+      ipAddress: pv.ipAddress || "",
+      visitorId: pv.visitorId || "",
+      createdAt: pv.createdAt,
+    }));
+
+    const recent = [...recentProducts, ...normalizedPages]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 40);
 
     const visitors = await getVisitorFlags(recent.map((e) => e.visitorId));
 
-    return res.json({ status: "success", data: { hourly: hours, activeNow: activeNow[0]?.n || 0, recent, visitors, todayStart: since } });
+    return res.json({ status: "success", data: { hourly: hours, activeNow: activeSet.size, recent, visitors, todayStart: since } });
   } catch (err) {
     logger?.warn?.(`[ProductAnalytics] Failed to load live activity. ${err.message}`);
     return res.status(500).json({ status: "error", message: "Failed to load live activity.", detail: err.message });

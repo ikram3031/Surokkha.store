@@ -234,10 +234,13 @@ export const createOrder = async (req, res, next) => {
         "Customer";
       const actorDid = "customer";
       const orderTypeLabel = isCustomOrder ? "custom order" : isInstoreOrder ? "in-store order" : "order";
+      const description = createdOrder.isLead
+        ? `New Lead Order Submitted: ${customerName} (#${createdOrder.orderNumber})`
+        : `${customerName} placed a new ${orderTypeLabel} #${createdOrder.orderNumber}`;
       const log = await LogModel.create({
         type: "newOrder",
         typeDid: "111",
-        description: `${customerName} placed a new ${orderTypeLabel} #${createdOrder.orderNumber}`,
+        description,
         readStatus: false,
         active: true,
         createdBy: actorDid,

@@ -73,12 +73,12 @@ const PACKS = [
 ];
 
 const ADDONS = [
-  { key: 'care', did: '5f3afc27eaaef962', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 330, img: 'skh-i-care', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
+  { key: 'care', did: '5f3afc27eaaef962', catalogDid: '11eb298f7d513e33', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 330, img: 'skh-i-care', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
 ];
 
 // The neutral name and id Meta sees for every add-on, so no product names reach the pixel
 const META_ADDON_NAME = 'Gift Combo Add-on';
-const metaAddonId = (a) => a.did || a.sku;
+const metaAddonId = (a) => a.catalogDid || a.did || a.sku;
 const EMPTY_ADDONS = Object.fromEntries(ADDONS.map((a) => [a.key, 0]));
 
 const DEFAULT_PACK = PACKS[1];

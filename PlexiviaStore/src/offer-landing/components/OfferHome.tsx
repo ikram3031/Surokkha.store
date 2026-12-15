@@ -2,9 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { ArrowRight, CheckCircle2, Loader2, Lock, Truck, Wallet, Minus, Plus, Trash2 } from 'lucide-react'
 import { toast } from '@offer/components/ui/toast'
 import { Button } from '@offer/components/ui/button'
-import { TrialPackSection } from '@offer/components/offer/TrialPackSection'
 import { OfferCart, type CartLine } from '@offer/components/offer/OfferCart'
-import { getTrialPack, type GroupOffer } from '@offer/lib/api/groupOffers'
 import { OfferProductCard } from '@offer/components/offer/OfferProductCard'
 import { SearchableSelect, type SelectOption } from '@offer/components/offer/SearchableSelect'
 import { useOfferCatalog } from '@offer/hooks/useCatalogProducts'
@@ -33,7 +31,7 @@ import { bdPhoneSuffix, normalizePhone, sanitizeBdPhoneSuffix } from '@offer/lib
 import { pixelTrack as track } from '@offer/lib/pixel'
 import { firstTime, isFieldOptional, isFieldRequired, isFieldShown, noteAction, OrderConfirmModal, placeOrder, trackClickedPurchase, useCheckoutLead, validateCustomerField, validateCustomerForm, type TrackLine } from '@offer/lib/checkout-core'
 import { newEventId, trackAddToCart, trackViewContent } from '@offer/lib/api/events'
-import { trackProductEvents, trackProductView } from '@offer/lib/api/productEvents'
+import { trackPageView, trackProductEvents, trackProductView } from '@offer/lib/api/productEvents'
 import { bn, taka } from '@offer/lib/bn'
 import { L, LANG } from '@offer/lib/i18n'
 import { STORE_WHATSAPP_NUMBER } from '@offer/lib/siteConfig'
@@ -136,24 +134,12 @@ const inputCls = (bad: boolean) =>
 // Selection key: product id, plus variant id on variable products
 const keyOf = (productId: string, variantId?: string) => (variantId ? `${productId}:${variantId}` : productId)
 
-// The "Surokkha Trial Pack" group product (Dashboard → Products → Group Offers). Only its products and the
-// minimum pieces are used here; the page's common tier discount applies to everything.
-const TRIAL_GROUP_SLUG = 'surokkha-trial-pack'
-/** Trial Pack pieces are added one at a time; the order needs this many in total */
-const TRIAL_MIN_PIECES = 6
-
-
-
 export function OfferHome() {
   const { singleProducts, focusedProducts, comboProducts, loading: catalogLoading } = useOfferCatalog()
   const products = useMemo(
     () => [...singleProducts, ...focusedProducts, ...comboProducts],
     [singleProducts, focusedProducts, comboProducts],
   )
-  const [trial, setTrial] = useState<GroupOffer | null>(null)
-  const [trialQty, setTrialQty] = useState<Record<string, number>>({})
-  // Pieces being chosen in the Trial Pack section; they reach the cart together via its one Add to cart
-  const [trialPick, setTrialPick] = useState<Record<string, number>>({})
   const [qty, setQty] = useState<Record<string, number>>({})
   const [variantFor, setVariantFor] = useState<OfferProduct | null>(null)
   const [quickView, setQuickView] = useState<OfferProduct | null>(null)
@@ -181,11 +167,7 @@ export function OfferHome() {
   }
 
   useEffect(() => {
-    const controller = new AbortController()
-    getTrialPack(TRIAL_GROUP_SLUG, { signal: controller.signal })
-      .then((offer) => setTrial(offer))
-      .catch(() => {})
-    return () => controller.abort()
+    trackPageView('offer')
   }, [])
 
   // Catalog ad links (?product=<did>) open that product's Details on arrival
@@ -236,14 +218,8 @@ export function OfferHome() {
     [products, qty],
   )
 
-  // Trial Pack pieces live in the same order; the tiered discount below counts them like any other product
-  const trialLines = (trial?.products ?? [])
-    .filter((p) => (trialQty[p.id] ?? 0) > 0)
-    .map((p) => ({ product: p, qty: trialQty[p.id] }))
-  const trialCount = trialLines.reduce((s, l) => s + l.qty, 0)
-  const trialSubtotal = trialLines.reduce((s, l) => s + l.product.unitPrice * l.qty, 0)
-  const count = lines.reduce((s, l) => s + l.qty, 0) + trialCount
-  const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.qty, 0) + trialSubtotal
+  const count = lines.reduce((s, l) => s + l.qty, 0)
+  const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.qty, 0)
   // The tiered discount counts every product, ready combos included
   const comboSubtotal = subtotal
   const tier = tierFor(comboSubtotal)
@@ -336,100 +312,22 @@ export function OfferHome() {
     if (change(p.id, undefined, 1)) toast.success(L(`${p.name} added to your order`, `${p.name} অর্ডারে যোগ করা হয়েছে`))
   }
 
-  const trialMin = Math.max(1, trial?.minPerProduct || 1)
-
-  /** Steps one Trial Pack product: the first piece jumps to the minimum, going below the minimum clears it. */
-  const stepTrial = (id: string, delta: 1 | -1): boolean => {
-    const p = trial?.products.find((x) => x.id === id)
-    if (!p) return false
-    const cur = trialQty[id] ?? 0
-    let n = cur
-    if (delta === 1) {
-      if (!p.inStock) return fail(L('Sorry, this is out of stock right now', 'দুঃখিত, এটি এখন স্টকে নেই'))
-      n = cur === 0 ? trialMin : cur + 1
-      if (count - cur + n > MAX_QTY_PER_ORDER) return fail(L(`You can order up to ${bn(MAX_QTY_PER_ORDER)} items in one order`, `এক অর্ডারে সর্বোচ্চ ${bn(MAX_QTY_PER_ORDER)}টি আইটেম অর্ডার করা যাবে`))
-      sendAddToCart(p.did, p.slug || p.did, p.name, p.unitPrice, n - cur)
-    } else n = cur <= trialMin ? 0 : cur - 1
-    setTrialQty((q) => ({ ...q, [id]: n }))
-    return true
-  }
-
-  const pickedPieces = Object.values(trialPick).reduce((s, n) => s + n, 0)
-  const pickedAmount = (trial?.products ?? []).reduce((s, p) => s + (trialPick[p.id] ?? 0) * p.unitPrice, 0)
-
-  /** Choosing pieces inside the Trial Pack section only; nothing reaches the cart yet. */
-  const pickTrial = (id: string, delta: 1 | -1) => {
-    const p = trial?.products.find((x) => x.id === id)
-    if (!p) return
-    if (delta === 1) {
-      if (!p.inStock) return void fail(L('Sorry, this is out of stock right now', 'দুঃখিত, এটি এখন স্টকে নেই'))
-    }
-    setTrialPick((q) => {
-      const c = q[id] ?? 0
-      // First Add puts the minimum in; stepping below the minimum takes the piece out
-      const n = delta === 1 ? (c === 0 ? trialMin : c + 1) : c <= trialMin ? 0 : c - 1
-      const next = { ...q }
-      if (n === 0) delete next[id]
-      else next[id] = n
-      return next
-    })
-  }
-
-  /** The Trial Pack's single Add to cart: needs the minimum pieces, then moves the whole pick into the cart. */
-  const addTrialPackToCart = () => {
-    if (!trial) return false
-    if (pickedPieces < TRIAL_MIN_PIECES)
-      return fail(L(`Pick at least ${bn(TRIAL_MIN_PIECES)} pieces for the Trial Pack (you have ${bn(pickedPieces)})`, `ট্রায়াল প্যাকের জন্য কমপক্ষে ${bn(TRIAL_MIN_PIECES)} পিস বাছাই করুন (আপনি নিয়েছেন ${bn(pickedPieces)})`))
-    if (count + pickedPieces > MAX_QTY_PER_ORDER) return fail(L(`You can order up to ${bn(MAX_QTY_PER_ORDER)} items in one order`, `এক অর্ডারে সর্বোচ্চ ${bn(MAX_QTY_PER_ORDER)}টি আইটেম অর্ডার করা যাবে`))
-    setTrialQty((q) => {
-      const next = { ...q }
-      for (const [id, n] of Object.entries(trialPick)) next[id] = (next[id] ?? 0) + n
-      return next
-    })
-    sendAddToCart(trial.did, `combo:${trial.slug}`, trial.name, pickedAmount, 1)
-    setTrialPick({})
-    toast.success(L(`${trial.name} added to your order`, `${trial.name} অর্ডারে যোগ করা হয়েছে`))
-    return true
-  }
-
-  const removeTrialLine = (id: string) =>
-    setTrialQty((q) => {
-      const next = { ...q }
-      delete next[id]
-      return next
-    })
-
-  // One list for the floating cart: ordinary products and Trial Pack pieces
-  const cartLines: CartLine[] = [
-    ...lines.map((l) => ({
-      key: keyOf(l.product.id, l.variant?.id),
-      name: l.product.name,
-      sub: l.variant?.label,
-      image: l.product.images[0],
-      qty: l.qty,
-      amount: l.unitPrice * l.qty,
-      onDec: () => change(l.product.id, l.variant?.id, -1),
-      onInc: () => change(l.product.id, l.variant?.id, 1),
-      onRemove: () => removeLine(l.product.id, l.variant?.id),
-    })),
-    ...trialLines.map(({ product: p, qty: q }) => ({
-      key: `trial:${p.id}`,
-      name: p.name,
-      sub: trial?.name,
-      image: undefined,
-      qty: q,
-      amount: p.unitPrice * q,
-      onDec: () => stepTrial(p.id, -1),
-      onInc: () => stepTrial(p.id, 1),
-      onRemove: () => removeTrialLine(p.id),
-    })),
-  ]
+  // One list for the floating cart
+  const cartLines: CartLine[] = lines.map((l) => ({
+    key: keyOf(l.product.id, l.variant?.id),
+    name: l.product.name,
+    sub: l.variant?.label,
+    image: l.product.images[0],
+    qty: l.qty,
+    amount: l.unitPrice * l.qty,
+    onDec: () => change(l.product.id, l.variant?.id, -1),
+    onInc: () => change(l.product.id, l.variant?.id, 1),
+    onRemove: () => removeLine(l.product.id, l.variant?.id),
+  }))
 
   // Lists the order lines for the pixel and product funnel events
-  const trackLines = (): TrackLine[] => [
-    ...lines.map((l) => ({ id: l.variant?.sku || l.product.sku || l.product.id, slug: l.product.slug || l.product.id, name: l.product.name, price: l.unitPrice, qty: l.qty })),
-    ...trialLines.map((l) => ({ id: l.product.did, slug: l.product.slug || l.product.did, name: l.product.name, price: l.product.unitPrice, qty: l.qty })),
-  ]
+  const trackLines = (): TrackLine[] =>
+    lines.map((l) => ({ id: l.variant?.sku || l.product.sku || l.product.id, slug: l.product.slug || l.product.id, name: l.product.name, price: l.unitPrice, qty: l.qty }))
 
   // Abandoned-checkout capture, shared with every checkout through the checkout core
   const leadSubmitting = useCheckoutLead(() => ({
@@ -440,23 +338,18 @@ export function OfferHome() {
     district: form.district,
     thana: form.thana,
     cartTotal: Math.max(0, subtotal - discount),
-    items: [
-      ...lines.map((l) => ({
-        slug: l.product.did,
-        name: l.variant ? `${l.product.name} (${l.variant.label})` : l.product.name,
-        quantity: l.qty,
-        unitPrice: l.unitPrice,
-      })),
-      ...trialLines.map(({ product: p, qty: q }) => ({ slug: p.did, name: p.name, quantity: q, unitPrice: p.unitPrice })),
-    ],
+    items: lines.map((l) => ({
+      slug: l.product.did,
+      name: l.variant ? `${l.product.name} (${l.variant.label})` : l.product.name,
+      quantity: l.qty,
+      unitPrice: l.unitPrice,
+    })),
   }), [form.name, form.phone, form.email, form.address, form.district, form.thana, subtotal, count])
 
   // Validates form, checks spam list and captcha, fires ClickedPurchase, and opens confirmation modal
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!count) return toast.error(L('Please select at least one product first', 'অনুগ্রহ করে আগে অন্তত একটি প্রোডাক্ট নির্বাচন করুন'))
-    if (trial && trialCount > 0 && trialCount < TRIAL_MIN_PIECES)
-      return toast.error(L(`Take at least ${bn(TRIAL_MIN_PIECES)} pieces of ${trial.name}, or remove them`, `${trial.name}-এর কমপক্ষে ${bn(TRIAL_MIN_PIECES)} পিস নিন, অথবা মুছে ফেলুন`))
     const skipThana = !!(form.district && !thanasLoading && thanas.length === 0)
     const formErrors = validateCustomerForm(form, { lang: LANG, skipThana })
     if (Object.keys(formErrors).length > 0) {
@@ -523,32 +416,18 @@ export function OfferHome() {
         trackLines: trackLines(),
         honeypot,
         extra: { orderType: 'online', turnstileToken: captcha },
-        items: [
-          ...lines.map((l) => ({
-            name: l.variant ? `${l.product.name} (${l.variant.label})` : l.product.name,
-            quantity: l.qty,
-            unitPrice: l.unitPrice,
-            size: l.variant?.label ?? '',
-            productId: l.product.entity === 'product' ? l.product.apiId : '',
-            itemId: l.product.entity === 'item' ? l.product.apiId : '',
-            productDid: l.product.did,
-            itemType: l.product.entity,
-            sku: l.variant?.sku || l.product.sku,
-            image: l.product.images[0] ?? '',
-          })),
-          ...trialLines.map(({ product: p, qty: q }) => ({
-            name: p.name,
-            quantity: q,
-            unitPrice: p.unitPrice,
-            size: `Group Offer: ${trial!.name}`,
-            productId: p.id,
-            itemId: '',
-            productDid: p.did,
-            itemType: 'product' as const,
-            sku: p.did,
-            image: p.image,
-          })),
-        ],
+        items: lines.map((l) => ({
+          name: l.variant ? `${l.product.name} (${l.variant.label})` : l.product.name,
+          quantity: l.qty,
+          unitPrice: l.unitPrice,
+          size: l.variant?.label ?? '',
+          productId: l.product.entity === 'product' ? l.product.apiId : '',
+          itemId: l.product.entity === 'item' ? l.product.apiId : '',
+          productDid: l.product.did,
+          itemType: l.product.entity,
+          sku: l.variant?.sku || l.product.sku,
+          image: l.product.images[0] ?? '',
+        })),
         subtotal,
         discount,
         shippingFee: shipping,
@@ -556,10 +435,7 @@ export function OfferHome() {
       })
       if (!res.ok) throw new Error(res.reason === 'contact_required' ? 'CONTACT_REQUIRED' : res.message)
       const orderNumber = res.orderNumber
-      const itemSummary = [
-        ...lines.map((l) => `• ${l.variant ? `${l.product.name} (${l.variant.label})` : l.product.name} × ${l.qty} (৳${l.unitPrice * l.qty})`),
-        ...trialLines.map(({ product: p, qty: q }) => `• ${p.name} × ${q} (৳${p.unitPrice * q})`),
-      ]
+      const itemSummary = lines.map((l) => `• ${l.variant ? `${l.product.name} (${l.variant.label})` : l.product.name} × ${l.qty} (৳${l.unitPrice * l.qty})`)
       const waMessage = [
         'অর্ডার কনফার্মেশন:',
         orderNumber ? `অর্ডার নম্বর: ${orderNumber}` : '',
@@ -577,7 +453,6 @@ export function OfferHome() {
       setConfirmOpen(false)
       setPlaced(orderNumber)
       setQty({})
-      setTrialQty({})
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
       setConfirmOpen(false)
@@ -671,18 +546,6 @@ export function OfferHome() {
             </div>
           )}
         </section>
-
-        {trial && (
-          <TrialPackSection
-            offer={trial}
-            qty={trialPick}
-            onStep={pickTrial}
-            onConfirm={addTrialPackToCart}
-            onReset={() => setTrialPick({})}
-            subtotal={pickedAmount}
-            minPieces={TRIAL_MIN_PIECES}
-          />
-        )}
 
         <section className="bg-rose-50">
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-3 px-4 py-8 sm:grid-cols-3">
@@ -830,7 +693,7 @@ export function OfferHome() {
               <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
                 <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
                   <h3 className="mb-2 text-base font-semibold text-gray-900">{L('Order summary', 'অর্ডার সামারি')}</h3>
-                  {lines.length || trialLines.length ? (
+                  {lines.length ? (
                     <ul className="divide-y divide-gray-200">
                       {lines.map((l) => (
                         <li key={keyOf(l.product.id, l.variant?.id)} className="flex items-center gap-3 py-3">
@@ -873,45 +736,6 @@ export function OfferHome() {
                           </div>
                         </li>
                       ))}
-                      {trialLines.map(({ product: p, qty: q }) => (
-                        <li key={`trial:${p.id}`} className="flex items-center gap-3 py-3">
-                          <div className="size-14 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-rose-50" />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-gray-900">{p.name}</p>
-                            <p className="text-xs text-gray-400">{trial!.name}</p>
-                            <div className="mt-1.5 inline-flex items-center rounded-full border border-gray-200">
-                              <button
-                                type="button"
-                                onClick={() => stepTrial(p.id, -1)}
-                                aria-label={`${p.name} ${L('decrease quantity', 'পরিমাণ কমান')}`}
-                                className="flex size-7 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100"
-                              >
-                                <Minus className="size-3.5" />
-                              </button>
-                              <span className="min-w-6 text-center text-sm font-semibold tabular-nums">{bn(q)}</span>
-                              <button
-                                type="button"
-                                onClick={() => stepTrial(p.id, 1)}
-                                aria-label={`${p.name} ${L('increase quantity', 'পরিমাণ বাড়ান')}`}
-                                className="flex size-7 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100"
-                              >
-                                <Plus className="size-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                          <div className="flex shrink-0 flex-col items-end gap-2">
-                            <p className="text-sm font-medium text-gray-900">{taka(p.unitPrice * q)}</p>
-                            <button
-                              type="button"
-                              onClick={() => removeTrialLine(p.id)}
-                              aria-label={`${p.name} ${L('remove', 'মুছুন')}`}
-                              className="flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-700"
-                            >
-                              <Trash2 className="size-3.5" /> {L('Remove', 'মুছুন')}
-                            </button>
-                          </div>
-                        </li>
-                      ))}
                     </ul>
                   ) : (
                     <p className="py-3 text-sm text-gray-500">{L('No products selected yet.', 'এখনো কোনো প্রোডাক্ট নির্বাচন করা হয়নি।')}</p>
@@ -944,7 +768,6 @@ export function OfferHome() {
                     disabled={
                       submitting ||
                       count === 0 ||
-                      (!!trial && trialCount > 0 && trialCount < TRIAL_MIN_PIECES) ||
                       Object.keys(validateCustomerForm(form, { lang: LANG, skipThana: !!(form.district && !thanasLoading && thanas.length === 0) })).length > 0 ||
                       (CHECKOUT_CAPTCHA && !captcha)
                     }

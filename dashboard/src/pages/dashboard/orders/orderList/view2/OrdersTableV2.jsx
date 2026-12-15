@@ -93,7 +93,19 @@ function RowActions({ order, list }) {
             <Pencil className="text-muted-foreground" /> {t('common.edit', 'Edit Order')}
           </DropdownMenuItem>
         )}
-        {!isReadOnly && (
+        {!isReadOnly && (list.orderType === 'lead' || order.isLead) ? (
+          <>
+            <DropdownMenuItem onClick={() => orderActions.handleLeadAction(order, 'approve')} className="cursor-pointer font-medium text-emerald-600 dark:text-emerald-400">
+              <Check className="text-emerald-600 dark:text-emerald-400" /> {t('orders.lead_approve', 'Approve (Pending)')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => orderActions.handleLeadAction(order, 'reject')} className="cursor-pointer font-medium text-amber-600 dark:text-amber-400">
+              <X className="text-amber-600 dark:text-amber-400" /> {t('orders.lead_reject', 'Reject')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => orderActions.handleLeadAction(order, 'fake')} className="cursor-pointer font-medium text-destructive">
+              <ShieldAlert className="text-destructive" /> {t('orders.lead_fake', 'Fake (Spam)')}
+            </DropdownMenuItem>
+          </>
+        ) : !isReadOnly && (
           <DropdownMenuItem onClick={() => orderActions.openQuickView(order)} className="cursor-pointer">
             <RefreshCw className="text-muted-foreground" /> {t('orders.change_status', 'Change Status')}
           </DropdownMenuItem>
@@ -414,7 +426,7 @@ export function OrdersTableV2({ list }) {
                 </TableCell>
 
                 <TableCell>
-                  <StatusChip kind="order" status={order.orderStatus} />
+                  <StatusChip kind="order" status={list.orderType === 'lead' || order.isLead ? 'lead' : order.orderStatus} />
                 </TableCell>
 
                 <TableCell className="pr-4 text-right" onClick={stop}>

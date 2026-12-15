@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/lib/api-client';
-import { Radio, List, Eye, ShoppingCart, CreditCard, PackageCheck } from 'lucide-react';
+import { Radio, List, Globe, Eye, ShoppingCart, CreditCard, PackageCheck } from 'lucide-react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,24 +33,33 @@ const VisitorSheet = ({ visitorId, onClose }) => {
 
 const TABS = [
   { id: 'all', label: 'All', icon: List },
-  { id: 'view', label: 'Views', icon: Eye },
+  { id: 'page_view', label: 'PageView', icon: Globe },
+  { id: 'view', label: 'ViewContent', icon: Eye },
   { id: 'add_to_cart', label: 'Cart', icon: ShoppingCart },
   { id: 'checkout', label: 'Checkout', icon: CreditCard },
   { id: 'purchase', label: 'Purchased', icon: PackageCheck },
 ];
 
 const SERIES = [
-  { id: 'view', color: '#2563eb', label: 'Views' },
+  { id: 'page_view', color: '#06b6d4', label: 'PageView' },
+  { id: 'view', color: '#2563eb', label: 'ViewContent' },
   { id: 'add_to_cart', color: '#f97316', label: 'Add to cart' },
   { id: 'checkout', color: '#9333ea', label: 'Checkout' },
   { id: 'purchase', color: '#16a34a', label: 'Purchased' },
 ];
 
 const EVENT_BADGE_STYLE = {
+  page_view: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
   view: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
   add_to_cart: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
   checkout: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
   purchase: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+};
+
+const LIVE_EVENT_LABELS = {
+  ...EVENT_LABELS,
+  page_view: 'PageView',
+  view: 'ViewContent',
 };
 
 // Extracts a clean page pathname from a full URL or relative path
@@ -92,7 +101,7 @@ export default function AnalyticsLive() {
   const flags = data?.visitors || {};
   const todayStart = data?.todayStart ? new Date(data.todayStart) : null;
   const counts = (data?.hourly || []).reduce((acc, h) => {
-    for (const k of ['view', 'add_to_cart', 'checkout', 'purchase']) acc[k] = (acc[k] || 0) + (h[k] || 0);
+    for (const k of ['page_view', 'view', 'add_to_cart', 'checkout', 'purchase']) acc[k] = (acc[k] || 0) + (h[k] || 0);
     return acc;
   }, {});
   counts.all = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -211,7 +220,7 @@ export default function AnalyticsLive() {
                             EVENT_BADGE_STYLE[e.eventType] || 'border-border bg-muted text-foreground'
                           }`}
                         >
-                          {EVENT_LABELS[e.eventType] || e.eventType}
+                          {LIVE_EVENT_LABELS[e.eventType] || e.eventType}
                         </span>
                       </TableCell>
                       <TableCell className="w-36 max-w-[150px] font-mono text-[11px] text-muted-foreground" title={e.pageUrl || pagePath}>

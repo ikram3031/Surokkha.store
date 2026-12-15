@@ -44,6 +44,7 @@ export const PAYMENT_UPDATE_OPTIONS = ['Paid', 'Pending', 'Partial', 'Failed'].m
 
 // Status → chip tone (tones are defined in styles/styles.json → badge.status.tones)
 const ORDER_STATUS_META = {
+  lead: { tone: 'hold', label: 'Lead' },
   pending: { tone: 'pending', labelKey: 'orders.status_pending', label: 'Pending' },
   unfulfilled: { tone: 'pending', labelKey: 'orders.status_pending', label: 'Pending' },
   processing: { tone: 'processing', labelKey: 'orders.status_processing', label: 'Processing' },
