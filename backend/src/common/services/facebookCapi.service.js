@@ -629,12 +629,26 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
       order_id: resolvedOrderNumber,
     };
 
+    const resolveEventSourceUrl = () => {
+      if (options.eventSourcePath) {
+        const base = String(tracking.pageUrl || clientConfig?.sites?.[site]?.storefrontUrl || "").trim();
+        if (base) {
+          try {
+            return `${new URL(base).origin}${options.eventSourcePath}`;
+          } catch {
+            return `${base.replace(/\/+$/, "")}${options.eventSourcePath}`;
+          }
+        }
+      }
+      return req?.body?.eventSourceUrl || req?.headers?.referer || req?.headers?.origin || tracking.pageUrl || clientConfig?.sites?.[site]?.storefrontUrl || undefined;
+    };
+
     const eventPayload = {
       event_name: eventName,
       event_time: eventTime,
       event_id: eventId,
       action_source: actionSource,
-      event_source_url: req?.body?.eventSourceUrl || req?.headers?.referer || req?.headers?.origin || tracking.pageUrl || clientConfig?.sites?.[site]?.storefrontUrl || undefined,
+      event_source_url: resolveEventSourceUrl(),
       user_data: userData,
       custom_data: customData,
     };
@@ -668,10 +682,13 @@ export const sendServerOrderPlacedEvent = (order, req = null) => {
   return sendServerPurchaseEvent(order, req, { eventName: "Lead", eventTime: orderEventTime(order) });
 };
 
-// Purchase for a setNewOrderAsLead order once staff confirm it, timed to when the order was placed
 export const sendServerConfirmedPurchaseEvent = (order) => {
   if (!order?.setNewOrderAsLead) return;
-  return sendServerPurchaseEvent(order, null, { eventName: "Purchase", eventTime: orderEventTime(order) });
+  return sendServerPurchaseEvent(order, null, {
+    eventName: "Purchase",
+    eventTime: orderEventTime(order),
+    eventSourcePath: "/checkout",
+  });
 };
 
 // Sends server-side ViewContent event to Meta Conversions API asynchronously with IPv6 preservation
