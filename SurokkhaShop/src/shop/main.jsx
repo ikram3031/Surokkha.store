@@ -14,9 +14,9 @@ if (typeof window !== 'undefined') {
   }, true);
 }
 
-const LANDING_ONLY_MODE = true
+const LANDING_ONLY_MODE = false
 
-// Boots the shop application, serving the landing page directly on / and /offer while navigating other routes to /
+// Boots the shop application with the main store active and the flash-sale landing page on /flash-sale and /offer
 const boot = async () => {
   if (LANDING_ONLY_MODE && typeof window !== 'undefined' && currentPath !== '' && currentPath !== '/offer') {
     window.history.replaceState(null, '', `/${window.location.search}${window.location.hash}`)
@@ -27,7 +27,7 @@ const boot = async () => {
       ? (await import('../common/views/SpecialOfferView.jsx')).default
       : currentPath === '/combo-offer'
         ? (await import('../common/views/combo-offer/ComboOfferView.jsx')).default
-        : currentPath === '/offer'
+        : currentPath === '/offer' || currentPath === '/flash-sale'
           ? (await Promise.all([import('../common/offer-landing/OfferLandingPage.tsx'), import('../common/index.css')]))[0].default
           : (await Promise.all([import('../common/App.jsx'), import('../common/index.css')]))[0].default
   ReactDOM.createRoot(document.getElementById('root')).render(
