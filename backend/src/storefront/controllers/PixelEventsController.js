@@ -2,6 +2,30 @@ import { sendServerAddToCartEvent, sendServerViewContentEvent, sendServerAddPaym
 import { sendTikTokServerAddToCartEvent } from '../../common/services/tiktokEventsApi.service.js';
 import { seenRecently } from '../../common/utils/recentEvents.js';
 
+// Preserves Express request getters (headers, ip, socket, originalUrl) while attaching enriched body and cookies
+const buildEnrichedReq = (req, { fbp, fbc, resolvedFbLoginId }) => {
+  const cookies = {
+    ...(req.cookies || {}),
+    ...(fbp ? { _fbp: fbp } : {}),
+    ...(fbc ? { _fbc: fbc } : {}),
+    ...(resolvedFbLoginId ? { fb_login_id: resolvedFbLoginId } : {}),
+  };
+  return {
+    headers: req.headers,
+    socket: req.socket,
+    ip: req.ip,
+    originalUrl: req.originalUrl,
+    baseUrl: req.baseUrl,
+    query: req.query,
+    siteKey: req.siteKey,
+    metaSite: req.metaSite,
+    site: req.site,
+    clientDomain: req.clientDomain,
+    cookies,
+    body: { ...(req.body || {}), ...(resolvedFbLoginId ? { fb_login_id: resolvedFbLoginId } : {}) },
+  };
+};
+
 // Dispatches server-side AddToCart CAPI event for Meta and TikTok using product.did as content ID
 export const trackAddToCart = async (req, res) => {
   try {
@@ -38,14 +62,7 @@ export const trackAddToCart = async (req, res) => {
     }
 
     const resolvedFbLoginId = fb_login_id || fbLoginId || user?.fb_login_id || user?.fbLoginId || '';
-    const enrichedReq = { ...req };
-    enrichedReq.body = { ...req.body, ...(resolvedFbLoginId ? { fb_login_id: resolvedFbLoginId } : {}) };
-    if (fbp || fbc || resolvedFbLoginId) {
-      enrichedReq.cookies = enrichedReq.cookies || {};
-      if (fbp) enrichedReq.cookies._fbp = fbp;
-      if (fbc) enrichedReq.cookies._fbc = fbc;
-      if (resolvedFbLoginId) enrichedReq.cookies.fb_login_id = resolvedFbLoginId;
-    }
+    const enrichedReq = buildEnrichedReq(req, { fbp, fbc, resolvedFbLoginId });
 
     const enrichedUser = {
       ...user,
@@ -115,14 +132,7 @@ export const trackViewContent = async (req, res) => {
     }
 
     const resolvedFbLoginId = fb_login_id || fbLoginId || user?.fb_login_id || user?.fbLoginId || '';
-    const enrichedReq = { ...req };
-    enrichedReq.body = { ...req.body, ...(resolvedFbLoginId ? { fb_login_id: resolvedFbLoginId } : {}) };
-    if (fbp || fbc || resolvedFbLoginId) {
-      enrichedReq.cookies = enrichedReq.cookies || {};
-      if (fbp) enrichedReq.cookies._fbp = fbp;
-      if (fbc) enrichedReq.cookies._fbc = fbc;
-      if (resolvedFbLoginId) enrichedReq.cookies.fb_login_id = resolvedFbLoginId;
-    }
+    const enrichedReq = buildEnrichedReq(req, { fbp, fbc, resolvedFbLoginId });
 
     const enrichedUser = {
       ...user,
@@ -166,14 +176,7 @@ export const trackAddPaymentInfo = async (req, res) => {
     }
 
     const resolvedFbLoginId = fb_login_id || fbLoginId || user?.fb_login_id || user?.fbLoginId || '';
-    const enrichedReq = { ...req };
-    enrichedReq.body = { ...req.body, ...(resolvedFbLoginId ? { fb_login_id: resolvedFbLoginId } : {}) };
-    if (fbp || fbc || resolvedFbLoginId) {
-      enrichedReq.cookies = enrichedReq.cookies || {};
-      if (fbp) enrichedReq.cookies._fbp = fbp;
-      if (fbc) enrichedReq.cookies._fbc = fbc;
-      if (resolvedFbLoginId) enrichedReq.cookies.fb_login_id = resolvedFbLoginId;
-    }
+    const enrichedReq = buildEnrichedReq(req, { fbp, fbc, resolvedFbLoginId });
 
     sendServerAddPaymentInfoEvent({
       customData: { ...customData, payment_type: paymentType },
