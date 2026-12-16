@@ -306,11 +306,13 @@ const fireNextLead = async () => {
       });
     }
 
+    const sentNow = sentOk ? new Date() : null;
     await saveState({
       cursor: nextCursor,
       leadsSent: (state.leadsSent || 0) + (sentOk ? 1 : 0),
       failedCount: (state.failedCount || 0) + (sentOk ? 0 : 1),
-      lastSentAt: sentOk ? new Date() : state.lastSentAt || null,
+      lastSentAt: sentNow || state.lastSentAt || null,
+      lastLeadSentAt: sentNow || state.lastLeadSentAt || null,
       lastSentOrder: sentOk ? orderNumber : state.lastSentOrder || "",
       lastSentEvent: sentOk ? "Lead" : state.lastSentEvent || "",
       lastError,
@@ -341,6 +343,7 @@ const fireDuePurchases = async () => {
     let purchasesSent = state.purchasesSent || 0;
     let failedCount = state.failedCount || 0;
     let lastSentAt = state.lastSentAt || null;
+    let lastPurchaseSentAt = state.lastPurchaseSentAt || null;
     let lastSentOrder = state.lastSentOrder || "";
     let lastSentEvent = state.lastSentEvent || "";
     let lastError = state.lastError || "";
@@ -363,6 +366,7 @@ const fireDuePurchases = async () => {
         await postLiveShopEvents([purchaseEvent], parts.resolvedOrderNumber);
         purchasesSent += 1;
         lastSentAt = new Date();
+        lastPurchaseSentAt = lastSentAt;
         lastSentOrder = parts.resolvedOrderNumber;
         lastSentEvent = "Purchase";
         lastError = "";
@@ -376,6 +380,7 @@ const fireDuePurchases = async () => {
       purchasesSent,
       failedCount,
       lastSentAt,
+      lastPurchaseSentAt,
       lastSentOrder,
       lastSentEvent,
       lastError,
@@ -402,16 +407,34 @@ const checkCompletionAndSchedule = async () => {
   }
 
   if (hasMoreLeads) {
-    const targetMs = state.nextLeadAt ? new Date(state.nextLeadAt).getTime() : Date.now();
-    const delayMs = Math.max(1000, targetMs - Date.now());
+    const nowMs = Date.now();
+    let targetMs = state.nextLeadAt ? new Date(state.nextLeadAt).getTime() : nowMs;
+    if (targetMs - nowMs > MAX_LEAD_GAP_SEC * 1000) {
+      targetMs = nowMs + 9 * 60 * 1000;
+      await saveState({ nextLeadAt: new Date(targetMs) });
+    }
+    const delayMs = Math.max(1000, targetMs - nowMs);
     leadTimer = setTimeout(() => {
       fireNextLead().catch(() => null);
     }, delayMs);
   }
 
   if (pending.length > 0) {
-    const earliestMs = Math.min(...pending.map((p) => new Date(p.fireAt).getTime()));
-    const delayMs = Math.max(1000, earliestMs - Date.now());
+    const nowMs = Date.now();
+    let changed = false;
+    const normalizedPending = pending.map((p, idx) => {
+      const fireMs = new Date(p.fireAt).getTime();
+      if (fireMs - nowMs > MAX_PURCHASE_DELAY_SEC * 1000) {
+        changed = true;
+        return { ...p, fireAt: new Date(nowMs + (9 + idx * 3) * 60 * 1000) };
+      }
+      return p;
+    });
+    if (changed) {
+      await saveState({ pendingPurchases: normalizedPending });
+    }
+    const earliestMs = Math.min(...normalizedPending.map((p) => new Date(p.fireAt).getTime()));
+    const delayMs = Math.max(1000, earliestMs - nowMs);
     purchaseTimer = setTimeout(() => {
       fireDuePurchases().catch(() => null);
     }, delayMs);
@@ -466,6 +489,8 @@ export const getOneTimeDripStatus = async () => {
     pendingPurchases: pending,
     failedCount: state.failedCount || 0,
     lastSentAt: state.lastSentAt || null,
+    lastLeadSentAt: state.lastLeadSentAt || (state.lastSentEvent === "Lead" ? state.lastSentAt : null),
+    lastPurchaseSentAt: state.lastPurchaseSentAt || (state.lastSentEvent === "Purchase" ? state.lastSentAt : null),
     lastSentOrder: state.lastSentOrder || "",
     lastSentEvent: state.lastSentEvent || "",
     nextLeadAt: state.nextLeadAt || null,

@@ -581,6 +581,38 @@ const storeSettingsSchema = new Schema(
       type: Schema.Types.Mixed,
       default: () => ({}),
     },
+    landingPages: {
+      type: [
+        new Schema(
+          {
+            slug: { type: String, required: true, trim: true, lowercase: true },
+            name: { type: String, required: true, trim: true },
+            path: { type: String, required: true, trim: true },
+            site: { type: String, enum: ["shop", "store", "both"], default: "shop" },
+            description: { type: String, default: "", trim: true },
+            isActive: { type: Boolean, default: true },
+            hasTieredDiscount: { type: Boolean, default: false },
+            discountTiers: {
+              type: [
+                new Schema(
+                  {
+                    minAmount: { type: Number, required: true, min: 0 },
+                    discountPercent: { type: Number, required: true, min: 0, max: 100 },
+                  },
+                  { _id: false }
+                ),
+              ],
+              default: [],
+            },
+            badgeText: { type: String, default: "", trim: true },
+            heroTitle: { type: String, default: "", trim: true },
+            heroSubtitle: { type: String, default: "", trim: true },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
     updatedBy: {
       type: Schema.Types.ObjectId,
       ref: "User",

@@ -26,6 +26,7 @@ import promoRouter from "./routes/PromoRoute.js";
 import customerAuthRouter from "./routes/CustomerAuthRoute.js";
 import blogRouter from "./routes/BlogRoute.js";
 import seoRouter from "./routes/SeoRoute.js";
+import landingPagesRouter from "../storefront/routes/LandingPagesRoute.js";
 import { searchProducts } from "./controllers/SearchController.js";
 
 const storefrontRouter = Router();
@@ -57,6 +58,7 @@ storefrontRouter.use("/customer-auth", customerAuthRouter);
 storefrontRouter.use("/promo", promoRouter);
 storefrontRouter.use("/blog", blogRouter);
 storefrontRouter.use("/seo", seoRouter);
+storefrontRouter.use("/landing-pages", landingPagesRouter);
 storefrontRouter.get("/search-products", searchProducts);
 
 // Resolves client IP from request headers or socket

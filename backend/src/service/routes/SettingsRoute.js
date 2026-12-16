@@ -31,6 +31,12 @@ import { authenticateToken, authorizeRoles, OWNER_ONLY, MARKETERS } from "../../
 import { limitPublicReads } from "../../common/middlewares/rateLimit.middleware.js";
 import { requireAllowedOrigin } from "../../common/middlewares/allowedOrigin.middleware.js";
 import { getSiteConfig, updateSiteConfig, getPublicSiteConfig } from "../controllers/SiteConfigController.js";
+import {
+  listLandingPagesSettings,
+  saveLandingPageSettings,
+  getPublicLandingPages,
+  getPublicLandingPage,
+} from "../controllers/LandingPagesController.js";
 import { getPlexiviaSyncSettings, updatePlexiviaSyncSettings } from "../controllers/PlexiviaSyncController.js";
 import { alertOwnersOnAdminAction } from "../../common/utils/ownerAlerts.js";
 import {
@@ -50,6 +56,24 @@ settingsRouter.get("/public/site-config", limitPublicReads, requireAllowedOrigin
 
 // Public sanitized TikTok Pixel configuration for customer storefront
 settingsRouter.get("/public/tiktok-pixel", getPublicTikTokPixelConfig);
+settingsRouter.get("/public/landing-pages", getPublicLandingPages);
+settingsRouter.get("/public/landing-pages/:slug", getPublicLandingPage);
+
+// Protected Landing Pages marketing configuration endpoints
+settingsRouter.get(
+  "/landing-pages",
+  authenticateToken,
+  authorizeRoles(MARKETERS),
+  listLandingPagesSettings
+);
+
+settingsRouter.put(
+  "/landing-pages/:slug",
+  authenticateToken,
+  authorizeRoles(MARKETERS),
+  alertOwnersOnAdminAction("Changed settings: /landing-pages"),
+  saveLandingPageSettings
+);
 
 // Protected Meta Pixel and CAPI administration endpoints
 settingsRouter.get(
