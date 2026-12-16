@@ -16,9 +16,9 @@ if (typeof window !== 'undefined') {
 
 const LANDING_ONLY_MODE = true
 
-// Boots the shop application and navigates any sub-route directly to home in landing-only mode
+// Boots the shop application, serving the landing page directly on / and /offer while navigating other routes to /
 const boot = async () => {
-  if (LANDING_ONLY_MODE && typeof window !== 'undefined' && currentPath !== '') {
+  if (LANDING_ONLY_MODE && typeof window !== 'undefined' && currentPath !== '' && currentPath !== '/offer') {
     window.history.replaceState(null, '', `/${window.location.search}${window.location.hash}`)
   }
   const Root = LANDING_ONLY_MODE
