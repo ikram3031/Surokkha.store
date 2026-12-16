@@ -4,6 +4,11 @@ import {
   getCapiEventReport,
   getRecentCapiEvents,
 } from "../../common/services/metaCapiLog.service.js";
+import {
+  getOneTimeDripStatus as readOneTimeDripStatus,
+  startOneTimeDrip as triggerOneTimeDrip,
+  stopOneTimeDrip as haltOneTimeDrip,
+} from "../../common/services/metaOneTimeDrip.service.js";
 import { rangeOf } from "./ProductAnalyticsController.js";
 
 // The filters the page sends, read off the query string. The date range uses the same
@@ -62,6 +67,39 @@ export const getCapiEvent = async (req, res, next) => {
       return res.status(404).json({ status: "error", message: "Event not found" });
     }
     return res.status(200).json({ status: "success", data: event });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/v1/capi-events/one-time-drip/status — live progress for the one-time mid-range CAPI drip
+export const getOneTimeDripStatus = async (_req, res, next) => {
+  try {
+    const data = await readOneTimeDripStatus();
+    return res.status(200).json({ status: "success", data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/v1/capi-events/one-time-drip/start — starts the one-time mid-range CAPI drip once
+export const startOneTimeDrip = async (req, res, next) => {
+  try {
+    const data = await triggerOneTimeDrip({ scope: req.body?.scope });
+    return res.status(200).json({ status: "success", data });
+  } catch (error) {
+    if (error?.status) {
+      return res.status(error.status).json({ status: "error", message: error.message });
+    }
+    next(error);
+  }
+};
+
+// POST /api/v1/capi-events/one-time-drip/stop — stops an active one-time mid-range CAPI drip
+export const stopOneTimeDrip = async (_req, res, next) => {
+  try {
+    const data = await haltOneTimeDrip();
+    return res.status(200).json({ status: "success", data });
   } catch (error) {
     next(error);
   }

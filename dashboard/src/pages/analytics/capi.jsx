@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from './shared';
 import { CapiEventsTableCard, EVENT_ORDER, dayLabel, fullTime, timeAgo } from './capiShared';
+import OneTimeDripCard from './OneTimeDripCard';
 
 const TODAY_QUERY = 'preset=today';
 
@@ -62,6 +63,8 @@ const AnalyticsCapiEvents = () => {
           </Button>
         }
       />
+
+      <OneTimeDripCard />
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         <StatCard icon={CheckCircle2} label="Sent (Today)" value={totals.sent ?? 0} accent="#10b981" />

@@ -1,0 +1,227 @@
+import React, { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/lib/api-client';
+import { Play, Square, Timer, Send, Clock3, Layers, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { fullTime, timeAgo } from './capiShared';
+
+// Formats remaining time until a future ISO timestamp as human-readable minutes and seconds
+const formatCountdown = (isoDate, nowMs) => {
+  if (!isoDate) return '—';
+  const diffSec = Math.max(0, Math.floor((new Date(isoDate).getTime() - nowMs) / 1000));
+  if (diffSec === 0) return 'Firing now...';
+  const hrs = Math.floor(diffSec / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+  const secs = diffSec % 60;
+  if (hrs > 0) return `${hrs}h ${mins}m ${secs}s`;
+  if (mins > 0) return `${mins}m ${secs}s`;
+  return `${secs}s`;
+};
+
+// Returns badge styling classes based on the one-time drip lifecycle status
+const statusBadgeStyle = (status) => {
+  if (status === 'running') return 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400';
+  if (status === 'completed') return 'border-sky-500/40 bg-sky-500/15 text-sky-400';
+  if (status === 'stopped') return 'border-amber-500/40 bg-amber-500/15 text-amber-400';
+  return 'border-muted-foreground/30 bg-muted/40 text-muted-foreground';
+};
+
+// Displays live one-time mid-range CAPI drip counters, last sent info, and next fire countdown
+const OneTimeDripCard = () => {
+  const queryClient = useQueryClient();
+  const [scope, setScope] = useState('unsent_43');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const statusQuery = useQuery({
+    queryKey: ['capi-one-time-drip'],
+    queryFn: async () => (await apiClient.get('/api/v1/capi-events/one-time-drip/status')).data?.data,
+    refetchInterval: 15 * 1000,
+  });
+
+  const data = statusQuery.data;
+  const isRunning = data?.status === 'running';
+  const isIdle = !data || data.status === 'idle';
+
+  useEffect(() => {
+    if (!isRunning) return undefined;
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [isRunning]);
+
+  const startMutation = useMutation({
+    mutationFn: async () => (await apiClient.post('/api/v1/capi-events/one-time-drip/start', { scope })).data?.data,
+    onSuccess: (next) => {
+      queryClient.setQueryData(['capi-one-time-drip'], next);
+      queryClient.invalidateQueries({ queryKey: ['capi-report'] });
+    },
+  });
+
+  const stopMutation = useMutation({
+    mutationFn: async () => (await apiClient.post('/api/v1/capi-events/one-time-drip/stop')).data?.data,
+    onSuccess: (next) => {
+      queryClient.setQueryData(['capi-one-time-drip'], next);
+    },
+  });
+
+  const activeTotal = isIdle
+    ? (data?.availableCounts?.[scope] ?? data?.total ?? 0)
+    : (data?.total ?? 0);
+  const leadsSent = data?.leadsSent ?? 0;
+  const leadsRemaining = isIdle ? activeTotal : (data?.leadsRemaining ?? 0);
+  const purchasesSent = data?.purchasesSent ?? 0;
+  const purchasesPending = data?.purchasesPending ?? 0;
+
+  return (
+    <Card className="border-primary/25 bg-card">
+      <CardHeader className="pb-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <CardTitle className="text-base">One-Time Mid-Range Drip (Shop Pixel)</CardTitle>
+              <Badge variant="outline" className={`text-[11px] uppercase tracking-wider ${statusBadgeStyle(data?.status)}`}>
+                {data?.status || 'idle'}
+              </Badge>
+            </div>
+            <CardDescription>
+              Fires each mid-range Lead at a random 1–20 min gap, followed by its Purchase 1–1.5 hours later.
+            </CardDescription>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isIdle && (
+              <div className="flex rounded-md border bg-muted/30 p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setScope('unsent_43')}
+                  className={`rounded px-2.5 py-1 font-medium transition ${
+                    scope === 'unsent_43' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Unsent ({data?.availableCounts?.unsent_43 ?? 43})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScope('all_75')}
+                  className={`rounded px-2.5 py-1 font-medium transition ${
+                    scope === 'all_75' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  All 500–799 ({data?.availableCounts?.all_75 ?? 75})
+                </button>
+              </div>
+            )}
+
+            {isIdle && (
+              <Button
+                size="sm"
+                onClick={() => startMutation.mutate()}
+                disabled={startMutation.isPending || activeTotal === 0}
+              >
+                <Play className="mr-1.5 h-3.5 w-3.5" />
+                {startMutation.isPending ? 'Starting...' : 'Start One-Time'}
+              </Button>
+            )}
+
+            {isRunning && (
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => stopMutation.mutate()}
+                disabled={stopMutation.isPending}
+              >
+                <Square className="mr-1.5 h-3.5 w-3.5" />
+                {stopMutation.isPending ? 'Stopping...' : 'Stop'}
+              </Button>
+            )}
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-lg border bg-muted/20 p-3">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Layers className="h-3.5 w-3.5" />
+              <span>Total Queue</span>
+            </div>
+            <p className="mt-1 text-2xl font-bold tabular-nums">{activeTotal}</p>
+          </div>
+
+          <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/[0.06] p-3">
+            <div className="flex items-center gap-1.5 text-xs text-emerald-400">
+              <Send className="h-3.5 w-3.5" />
+              <span>Leads Sent</span>
+            </div>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-400">{leadsSent}</p>
+          </div>
+
+          <div className="rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-3">
+            <div className="flex items-center gap-1.5 text-xs text-amber-400">
+              <Clock3 className="h-3.5 w-3.5" />
+              <span>Leads Remaining</span>
+            </div>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-amber-400">{leadsRemaining}</p>
+          </div>
+
+          <div className="rounded-lg border border-sky-500/25 bg-sky-500/[0.06] p-3">
+            <div className="flex items-center gap-1.5 text-xs text-sky-400">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>Purchases Sent</span>
+            </div>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-sky-400">
+              {purchasesSent}
+              {purchasesPending > 0 && (
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                  ({purchasesPending} queued)
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/15 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+            <Clock3 className="h-3.5 w-3.5 text-foreground/70" />
+            <span className="font-medium text-foreground">Last Sent:</span>
+            {data?.lastSentAt ? (
+              <span title={fullTime(data.lastSentAt)}>
+                {fullTime(data.lastSentAt)} ({timeAgo(data.lastSentAt)}) —{' '}
+                <span className="font-semibold text-foreground">{data.lastSentOrder}</span> ({data.lastSentEvent})
+              </span>
+            ) : (
+              <span>Not sent yet</span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <Timer className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="font-medium text-foreground">Next Lead:</span>
+              <span className="font-mono font-semibold text-emerald-400">
+                {isRunning && data?.nextLeadAt ? formatCountdown(data.nextLeadAt, nowMs) : '—'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Timer className="h-3.5 w-3.5 text-sky-400" />
+              <span className="font-medium text-foreground">Next Purchase:</span>
+              <span className="font-mono font-semibold text-sky-400">
+                {isRunning && data?.nextPurchaseAt ? formatCountdown(data.nextPurchaseAt, nowMs) : '—'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {(startMutation.error || data?.lastError) && (
+          <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>{startMutation.error?.response?.data?.message || startMutation.error?.message || data?.lastError}</span>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+export default OneTimeDripCard;

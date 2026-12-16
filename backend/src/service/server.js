@@ -1,5 +1,6 @@
 import { initPathaoSyncScheduler, stopPathaoSyncScheduler } from "./schedulers/pathaoSync.scheduler.js";
 import { initMetaCapiRetryScheduler, stopMetaCapiRetryScheduler } from "./schedulers/metaCapiRetry.scheduler.js";
+import { resumeOneTimeDripIfRunning } from "../common/services/metaOneTimeDrip.service.js";
 import { resumeWhatsAppIfPaired, stopWhatsAppSession } from "./services/whatsapp.service.js";
 import { createServiceApp } from "./app.js";
 import { connectDatabase } from "../common/database/index.js";
@@ -34,6 +35,7 @@ export const bootstrapService = async () => {
   initBackupScheduler();
   initPathaoSyncScheduler();
   initMetaCapiRetryScheduler();
+  void resumeOneTimeDripIfRunning();
   void resumeWhatsAppIfPaired();
 
   import("../common/services/imapSync.service.js")
