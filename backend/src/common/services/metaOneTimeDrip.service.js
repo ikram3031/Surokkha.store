@@ -8,14 +8,67 @@ import { MetaCapiEventModel } from "../models/metaCapiEvent.model.js";
 const COLLECTION = "meta_one_time_drip";
 const STATE_ID = "midrange_leads_v1";
 const GRAPH_VERSION = "v19.0";
-const MIN_LEAD_GAP_SEC = 60;
-const MAX_LEAD_GAP_SEC = 20 * 60;
-const MIN_PURCHASE_DELAY_SEC = 10 * 60;
-const MAX_PURCHASE_DELAY_SEC = 30 * 60;
+const DEFAULT_SETTINGS = {
+  minLeadGapMin: 30,
+  maxLeadGapMin: 120,
+  minPurchaseDelayMin: 40,
+  maxPurchaseDelayMin: 150,
+};
+const MAX_ALLOWED_GAP_MIN = 1440;
 
 let leadTimer = null;
 let purchaseTimer = null;
 let tickBusy = false;
+
+// Resolves effective drip timing settings in minutes with defaults
+const resolveSettings = (state) => {
+  const src = state?.settings || {};
+  const minLeadGapMin = Number.isFinite(Number(src.minLeadGapMin)) && Number(src.minLeadGapMin) >= 1
+    ? Math.round(Number(src.minLeadGapMin))
+    : DEFAULT_SETTINGS.minLeadGapMin;
+  const maxLeadGapMin = Number.isFinite(Number(src.maxLeadGapMin)) && Number(src.maxLeadGapMin) >= minLeadGapMin
+    ? Math.round(Number(src.maxLeadGapMin))
+    : Math.max(minLeadGapMin, DEFAULT_SETTINGS.maxLeadGapMin);
+  const minPurchaseDelayMin = Number.isFinite(Number(src.minPurchaseDelayMin)) && Number(src.minPurchaseDelayMin) >= 1
+    ? Math.round(Number(src.minPurchaseDelayMin))
+    : DEFAULT_SETTINGS.minPurchaseDelayMin;
+  const maxPurchaseDelayMin = Number.isFinite(Number(src.maxPurchaseDelayMin)) && Number(src.maxPurchaseDelayMin) >= minPurchaseDelayMin
+    ? Math.round(Number(src.maxPurchaseDelayMin))
+    : Math.max(minPurchaseDelayMin, DEFAULT_SETTINGS.maxPurchaseDelayMin);
+  return { minLeadGapMin, maxLeadGapMin, minPurchaseDelayMin, maxPurchaseDelayMin };
+};
+
+// Validates and normalizes user-submitted drip gap settings in minutes
+const validateSettingsInput = (input = {}, fallback = DEFAULT_SETTINGS) => {
+  const parseField = (key, label) => {
+    const raw = input[key] !== undefined && input[key] !== "" && input[key] !== null ? input[key] : fallback[key];
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < 1 || num > MAX_ALLOWED_GAP_MIN) {
+      const err = new Error(`${label} must be between 1 and ${MAX_ALLOWED_GAP_MIN} minutes.`);
+      err.status = 400;
+      throw err;
+    }
+    return Math.round(num);
+  };
+
+  const minLeadGapMin = parseField("minLeadGapMin", "Lead min gap");
+  const maxLeadGapMin = parseField("maxLeadGapMin", "Lead max gap");
+  const minPurchaseDelayMin = parseField("minPurchaseDelayMin", "Purchase min gap");
+  const maxPurchaseDelayMin = parseField("maxPurchaseDelayMin", "Purchase max gap");
+
+  if (maxLeadGapMin < minLeadGapMin) {
+    const err = new Error("Lead max gap must be greater than or equal to Lead min gap.");
+    err.status = 400;
+    throw err;
+  }
+  if (maxPurchaseDelayMin < minPurchaseDelayMin) {
+    const err = new Error("Purchase max gap must be greater than or equal to Purchase min gap.");
+    err.status = 400;
+    throw err;
+  }
+
+  return { minLeadGapMin, maxLeadGapMin, minPurchaseDelayMin, maxPurchaseDelayMin };
+};
 
 // Computes lowercase trimmed SHA-256 hash for Meta CAPI advanced matching
 const sha256 = (value) => {
@@ -292,14 +345,15 @@ const fireNextLead = async () => {
       }
     }
 
+    const cfg = resolveSettings(state);
     const nextCursor = idx + 1;
     const hasMoreLeads = nextCursor < queue.length;
-    const nextLeadGapSec = hasMoreLeads ? randInt(MIN_LEAD_GAP_SEC, MAX_LEAD_GAP_SEC) : 0;
+    const nextLeadGapSec = hasMoreLeads ? randInt(cfg.minLeadGapMin * 60, cfg.maxLeadGapMin * 60) : 0;
     const nextLeadAt = hasMoreLeads ? new Date(Date.now() + nextLeadGapSec * 1000) : null;
 
     const pendingPurchases = Array.isArray(state.pendingPurchases) ? [...state.pendingPurchases] : [];
     if (sentOk) {
-      const purchaseDelaySec = randInt(MIN_PURCHASE_DELAY_SEC, MAX_PURCHASE_DELAY_SEC);
+      const purchaseDelaySec = randInt(cfg.minPurchaseDelayMin * 60, cfg.maxPurchaseDelayMin * 60);
       pendingPurchases.push({
         orderNumber,
         fireAt: new Date(Date.now() + purchaseDelaySec * 1000),
@@ -325,7 +379,7 @@ const fireNextLead = async () => {
   }
 };
 
-// Dispatches any due Purchase events scheduled 1 to 1.5 hours after their Lead fired
+// Dispatches any due Purchase events whose scheduled delay after Lead has elapsed
 const fireDuePurchases = async () => {
   if (tickBusy) return;
   tickBusy = true;
@@ -398,6 +452,10 @@ const checkCompletionAndSchedule = async () => {
   const state = await loadState();
   if (!state || state.status !== "running") return;
 
+  const cfg = resolveSettings(state);
+  const minLeadMs = cfg.minLeadGapMin * 60 * 1000;
+  const maxLeadMs = cfg.maxLeadGapMin * 60 * 1000;
+  const maxPurchaseMs = cfg.maxPurchaseDelayMin * 60 * 1000;
   const hasMoreLeads = (state.cursor || 0) < (state.queue?.length || 0);
   const pending = Array.isArray(state.pendingPurchases) ? state.pendingPurchases : [];
 
@@ -409,8 +467,12 @@ const checkCompletionAndSchedule = async () => {
   if (hasMoreLeads) {
     const nowMs = Date.now();
     let targetMs = state.nextLeadAt ? new Date(state.nextLeadAt).getTime() : nowMs;
-    if (targetMs - nowMs > MAX_LEAD_GAP_SEC * 1000) {
-      targetMs = nowMs + 9 * 60 * 1000;
+    const lastLeadMs = state.lastLeadSentAt ? new Date(state.lastLeadSentAt).getTime() : 0;
+    if (targetMs - nowMs > maxLeadMs) {
+      targetMs = nowMs + randInt(cfg.minLeadGapMin * 60, cfg.maxLeadGapMin * 60) * 1000;
+      await saveState({ nextLeadAt: new Date(targetMs) });
+    } else if (lastLeadMs > 0 && nowMs < lastLeadMs + minLeadMs && targetMs < lastLeadMs + minLeadMs) {
+      targetMs = Math.max(nowMs + 5000, lastLeadMs + randInt(cfg.minLeadGapMin * 60, cfg.maxLeadGapMin * 60) * 1000);
       await saveState({ nextLeadAt: new Date(targetMs) });
     }
     const delayMs = Math.max(1000, targetMs - nowMs);
@@ -422,11 +484,14 @@ const checkCompletionAndSchedule = async () => {
   if (pending.length > 0) {
     const nowMs = Date.now();
     let changed = false;
-    const normalizedPending = pending.map((p, idx) => {
+    const normalizedPending = pending.map((p) => {
       const fireMs = new Date(p.fireAt).getTime();
-      if (fireMs - nowMs > MAX_PURCHASE_DELAY_SEC * 1000) {
+      if (fireMs - nowMs > maxPurchaseMs) {
         changed = true;
-        return { ...p, fireAt: new Date(nowMs + (9 + idx * 3) * 60 * 1000) };
+        return {
+          ...p,
+          fireAt: new Date(nowMs + randInt(cfg.minPurchaseDelayMin * 60, cfg.maxPurchaseDelayMin * 60) * 1000),
+        };
       }
       return p;
     });
@@ -441,17 +506,19 @@ const checkCompletionAndSchedule = async () => {
   }
 };
 
-// Returns live status, counts, last sent info, and next fire timestamps for the dashboard card
+// Returns live status, counts, gap settings, last sent info, and next fire timestamps
 export const getOneTimeDripStatus = async () => {
   const state = await loadState();
-  if (!state) {
+  const settings = resolveSettings(state);
+  if (!state || state.status === "idle") {
     const [unsent43, all75] = await Promise.all([
       queryMidRangeOrders("unsent_43"),
       queryMidRangeOrders("all_75"),
     ]);
     return {
       status: "idle",
-      scope: "unsent_43",
+      scope: state?.scope || "unsent_43",
+      settings,
       availableCounts: { unsent_43: unsent43.length, all_75: all75.length },
       total: unsent43.length,
       leadsSent: 0,
@@ -461,6 +528,8 @@ export const getOneTimeDripStatus = async () => {
       pendingPurchases: [],
       failedCount: 0,
       lastSentAt: null,
+      lastLeadSentAt: null,
+      lastPurchaseSentAt: null,
       lastSentOrder: "",
       lastSentEvent: "",
       nextLeadAt: null,
@@ -481,6 +550,7 @@ export const getOneTimeDripStatus = async () => {
   return {
     status: state.status || "idle",
     scope: state.scope || "unsent_43",
+    settings,
     total,
     leadsSent: state.leadsSent || 0,
     leadsRemaining: Math.max(0, total - cursor),
@@ -501,13 +571,66 @@ export const getOneTimeDripStatus = async () => {
   };
 };
 
-// Starts the one-time mid-range drip once; rejects if already started or completed
-export const startOneTimeDrip = async ({ scope = "unsent_43" } = {}) => {
+// Updates lead and purchase gap minute ranges and reschedules active timers if running
+export const updateOneTimeDripSettings = async (input = {}) => {
+  const state = await loadState();
+  const current = resolveSettings(state);
+  const settings = validateSettingsInput(input, current);
+  const patch = { settings };
+
+  if (!state) {
+    patch.status = "idle";
+  }
+
+  if (state?.status === "running") {
+    const hasMoreLeads = (state.cursor || 0) < (state.queue?.length || 0);
+    if (hasMoreLeads) {
+      const nowMs = Date.now();
+      const baseMs = state.lastLeadSentAt ? new Date(state.lastLeadSentAt).getTime() : nowMs;
+      const currentNextMs = state.nextLeadAt ? new Date(state.nextLeadAt).getTime() : 0;
+      const minNextMs = baseMs + settings.minLeadGapMin * 60 * 1000;
+      const maxNextMs = baseMs + settings.maxLeadGapMin * 60 * 1000;
+      if (!currentNextMs || currentNextMs < minNextMs || currentNextMs > maxNextMs) {
+        const nextDelaySec = randInt(settings.minLeadGapMin * 60, settings.maxLeadGapMin * 60);
+        patch.nextLeadAt = new Date(Math.max(nowMs + 5000, baseMs + nextDelaySec * 1000));
+      }
+    }
+  }
+
+  await saveState(patch);
+  if (state?.status === "running") {
+    await checkCompletionAndSchedule();
+  }
+  return getOneTimeDripStatus();
+};
+
+// Starts the one-time drip or resumes a stopped drip that still has queued items
+export const startOneTimeDrip = async ({ scope = "unsent_43", settings: rawSettings } = {}) => {
   const existing = await loadState();
-  if (existing && ["running", "completed", "stopped"].includes(existing.status)) {
+  const resolvedSettings = rawSettings
+    ? validateSettingsInput(rawSettings, resolveSettings(existing))
+    : resolveSettings(existing);
+
+  if (existing && ["running", "completed"].includes(existing.status)) {
     const err = new Error("One-time drip has already been used and cannot run again.");
     err.status = 409;
     throw err;
+  }
+
+  if (existing?.status === "stopped") {
+    const hasMoreLeads = (existing.cursor || 0) < (existing.queue?.length || 0);
+    const pending = Array.isArray(existing.pendingPurchases) ? existing.pendingPurchases : [];
+    if (!hasMoreLeads && pending.length === 0) {
+      const err = new Error("One-time drip has no remaining leads or purchases to resume.");
+      err.status = 409;
+      throw err;
+    }
+    const nextLeadAt = hasMoreLeads
+      ? new Date(Date.now() + randInt(resolvedSettings.minLeadGapMin * 60, resolvedSettings.maxLeadGapMin * 60) * 1000)
+      : null;
+    await saveState({ status: "running", settings: resolvedSettings, nextLeadAt });
+    await checkCompletionAndSchedule();
+    return getOneTimeDripStatus();
   }
 
   const normalizedScope = scope === "all_75" ? "all_75" : "unsent_43";
@@ -522,6 +645,7 @@ export const startOneTimeDrip = async ({ scope = "unsent_43" } = {}) => {
   await saveState({
     status: "running",
     scope: normalizedScope,
+    settings: resolvedSettings,
     queue,
     cursor: 0,
     leadsSent: 0,
@@ -529,6 +653,8 @@ export const startOneTimeDrip = async ({ scope = "unsent_43" } = {}) => {
     failedCount: 0,
     pendingPurchases: [],
     lastSentAt: null,
+    lastLeadSentAt: null,
+    lastPurchaseSentAt: null,
     lastSentOrder: "",
     lastSentEvent: "",
     lastError: "",

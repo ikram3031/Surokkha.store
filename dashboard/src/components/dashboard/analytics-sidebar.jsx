@@ -1,7 +1,7 @@
 import * as React from "react"
 import { useLocation } from "react-router-dom"
 import { useTranslation } from "react-i18next"
-import { FileText, Filter, LayoutDashboard, List, Package, Radio, Send } from "lucide-react"
+import { FileText, Filter, LayoutDashboard, List, Package, Radio, Send, Timer } from "lucide-react"
 
 import { NavLabel, NavLink } from "./app-sidebar"
 import { WorkspaceSidebar } from "./workspace-sidebar"
@@ -22,6 +22,7 @@ export const AnalyticsSidebar = (props) => {
       <NavLink to="/analytics/capi" active={pathname === "/analytics/capi"} icon={Send} label={t("analytics.capi", "Meta Events")} />
       <div className="pl-4">
         <NavLink to="/analytics/capi/logs" active={pathname.startsWith("/analytics/capi/logs")} icon={List} label={t("analytics.capi_logs", "Events Log")} />
+        <NavLink to="/analytics/capi/drip" active={pathname.startsWith("/analytics/capi/drip")} icon={Timer} label={t("analytics.capi_drip", "One-Time Drip")} />
       </div>
     </WorkspaceSidebar>
   )

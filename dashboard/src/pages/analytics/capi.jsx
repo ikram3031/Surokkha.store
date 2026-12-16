@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/lib/api-client';
-import { ArrowRight, CheckCircle2, XCircle, MinusCircle, Clock } from 'lucide-react';
+import { ArrowRight, CheckCircle2, XCircle, MinusCircle, Clock, Timer } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +12,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from './shared';
 import { CapiEventsTableCard, EVENT_ORDER, dayLabel, fullTime, timeAgo } from './capiShared';
-import OneTimeDripCard from './OneTimeDripCard';
 
 const TODAY_QUERY = 'preset=today';
 
@@ -55,16 +54,22 @@ const AnalyticsCapiEvents = () => {
         title={t('analytics.capi', 'Meta Events')}
         description={t('analytics.capi_today_desc', "Today's Conversions API events sent to Meta. Open Events Log for full history.")}
         actions={
-          <Button asChild size="sm" variant="outline">
-            <Link to="/analytics/capi/logs">
-              {t('analytics.capi_logs', 'Events Log')}
-              <ArrowRight className="ml-1.5 h-4 w-4" />
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/analytics/capi/drip">
+                <Timer className="mr-1.5 h-4 w-4" />
+                {t('analytics.capi_drip', 'One-Time Drip')}
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/analytics/capi/logs">
+                {t('analytics.capi_logs', 'Events Log')}
+                <ArrowRight className="ml-1.5 h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
         }
       />
-
-      <OneTimeDripCard />
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         <StatCard icon={CheckCircle2} label="Sent (Today)" value={totals.sent ?? 0} accent="#10b981" />

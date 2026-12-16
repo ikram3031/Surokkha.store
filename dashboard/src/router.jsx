@@ -1069,6 +1069,7 @@ const analyticsRoutes = [
   { path: 'live', ...lazyPage(() => import('./pages/analytics/live')) },
   { path: 'capi', ...lazyPage(() => import('./pages/analytics/capi')) },
   { path: 'capi/logs', ...lazyPage(() => import('./pages/analytics/capiLogs')) },
+  { path: 'capi/drip', ...lazyPage(() => import('./pages/analytics/capiDrip')) },
 ];
 
 // Lazy page wrapped in a RoleGuard for its own menu key

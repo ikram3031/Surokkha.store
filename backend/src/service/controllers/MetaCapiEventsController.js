@@ -8,6 +8,7 @@ import {
   getOneTimeDripStatus as readOneTimeDripStatus,
   startOneTimeDrip as triggerOneTimeDrip,
   stopOneTimeDrip as haltOneTimeDrip,
+  updateOneTimeDripSettings as saveOneTimeDripSettings,
 } from "../../common/services/metaOneTimeDrip.service.js";
 import { rangeOf } from "./ProductAnalyticsController.js";
 
@@ -82,10 +83,10 @@ export const getOneTimeDripStatus = async (_req, res, next) => {
   }
 };
 
-// POST /api/v1/capi-events/one-time-drip/start — starts the one-time mid-range CAPI drip once
+// POST /api/v1/capi-events/one-time-drip/start — starts or resumes the one-time mid-range CAPI drip
 export const startOneTimeDrip = async (req, res, next) => {
   try {
-    const data = await triggerOneTimeDrip({ scope: req.body?.scope });
+    const data = await triggerOneTimeDrip({ scope: req.body?.scope, settings: req.body?.settings });
     return res.status(200).json({ status: "success", data });
   } catch (error) {
     if (error?.status) {
@@ -101,6 +102,19 @@ export const stopOneTimeDrip = async (_req, res, next) => {
     const data = await haltOneTimeDrip();
     return res.status(200).json({ status: "success", data });
   } catch (error) {
+    next(error);
+  }
+};
+
+// PATCH /api/v1/capi-events/one-time-drip/settings — updates lead and purchase gap minute ranges
+export const updateOneTimeDripSettings = async (req, res, next) => {
+  try {
+    const data = await saveOneTimeDripSettings(req.body || {});
+    return res.status(200).json({ status: "success", data });
+  } catch (error) {
+    if (error?.status) {
+      return res.status(error.status).json({ status: "error", message: error.message });
+    }
     next(error);
   }
 };
