@@ -649,9 +649,10 @@ export const OfferHome = () => {
             <p className="mb-1.5 text-lg font-extrabold tracking-tight text-[#141112] sm:text-2xl lg:text-3xl">
               বিজয়ের আনন্দ দ্বিগুণ করুন সুরক্ষার সাথে
             </p>
-            <h1 className="text-3xl font-black leading-tight tracking-tight text-[#A81038] sm:text-5xl lg:text-[52px]">
+            <h1 className="inline-block bg-gradient-to-r from-[#7A0926] via-[#C81042] to-[#EA580C] bg-clip-text text-4xl font-black leading-none tracking-tight text-transparent drop-shadow-[0_6px_18px_rgba(168,16,56,0.2)] sm:text-5xl lg:text-[58px]">
               Flat Discount {liveOfferPct || 32}%
             </h1>
+            <div className="mx-auto mt-2.5 h-1.5 w-28 rounded-full bg-gradient-to-r from-[#A81038] via-[#E11D48] to-amber-400" />
 
             <p className="mx-auto mt-2.5 max-w-2xl text-sm font-medium text-gray-700 sm:text-base">
               সারা বাংলাদেশে দ্রুত হোম ডেলিভারি, ক্যাশ অন ডেলিভারি ও{' '}
@@ -981,7 +982,7 @@ export const OfferHome = () => {
                     <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-950">
                       <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#048A5A]" />
                       <span>
-                        <strong>১০০% গোপনীয় ডেলিভারি:</strong> গিফট বক্সে ডেলিভারি করা হবে। পার্সেলের উপরে প্রোডাক্টের কোনো নাম বা বিবরণ লেখা থাকবে না।
+                        গিফট বক্সে ডেলিভারি করা হবে। পার্সেলের উপরে প্রোডাক্টের কোনো নাম বা বিবরণ লেখা থাকবে না।
                       </span>
                     </div>
                   </div>

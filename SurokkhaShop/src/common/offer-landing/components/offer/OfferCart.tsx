@@ -75,18 +75,18 @@ export const OfferCart = ({
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="offer-font relative z-20 flex h-full w-full flex-col justify-between bg-white !p-0 text-[#141112]">
-          <div className="flex items-center justify-between bg-[#A81038] px-5 py-4 text-white">
+          <div className="flex items-center justify-between border-b border-gray-200 bg-[#F3F4F6] px-5 py-4 text-[#141112]">
             <div className="flex items-center gap-2.5">
-              <ShoppingBag className="size-5 shrink-0" />
-              <SheetTitle className="text-base font-extrabold text-white sm:text-lg">
-                আপনার শপিং কার্ট
+              <ShoppingCart className="size-5 shrink-0 text-[#A81038]" />
+              <SheetTitle className="text-base font-extrabold text-[#141112] sm:text-lg">
+                কার্ট
               </SheetTitle>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="কার্ট বন্ধ করুন"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white/15 text-white transition hover:bg-white/25"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-[#A81038] text-white transition hover:bg-[#870B2B]"
             >
               <X className="size-4" />
             </button>
@@ -205,7 +205,7 @@ export const OfferCart = ({
                 }}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#A81038] px-4 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-[#870B2B]"
               >
-                <span>চেকআউট ফর্মে যান</span>
+                <span>চেকআউট</span>
                 <ArrowRight className="size-4" />
               </button>
             </div>

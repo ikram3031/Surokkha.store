@@ -63,7 +63,7 @@ export const OfferProductCard = ({
 
         {perPiecePrice > 0 && (
           <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 flex justify-center">
-            <span className="rounded-full border border-white/25 bg-black/75 px-3 py-1 text-[11px] font-extrabold text-amber-300 shadow-md backdrop-blur-xs tabular-nums sm:text-xs">
+            <span className="rounded-full border border-gray-300/90 bg-[#E5E7EB]/95 px-3 py-1 text-[11px] font-black text-[#A81038] shadow-md backdrop-blur-xs tabular-nums sm:text-xs">
               {taka(perPiecePrice)} / pc
             </span>
           </div>
