@@ -27,9 +27,11 @@ const boot = async () => {
       ? (await import('../common/views/SpecialOfferView.jsx')).default
       : currentPath === '/combo-offer'
         ? (await import('../common/views/combo-offer/ComboOfferView.jsx')).default
-        : currentPath === '/offer' || currentPath === '/flash-sale'
-          ? (await Promise.all([import('../common/offer-landing/OfferLandingPage.tsx'), import('../common/index.css')]))[0].default
-          : (await Promise.all([import('../common/App.jsx'), import('../common/index.css')]))[0].default
+        : currentPath === '/flash-sale'
+          ? (await Promise.all([import('../common/flash-sale-landing/OfferLandingPage.tsx'), import('../common/index.css')]))[0].default
+          : currentPath === '/offer'
+            ? (await Promise.all([import('../common/offer-landing/OfferLandingPage.tsx'), import('../common/index.css')]))[0].default
+            : (await Promise.all([import('../common/App.jsx'), import('../common/index.css')]))[0].default
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <Root />

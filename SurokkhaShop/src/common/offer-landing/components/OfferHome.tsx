@@ -8,6 +8,7 @@ import { getTrialPack, type GroupOffer } from '@offer/lib/api/groupOffers'
 import { OfferProductCard } from '@offer/components/offer/OfferProductCard'
 import { SearchableSelect, type SelectOption } from '@offer/components/offer/SearchableSelect'
 import { useOfferCatalog } from '@offer/hooks/useCatalogProducts'
+import { useLandingPageConfig } from '@offer/hooks/useLandingPageConfig'
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from '@offer/components/offer/Turnstile'
 
 // Turnstile is off on checkout for now (it blocked real buyers); the backend check is off too
@@ -152,7 +153,7 @@ export function OfferHome() {
   )
   const [trial, setTrial] = useState<GroupOffer | null>(null)
   const [trialQty, setTrialQty] = useState<Record<string, number>>({})
-  // Pieces being chosen in the Trial Pack section; they reach the cart together via its one Add to cart
+  const { tiers: discountTiers } = useLandingPageConfig('offer')
   const [trialPick, setTrialPick] = useState<Record<string, number>>({})
   const [qty, setQty] = useState<Record<string, number>>({})
   const [variantFor, setVariantFor] = useState<OfferProduct | null>(null)
@@ -244,17 +245,16 @@ export function OfferHome() {
   const trialSubtotal = trialLines.reduce((s, l) => s + l.product.unitPrice * l.qty, 0)
   const count = lines.reduce((s, l) => s + l.qty, 0) + trialCount
   const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.qty, 0) + trialSubtotal
-  // The tiered discount counts every product, ready combos included
+  const activeTiers = discountTiers.length ? discountTiers : DISCOUNT_TIERS
   const comboSubtotal = subtotal
-  const tier = tierFor(comboSubtotal)
-  const next = nextTier(comboSubtotal)
+  const tier = tierFor(comboSubtotal, activeTiers)
+  const next = nextTier(comboSubtotal, activeTiers)
   const discount = tier ? Math.round((comboSubtotal * tier.off) / 100) : 0
   const zone = deliveryZone(form.district, form.thana)
-  // No delivery charge until the customer has chosen a district (Dhaka without a thana is charged the city rate)
   const addressKnown = !!form.district
   const shipping = count === 0 || !addressKnown ? 0 : DELIVERY[zone]
   const total = subtotal - discount + shipping
-  const topTier = DISCOUNT_TIERS[DISCOUNT_TIERS.length - 1]
+  const topTier = activeTiers[activeTiers.length - 1]
 
   // Sends ViewContent once per product per session (Pixel + CAPI + dashboard view)
   const sendViewContent = (contentId: string, productKey: string, name: string, unitPrice: number): boolean => {
@@ -631,11 +631,11 @@ export function OfferHome() {
               <span className="text-black">{L(' your way', ' বানান')}</span>
             </h1>
             <p className="mt-2 text-sm text-gray-600 sm:text-base">
-              {L(`Discounts start at ${taka(DISCOUNT_TIERS[0].min)} — the more you buy, the more you save, up to`, `${taka(DISCOUNT_TIERS[0].min)} থেকে ছাড় শুরু — যত বেশি কিনবেন, তত বেশি সাশ্রয়, সর্বোচ্চ`)}{' '}
+              {L(`Discounts start at ${taka(activeTiers[0].min)} — the more you buy, the more you save, up to`, `${taka(activeTiers[0].min)} থেকে ছাড় শুরু — যত বেশি কিনবেন, তত বেশি সাশ্রয়, সর্বোচ্চ`)}{' '}
               <b className="text-emerald-600">{bn(topTier.off)}%</b>!
             </p>
             <div className="mx-auto mt-4 grid max-w-md grid-cols-3 gap-2 sm:gap-3">
-              {DISCOUNT_TIERS.map((t) => {
+              {activeTiers.map((t) => {
                 const on = tier && t.min <= tier.min
                 return (
                   <div key={t.min}
@@ -978,7 +978,7 @@ export function OfferHome() {
           <div className="relative mt-2 h-2.5 rounded-full bg-gray-200">
             <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all duration-300"
               style={{ width: `${Math.min(comboSubtotal / topTier.min, 1) * 100}%` }} />
-            {DISCOUNT_TIERS.map((t) => (
+            {activeTiers.map((t) => (
               <span key={t.min} style={{ left: `${(t.min / topTier.min) * 100}%` }}
                 className={`absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${
                   comboSubtotal >= t.min ? 'bg-emerald-600' : 'bg-gray-300'}`} />

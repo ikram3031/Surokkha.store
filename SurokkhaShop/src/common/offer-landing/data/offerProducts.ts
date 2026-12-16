@@ -48,15 +48,22 @@ export const variantPrice = (p: OfferProduct, v?: OfferVariant) => v?.price ?? p
 /** Lowest price, shown as "from ৳X" on variable products */
 export const fromPrice = (p: OfferProduct) => p.price
 
+export interface DiscountTier {
+  min: number
+  off: number
+}
+
 // Combo discount by subtotal (no free delivery here, delivery is always charged)
-export const DISCOUNT_TIERS = [
-  { min: 500, off: 20 },
-  { min: 1000, off: 25 },
-  { min: 1500, off: 30 },
+export const DISCOUNT_TIERS: DiscountTier[] = [
+  { min: 400, off: 16 },
+  { min: 800, off: 24 },
+  { min: 1200, off: 32 },
 ]
 
-export const tierFor = (subtotal: number) => [...DISCOUNT_TIERS].reverse().find((t) => subtotal >= t.min)
-export const nextTier = (subtotal: number) => DISCOUNT_TIERS.find((t) => subtotal < t.min)
+export const tierFor = (subtotal: number, tiers: DiscountTier[] = DISCOUNT_TIERS) =>
+  [...tiers].reverse().find((t) => subtotal >= t.min)
+export const nextTier = (subtotal: number, tiers: DiscountTier[] = DISCOUNT_TIERS) =>
+  tiers.find((t) => subtotal < t.min)
 
 // Same caps the backend enforces on /orders/new-order
 export const MAX_QTY_PER_ORDER = 20
