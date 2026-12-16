@@ -8,6 +8,7 @@ import {
   Globe,
   HardDrive,
   Image as ImageIcon,
+  LayoutTemplate,
   Mail,
   Megaphone,
   Receipt,
@@ -66,6 +67,7 @@ export const SettingsSidebar = (props) => {
           <NavLabel>{t("nav.marketing", "Marketing")}</NavLabel>
           {can("settings.meta-pixel") && <NavLink to="/settings/meta-pixel" active={pathname.startsWith("/settings/meta-pixel")} icon={Share2} label={t("nav.meta_pixel", "Meta Pixel")} />}
           {clientConfig?.features?.tiktokPixel !== false && can("settings.tiktok-pixel") && <NavLink to="/settings/tiktok-pixel" active={pathname.startsWith("/settings/tiktok-pixel")} icon={Megaphone} label={t("nav.tiktok_pixel", "TikTok Pixel")} />}
+          {can("settings.landing-pages") && <NavLink to="/settings/landing-pages" active={pathname.startsWith("/settings/landing-pages")} icon={LayoutTemplate} label={t("nav.landing_pages", "Landing Pages")} />}
 
           {can("settings.smtp") && <NavLabel>{t("nav.integrations", "Integrations")}</NavLabel>}
           {can("settings.couriers") && <NavLink to="/settings/couriers" active={pathname.startsWith("/settings/couriers")} icon={Truck} label={t("nav.couriers", "Couriers")} />}

@@ -119,7 +119,128 @@ export const formatEventTime = (value) =>
 export const dayLabel = (day) =>
   new Date(`${day}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
-// Displays the full Meta CAPI event payload and Meta response in a side sheet
+// Converts snake_case or camelCase keys into clean readable labels
+const humanizeKey = (key) =>
+  String(key || '')
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+
+// Builds clean label-value rows for the Sent to Meta payload
+const buildSentRows = (requestBody) => {
+  if (!requestBody || typeof requestBody !== 'object') return [];
+  const ev = Array.isArray(requestBody.data) ? requestBody.data[0] : requestBody;
+  if (!ev || typeof ev !== 'object') return [];
+
+  const rows = [];
+  const push = (label, value) => {
+    if (value === undefined || value === null || value === '') return;
+    rows.push({ label, value: String(value) });
+  };
+
+  push('Event Name', ev.event_name);
+  if (ev.event_time) push('Event Time', fullTime(Number(ev.event_time) * 1000));
+  push('Event ID', ev.event_id);
+  push('Action Source', ev.action_source);
+  push('Page URL', ev.event_source_url);
+  push('Test Event Code', requestBody.test_event_code);
+
+  const cd = ev.custom_data || {};
+  if (cd.value !== undefined && cd.value !== null) {
+    push('Amount', `${cd.value}${cd.currency ? ` ${cd.currency}` : ''}`);
+  } else if (cd.currency) {
+    push('Currency', cd.currency);
+  }
+  push('Order ID', cd.order_id);
+  push('Product Name', cd.content_name);
+  push('Content Type', cd.content_type);
+  if (cd.num_items !== undefined) push('Item Count', cd.num_items);
+  if (Array.isArray(cd.content_ids) && cd.content_ids.length) {
+    push('Product IDs', cd.content_ids.join(', '));
+  }
+  if (Array.isArray(cd.contents) && cd.contents.length) {
+    push(
+      'Items',
+      cd.contents
+        .map((c) => `${c.id || 'item'} × ${c.quantity ?? 1}${c.item_price != null ? ` (৳${c.item_price})` : ''}`)
+        .join(', ')
+    );
+  }
+
+  const ud = ev.user_data || {};
+  const hasVal = (v) => (Array.isArray(v) ? v.length > 0 : Boolean(v));
+  push('Client IP', ud.client_ip_address);
+  push('Browser ID (fbp)', ud.fbp);
+  push('Click ID (fbc)', ud.fbc);
+  if (hasVal(ud.ph)) push('Phone', 'Sent (SHA-256 hashed)');
+  if (hasVal(ud.em)) push('Email', 'Sent (SHA-256 hashed)');
+  if (hasVal(ud.fn)) push('First Name', 'Sent (SHA-256 hashed)');
+  if (hasVal(ud.ln)) push('Last Name', 'Sent (SHA-256 hashed)');
+  if (hasVal(ud.ct)) push('City', 'Sent (SHA-256 hashed)');
+  if (hasVal(ud.st)) push('State / District', 'Sent (SHA-256 hashed)');
+  if (hasVal(ud.country)) push('Country', 'Sent (SHA-256 hashed)');
+  if (hasVal(ud.external_id)) push('External ID', 'Sent (hashed)');
+  push('User Agent', ud.client_user_agent);
+
+  return rows;
+};
+
+// Builds clean label-value rows for the Meta API response
+const buildReplyRows = (metaResponse) => {
+  if (!metaResponse || typeof metaResponse !== 'object') return [];
+  const rows = [];
+  const push = (label, value) => {
+    if (value === undefined || value === null || value === '') return;
+    rows.push({ label, value: String(value) });
+  };
+
+  if (metaResponse.events_received !== undefined) push('Events Received', metaResponse.events_received);
+  if (Array.isArray(metaResponse.messages) && metaResponse.messages.length) {
+    push('Messages', metaResponse.messages.join(' | '));
+  }
+  push('FB Trace ID', metaResponse.fbtrace_id);
+
+  if (metaResponse.error && typeof metaResponse.error === 'object') {
+    const err = metaResponse.error;
+    push('Error Message', err.message);
+    push('Error Detail', err.error_user_msg);
+    push('Error Type', err.type);
+    push('Error Code', err.code);
+    push('Error Subcode', err.error_subcode);
+    push('FB Trace ID', err.fbtrace_id);
+  }
+
+  const handled = new Set(['events_received', 'messages', 'fbtrace_id', 'error']);
+  Object.entries(metaResponse).forEach(([k, v]) => {
+    if (handled.has(k) || v === undefined || v === null || v === '') return;
+    push(humanizeKey(k), typeof v === 'object' ? JSON.stringify(v) : v);
+  });
+
+  return rows;
+};
+
+// Renders a two-column key-value list card for event inspection
+const KeyValueList = ({ title, rows, emptyText = 'No data available' }) => (
+  <div className="overflow-hidden rounded-lg border">
+    <div className="border-b bg-muted/40 px-3.5 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      {title}
+    </div>
+    {rows.length === 0 ? (
+      <p className="px-3.5 py-3 text-xs text-muted-foreground">{emptyText}</p>
+    ) : (
+      <div className="divide-y">
+        {rows.map((row, idx) => (
+          <div key={`${row.label}-${idx}`} className="grid grid-cols-12 items-start gap-3 px-3.5 py-2 text-xs">
+            <span className="col-span-4 font-medium text-muted-foreground">{row.label}</span>
+            <span className="col-span-8 break-all text-right font-medium text-foreground">{row.value}</span>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+);
+
+// Displays Meta CAPI event details as readable key-value lists in a side sheet
 export const CapiEventDetailSheet = ({ openId, onClose }) => {
   const detail = useQuery({
     queryKey: ['capi-event', openId],
@@ -127,57 +248,42 @@ export const CapiEventDetailSheet = ({ openId, onClose }) => {
     queryFn: async () => (await apiClient.get(`/api/v1/capi-events/${openId}`)).data?.data,
   });
 
+  const sentRows = useMemo(() => buildSentRows(detail.data?.requestBody), [detail.data?.requestBody]);
+  const replyRows = useMemo(() => buildReplyRows(detail.data?.metaResponse), [detail.data?.metaResponse]);
+
   return (
     <Sheet open={!!openId} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader>
-          <SheetTitle>{detail.data?.eventName || 'Event'}</SheetTitle>
+          <SheetTitle className="flex items-center gap-2">
+            <span>{detail.data?.eventName || 'Event'}</span>
+            {detail.data?.status && <StatusBadge status={detail.data.status} />}
+          </SheetTitle>
         </SheetHeader>
         {detail.isLoading ? (
           <p className="p-4 text-sm text-muted-foreground">Loading…</p>
         ) : detail.data ? (
           <div className="space-y-4 p-4 text-sm">
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-              <dt className="text-muted-foreground">Status</dt>
-              <dd><StatusBadge status={detail.data.status} /></dd>
-              <dt className="text-muted-foreground">Order</dt>
-              <dd className="font-mono text-xs">{detail.data.orderNumber || '—'}</dd>
-              <dt className="text-muted-foreground">Event ID</dt>
-              <dd className="font-mono break-all text-xs">{detail.data.eventId}</dd>
-              <dt className="text-muted-foreground">Pixel</dt>
-              <dd className="font-mono text-xs">{detail.data.pixelId || '—'}</dd>
-              <dt className="text-muted-foreground">HTTP</dt>
-              <dd>{detail.data.httpStatus ?? '—'}</dd>
-              <dt className="text-muted-foreground">Tries</dt>
-              <dd>{detail.data.attempts || 0}</dd>
-              <dt className="text-muted-foreground">Created</dt>
-              <dd>{fullTime(detail.data.createdAt)}</dd>
-              <dt className="text-muted-foreground">Sent</dt>
-              <dd>{fullTime(detail.data.sentAt)}</dd>
-              {detail.data.nextRetryAt && (
-                <>
-                  <dt className="text-muted-foreground">Next try</dt>
-                  <dd>{fullTime(detail.data.nextRetryAt)}</dd>
-                </>
-              )}
-            </dl>
+            <KeyValueList
+              title="Event Overview"
+              rows={[
+                { label: 'Site', value: detail.data.site || '—' },
+                { label: 'Order', value: detail.data.orderNumber || '—' },
+                { label: 'Pixel ID', value: detail.data.pixelId || '—' },
+                { label: 'HTTP Status', value: detail.data.httpStatus ?? '—' },
+                { label: 'Attempts', value: detail.data.attempts || 0 },
+                { label: 'Created', value: fullTime(detail.data.createdAt) },
+                { label: 'Sent At', value: fullTime(detail.data.sentAt) },
+                ...(detail.data.nextRetryAt ? [{ label: 'Next Retry', value: fullTime(detail.data.nextRetryAt) }] : []),
+              ]}
+            />
             {(detail.data.lastError || detail.data.skipReason) && (
               <div className="rounded-md border border-rose-500/30 bg-rose-500/5 p-3 text-xs text-rose-600">
                 {detail.data.lastError || detail.data.skipReason}
               </div>
             )}
-            <div>
-              <p className="mb-1 font-semibold">Sent to Meta</p>
-              <pre className="max-h-80 overflow-auto rounded-md bg-muted p-3 text-[11px]">
-                {JSON.stringify(detail.data.requestBody, null, 2)}
-              </pre>
-            </div>
-            <div>
-              <p className="mb-1 font-semibold">Meta replied</p>
-              <pre className="max-h-60 overflow-auto rounded-md bg-muted p-3 text-[11px]">
-                {JSON.stringify(detail.data.metaResponse, null, 2)}
-              </pre>
-            </div>
+            <KeyValueList title="Sent to Meta" rows={sentRows} emptyText="No event fields recorded" />
+            <KeyValueList title="Meta Replied" rows={replyRows} emptyText="No reply from Meta yet" />
           </div>
         ) : null}
       </SheetContent>

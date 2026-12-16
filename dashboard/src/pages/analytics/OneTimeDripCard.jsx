@@ -5,7 +5,20 @@ import { Play, Square, Timer, Send, Clock3, Layers, CheckCircle2, AlertCircle } 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { fullTime, timeAgo } from './capiShared';
+import { fullTime } from './capiShared';
+
+// Formats a past timestamp as relative minutes, hours-minutes, or days ago without full date/time
+const formatRelativeAgo = (isoDate, nowMs) => {
+  if (!isoDate) return 'Not sent yet';
+  const diffMin = Math.max(0, Math.floor((nowMs - new Date(isoDate).getTime()) / 60000));
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const hrs = Math.floor(diffMin / 60);
+  const mins = diffMin % 60;
+  if (hrs < 24) return mins > 0 ? `${hrs}h ${mins}m ago` : `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return days === 1 ? '1 day ago' : `${days} days ago`;
+};
 
 // Formats remaining time until a future ISO timestamp as human-readable minutes and seconds
 const formatCountdown = (isoDate, nowMs) => {
@@ -235,33 +248,41 @@ const OneTimeDripCard = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/15 px-3.5 py-2.5 text-xs">
-          <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            <Clock3 className="h-3.5 w-3.5 text-foreground/70" />
-            <span className="font-medium text-foreground">Last Sent:</span>
-            {data?.lastSentAt ? (
-              <span title={fullTime(data.lastSentAt)}>
-                {fullTime(data.lastSentAt)} ({timeAgo(data.lastSentAt)}) —{' '}
-                <span className="font-semibold text-foreground">{data.lastSentOrder}</span> ({data.lastSentEvent})
-              </span>
-            ) : (
-              <span>Not sent yet</span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04] px-3.5 py-2.5 text-xs">
             <div className="flex items-center gap-1.5">
               <Timer className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="font-medium text-foreground">Next Lead:</span>
+              <span className="font-medium text-foreground">Next Lead in:</span>
               <span className="font-mono font-semibold text-emerald-400">
                 {isRunning && data?.nextLeadAt ? formatCountdown(data.nextLeadAt, nowMs) : '—'}
               </span>
             </div>
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <span>Last sent:</span>
+              <span className="font-medium text-foreground">
+                {formatRelativeAgo(
+                  data?.lastLeadSentAt || (data?.lastSentEvent === 'Lead' ? data?.lastSentAt : null),
+                  nowMs,
+                )}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-500/20 bg-sky-500/[0.04] px-3.5 py-2.5 text-xs">
             <div className="flex items-center gap-1.5">
               <Timer className="h-3.5 w-3.5 text-sky-400" />
-              <span className="font-medium text-foreground">Next Purchase:</span>
+              <span className="font-medium text-foreground">Next Purchase in:</span>
               <span className="font-mono font-semibold text-sky-400">
                 {isRunning && data?.nextPurchaseAt ? formatCountdown(data.nextPurchaseAt, nowMs) : '—'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <span>Last sent:</span>
+              <span className="font-medium text-foreground">
+                {formatRelativeAgo(
+                  data?.lastPurchaseSentAt || (data?.lastSentEvent === 'Purchase' ? data?.lastSentAt : null),
+                  nowMs,
+                )}
               </span>
             </div>
           </div>

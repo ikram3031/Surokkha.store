@@ -104,6 +104,7 @@
         "settings.seo",
         "settings.meta-pixel",
         "settings.tiktok-pixel",
+        "settings.landing-pages",
         "settings.google-analytics",
         "settings.templates",
         "templates"

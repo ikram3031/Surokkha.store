@@ -49,6 +49,7 @@ import PlexiviaSyncSettingsPage from './pages/dashboard/settings/plexiviaSyncSet
 import TemplatesPage from './pages/dashboard/templates/index';
 import AllMedia from './pages/dashboard/allMedia';
 import AdminStylesPage from './pages/dashboard/settings/adminStyles';
+import LandingPagesSettings from './pages/dashboard/settings/landingPages';
 
 // Products
 import ProductsList from './pages/dashboard/products/productsList';
@@ -898,6 +899,14 @@ const settingsRoutes = [
     element: (
       <RoleGuard menuKey="settings.tiktok-pixel">
         <TikTokPixelPage />
+      </RoleGuard>
+    ),
+  },
+  {
+    path: 'landing-pages',
+    element: (
+      <RoleGuard menuKey="settings.landing-pages">
+        <LandingPagesSettings />
       </RoleGuard>
     ),
   },
