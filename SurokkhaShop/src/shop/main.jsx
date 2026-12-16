@@ -16,11 +16,13 @@ if (typeof window !== 'undefined') {
 
 const LANDING_ONLY_MODE = true
 
+// Boots the shop application and navigates any sub-route directly to home in landing-only mode
 const boot = async () => {
+  if (LANDING_ONLY_MODE && typeof window !== 'undefined' && currentPath !== '') {
+    window.history.replaceState(null, '', `/${window.location.search}${window.location.hash}`)
+  }
   const Root = LANDING_ONLY_MODE
-    ? currentPath === ''
-      ? (await Promise.all([import('../common/offer-landing/OfferLandingPage.tsx'), import('../common/index.css')]))[0].default
-      : (await Promise.all([import('../common/views/ForbiddenView.jsx'), import('../common/index.css')]))[0].default
+    ? (await Promise.all([import('../common/offer-landing/OfferLandingPage.tsx'), import('../common/index.css')]))[0].default
     : currentPath === '/special-offer'
       ? (await import('../common/views/SpecialOfferView.jsx')).default
       : currentPath === '/combo-offer'

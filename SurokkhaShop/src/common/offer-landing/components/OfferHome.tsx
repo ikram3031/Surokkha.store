@@ -170,7 +170,7 @@ const keyOf = (productId: string, variantId?: string) => (variantId ? `${product
 
 // Renders the Surokkha Flash Sale offer landing page with single-page checkout
 export const OfferHome = () => {
-  const { bestDealProducts, comboProducts, singleProducts, loading: catalogLoading } = useOfferCatalog()
+  const { bestDealProducts, comboProducts, singleProducts, bestDealPct, comboPct, singlePct, loading: catalogLoading } = useOfferCatalog()
   const products = useMemo(
     () => [...bestDealProducts, ...comboProducts, ...singleProducts],
     [bestDealProducts, comboProducts, singleProducts],
@@ -722,7 +722,7 @@ export const OfferHome = () => {
             <div className="mb-7 text-center">
               <h2 className="text-2xl font-black text-[#141112] sm:text-3xl">🔥 Best Deals</h2>
               <p className="mt-1.5 text-sm font-bold text-[#A81038]">
-                Flat 32% OFF on Top Picks — Maximum Savings Per Piece
+                Flat {bestDealPct}% OFF on Top Picks — Maximum Savings Per Piece
               </p>
             </div>
 
@@ -758,7 +758,7 @@ export const OfferHome = () => {
             <div className="mb-7 text-center">
               <h2 className="text-2xl font-black text-[#141112] sm:text-3xl">Combo Offer</h2>
               <p className="mt-1.5 text-sm font-semibold text-[#870B2B]/80">
-                Save 26% on Curated Multi-Pack Combos
+                Save {comboPct}% on Curated Multi-Pack Combos
               </p>
             </div>
 
@@ -793,7 +793,7 @@ export const OfferHome = () => {
             <div className="mb-7 text-center">
               <h2 className="text-2xl font-black text-[#141112] sm:text-3xl">Smart Saver</h2>
               <p className="mt-1.5 text-sm font-semibold text-[#870B2B]/80">
-                Flat 24% OFF on Everyday Essential Packs
+                Flat {singlePct}% OFF on Everyday Essential Packs
               </p>
             </div>
 

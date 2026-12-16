@@ -85,9 +85,27 @@ const toOfferProduct = (p: ApiProduct, readyCombo = false): OfferProduct => {
   }
 }
 
+// Calculates the rounded discount percentage of an offer product
 const discountPctOf = (p: OfferProduct) =>
   p.regularPrice && p.regularPrice > p.price ? Math.round(((p.regularPrice - p.price) / p.regularPrice) * 100) : 0
 
+// Clusters descending discount percentages within 2 points into distinct pricing tiers
+const clusterDiscounts = (pcts: number[]) => {
+  const unique = Array.from(new Set(pcts)).sort((a, b) => b - a)
+  const clusters: number[][] = []
+  for (const pct of unique) {
+    const last = clusters[clusters.length - 1]
+    if (last && last[0] - pct <= 2) last.push(pct)
+    else clusters.push([pct])
+  }
+  return clusters
+}
+
+// Sorts offer products by discount descending, then piece count and price descending
+const sortOfferProducts = (list: OfferProduct[]) =>
+  [...list].sort((a, b) => discountPctOf(b) - discountPctOf(a) || (b.pieces ?? 0) - (a.pieces ?? 0) || b.price - a.price)
+
+// Fetches all live in-stock discounted products and dynamically groups them into 3 discount tiers
 export const useOfferCatalog = () => {
   const [bestDealProducts, setBestDealProducts] = useState<OfferProduct[]>([])
   const [comboProducts, setComboProducts] = useState<OfferProduct[]>([])
@@ -97,55 +115,49 @@ export const useOfferCatalog = () => {
   useEffect(() => {
     const controller = new AbortController()
     api
-      .get<{ data?: ApiProduct[] }>('/products', { limit: 100 }, { signal: controller.signal })
+      .get<{ data?: ApiProduct[] }>('/products', { limit: 200 }, { signal: controller.signal })
       .then((res) => res?.data ?? [])
       .catch(() => [] as ApiProduct[])
       .then((raw) => {
         if (controller.signal.aborted) return
-        const byDid = new Map<string, ApiProduct>()
-        for (const p of raw) {
-          if (p.did) byDid.set(p.did, p)
-        }
-        const pickList = (dids: string[], readyCombo: boolean) =>
-          dids
-            .map((did) => byDid.get(did))
-            .filter((p): p is ApiProduct => !!p)
-            .map((p) => toOfferProduct(p, readyCombo))
-            .filter((p) => p.inStock)
+        const allInStock = raw
+          .map((p) => toOfferProduct(p, true))
+          .filter((p) => p.inStock)
 
-        const mixPool = pickList(picks.mixCombos, true)
-        const comboPool = pickList(picks.combos, true)
-        const allCombos = [...mixPool, ...comboPool.filter((c) => !mixPool.some((m) => m.id === c.id))]
-        const discounts = allCombos.map(discountPctOf)
-        const maxDiscount = discounts.length ? Math.max(...discounts) : 0
-        const minDiscount = discounts.length ? Math.min(...discounts) : 0
+        const clusters = clusterDiscounts(allInStock.map(discountPctOf).filter((d) => d > 0))
+        const topMin = clusters[0] ? Math.min(...clusters[0]) : Infinity
+        const midMin = clusters[1] ? Math.min(...clusters[1]) : -Infinity
 
-        if (maxDiscount - minDiscount >= 3) {
-          const threshold = Math.max(30, maxDiscount - 2)
-          const topDeals = allCombos
-            .filter((p) => discountPctOf(p) >= threshold)
-            .sort((a, b) => discountPctOf(b) - discountPctOf(a) || b.price - a.price)
-          const midCombos = allCombos
-            .filter((p) => discountPctOf(p) < threshold)
-            .sort((a, b) => discountPctOf(b) - discountPctOf(a) || b.price - a.price)
-          setBestDealProducts(topDeals)
-          setComboProducts(midCombos)
-        } else {
-          setBestDealProducts(mixPool)
-          setComboProducts(comboPool)
-        }
+        const topDeals = allInStock.filter((p) => discountPctOf(p) >= topMin)
+        const midCombos = clusters[1]
+          ? allInStock.filter((p) => {
+              const d = discountPctOf(p)
+              return d >= midMin && d < topMin
+            })
+          : []
+        const lowerSavers = clusters[1]
+          ? allInStock.filter((p) => discountPctOf(p) < midMin)
+          : allInStock.filter((p) => discountPctOf(p) < topMin)
 
-        const singles = pickList(picks.singles, false).sort((a, b) => a.price - b.price)
-        setSingleProducts(singles)
+        setBestDealProducts(sortOfferProducts(topDeals))
+        setComboProducts(sortOfferProducts(midCombos))
+        setSingleProducts(sortOfferProducts(lowerSavers))
         setLoading(false)
       })
     return () => controller.abort()
   }, [])
 
+  const bestDealPct = bestDealProducts.length ? Math.max(...bestDealProducts.map(discountPctOf)) : 32
+  const comboPct = comboProducts.length ? Math.max(...comboProducts.map(discountPctOf)) : 26
+  const singlePct = singleProducts.length ? Math.max(...singleProducts.map(discountPctOf)) : 22
+
   return {
     bestDealProducts,
     comboProducts,
     singleProducts,
+    bestDealPct,
+    comboPct,
+    singlePct,
     mixComboProducts: bestDealProducts,
     focusedProducts: [] as OfferProduct[],
     loading,
