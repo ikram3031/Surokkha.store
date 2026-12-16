@@ -32,6 +32,7 @@ const statusBadgeStyle = (status) => {
 const OneTimeDripCard = () => {
   const queryClient = useQueryClient();
   const [scope, setScope] = useState('unsent_43');
+  const [activeTab, setActiveTab] = useState('overview');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const statusQuery = useQuery({
@@ -72,6 +73,7 @@ const OneTimeDripCard = () => {
   const leadsRemaining = isIdle ? activeTotal : (data?.leadsRemaining ?? 0);
   const purchasesSent = data?.purchasesSent ?? 0;
   const purchasesPending = data?.purchasesPending ?? 0;
+  const pendingPurchases = Array.isArray(data?.pendingPurchases) ? data.pendingPurchases : [];
 
   return (
     <Card className="border-primary/25 bg-card">
@@ -85,11 +87,31 @@ const OneTimeDripCard = () => {
               </Badge>
             </div>
             <CardDescription>
-              Fires each mid-range Lead at a random 1–20 min gap, followed by its Purchase 1–1.5 hours later.
+              Fires each mid-range Lead at a random 1–20 min gap, followed by its Purchase 10–30 min later.
             </CardDescription>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-md border bg-muted/30 p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setActiveTab('overview')}
+                className={`rounded px-2.5 py-1 font-medium transition ${
+                  activeTab === 'overview' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Overview
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('queue')}
+                className={`rounded px-2.5 py-1 font-medium transition ${
+                  activeTab === 'queue' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Purchase Queue ({purchasesPending})
+              </button>
+            </div>
             {isIdle && (
               <div className="flex rounded-md border bg-muted/30 p-0.5 text-xs">
                 <button
@@ -140,6 +162,38 @@ const OneTimeDripCard = () => {
       </CardHeader>
 
       <CardContent className="space-y-3">
+        {activeTab === 'queue' ? (
+          <div className="rounded-lg border bg-muted/15">
+            {pendingPurchases.length === 0 ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">
+                No purchases waiting in queue right now.
+              </p>
+            ) : (
+              <div className="divide-y">
+                {pendingPurchases.map((item, idx) => (
+                  <div key={`${item.orderNumber}-${idx}`} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-mono text-muted-foreground">#{idx + 1}</span>
+                      <span className="font-semibold text-foreground">{item.orderNumber}</span>
+                      <Badge variant="outline" className="border-sky-500/35 bg-sky-500/10 text-[10px] text-sky-400">
+                        Purchase
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-muted-foreground" title={fullTime(item.fireAt)}>
+                        {fullTime(item.fireAt)}
+                      </span>
+                      <span className="font-mono font-semibold text-sky-400">
+                        {formatCountdown(item.fireAt, nowMs)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-lg border bg-muted/20 p-3">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -212,6 +266,8 @@ const OneTimeDripCard = () => {
             </div>
           </div>
         </div>
+          </>
+        )}
 
         {(startMutation.error || data?.lastError) && (
           <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">

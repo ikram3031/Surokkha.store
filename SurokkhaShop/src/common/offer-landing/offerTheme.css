@@ -115,29 +115,6 @@
   transform-origin: center;
 }
 
-.discount-ribbon {
-  clip-path: polygon(0 0, 100% 0, 100% 85%, 50% 100%, 0 85%);
-}
-
-.surakkha-card {
-  background: #ffffff;
-  border: 1.5px solid #fde68a;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-}
-
-.surakkha-card:hover {
-  transform: translateY(-3px);
-  border-color: #f59e0b;
-  box-shadow: 0 14px 28px -8px rgba(20, 17, 18, 0.12);
-}
-
-.countdown-box {
-  background: linear-gradient(180deg, #24191d 0%, #141112 100%);
-  box-shadow:
-    0 10px 25px -5px rgba(168, 16, 56, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .offer-landing-root .offer-combo,
   .offer-landing-root .offer-cart-fab,

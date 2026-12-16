@@ -10,8 +10,8 @@ const STATE_ID = "midrange_leads_v1";
 const GRAPH_VERSION = "v19.0";
 const MIN_LEAD_GAP_SEC = 60;
 const MAX_LEAD_GAP_SEC = 20 * 60;
-const MIN_PURCHASE_DELAY_SEC = 60 * 60;
-const MAX_PURCHASE_DELAY_SEC = 90 * 60;
+const MIN_PURCHASE_DELAY_SEC = 10 * 60;
+const MAX_PURCHASE_DELAY_SEC = 30 * 60;
 
 let leadTimer = null;
 let purchaseTimer = null;
@@ -435,6 +435,7 @@ export const getOneTimeDripStatus = async () => {
       leadsRemaining: unsent43.length,
       purchasesSent: 0,
       purchasesPending: 0,
+      pendingPurchases: [],
       failedCount: 0,
       lastSentAt: null,
       lastSentOrder: "",
@@ -449,10 +450,10 @@ export const getOneTimeDripStatus = async () => {
 
   const total = state.queue?.length || 0;
   const cursor = state.cursor || 0;
-  const pending = Array.isArray(state.pendingPurchases) ? state.pendingPurchases : [];
-  const nextPurchaseAt = pending.length
-    ? new Date(Math.min(...pending.map((p) => new Date(p.fireAt).getTime())))
-    : null;
+  const pending = (Array.isArray(state.pendingPurchases) ? state.pendingPurchases : [])
+    .map((p) => ({ orderNumber: p.orderNumber, fireAt: p.fireAt }))
+    .sort((a, b) => new Date(a.fireAt).getTime() - new Date(b.fireAt).getTime());
+  const nextPurchaseAt = pending.length ? new Date(pending[0].fireAt) : null;
 
   return {
     status: state.status || "idle",
@@ -462,6 +463,7 @@ export const getOneTimeDripStatus = async () => {
     leadsRemaining: Math.max(0, total - cursor),
     purchasesSent: state.purchasesSent || 0,
     purchasesPending: pending.length,
+    pendingPurchases: pending,
     failedCount: state.failedCount || 0,
     lastSentAt: state.lastSentAt || null,
     lastSentOrder: state.lastSentOrder || "",
