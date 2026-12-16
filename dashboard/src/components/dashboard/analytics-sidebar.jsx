@@ -1,29 +1,109 @@
-import * as React from "react"
-import { useLocation } from "react-router-dom"
-import { useTranslation } from "react-i18next"
-import { FileText, Filter, LayoutDashboard, List, Package, Radio, Send, Timer } from "lucide-react"
+import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { FileText, Filter, LayoutDashboard, List, Package, Radio, Send, Timer } from 'lucide-react';
 
-import { NavLabel, NavLink } from "./app-sidebar"
-import { WorkspaceSidebar } from "./workspace-sidebar"
+import {
+  SecondaryMobileStrip,
+  SecondaryNavGroupLabel,
+  SecondaryNavLink,
+  SecondarySidebarShell,
+} from './secondary-sidebar-shell';
 
-// Sidebar for the /analytics workspace. Add new report pages here as they are built.
-export const AnalyticsSidebar = (props) => {
-  const { t } = useTranslation()
-  const { pathname } = useLocation()
+// Builds navigation links and mobile items for the /analytics workspace
+const useAnalyticsNav = () => {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+
+  const primaryItems = [
+    {
+      to: '/analytics/live',
+      active: pathname.startsWith('/analytics/live'),
+      icon: Radio,
+      label: t('analytics.live', 'Live Today'),
+    },
+    {
+      to: '/analytics/overview',
+      active: pathname.startsWith('/analytics/overview'),
+      icon: LayoutDashboard,
+      label: t('analytics.overview', 'Overview'),
+    },
+    {
+      to: '/analytics/conversion',
+      active: pathname.startsWith('/analytics/conversion'),
+      icon: Filter,
+      label: t('analytics.conversion', 'Conversion Details'),
+    },
+    {
+      to: '/analytics/products',
+      active: pathname.startsWith('/analytics/products'),
+      icon: Package,
+      label: t('analytics.products', 'Product Rankings'),
+    },
+    {
+      to: '/analytics/pages',
+      active: pathname.startsWith('/analytics/pages'),
+      icon: FileText,
+      label: t('analytics.pages', 'Pages'),
+    },
+    {
+      to: '/analytics/capi',
+      active: pathname === '/analytics/capi',
+      icon: Send,
+      label: t('analytics.capi', 'Meta Events'),
+    },
+  ];
+
+  const capiSubItems = [
+    {
+      to: '/analytics/capi/logs',
+      active: pathname.startsWith('/analytics/capi/logs'),
+      icon: List,
+      label: t('analytics.capi_logs', 'Events Log'),
+    },
+    {
+      to: '/analytics/capi/drip',
+      active: pathname.startsWith('/analytics/capi/drip'),
+      icon: Timer,
+      label: t('analytics.capi_drip', 'One-Time Drip'),
+    },
+  ];
+
+  return {
+    t,
+    primaryItems,
+    capiSubItems,
+    mobileItems: [...primaryItems, ...capiSubItems],
+  };
+};
+
+// Renders the contextual secondary sidebar for the /analytics Insights workspace
+export const AnalyticsSidebar = ({ className = '' } = {}) => {
+  const { t, primaryItems, capiSubItems } = useAnalyticsNav();
 
   return (
-    <WorkspaceSidebar title={t("analytics.workspace", "Analytics")} {...props}>
-      <NavLabel>{t("analytics.group_store", "Store")}</NavLabel>
-      <NavLink to="/analytics/live" active={pathname.startsWith("/analytics/live")} icon={Radio} label={t("analytics.live", "Live Today")} />
-      <NavLink to="/analytics/overview" active={pathname.startsWith("/analytics/overview")} icon={LayoutDashboard} label={t("analytics.overview", "Overview")} />
-      <NavLink to="/analytics/conversion" active={pathname.startsWith("/analytics/conversion")} icon={Filter} label={t("analytics.conversion", "Conversion Details")} />
-      <NavLink to="/analytics/products" active={pathname.startsWith("/analytics/products")} icon={Package} label={t("analytics.products", "Product Rankings")} />
-      <NavLink to="/analytics/pages" active={pathname.startsWith("/analytics/pages")} icon={FileText} label={t("analytics.pages", "Pages")} />
-      <NavLink to="/analytics/capi" active={pathname === "/analytics/capi"} icon={Send} label={t("analytics.capi", "Meta Events")} />
-      <div className="pl-4">
-        <NavLink to="/analytics/capi/logs" active={pathname.startsWith("/analytics/capi/logs")} icon={List} label={t("analytics.capi_logs", "Events Log")} />
-        <NavLink to="/analytics/capi/drip" active={pathname.startsWith("/analytics/capi/drip")} icon={Timer} label={t("analytics.capi_drip", "One-Time Drip")} />
+    <SecondarySidebarShell
+      eyebrow="Insights"
+      title={t('analytics.workspace', 'Analytics')}
+      subtitle="Live traffic, funnels & Meta CAPI"
+      className={className}
+    >
+      <SecondaryNavGroupLabel>{t('analytics.group_store', 'Store')}</SecondaryNavGroupLabel>
+      {primaryItems.map((item) => (
+        <SecondaryNavLink key={item.to} {...item} />
+      ))}
+      <div className="pl-4 space-y-1">
+        {capiSubItems.map((item) => (
+          <SecondaryNavLink key={item.to} {...item} />
+        ))}
       </div>
-    </WorkspaceSidebar>
-  )
-}
+    </SecondarySidebarShell>
+  );
+};
+
+// Renders the horizontal mobile navigation strip for the /analytics workspace
+export const AnalyticsMobileStrip = () => {
+  const { mobileItems } = useAnalyticsNav();
+  return <SecondaryMobileStrip items={mobileItems} />;
+};
+
+export default AnalyticsSidebar;

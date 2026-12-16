@@ -4,14 +4,12 @@ import { useQuery } from "@tanstack/react-query"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import {
-  Layers,
   LayoutDashboard,
   ShoppingCart,
   ShoppingBag,
   Users,
   UserCheck,
   CreditCard,
-  BarChart3,
   ShieldAlert,
   ListOrdered,
   PlusCircle,
@@ -30,7 +28,6 @@ import {
   Activity,
   Trash2,
   Star,
-  Wrench,
   ImageDown,
   Share2,
   Settings,
@@ -39,22 +36,17 @@ import {
   ChevronDown,
   ChevronsUpDown,
   Mail,
-  Image as ImageIcon,
   Images,
   LineChart,
   LifeBuoy,
   MessageCircle,
   Ruler,
   Store,
-  Search,
   Truck,
   Webhook,
   Landmark,
-  Wallet,
   TrendingUp,
-  Scale,
-  HardDrive,
-  GalleryHorizontal,
+  Globe,
   Newspaper,
   Warehouse,
 } from "lucide-react"
@@ -69,7 +61,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -96,26 +87,15 @@ import { useAuth } from "@/lib/auth-context"
 import { hasMenuAccess } from "@/lib/rbac"
 import { useCourierProviders } from "@/hooks/use-couriers"
 
-// Renders the standard TikTok musical note brand icon
-const TikTokIcon = ({ className = "h-3.5 w-3.5", ...props }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-    {...props}
-  >
-    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298-.002.595.042.88.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66a6.34 6.34 0 0 0 10.82 4.49 6.27 6.27 0 0 0 1.96-4.49V8.75a8.16 8.16 0 0 0 4.81 1.54V6.85a4.87 4.87 0 0 1-1-.16z" />
-  </svg>
-);
+const navItemClass = "relative h-10 gap-3 rounded-lg px-3 font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:font-medium data-active:text-primary data-active:[&>svg]:text-primary group-data-[collapsible=icon]:justify-center"
 
-const navItemClass = "relative h-10 gap-3 rounded-lg px-3 font-medium text-white hover:bg-white/5 hover:text-primary data-active:bg-primary/12 data-active:font-medium data-active:text-primary data-active:[&>svg]:text-primary group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center"
+const railLabelClass = "truncate group-data-[collapsible=icon]:block group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:max-w-[66px] group-data-[collapsible=icon]:text-center group-data-[collapsible=icon]:text-[10px] group-data-[collapsible=icon]:leading-tight"
 
 // Section caption rendered above a navigation group, collapsing to a divider in rail mode
 export const NavLabel = ({ children }) => (
   <li
     role="presentation"
-    className="px-2.5 pb-1.5 pt-3.5 text-xs font-normal uppercase leading-5 text-[#a3a3a3] group-data-[collapsible=icon]:mx-2 group-data-[collapsible=icon]:my-2 group-data-[collapsible=icon]:h-px group-data-[collapsible=icon]:bg-sidebar-border group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:text-[0px]"
+    className="px-2.5 pb-1.5 pt-3.5 text-xs font-normal uppercase leading-5 text-muted-foreground group-data-[collapsible=icon]:mx-2 group-data-[collapsible=icon]:my-2 group-data-[collapsible=icon]:h-px group-data-[collapsible=icon]:overflow-hidden group-data-[collapsible=icon]:bg-sidebar-border group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:text-[0px]"
   >
     {children}
   </li>
@@ -130,11 +110,17 @@ export const NavGroup = ({ id, icon: Icon, label, active, open, onToggle, childr
       onClick={() => onToggle(id)}
       aria-expanded={open}
       data-has-active={active ? "true" : "false"}
-      className="relative h-10 cursor-pointer justify-between rounded-lg px-3 font-medium text-white hover:bg-white/5 hover:text-primary data-[has-active=true]:bg-primary/12 data-[has-active=true]:text-primary data-[has-active=true]:[&>div>svg]:text-primary group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center"
+      className="relative h-10 cursor-pointer justify-between rounded-lg px-3 font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-[has-active=true]:bg-primary/12 data-[has-active=true]:text-primary data-[has-active=true]:[&>div>svg]:text-primary group-data-[collapsible=icon]:justify-center"
     >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <Icon className="h-4 w-4" />
-        <span className="truncate">{label}</span>
+      {active && (
+        <span
+          aria-hidden="true"
+          className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
+        />
+      )}
+      <div className="flex min-w-0 items-center gap-2.5 group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className={railLabelClass}>{label}</span>
       </div>
       <ChevronDown
         className={cn(
@@ -158,14 +144,14 @@ export const NavGroup = ({ id, icon: Icon, label, active, open, onToggle, childr
   </SidebarMenuItem>
 )
 
-// Submenu link with active indicator bar
+// Submenu link with active state highlighting
 export const NavSub = ({ to, active, icon: Icon, iconClass = "", children, className = "" }) => (
   <SidebarMenuSubItem>
     <SidebarMenuSubButton
       isActive={active}
       render={<Link to={to} />}
       className={cn(
-        "relative h-9 translate-x-0 rounded-lg px-3 text-sm font-medium text-white hover:bg-white/5 hover:text-primary data-active:bg-primary/12 data-active:text-primary",
+        "relative h-9 translate-x-0 rounded-lg px-3 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:text-primary",
         className
       )}
     >
@@ -181,16 +167,20 @@ export const NavLink = ({ to, active, icon: Icon, label, badge = 0 }) => {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton isActive={active} tooltip={label} render={<Link to={to} />} className={navItemClass}>
-        <Icon className="h-4 w-4" />
-        <span>{label}</span>
+        {active && (
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
+          />
+        )}
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className={railLabelClass}>{label}</span>
         {badge > 0 && (
           <>
-            {/* Count pill beside the label when the sidebar is expanded */}
-            <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold leading-none text-neutral-900 group-data-[collapsible=icon]:hidden">
+            <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold leading-none text-primary-foreground group-data-[collapsible=icon]:hidden">
               {badgeText}
             </span>
-            {/* Small dot-count on the icon corner when the sidebar is collapsed */}
-            <span className="absolute right-0.5 top-0.5 hidden h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[9px] font-bold leading-none text-neutral-900 group-data-[collapsible=icon]:inline-flex">
+            <span className="absolute right-1 top-1 hidden h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold leading-none text-primary-foreground group-data-[collapsible=icon]:inline-flex">
               {badgeText}
             </span>
           </>
@@ -202,13 +192,13 @@ export const NavLink = ({ to, active, icon: Icon, label, badge = 0 }) => {
 
 // Sub-section caption inside a submenu
 export const SubLabel = ({ children }) => (
-  <div className="px-2 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#a3a3a3] group-data-[collapsible=icon]:hidden">
+  <div className="px-2 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground group-data-[collapsible=icon]:hidden">
     {children}
   </div>
 )
 
 // Main application sidebar rendering organized multi-tenant navigation
-export const AppSidebar = ({ ...props }) => {
+export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
   const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
@@ -257,6 +247,7 @@ export const AppSidebar = ({ ...props }) => {
   const showProducts = isAllowed("products")
   const showMedia = isAllowed("tools.assets") || isAllowed("tools.media") || isAllowed("tools") || isAllowed("tools.bulk-image-resize")
   const showSettings = isAllowed("settings")
+  const showSites = isAllowed("settings.business") || showSettings
   const showSettingsGroup = showSettings || isAllowed("users")
   const showAccounts = isAllowed("accounts") || isAllowed("accounts.bills") || isAllowed("accounts.payments") || isAllowed("accounts.investors") || isAllowed("accounts.investments") || isAllowed("accounts.balance") || isAllowed("billing") || isAllowed("admin")
   const showReports = isAllowed("reports") || isAllowed("admin")
@@ -315,6 +306,7 @@ export const AppSidebar = ({ ...props }) => {
     logout()
   }
 
+  // Closes mobile drawer or collapses desktop sidebar
   const handleCloseSidebar = () => {
     if (isMobile) {
       setOpenMobile(false)
@@ -332,22 +324,23 @@ export const AppSidebar = ({ ...props }) => {
   React.useEffect(() => setAvatarFailed(false), [avatarSrc])
 
   return (
-    <Sidebar collapsible="icon" {...props}>
+    <Sidebar collapsible="icon" overlayOnExpand={overlayOnExpand} {...props}>
       <SidebarHeader className="h-14 sm:h-16 shrink-0 flex items-center justify-center border-b border-sidebar-border px-3 group-data-[collapsible=icon]:px-2">
         <div className="flex items-center justify-between w-full group-data-[collapsible=icon]:justify-center">
           {state === "expanded" || isMobile ? (
             <>
               <div className="flex flex-col items-start gap-1 overflow-hidden">
                 <BrandLogo className="w-28 h-9" />
-                <span className="text-[10px] font-mono font-medium text-slate-400 tracking-wider uppercase ml-1">
+                <span className="text-[10px] font-mono font-medium text-muted-foreground tracking-wider uppercase ml-1">
                   v{pkg.version || "3.04.03"}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={handleCloseSidebar}
-                className="h-8 w-8 rounded-lg bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground transition-colors flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                className="h-8 w-8 rounded-lg border border-destructive/40 bg-destructive/15 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-destructive"
                 title="Close Sidebar"
+                aria-label="Close Sidebar"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -356,8 +349,9 @@ export const AppSidebar = ({ ...props }) => {
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="h-8 w-8 rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground transition-colors flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              className="h-8 w-8 rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
               title="Open Sidebar"
+              aria-label="Open Sidebar"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -365,7 +359,7 @@ export const AppSidebar = ({ ...props }) => {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="px-3 pb-3 group-data-[collapsible=icon]:px-1.5">
+      <SidebarContent className="px-3 pb-3 group-data-[collapsible=icon]:px-1">
         <SidebarMenu className="gap-0.5">
           <NavLabel>{t("nav.group_main", "Main")}</NavLabel>
           {showOverview && (
@@ -388,8 +382,14 @@ export const AppSidebar = ({ ...props }) => {
                 render={<Link to="/admin" />}
                 className={navItemClass}
               >
-                <ShieldCheck className="h-4 w-4 text-primary" />
-                <span className="font-semibold text-primary">{t("nav.admin_layout", "Admin View")}</span>
+                {pathname.startsWith("/admin") && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
+                  />
+                )}
+                <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
+                <span className={cn("font-semibold text-primary", railLabelClass)}>{t("nav.admin_layout", "Admin View")}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}
@@ -432,7 +432,7 @@ export const AppSidebar = ({ ...props }) => {
                 </NavSub>
               )}
               {isAllowed("orders.spamlist") && (
-                <NavSub to="/dashboard/orders/spamlist" active={pathname === "/dashboard/orders/spamlist"} icon={ShieldAlert} iconClass="text-red-500">
+                <NavSub to="/dashboard/orders/spamlist" active={pathname === "/dashboard/orders/spamlist"} icon={ShieldAlert} iconClass="text-destructive" className="text-destructive font-medium">
                   {t("nav.spam_list", "Spam List")}
                 </NavSub>
               )}
@@ -565,6 +565,11 @@ export const AppSidebar = ({ ...props }) => {
             </NavGroup>
           )}
 
+          {showSites && <NavLabel>{t("nav.group_storefronts", "Storefronts")}</NavLabel>}
+          {showSites && (
+            <NavLink to="/sites" active={pathname.startsWith("/sites")} icon={Globe} label={t("nav.sites", "Sites")} />
+          )}
+
           {(showProducts || showOrders) && <NavLabel>{t("nav.group_analytics", "Analytics")}</NavLabel>}
           {(showProducts || showOrders) && (
             <NavLink to="/analytics" active={pathname.startsWith("/analytics")} icon={TrendingUp} label={t("nav.analytics", "Analytics")} />
@@ -646,10 +651,10 @@ export const AppSidebar = ({ ...props }) => {
                   ) : (
                     userInitial
                   )}
-                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded border-2 border-sidebar bg-emerald-500" />
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded border-2 border-sidebar bg-success" />
                 </span>
                 <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
-                  <span className="truncate text-sm font-semibold text-foreground">{displayName || "User"}</span>
+                  <span className="truncate text-sm font-semibold text-sidebar-foreground">{displayName || "User"}</span>
                   <span className="truncate text-xs capitalize text-muted-foreground">{user?.role || "Frontdesk"}</span>
                 </span>
                 <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-60 group-data-[collapsible=icon]:hidden" />
@@ -670,7 +675,7 @@ export const AppSidebar = ({ ...props }) => {
               <span>{t("nav.profile", "Profile")}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
-              className="cursor-pointer flex items-center gap-2 px-2 py-1.5 text-sm rounded-sm text-destructive focus:bg-primary/10 focus:text-primary"
+              className="cursor-pointer flex items-center gap-2 px-2 py-1.5 text-sm rounded-sm text-destructive focus:bg-destructive/10 focus:text-destructive"
               onClick={() => setLogoutConfirmOpen(true)}
             >
               <LogOut className="h-4 w-4" />

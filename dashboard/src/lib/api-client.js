@@ -2,6 +2,7 @@ import { refreshAfterWrite } from '@/lib/query-client';
 import axios from 'axios';
 import { handleGlobalError } from './error-handler';
 import clientConfig from '@/clientConfig';
+import { isSandboxMode, handleSandboxApiRequest } from './sandbox';
 
 // Dynamically determines active API Base URL from hostname or clientConfig for Admin Dashboard
 export const getApiBaseUrl = () => {
@@ -79,6 +80,7 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  ...(isSandboxMode() ? { adapter: handleSandboxApiRequest } : {}),
 });
 
 // Request Interceptor: Ensure dynamic baseURL, route to /api/v2/, and attach Bearer Token if available

@@ -7,6 +7,11 @@ export const useDashboardStore = create(
       isSidebarOpen: true,
       toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
       setSidebarOpen: (isOpen) => set({ isSidebarOpen: isOpen }),
+      isSecondarySidebarOpen: true,
+      toggleSecondarySidebar: () => set((state) => ({ isSecondarySidebarOpen: !state.isSecondarySidebarOpen })),
+      setSecondarySidebarOpen: (isOpen) => set({ isSecondarySidebarOpen: isOpen }),
+      isAddSiteModalOpen: false,
+      setAddSiteModalOpen: (isOpen) => set({ isAddSiteModalOpen: isOpen }),
       searchQuery: '',
       setSearchQuery: (query) => set({ searchQuery: query }),
 

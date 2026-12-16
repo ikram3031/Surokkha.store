@@ -30,6 +30,7 @@ import { toast } from 'sonner';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import plexiviaLogo from '@/assets/plexivia.png';
 import { apiClient } from '@/lib/api-client';
+import { isSandboxMode } from '@/lib/sandbox';
 // Bundled so the login card never depends on the API serving the logo: maroon on light, cream on dark
 import { BrandLogo } from '@/components/BrandLogo';
 
@@ -100,7 +101,7 @@ const LoginPage = () => {
 
   useEffect(() => {
     if (!isAuthLoading && user) {
-      navigate('/dashboard');
+      navigate(isSandboxMode() ? '/sites' : '/dashboard');
     }
   }, [user, isAuthLoading, navigate]);
 
@@ -363,6 +364,37 @@ const LoginPage = () => {
                       {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
                       {isSubmitting ? t('auth.logging_in', 'Signing in…') : t('auth.login_button', 'Sign In')}
                     </button>
+
+                    {isSandboxMode() && (
+                      <div className="mt-3 rounded-lg border border-primary/30 bg-primary/10 p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-primary">
+                          <span>Sandbox Demo Mode</span>
+                          <span className="font-mono text-[10px] opacity-80">Local Test Data</span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={async () => {
+                            setEmail('demo@surokkha.test');
+                            setPassword('sandbox123');
+                            setIsSubmitting(true);
+                            try {
+                              await login('demo@surokkha.test', 'sandbox123');
+                              toast.success('Signed in with Sandbox Owner test session');
+                              navigate('/sites');
+                            } catch (err) {
+                              showError(err?.message || 'Sandbox login failed');
+                            } finally {
+                              setIsSubmitting(false);
+                            }
+                          }}
+                          className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-background/80 px-3 text-xs font-semibold text-foreground transition-colors hover:bg-primary hover:text-primary-foreground cursor-pointer"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          <span>Enter Sandbox as Owner (Test Data)</span>
+                        </button>
+                      </div>
+                    )}
                   </form>
 
                   <div className="mt-3 flex justify-center">

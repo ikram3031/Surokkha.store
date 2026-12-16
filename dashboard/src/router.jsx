@@ -1,15 +1,10 @@
 import { useAuth } from '@/lib/auth-context';
 import { hasMenuAccess } from '@/lib/rbac';
-import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom';
 
 // Layout
 import DashboardLayout from './layouts/dashboardLayout';
 import AdminLayout from './layouts/adminLayout';
-import BlogLayout from './layouts/blogLayout';
-import AnalyticsLayout from './layouts/analyticsLayout';
-import FinanceLayout from './layouts/financeLayout';
-import InventoryLayout from './layouts/inventoryLayout';
-import SettingsLayout from './layouts/settingsLayout';
 
 // Auth & Onboarding
 import Login from './pages/auth/login';
@@ -44,6 +39,8 @@ import RedxCourierSettingsPage from './pages/dashboard/settings/redxCourier';
 import SmtpSettingsPage from './pages/dashboard/settings/smtpSettings';
 import BusinessSettingsPage from './pages/dashboard/settings/businessSettings';
 import WhiteLabelSettingsPage from './pages/dashboard/settings/whiteLabelSettings';
+import SitesOverviewPage from './pages/sites/SitesOverviewPage';
+import SiteDetailPage from './pages/sites/SiteDetailPage';
 import R2StorageSettingsPage from './pages/dashboard/settings/r2StorageSettings';
 import PlexiviaSyncSettingsPage from './pages/dashboard/settings/plexiviaSyncSettings';
 import TemplatesPage from './pages/dashboard/templates/index';
@@ -1112,6 +1109,33 @@ const blogRoutes = [
   { path: '*', element: <NotFound /> },
 ];
 
+const sitesRoutes = [
+  {
+    index: true,
+    element: (
+      <RoleGuard menuKey="settings.business">
+        <SitesOverviewPage />
+      </RoleGuard>
+    ),
+  },
+  {
+    path: ':slug',
+    element: (
+      <RoleGuard menuKey="settings.business">
+        <SiteDetailPage />
+      </RoleGuard>
+    ),
+  },
+  { path: '*', element: <NotFound /> },
+];
+
+// Guards a nested workspace route branch with a shared RoleGuard menu key
+const WorkspaceOutletGuard = ({ menuKey }) => (
+  <RoleGuard menuKey={menuKey}>
+    <Outlet />
+  </RoleGuard>
+);
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -1128,49 +1152,50 @@ export const router = createBrowserRouter([
     errorElement: <RouteErrorElement />,
   },
   {
-    path: '/dashboard',
     element: <DashboardLayout />,
     errorElement: <RouteErrorElement />,
-    children: dashboardRoutes,
+    children: [
+      {
+        path: '/dashboard',
+        children: dashboardRoutes,
+      },
+      {
+        path: '/sites',
+        children: sitesRoutes,
+      },
+      {
+        path: '/finance',
+        children: financeRoutes,
+      },
+      {
+        path: '/settings',
+        children: settingsRoutes,
+      },
+      {
+        path: '/analytics',
+        element: <WorkspaceOutletGuard menuKey="products.list" />,
+        HydrateFallback: () => null,
+        children: analyticsRoutes,
+      },
+      {
+        path: '/inventory',
+        element: <WorkspaceOutletGuard menuKey="inventory" />,
+        HydrateFallback: () => null,
+        children: inventoryRoutes,
+      },
+      {
+        path: '/blog',
+        element: <WorkspaceOutletGuard menuKey="blog" />,
+        HydrateFallback: () => null,
+        children: blogRoutes,
+      },
+    ],
   },
   {
     path: '/admin',
     element: <AdminLayout />,
     errorElement: <RouteErrorElement />,
-    children: dashboardRoutes
-  },
-  {
-    path: '/finance',
-    element: <FinanceLayout />,
-    errorElement: <RouteErrorElement />,
-    children: financeRoutes,
-  },
-  {
-    path: '/settings',
-    element: <SettingsLayout />,
-    errorElement: <RouteErrorElement />,
-    children: settingsRoutes,
-  },
-  {
-    path: '/analytics',
-    element: <AnalyticsLayout />,
-    errorElement: <RouteErrorElement />,
-    HydrateFallback: () => null,
-    children: analyticsRoutes,
-  },
-  {
-    path: '/inventory',
-    element: <InventoryLayout />,
-    errorElement: <RouteErrorElement />,
-    HydrateFallback: () => null,
-    children: inventoryRoutes,
-  },
-  {
-    path: '/blog',
-    element: <BlogLayout />,
-    errorElement: <RouteErrorElement />,
-    HydrateFallback: () => null,
-    children: blogRoutes,
+    children: dashboardRoutes,
   },
   {
     path: '*',

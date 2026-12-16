@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, getWebSocketUrl } from '@/lib/api-client';
+import { isSandboxMode } from '@/lib/sandbox';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,7 +25,7 @@ export const NotificationBell = () => {
 
   // Real-time WebSocket connection for live notification alerts
   useEffect(() => {
-    if (!user) return;
+    if (!user || isSandboxMode()) return;
     let ws = null;
     let reconnectTimeout = null;
 
