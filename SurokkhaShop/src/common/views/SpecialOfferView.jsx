@@ -9,84 +9,50 @@ import { forgotPassword, verifyEmail } from '../utils/customerAuth';
 import { trackSitePage, trackProductEvents } from '../utils/analytics';
 import { sendOrder, trackOrderPlaced, useCheckoutLead, trackViewContent, trackAddToCart, trackInitiateCheckout, trackClickedPurchase } from '../checkout-core';
 
-const PACKS = [
-  {
-    key: '12',
-    did: 'd5a81e97721c8101',
-    slug: 'mo-smart-pack-18-pcs',
-    name: 'MO 3-in-1 Smart Pack (12 Pcs)',
-    titleBn: '১২ পিস',
-    boxLabelBn: '১২ পিসের বক্স',
-    subBn: 'MO White ৪ + MO Pink ৪ + MO Blue ৪',
-    perVariant: 4,
-    pcs: 12,
-    regularPrice: 540,
-    offerPrice: 450,
-    freeDelivery: false,
-    maxQty: 5,
-  },
-  {
-    key: '18',
-    did: 'd5a81e97721c8101',
-    slug: 'mo-smart-pack-18-pcs',
-    name: 'MO 3-in-1 Smart Pack (18 Pcs)',
-    titleBn: '১৮ পিস',
-    boxLabelBn: '১৮ পিসের বক্স',
-    subBn: 'MO White ৬ + MO Pink ৬ + MO Blue ৬',
-    perVariant: 6,
-    pcs: 18,
-    regularPrice: 810,
-    offerPrice: 640,
-    freeDelivery: true,
-    maxQty: 5,
-  },
-  {
-    key: '24',
-    did: 'd5a81e97721c8101',
-    slug: 'mo-smart-pack-18-pcs',
-    name: 'MO 3-in-1 Smart Pack (24 Pcs)',
-    titleBn: '২৪ পিস',
-    boxLabelBn: '২৪ পিসের বক্স',
-    subBn: 'MO White ৮ + MO Pink ৮ + MO Blue ৮',
-    perVariant: 8,
-    pcs: 24,
-    regularPrice: 1080,
-    offerPrice: 810,
-    freeDelivery: false,
-    maxQty: 5,
-  },
-  {
-    key: '30',
-    did: 'd5a81e97721c8101',
-    slug: 'mo-smart-pack-18-pcs',
-    name: 'MO 3-in-1 Smart Pack (30 Pcs)',
-    titleBn: '৩০ পিস',
-    boxLabelBn: '৩০ পিসের বক্স',
-    subBn: 'MO White ১০ + MO Pink ১০ + MO Blue ১০',
-    perVariant: 10,
-    pcs: 30,
-    regularPrice: 1350,
-    offerPrice: 945,
-    freeDelivery: false,
-    maxQty: 5,
-  },
-];
-
-const ADDONS = [
-  { key: 'care', did: '5f3afc27eaaef962', catalogDid: '11eb298f7d513e33', slug: 'moisture-care-50g', name: 'Moisture Care', fullName: 'Soothing Moisture Care 50g', pcs: 1, price: 330, img: 'skh-i-care', color: '#0ea5e9', itemType: 'item', size: '50g Tube' },
-];
-
-// The neutral name and id Meta sees for every add-on, so no product names reach the pixel
-const META_ADDON_NAME = 'Gift Combo Add-on';
-const metaAddonId = (a) => a.catalogDid || a.did || a.sku;
-const EMPTY_ADDONS = Object.fromEntries(ADDONS.map((a) => [a.key, 0]));
-
-const DEFAULT_PACK = PACKS[1];
+const PACK_SLUGS = ['sm-12', 'sm-15', 'sm-18', 'ultimate-30'];
+const DEFAULT_PACK_SLUG = 'sm-18';
+const ADDON_SLUGS = ['care-bundle'];
+const FREE_DELIVERY_SLUGS = new Set(['sm-18']);
 const MAX_ADDON = 5;
 const FREE_DELIVERY_MIN = 1500;
 const WHATSAPP = '8801600905774';
 const PHONE_DISPLAY = '01600-905774';
 const DISTRICT_NAMES = DISTRICTS.map((d) => d.name).sort((a, b) => a.localeCompare(b));
+
+// Resolves a product image path from the API into an absolute URL
+const resolveImg = (raw, base) => {
+  if (!raw) return '';
+  return /^https?:/.test(raw) ? raw : `${base}/${String(raw).replace(/^\//, '')}`;
+};
+
+// Maps a raw API product document into a normalized Smart Pack option
+const mapLivePack = (p, base) => {
+  const regularPrice = Number(p?.price) || 0;
+  const rawOffer = Number(p?.offerPrice);
+  const offerPrice = rawOffer > 0 && rawOffer < regularPrice ? rawOffer : regularPrice;
+  const pcsMatch = String(p?.name || '').match(/(\d+)\s*pcs/i);
+  const pcs = pcsMatch ? Number(pcsMatch[1]) : 1;
+  const perVariant = Math.floor(pcs / 3);
+  const inStock = !['outofstock', 'out_of_stock'].includes(String(p?.stockStatus || '').toLowerCase());
+  return {
+    key: p.slug || p.did,
+    did: p.did,
+    slug: p.slug || p.did,
+    name: p.name || p.slug,
+    titleBn: `${bn(pcs)} পিস`,
+    boxLabelBn: `${bn(pcs)} পিসের বক্স`,
+    subBn: perVariant > 0 ? `MO White ${bn(perVariant)} + MO Pink ${bn(perVariant)} + MO Blue ${bn(perVariant)}` : p.name,
+    pcs,
+    regularPrice,
+    offerPrice,
+    price: offerPrice,
+    freeDelivery: FREE_DELIVERY_SLUGS.has(p.slug),
+    maxQty: 5,
+    image: resolveImg(p?.thumbnailUrl || p?.featuredImage || p?.mainImage || p?.imageUrl, base),
+    color: '#0ea5e9',
+    inStock,
+  };
+};
 
 // Converts western digits in a value to Bangla digits
 const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
@@ -123,14 +89,15 @@ const SPAM_PHONE_MSG = 'আপনার এই নম্বরটি আমা�
 const FAKE_PHONE_MSG = 'অনুগ্রহ করে অন্য একটি বৈধ ফোন নম্বর ব্যবহার করুন।';
 
 // Records one Smart Pack view per visitor per 30 minutes in the dashboard product funnel
-const trackSmartPackView = () => {
-  const key = `_sk_pv_${DEFAULT_PACK.slug}`;
+const trackSmartPackView = (pack) => {
+  if (!pack?.slug) return;
+  const key = `_sk_pv_${pack.slug}`;
   try {
     const last = Number(window.sessionStorage.getItem(key) || 0);
     if (last && Date.now() - last < 30 * 60 * 1000) return;
     window.sessionStorage.setItem(key, String(Date.now()));
   } catch (_) { return; }
-  trackProductEvents([{ eventType: 'view', productKey: DEFAULT_PACK.slug, productName: DEFAULT_PACK.name }]);
+  trackProductEvents([{ eventType: 'view', productKey: pack.slug, productName: pack.name }]);
 };
 
 // Builds a WhatsApp chat link with a prefilled message
@@ -176,12 +143,14 @@ const Stack = ({ cls, img }) => (
 
 const EMPTY_FORM = { name: '', phone: '', email: '', district: '', address: '', note: '' };
 
-// Standalone MO Smart Pack campaign page with multi-pack options, add-ons, and OTP discount verification
+// Standalone MO Smart Pack campaign page with live catalog packs, add-ons, and OTP discount verification
 const SpecialOfferView = () => {
   useCampaignFonts();
-  const [packKey, setPackKey] = useState('18');
+  const [packs, setPacks] = useState([]);
+  const [addons, setAddons] = useState([]);
+  const [packKey, setPackKey] = useState(DEFAULT_PACK_SLUG);
   const [qty, setQty] = useState(1);
-  const [addonQty, setAddonQty] = useState(EMPTY_ADDONS);
+  const [addonQty, setAddonQty] = useState({});
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
@@ -196,16 +165,43 @@ const SpecialOfferView = () => {
   const [showSticky, setShowSticky] = useState(false);
   const startedRef = useRef(false);
   const cartedRef = useRef(false);
+  const trackedViewRef = useRef(false);
   const heroRef = useRef(null);
   const orderRef = useRef(null);
   const fieldRefs = useRef({});
   const touchedRef = useRef({});
 
-  const activePack = PACKS.find((p) => p.key === packKey) || DEFAULT_PACK;
+  useEffect(() => {
+    const base = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.shop').replace(/\/$/, '');
+    fetch(`${base}/api/v1/products?limit=100`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const list = json?.data || [];
+        const bySlug = new Map(list.map((p) => [p.slug, p]));
+        const livePacks = PACK_SLUGS
+          .map((slug) => bySlug.get(slug))
+          .filter(Boolean)
+          .map((p) => mapLivePack(p, base))
+          .filter((p) => p.inStock);
+        const liveAddons = ADDON_SLUGS
+          .map((slug) => bySlug.get(slug))
+          .filter(Boolean)
+          .map((p) => mapLivePack(p, base))
+          .filter((p) => p.inStock);
+        setPacks(livePacks);
+        setAddons(liveAddons);
+        if (livePacks.length > 0 && !livePacks.some((p) => p.key === DEFAULT_PACK_SLUG)) {
+          setPackKey(livePacks[0].key);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const activePack = packs.find((p) => p.key === packKey) || packs[0] || { key: '', did: '', slug: '', name: 'MO 3-in-1 Smart Pack', pcs: 0, regularPrice: 0, offerPrice: 0, freeDelivery: false, maxQty: 5 };
   const phoneBlocked = blockedPhone && blockedPhone.phone === cleanPhone(form.phone) ? blockedPhone : null;
 
-  const addonTotal = ADDONS.reduce((s, a) => s + addonQty[a.key] * a.price, 0);
-  const addonPcs = ADDONS.reduce((s, a) => s + addonQty[a.key] * a.pcs, 0);
+  const addonTotal = addons.reduce((s, a) => s + (addonQty[a.key] || 0) * a.price, 0);
+  const addonPcs = addons.reduce((s, a) => s + (addonQty[a.key] || 0) * a.pcs, 0);
   const sub = qty * activePack.offerPrice + addonTotal;
   const isFreeDelivery = Boolean(activePack.freeDelivery || sub >= FREE_DELIVERY_MIN);
   const hasDeliveryInfo = Boolean(form.district && form.address.trim());
@@ -223,19 +219,26 @@ const SpecialOfferView = () => {
     thana: '',
     cartTotal: total,
     items: [
-      { slug: activePack.slug, name: activePack.name, quantity: qty, unitPrice: activePack.offerPrice },
-      ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({ slug: a.slug || a.sku, name: a.fullName, quantity: addonQty[a.key], unitPrice: a.price })),
+      ...(activePack.did ? [{ slug: activePack.slug, name: activePack.name, quantity: qty, unitPrice: activePack.offerPrice }] : []),
+      ...addons.filter((a) => (addonQty[a.key] || 0) > 0).map((a) => ({ slug: a.slug, name: a.name, quantity: addonQty[a.key], unitPrice: a.price })),
     ],
   });
-  useCheckoutLead(() => leadRef.current(), [form.name, form.phone, form.email, form.address, form.district, packKey, qty, addonQty], submittingRef);
+  useCheckoutLead(() => leadRef.current(), [form.name, form.phone, form.email, form.address, form.district, packKey, qty, addonQty, activePack, addons], submittingRef);
 
   const waOrderLink = useMemo(() => waLink(`আমি ${activePack.name} অর্ডার করতে চাই।`), [activePack.name]);
 
   useEffect(() => {
     trackSitePage('special-offer');
-    trackSmartPackView();
-    trackViewContent({ id: DEFAULT_PACK.did, slug: DEFAULT_PACK.slug, name: DEFAULT_PACK.name, price: DEFAULT_PACK.offerPrice });
   }, []);
+
+  useEffect(() => {
+    if (!packs.length || trackedViewRef.current) return;
+    const def = packs.find((p) => p.key === DEFAULT_PACK_SLUG) || packs[0];
+    if (!def?.did) return;
+    trackedViewRef.current = true;
+    trackSmartPackView(def);
+    trackViewContent({ id: def.did, slug: def.slug, name: def.name, price: def.offerPrice });
+  }, [packs]);
 
   useEffect(() => {
     let pastHero = false;
@@ -250,8 +253,8 @@ const SpecialOfferView = () => {
 
   // Changes one add-on count within its limits and tracks additions
   const changeAddon = (a, delta) => {
-    setAddonQty((prev) => ({ ...prev, [a.key]: Math.max(0, Math.min(MAX_ADDON, prev[a.key] + delta)) }));
-    if (delta > 0) trackAddToCart({ id: metaAddonId(a), slug: a.slug || a.sku, name: a.metaName || META_ADDON_NAME, price: a.price, qty: 1 });
+    setAddonQty((prev) => ({ ...prev, [a.key]: Math.max(0, Math.min(MAX_ADDON, (prev[a.key] || 0) + delta)) }));
+    if (delta > 0) trackAddToCart({ id: a.did, slug: a.slug, name: a.name, price: a.price, qty: 1 });
   };
 
   // Selects a pack option from the box breakdown section and scrolls to checkout
@@ -292,13 +295,13 @@ const SpecialOfferView = () => {
 
   // Lists the current order lines for the pixel, Conversions API and product funnel events
   const trackLines = () => [
-    { id: activePack.did, slug: activePack.slug, name: activePack.name, price: activePack.offerPrice, qty },
-    ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({ id: metaAddonId(a), slug: a.slug || a.sku, name: a.metaName || META_ADDON_NAME, price: a.price, qty: addonQty[a.key] })),
+    ...(activePack.did ? [{ id: activePack.did, slug: activePack.slug, name: activePack.name, price: activePack.offerPrice, qty }] : []),
+    ...addons.filter((a) => (addonQty[a.key] || 0) > 0).map((a) => ({ id: a.did, slug: a.slug, name: a.name, price: a.price, qty: addonQty[a.key] })),
   ];
 
   // Fires AddToCart for the main pack the first time any order button is pressed
   const onOrderClick = () => {
-    if (cartedRef.current) return;
+    if (cartedRef.current || !activePack.did) return;
     cartedRef.current = true;
     trackAddToCart({ id: activePack.did, slug: activePack.slug, name: activePack.name, price: activePack.offerPrice, qty: 1 });
   };
@@ -334,15 +337,15 @@ const SpecialOfferView = () => {
 
   // Builds the order line items for the backend
   const buildItems = () => [
-    { productDid: activePack.did, itemType: 'product', name: activePack.name, quantity: qty, unitPrice: activePack.offerPrice, size: `${activePack.pcs} Pcs Special Offer` },
-    ...ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => ({
-      ...(a.did ? { productDid: a.did } : { sku: a.sku }), itemType: a.itemType || 'product', name: a.fullName, quantity: addonQty[a.key], unitPrice: a.price, size: a.size || 'Special Offer Add-on (2 Pcs)',
+    ...(activePack.did ? [{ productDid: activePack.did, itemType: 'product', name: activePack.name, quantity: qty, unitPrice: activePack.offerPrice, size: `${activePack.pcs} Pcs Special Offer` }] : []),
+    ...addons.filter((a) => (addonQty[a.key] || 0) > 0).map((a) => ({
+      productDid: a.did, itemType: 'product', name: a.name, quantity: addonQty[a.key], unitPrice: a.price, size: 'Special Offer Add-on',
     })),
   ];
 
   // Builds a WhatsApp fallback message from the current order
   const fallbackLink = (v) => waLink(
-    `অর্ডার: ${activePack.name} × ${qty}${ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => `\n+ ${a.fullName} × ${addonQty[a.key]}`).join('')}\nনাম: ${v.name}\nফোন: ${v.phone}\nইমেইল: ${v.email}\nজেলা: ${v.district}\nঠিকানা: ${v.address}\nমোট: ৳${total}`,
+    `অর্ডার: ${activePack.name} × ${qty}${addons.filter((a) => (addonQty[a.key] || 0) > 0).map((a) => `\n+ ${a.name} × ${addonQty[a.key]}`).join('')}\nনাম: ${v.name}\nফোন: ${v.phone}\nইমেইল: ${v.email}\nজেলা: ${v.district}\nঠিকানা: ${v.address}\nমোট: ৳${total}`,
   );
 
   // Sends the order to the shop order API and triggers membership OTP verification email
@@ -383,13 +386,13 @@ const SpecialOfferView = () => {
       if (!result.ok) throw new Error(result.message);
       const { orderNumber } = result;
       const json = { data: result.data };
-      if (orderNumber) {
+      if (orderNumber && activePack.did) {
         const items = { [activePack.did]: qty };
         const products = { [activePack.did]: { did: activePack.did, slug: activePack.slug, name: activePack.name, price: activePack.offerPrice } };
-        ADDONS.forEach((a) => {
-          if (addonQty[a.key] > 0) {
-            items[metaAddonId(a)] = addonQty[a.key];
-            products[metaAddonId(a)] = { did: metaAddonId(a), slug: a.slug || a.sku, name: a.metaName || META_ADDON_NAME, price: a.price };
+        addons.forEach((a) => {
+          if ((addonQty[a.key] || 0) > 0) {
+            items[a.did] = addonQty[a.key];
+            products[a.did] = { did: a.did, slug: a.slug, name: a.name, price: a.price };
           }
         });
         trackOrderPlaced({
@@ -417,7 +420,7 @@ const SpecialOfferView = () => {
       setForm(EMPTY_FORM);
       touchedRef.current = {};
       setQty(1);
-      setAddonQty(EMPTY_ADDONS);
+      setAddonQty({});
     } catch (err) {
       setFailed(fallbackLink(v));
     } finally {
@@ -538,7 +541,7 @@ const SpecialOfferView = () => {
                   </div>
                 </div>
                 <div className="box-options">
-                  {PACKS.map((p) => {
+                  {packs.map((p) => {
                     const save = Math.max(0, p.regularPrice - p.offerPrice);
                     const pct = p.regularPrice > 0 ? Math.round((save / p.regularPrice) * 100) : 0;
                     return (
@@ -587,7 +590,7 @@ const SpecialOfferView = () => {
                 <div className="pack-pick">
                   <div className="pack-pick-head">প্যাক অপশন বেছে নিন <small>(যেকোনো ১টি)</small></div>
                   <div className="pack-list">
-                    {PACKS.map((p) => {
+                    {packs.map((p) => {
                       const active = packKey === p.key;
                       const save = Math.max(0, p.regularPrice - p.offerPrice);
                       const pct = p.regularPrice > 0 ? Math.round((save / p.regularPrice) * 100) : 0;
@@ -616,31 +619,33 @@ const SpecialOfferView = () => {
                     <button type="button" aria-label="বাড়ান" onClick={() => setQty((q) => Math.min(activePack.maxQty, q + 1))}>+</button>
                   </div>
                 </div>
-                <div className="addons">
-                  <div className="addons-head">সাথে আরও নিন <small>অফার মূল্যে</small></div>
-                  <div className="addon-list">
-                    {ADDONS.map((a) => {
-                      const n = addonQty[a.key];
-                      return (
-                        <div key={a.key} className={`addon${n > 0 ? ' on' : ''}`}>
-                          <div className={`addon-img skh-img ${a.img || ''}`} style={a.img ? undefined : { background: a.color }} />
-                          <div><div className="addon-name"><i style={{ background: a.color }} />{a.name}</div><div className="addon-meta">+{bn(a.pcs)} পিস · {tk(a.price)}</div></div>
-                          <div>
-                            {n === 0
-                              ? <button type="button" className="addon-add" onClick={() => changeAddon(a, 1)}>+ যোগ করুন</button>
-                              : (
-                                <div className="qty-ctl">
-                                  <button type="button" aria-label="কমান" onClick={() => changeAddon(a, -1)}>−</button>
-                                  <output>{bn(n)}</output>
-                                  <button type="button" aria-label="বাড়ান" onClick={() => changeAddon(a, 1)}>+</button>
-                                </div>
-                              )}
+                {addons.length > 0 && (
+                  <div className="addons">
+                    <div className="addons-head">সাথে আরও নিন <small>অফার মূল্যে</small></div>
+                    <div className="addon-list">
+                      {addons.map((a) => {
+                        const n = addonQty[a.key] || 0;
+                        return (
+                          <div key={a.key} className={`addon${n > 0 ? ' on' : ''}`}>
+                            <div className="addon-img" style={a.image ? { backgroundImage: `url('${a.image}')`, backgroundSize: 'cover', backgroundPosition: 'center' } : { background: a.color }} />
+                            <div><div className="addon-name"><i style={{ background: a.color }} />{a.name}</div><div className="addon-meta">{bn(a.pcs)} পিস · {tk(a.price)}</div></div>
+                            <div>
+                              {n === 0
+                                ? <button type="button" className="addon-add" onClick={() => changeAddon(a, 1)}>+ যোগ করুন</button>
+                                : (
+                                  <div className="qty-ctl">
+                                    <button type="button" aria-label="কমান" onClick={() => changeAddon(a, -1)}>−</button>
+                                    <output>{bn(n)}</output>
+                                    <button type="button" aria-label="বাড়ান" onClick={() => changeAddon(a, 1)}>+</button>
+                                  </div>
+                                )}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
                 <div className="lines">
                   <div className="line">
                     <span>দাম ({bn(qty)} × {tk(activePack.offerPrice)})</span>
@@ -652,8 +657,8 @@ const SpecialOfferView = () => {
                       <b>{tk(qty * (activePack.regularPrice - activePack.offerPrice))}</b>
                     </div>
                   )}
-                  {ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => (
-                    <div key={a.key} className="line line-add"><span>{a.name} {bn(addonQty[a.key] * a.pcs)} পিস</span><b>{tk(addonQty[a.key] * a.price)}</b></div>
+                  {addons.filter((a) => (addonQty[a.key] || 0) > 0).map((a) => (
+                    <div key={a.key} className="line line-add"><span>{a.name} × {bn(addonQty[a.key])}</span><b>{tk(addonQty[a.key] * a.price)}</b></div>
                   ))}
                   <div className="line"><span>মোট পিস</span><b>{bn(qty * activePack.pcs + addonPcs)} পিস</b></div>
                   {isFreeDelivery ? (

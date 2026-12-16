@@ -14,15 +14,20 @@ if (typeof window !== 'undefined') {
   }, true);
 }
 
-// Loads a standalone campaign page on /special-offer, /combo-offer, or /offer, otherwise the full shop app with its global styles
+const LANDING_ONLY_MODE = true
+
 const boot = async () => {
-  const Root = currentPath === '/special-offer'
-    ? (await import('../common/views/SpecialOfferView.jsx')).default
-    : currentPath === '/combo-offer'
-      ? (await import('../common/views/combo-offer/ComboOfferView.jsx')).default
-      : currentPath === '/offer'
-        ? (await Promise.all([import('../common/offer-landing/OfferLandingPage.tsx'), import('../common/index.css')]))[0].default
-        : (await Promise.all([import('../common/App.jsx'), import('../common/index.css')]))[0].default
+  const Root = LANDING_ONLY_MODE
+    ? currentPath === ''
+      ? (await Promise.all([import('../common/offer-landing/OfferLandingPage.tsx'), import('../common/index.css')]))[0].default
+      : (await Promise.all([import('../common/views/ForbiddenView.jsx'), import('../common/index.css')]))[0].default
+    : currentPath === '/special-offer'
+      ? (await import('../common/views/SpecialOfferView.jsx')).default
+      : currentPath === '/combo-offer'
+        ? (await import('../common/views/combo-offer/ComboOfferView.jsx')).default
+        : currentPath === '/offer'
+          ? (await Promise.all([import('../common/offer-landing/OfferLandingPage.tsx'), import('../common/index.css')]))[0].default
+          : (await Promise.all([import('../common/App.jsx'), import('../common/index.css')]))[0].default
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <Root />

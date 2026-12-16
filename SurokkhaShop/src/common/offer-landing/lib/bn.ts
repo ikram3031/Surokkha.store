@@ -10,5 +10,5 @@ export function bn(n: number | string): string {
 
 /** Format a number as a taka amount, e.g. taka(1250) -> "৳১,২৫০". */
 export function taka(n: number): string {
-  return '৳' + bn(Number(n).toLocaleString('en-IN'))
+  return '৳' + Number(n).toLocaleString('en-IN')
 }

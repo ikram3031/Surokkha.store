@@ -1,14 +1,16 @@
 {
   "singles": [
-    "b9de8b186df2b554",
-    "788b855254ac89fa",
-    "68c019a9c15c38dc"
-  ],
-  "focused": [
-    "3c9a5f2e8b1d704e",
-    "11eb298f7d513e33"
+    "1c281a3c6f8994c8",
+    "5776527eb506622e"
   ],
   "combos": [
+    "b7b50f02e459d650",
+    "7895e30f5a3e922a",
+    "855cf887fda956ad",
+    "11660f3830f449eb"
+  ],
+  "mixCombos": [
+    "3c9a5f2e8b1d704e",
     "d5a81e97721c8101",
     "e18896899f0a2ccc",
     "a643de69fdd23884",
@@ -18,15 +20,20 @@
   ],
   "displayOverrides": {
     "b9de8b186df2b554": { "displayName": "MO Micro Texture (10 Pcs)", "pieces": 10 },
-    "68c019a9c15c38dc": { "displayName": "MO Ultra White (10 Pcs)", "pieces": 10 },
-    "788b855254ac89fa": { "displayName": "MO Micro Thin (10 Pcs)", "pieces": 10 },
-    "3c9a5f2e8b1d704e": { "displayName": "3 in 1 Combo (30 Pcs)", "pieces": 30 },
-    "11eb298f7d513e33": { "displayName": "Care Bundle (20 Pcs + 50g)", "pieces": 20 },
+    "788b855254ac89fa": { "displayName": "MO Blue Pack (10 Pcs)", "pieces": 10 },
+    "68c019a9c15c38dc": { "displayName": "MO White Pack (10 Pcs)", "pieces": 10 },
+    "3c9a5f2e8b1d704e": { "displayName": "Ultimate 3-in-1 Combo (30 Pcs)", "pieces": 30 },
+    "b7b50f02e459d650": { "displayName": "30 Pcs Combo: MO Blue", "pieces": 30 },
+    "7895e30f5a3e922a": { "displayName": "30 Pcs Combo: MO White", "pieces": 30 },
     "d5a81e97721c8101": { "displayName": "MO 3 in 1 Smart Pack (18 Pcs)", "pieces": 18 },
     "e18896899f0a2ccc": { "displayName": "MO 3 in 1 Smart Pack (15 Pcs)", "pieces": 15 },
     "a643de69fdd23884": { "displayName": "MO 3 in 1 Smart Pack (12 Pcs)", "pieces": 12 },
     "05e9a03a6e1ea4ef": { "displayName": "Ultra White & Micro Texture (20 Pcs)", "pieces": 20 },
     "18e35e377e236b01": { "displayName": "Micro Thin & Micro Texture (20 Pcs)", "pieces": 20 },
-    "a8c164d32f903605": { "displayName": "Micro Thin & Ultra White (20 Pcs)", "pieces": 20 }
+    "a8c164d32f903605": { "displayName": "Micro Thin & Ultra White (20 Pcs)", "pieces": 20 },
+    "855cf887fda956ad": { "displayName": "20 Pcs Combo: MO White", "pieces": 20 },
+    "11660f3830f449eb": { "displayName": "20 Pcs Combo: MO Blue", "pieces": 20 },
+    "1c281a3c6f8994c8": { "displayName": "15 Pcs Combo: MO White", "pieces": 15 },
+    "5776527eb506622e": { "displayName": "15 Pcs Combo: MO Pink", "pieces": 15 }
   }
 }

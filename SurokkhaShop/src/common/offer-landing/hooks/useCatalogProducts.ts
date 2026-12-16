@@ -10,6 +10,8 @@ interface ApiProduct {
   did: string
   name?: string
   price?: number | null
+  offerPrice?: number | null
+  regularPrice?: number | null
   stockStatus?: string
   description?: string
   tagline?: string | null
@@ -18,7 +20,7 @@ interface ApiProduct {
   featuredImage?: string | null
   gallery?: string[]
   slug?: string
-  variants?: { size?: string; price?: number | null; sku?: string; imageUrl?: string; stockStatus?: string }[] | null
+  variants?: { size?: string; price?: number | null; offerPrice?: number | null; sku?: string; imageUrl?: string; stockStatus?: string }[] | null
 }
 
 type DisplayOverride = { displayName?: string; pieces?: number }
@@ -43,13 +45,21 @@ const extractPieces = (did: string, name: string): number | undefined => {
 const toOfferProduct = (p: ApiProduct, readyCombo = false): OfferProduct => {
   const variants = (p.variants ?? [])
     .filter((v) => v.size && v.price != null)
-    .map((v, i) => ({ id: String(i), label: v.size!, price: Number(v.price), sku: v.sku || `${p.did}-${i}`, inStock: inStock(v.stockStatus) }))
+    .map((v, i) => {
+      const vReg = Number(v.price)
+      const vOffer = v.offerPrice != null && Number(v.offerPrice) > 0 && Number(v.offerPrice) < vReg ? Number(v.offerPrice) : null
+      return { id: String(i), label: v.size!, price: vOffer ?? vReg, sku: v.sku || `${p.did}-${i}`, inStock: inStock(v.stockStatus) }
+    })
   const images = [p.thumbnailUrl, p.featuredImage, ...(p.gallery ?? []), ...(p.variants ?? []).map((v) => v.imageUrl)]
     .map((src) => resolveMediaUrl(src ?? undefined))
     .filter((src, i, all): src is string => !!src && all.indexOf(src) === i)
   const benefits = p.benefits ?? []
   const canonicalName = p.name ?? p.did
   const override = OVERRIDES[p.did]
+  const basePrice = Number(p.price ?? p.regularPrice ?? 0)
+  const liveOffer = p.offerPrice != null && Number(p.offerPrice) > 0 && Number(p.offerPrice) < basePrice ? Number(p.offerPrice) : null
+  const effectivePrice = variants.length ? Math.min(...variants.map((v) => v.price)) : (liveOffer ?? basePrice)
+  const regularPrice = liveOffer != null ? basePrice : undefined
   return {
     id: p.did,
     apiId: p.id ?? p._id ?? '',
@@ -62,7 +72,8 @@ const toOfferProduct = (p: ApiProduct, readyCombo = false): OfferProduct => {
     pieces: extractPieces(p.did, canonicalName),
     desc: p.tagline || plain(p.description).slice(0, 90),
     details: benefits.map((b) => b.title ?? '').filter(Boolean).slice(0, 4),
-    price: variants.length ? Math.min(...variants.map((v) => v.price)) : Number(p.price ?? 0),
+    price: effectivePrice,
+    regularPrice,
     inStock: variants.length ? variants.some((v) => v.inStock) : inStock(p.stockStatus),
     art: 'box',
     c1: '#F4919F',
@@ -74,11 +85,13 @@ const toOfferProduct = (p: ApiProduct, readyCombo = false): OfferProduct => {
   }
 }
 
-// Loads all curated /offer products in a single API call and groups them into singles, focused 50% combos, and selective combos
+const discountPctOf = (p: OfferProduct) =>
+  p.regularPrice && p.regularPrice > p.price ? Math.round(((p.regularPrice - p.price) / p.regularPrice) * 100) : 0
+
 export const useOfferCatalog = () => {
-  const [singleProducts, setSingleProducts] = useState<OfferProduct[]>([])
-  const [focusedProducts, setFocusedProducts] = useState<OfferProduct[]>([])
+  const [bestDealProducts, setBestDealProducts] = useState<OfferProduct[]>([])
   const [comboProducts, setComboProducts] = useState<OfferProduct[]>([])
+  const [singleProducts, setSingleProducts] = useState<OfferProduct[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -100,13 +113,41 @@ export const useOfferCatalog = () => {
             .map((p) => toOfferProduct(p, readyCombo))
             .filter((p) => p.inStock)
 
-        setSingleProducts(pickList(picks.singles, false))
-        setFocusedProducts(pickList(picks.focused, true))
-        setComboProducts(pickList(picks.combos, true))
+        const mixPool = pickList(picks.mixCombos, true)
+        const comboPool = pickList(picks.combos, true)
+        const allCombos = [...mixPool, ...comboPool.filter((c) => !mixPool.some((m) => m.id === c.id))]
+        const discounts = allCombos.map(discountPctOf)
+        const maxDiscount = discounts.length ? Math.max(...discounts) : 0
+        const minDiscount = discounts.length ? Math.min(...discounts) : 0
+
+        if (maxDiscount - minDiscount >= 3) {
+          const threshold = Math.max(30, maxDiscount - 2)
+          const topDeals = allCombos
+            .filter((p) => discountPctOf(p) >= threshold)
+            .sort((a, b) => discountPctOf(b) - discountPctOf(a) || b.price - a.price)
+          const midCombos = allCombos
+            .filter((p) => discountPctOf(p) < threshold)
+            .sort((a, b) => discountPctOf(b) - discountPctOf(a) || b.price - a.price)
+          setBestDealProducts(topDeals)
+          setComboProducts(midCombos)
+        } else {
+          setBestDealProducts(mixPool)
+          setComboProducts(comboPool)
+        }
+
+        const singles = pickList(picks.singles, false).sort((a, b) => a.price - b.price)
+        setSingleProducts(singles)
         setLoading(false)
       })
     return () => controller.abort()
   }, [])
 
-  return { singleProducts, focusedProducts, comboProducts, loading }
+  return {
+    bestDealProducts,
+    comboProducts,
+    singleProducts,
+    mixComboProducts: bestDealProducts,
+    focusedProducts: [] as OfferProduct[],
+    loading,
+  }
 }

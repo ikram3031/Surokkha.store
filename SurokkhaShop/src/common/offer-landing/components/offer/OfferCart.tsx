@@ -1,18 +1,15 @@
 import { useState } from 'react'
-import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react'
-import { Button } from '@offer/components/ui/button'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@offer/components/ui/sheet'
+import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag, ShoppingCart, Trash2, Truck, X } from 'lucide-react'
+import { Sheet, SheetContent, SheetTitle } from '@offer/components/ui/sheet'
 import { bn, taka } from '@offer/lib/bn'
 import { L } from '@offer/lib/i18n'
 
 export interface CartLine {
   key: string
   name: string
-  /** variant label or pack name, shown under the name */
   sub?: string
   image?: string
   qty: number
-  /** line total */
   amount: number
   onDec: () => void
   onInc: () => void
@@ -24,129 +21,193 @@ interface Props {
   count: number
   subtotal: number
   discount: number
-  /** current tier percentage, if any */
   discountPercent?: number
   shipping: number
-  /** false until the customer has chosen where it is delivered */
   addressKnown: boolean
   total: number
   onCheckout: () => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  hideFab?: boolean
 }
 
-/** Floating cart button on the left edge; opens a panel with the whole order, editable. */
-export function OfferCart({ lines, count, subtotal, discount, discountPercent, shipping, addressKnown, total, onCheckout }: Props) {
-  const [open, setOpen] = useState(false)
+const FREE_DELIVERY_THRESHOLD = 1000
+
+// Renders the slide-over offer cart drawer and optional floating trigger button
+export const OfferCart = ({
+  lines,
+  count,
+  subtotal,
+  discount,
+  discountPercent,
+  shipping,
+  addressKnown,
+  total,
+  onCheckout,
+  open: controlledOpen,
+  onOpenChange,
+  hideFab = false,
+}: Props) => {
+  const [internalOpen, setInternalOpen] = useState(false)
+  const open = controlledOpen !== undefined ? controlledOpen : internalOpen
+  const setOpen = (next: boolean) => {
+    if (onOpenChange) onOpenChange(next)
+    else setInternalOpen(next)
+  }
+
+  const remainingForFreeDelivery = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal)
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={`${L('Open cart', 'কার্ট খুলুন')}${count ? `, ${count} ${L('items', 'আইটেম')}` : ''}`}
-        className="offer-font fixed bottom-32 right-3 z-40 flex size-12 items-center justify-center rounded-full offer-cart-fab shadow-lg ring-1 ring-rose-200 transition-transform hover:scale-105 active:scale-95 sm:right-5"
-      >
-        <ShoppingCart className="size-6" />
-        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white">
-          {bn(count)}
-        </span>
-      </button>
+      {!hideFab && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`${L('Open cart', 'কার্ট খুলুন')}${count ? `, ${count} ${L('items', 'আইটেম')}` : ''}`}
+          className="offer-font fixed bottom-32 right-3 z-40 flex size-12 items-center justify-center rounded-full offer-cart-fab shadow-lg ring-1 ring-rose-200 transition-transform hover:scale-105 active:scale-95 sm:right-5"
+        >
+          <ShoppingCart className="size-6" />
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white">
+            {bn(count)}
+          </span>
+        </button>
+      )}
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="offer-font flex w-full max-w-sm flex-col gap-0 bg-white p-0">
-          <SheetHeader className="border-b border-gray-200 px-5 py-4">
-            <SheetTitle className="text-lg font-bold">{L('Your order', 'আপনার অর্ডার')}</SheetTitle>
-          </SheetHeader>
+        <SheetContent className="offer-font relative z-20 flex h-full w-full flex-col justify-between bg-white !p-0 text-[#141112]">
+          <div className="flex items-center justify-between bg-[#A81038] px-5 py-4 text-white">
+            <div className="flex items-center gap-2.5">
+              <ShoppingBag className="size-5 shrink-0" />
+              <SheetTitle className="text-base font-extrabold text-white sm:text-lg">
+                আপনার শপিং কার্ট
+              </SheetTitle>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="কার্ট বন্ধ করুন"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white/15 text-white transition hover:bg-white/25"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
 
-          <div className="flex-1 overflow-y-auto px-5">
+          <div className="flex-1 space-y-3 overflow-y-auto p-5">
             {lines.length === 0 ? (
-              <div className="py-16 text-center text-gray-500">
-                <ShoppingCart className="mx-auto size-10 text-gray-300" />
-                <p className="mt-3">{L('Your cart is empty.', 'আপনার কার্ট বর্তমানে খালি।')}</p>
-                <Button className="mt-4 rounded-full" onClick={() => setOpen(false)}>
-                  {L('Browse products', 'প্রোডাক্ট দেখুন')}
-                </Button>
+              <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-10 text-center">
+                <ShoppingBag className="mx-auto size-10 text-gray-300" />
+                <p className="mt-3 text-sm font-bold text-gray-700">আপনার কার্ট বর্তমানে খালি</p>
+                <p className="mt-1 text-xs text-gray-500">উপরের তালিকা থেকে পছন্দের প্যাক সিলেক্ট করুন</p>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="mt-4 inline-flex cursor-pointer items-center justify-center rounded-xl bg-[#A81038] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#870B2B]"
+                >
+                  প্রোডাক্ট দেখুন
+                </button>
               </div>
             ) : (
-              <ul className="divide-y divide-gray-200">
-                {lines.map((l) => (
-                  <li key={l.key} className="flex items-center gap-3 py-3">
-                    <div className="size-14 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-100">
-                      {l.image && <img src={l.image} alt="" className="h-full w-full object-cover" />}
+              lines.map((l) => {
+                const unitPrice = l.qty > 0 ? Math.round(l.amount / l.qty) : l.amount
+                return (
+                  <div
+                    key={l.key}
+                    className="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 p-2.5"
+                  >
+                    <div className="size-12 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
+                      {l.image && <img src={l.image} alt={l.name} className="h-full w-full object-cover" />}
                     </div>
+
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-gray-900">{l.name}</p>
-                      {l.sub && <p className="truncate text-xs text-gray-400">{l.sub}</p>}
-                      <div className="mt-1.5 inline-flex items-center rounded-full border border-gray-200">
+                      <p className="truncate text-xs font-extrabold text-[#141112] sm:text-sm">{l.name}</p>
+                      {l.sub && <p className="truncate text-[11px] text-gray-500">{l.sub}</p>}
+                      <p className="mt-0.5 text-xs font-bold tabular-nums text-[#A81038]">
+                        {taka(unitPrice)} × {l.qty} = {taka(l.amount)}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="inline-flex items-center rounded-full border border-gray-200 bg-white p-0.5">
                         <button
                           type="button"
                           onClick={l.onDec}
-                          aria-label={`${l.name} ${L('decrease quantity', 'পরিমাণ কমান')}`}
-                          className="flex size-7 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100"
+                          aria-label={`${l.name} পরিমাণ কমান`}
+                          className="flex size-6 cursor-pointer items-center justify-center rounded-full text-gray-700 transition hover:bg-rose-50 hover:text-[#A81038]"
                         >
-                          <Minus className="size-3.5" />
+                          <Minus className="size-3" />
                         </button>
-                        <span className="min-w-6 text-center text-sm font-semibold tabular-nums">{bn(l.qty)}</span>
+                        <span className="min-w-5 text-center text-xs font-extrabold tabular-nums text-[#141112]">
+                          {l.qty}
+                        </span>
                         <button
                           type="button"
                           onClick={l.onInc}
-                          aria-label={`${l.name} ${L('increase quantity', 'পরিমাণ বাড়ান')}`}
-                          className="flex size-7 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100"
+                          aria-label={`${l.name} পরিমাণ বাড়ান`}
+                          className="flex size-6 cursor-pointer items-center justify-center rounded-full text-gray-700 transition hover:bg-rose-50 hover:text-[#A81038]"
                         >
-                          <Plus className="size-3.5" />
+                          <Plus className="size-3" />
                         </button>
                       </div>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-2">
-                      <p className="text-sm font-medium text-gray-900">{taka(l.amount)}</p>
+
                       <button
                         type="button"
                         onClick={l.onRemove}
-                        aria-label={`${l.name} ${L('remove', 'মুছুন')}`}
-                        className="flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-700"
+                        aria-label={`${l.name} মুছুন`}
+                        title="মুছে ফেলুন"
+                        className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-red-500 transition hover:bg-red-50 hover:text-red-600"
                       >
-                        <Trash2 className="size-3.5" /> {L('Remove', 'মুছুন')}
+                        <Trash2 className="size-4" />
                       </button>
                     </div>
-                  </li>
-                ))}
-              </ul>
+                  </div>
+                )
+              })
             )}
           </div>
 
           {lines.length > 0 && (
-            <div className="border-t border-gray-200 bg-gray-50 px-5 py-4">
-              <dl className="space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-gray-500">{L('Subtotal', 'সাবটোটাল')}</dt>
-                  <dd>{taka(subtotal)}</dd>
+            <div className="space-y-3 border-t border-gray-200 bg-gray-50 p-5">
+              <div className="space-y-1.5 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-gray-600">সাবটোটাল:</span>
+                  <span className="text-lg font-black tabular-nums text-[#A81038]">{taka(subtotal)}</span>
                 </div>
+
                 {discount > 0 && (
-                  <div className="flex justify-between">
-                    <dt className="text-gray-500">{L('Combo discount', 'কম্বো ছাড়')}{discountPercent ? ` (${bn(discountPercent)}%)` : ''}</dt>
-                    <dd className="text-emerald-600">−{taka(discount)}</dd>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-gray-500">
+                      কম্বো ছাড়{discountPercent ? ` (${bn(discountPercent)}%)` : ''}:
+                    </span>
+                    <span className="font-bold tabular-nums text-[#048A5A]">−{taka(discount)}</span>
                   </div>
                 )}
-                <div className="flex justify-between">
-                  <dt className="text-gray-500">{L('Delivery', 'ডেলিভারি')}</dt>
-                  <dd className={addressKnown ? '' : 'text-gray-500'}>
-                    {addressKnown ? taka(shipping) : L('Added after you choose your district', 'জেলা নির্বাচনের পর যোগ হবে')}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-t border-gray-200 pt-2 text-base font-semibold">
-                  <dt>{addressKnown ? L('Grand total', 'সর্বমোট প্রদেয়') : L('Total so far', 'এখন পর্যন্ত মোট')}</dt>
-                  <dd className="text-[#b80f31]">{taka(total)}</dd>
-                </div>
-              </dl>
-              <Button
-                className="mt-4 h-11 w-full rounded-full text-base"
+
+                {addressKnown && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-gray-500">ডেলিভারি:</span>
+                    <span className="font-bold tabular-nums text-gray-700">{taka(shipping)}</span>
+                  </div>
+                )}
+
+                {(discount > 0 || addressKnown) && (
+                  <div className="flex items-center justify-between border-t border-gray-200 pt-1.5 text-sm font-extrabold text-[#141112]">
+                    <span>{addressKnown ? 'সর্বমোট প্রদেয়:' : 'ছাড়ের পর মোট:'}</span>
+                    <span className="tabular-nums text-[#A81038]">{taka(total)}</span>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
                 onClick={() => {
                   setOpen(false)
-                  // let the sheet finish closing (it locks page scroll) before jumping to the form
-                  setTimeout(onCheckout, 250)
+                  onCheckout()
                 }}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#A81038] px-4 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-[#870B2B]"
               >
-                অর্ডার করুন
-              </Button>
+                <span>চেকআউট ফর্মে যান</span>
+                <ArrowRight className="size-4" />
+              </button>
             </div>
           )}
         </SheetContent>
