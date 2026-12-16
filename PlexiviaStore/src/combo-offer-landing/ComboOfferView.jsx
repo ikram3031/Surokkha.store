@@ -442,24 +442,23 @@ const ComboOfferView = () => {
             <p className="co-limited-sub">পছন্দের কম্বো বেছে নিন — ক্লিক করলেই সরাসরি অর্ডার ফর্মে চলে যাবে।</p>
           </div>
           <div className="co-limited-grid">
-            {LIMITED_COMBOS.map((item) => {
-              const p = packPrices[item.key] || { regular: item.regularPrice, offer: item.offerPrice, image: item.image };
-              const itemSave = Math.max(0, p.regular - p.offer);
-              const itemPct = p.regular > 0 ? Math.round((itemSave / p.regular) * 100) : 0;
+            {limitedCombos.map((item) => {
+              const itemSave = Math.max(0, item.regularPrice - item.offerPrice);
+              const itemPct = item.regularPrice > 0 ? Math.round((itemSave / item.regularPrice) * 100) : 0;
               const isSelected = selectedPackKey === item.key;
               return (
                 <article key={item.key} className={`co-lim-card${isSelected ? ' on' : ''}`}>
                   <div className="co-lim-media">
-                    <img src={p.image} alt={item.name} loading="eager" />
-                    <span className="co-lim-badge">{item.badge}</span>
+                    {item.image && <img src={item.image} alt={item.name} loading="eager" />}
+                    {item.badge && <span className="co-lim-badge">{item.badge}</span>}
                     {itemPct > 0 && <span className="co-lim-off">-{bn(itemPct)}%</span>}
                   </div>
                   <div className="co-lim-body">
                     <h3>{item.shortName}</h3>
                     <p className="co-lim-meta">{item.subtitle}</p>
                     <div className="co-lim-price">
-                      <b>{tk(p.offer)}</b>
-                      {p.regular > p.offer && <s>{tk(p.regular)}</s>}
+                      <b>{tk(item.offerPrice)}</b>
+                      {item.regularPrice > item.offerPrice && <s>{tk(item.regularPrice)}</s>}
                       {itemSave > 0 && <span className="co-lim-save">{tk(itemSave)} ছাড়</span>}
                     </div>
                     <button type="button" className="btn btn-primary co-lim-btn" onClick={() => selectComboAndOrder(item)}>
@@ -545,7 +544,7 @@ const ComboOfferView = () => {
               <p className="sec-sub">প্রতিটি ধরন আলাদা ছোট বক্সে, ৫ পিস করে। মোট ৩০ পিস।</p>
             </div>
             <div className="inside-grid">
-              <div className="photo" style={{ backgroundImage: `url('${OFFER.image}')` }} role="img" aria-label="Surokkha All In One Pack">
+              <div className="photo" style={price.image ? { backgroundImage: `url('${price.image}')` } : undefined} role="img" aria-label={mainPack?.name || 'Surokkha All In One Pack'}>
                 <div className="photo-badge">Surokkha All In One Pack<small>MO · Classic · Premium · Select · ৩০ পিস</small></div>
               </div>
               <div className="variants">
@@ -598,8 +597,7 @@ const ComboOfferView = () => {
                 <div className="co-pack-switch">
                   <div className="co-pack-switch-head">কম্বো প্যাক বেছে নিন</div>
                   <div className="co-pack-switch-list">
-                    {ALL_PACKS.map((p) => {
-                      const pr = packPrices[p.key] || { offer: p.offerPrice };
+                    {allPacks.map((p) => {
                       const isOn = selectedPackKey === p.key;
                       return (
                         <button
@@ -609,16 +607,18 @@ const ComboOfferView = () => {
                           onClick={() => { setSelectedPackKey(p.key); setQty(1); }}
                         >
                           <span>{p.shortName} ({bn(p.pcs)} পিস)</span>
-                          <b>{tk(pr.offer)}</b>
+                          <b>{tk(p.offerPrice)}</b>
                         </button>
                       );
                     })}
                   </div>
                 </div>
-                <div className="sum-prod">
-                  <div className="sum-thumb" style={{ backgroundImage: `url('${activePrice.image}')` }} />
-                  <div><h3>{activePack.shortName}</h3><p>{activePack.subtitle}</p></div>
-                </div>
+                {activePack && (
+                  <div className="sum-prod">
+                    <div className="sum-thumb" style={activePrice.image ? { backgroundImage: `url('${activePrice.image}')` } : undefined} />
+                    <div><h3>{activePack.shortName}</h3><p>{activePack.subtitle}</p></div>
+                  </div>
+                )}
                 <div className="qty">
                   <label htmlFor="qtyOut">পরিমাণ (বক্স)</label>
                   <div className="qty-ctl">
@@ -627,35 +627,37 @@ const ComboOfferView = () => {
                     <button type="button" aria-label="বাড়ান" disabled={busy} onClick={() => changeQty(1)}>+</button>
                   </div>
                 </div>
-                <div className="addons">
-                  <div className="addons-head">সাথে আরও নিন <small>অফার মূল্যে</small></div>
-                  <div className="addon-list">
-                    {ADDONS.map((a) => {
-                      const n = addonQty[a.key];
-                      return (
-                        <div key={a.key} className={`addon${n > 0 ? ' on' : ''}`}>
-                          <div className={`addon-img skh-img ${a.img}`} />
-                          <div><div className="addon-name"><i style={{ background: a.color }} />{a.name}</div><div className="addon-meta">+{bn(a.pcs)} পিস · {tk(a.price)}</div></div>
-                          <div>
-                            {n === 0
-                              ? <button type="button" className="addon-add" disabled={busy} onClick={() => changeAddon(a, 1)}>+ যোগ করুন</button>
-                              : (
-                                <div className="qty-ctl">
-                                  <button type="button" aria-label="কমান" disabled={busy} onClick={() => changeAddon(a, -1)}>−</button>
-                                  <output>{bn(n)}</output>
-                                  <button type="button" aria-label="বাড়ান" disabled={busy} onClick={() => changeAddon(a, 1)}>+</button>
-                                </div>
-                              )}
+                {addons.length > 0 && (
+                  <div className="addons">
+                    <div className="addons-head">সাথে আরও নিন <small>অফার মূল্যে</small></div>
+                    <div className="addon-list">
+                      {addons.map((a) => {
+                        const n = addonQty[a.key] || 0;
+                        return (
+                          <div key={a.key} className={`addon${n > 0 ? ' on' : ''}`}>
+                            <div className="addon-img" style={a.image ? { backgroundImage: `url('${a.image}')`, backgroundSize: 'cover', backgroundPosition: 'center' } : { background: a.color }} />
+                            <div><div className="addon-name"><i style={{ background: a.color }} />{a.name}</div><div className="addon-meta">{bn(a.pcs)} পিস · {tk(a.price)}</div></div>
+                            <div>
+                              {n === 0
+                                ? <button type="button" className="addon-add" disabled={busy} onClick={() => changeAddon(a, 1)}>+ যোগ করুন</button>
+                                : (
+                                  <div className="qty-ctl">
+                                    <button type="button" aria-label="কমান" disabled={busy} onClick={() => changeAddon(a, -1)}>−</button>
+                                    <output>{bn(n)}</output>
+                                    <button type="button" aria-label="বাড়ান" disabled={busy} onClick={() => changeAddon(a, 1)}>+</button>
+                                  </div>
+                                )}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
                 <div className="lines">
                   <div className="line"><span>দাম ({bn(qty)} × {tk(activePrice.offer)})</span><span><s>{tk(qty * activePrice.regular)}</s><b>{tk(qty * activePrice.offer)}</b></span></div>
-                  {ADDONS.filter((a) => addonQty[a.key] > 0).map((a) => (
-                    <div key={a.key} className="line line-add"><span>{a.name} {bn(addonQty[a.key] * a.pcs)} পিস</span><b>{tk(addonQty[a.key] * a.price)}</b></div>
+                  {addons.filter((a) => (addonQty[a.key] || 0) > 0).map((a) => (
+                    <div key={a.key} className="line line-add"><span>{a.name} × {bn(addonQty[a.key])}</span><b>{tk(addonQty[a.key] * a.price)}</b></div>
                   ))}
                   <div className="line"><span>ডেলিভারি চার্জ</span><span>এলাকা অনুযায়ী প্রযোজ্য</span></div>
                   {save > 0 && <div className="line line-save"><span>আপনার সেভ ({bn(activeDiscountPct)}%)</span><b>{tk(save)}</b></div>}
