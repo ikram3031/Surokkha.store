@@ -1,5 +1,5 @@
 import { Types } from "mongoose";
-import { ProductModel } from "../../common/models/product.model.js";
+import { getProductModelByCollection } from "../../common/models/product.model.js";
 import { CategoryModel } from "../../common/models/category.model.js";
 import { BrandModel } from "../../common/models/brand.model.js";
 import { UserModel } from "../../common/models/user.model.js";
@@ -11,6 +11,12 @@ import {
   buildProductSort,
   parsePagination,
 } from "../../common/utils/productUtils.js";
+
+// Resolves the target Mongoose product collection model for a dashboard service request
+const resolveServiceProductModel = (req) => {
+  const collectionName = req.productCollection || req.query?.collection || req.body?.collection || "products";
+  return getProductModelByCollection(collectionName);
+};
 
 // Creates a new product and returns the populated product document
 export const createProduct = async (req, res, next) => {
@@ -186,8 +192,9 @@ export const createProduct = async (req, res, next) => {
       };
     }
 
-    const newProduct = await ProductModel.create(productData);
-    const populatedProduct = await ProductModel.findById(newProduct._id)
+    const ProductCollectionModel = resolveServiceProductModel(req);
+    const newProduct = await ProductCollectionModel.create(productData);
+    const populatedProduct = await ProductCollectionModel.findById(newProduct._id)
       .populate("categories")
       .lean();
 
@@ -208,15 +215,16 @@ export const listProducts = async (req, res, next) => {
     const filter = await buildProductFilter(queryOptions);
     const sort = buildProductSort(queryOptions);
     const { limit, skip } = parsePagination(queryOptions);
+    const ProductCollectionModel = resolveServiceProductModel(req);
 
-    const products = await ProductModel.find(filter)
+    const products = await ProductCollectionModel.find(filter)
       .sort(sort)
       .skip(skip)
       .limit(limit)
       .populate("categories")
       .lean();
 
-    const count = await ProductModel.countDocuments(filter);
+    const count = await ProductCollectionModel.countDocuments(filter);
 
     res.json({
       status: "success",
@@ -240,8 +248,9 @@ export const getSingleProduct = async (req, res, next) => {
     const filter = isObjectId
       ? { $or: [{ _id: identifier }, { slug: identifier }, { did: identifier }] }
       : { $or: [{ slug: identifier }, { did: identifier }] };
+    const ProductCollectionModel = resolveServiceProductModel(req);
 
-    const product = await ProductModel.findOne(filter)
+    const product = await ProductCollectionModel.findOne(filter)
       .populate("categories")
       .lean();
 
@@ -266,7 +275,8 @@ export const updateProduct = async (req, res, next) => {
     const filter = isObjectId
       ? { $or: [{ _id: id }, { slug: id }, { did: id }] }
       : { $or: [{ slug: id }, { did: id }] };
-    const product = await ProductModel.findOne(filter);
+    const ProductCollectionModel = resolveServiceProductModel(req);
+    const product = await ProductCollectionModel.findOne(filter);
     if (!product) {
       res.status(404).json({ status: "error", message: "Product not found" });
       return;
@@ -490,7 +500,7 @@ export const updateProduct = async (req, res, next) => {
         createdBy: req.user?.name || req.user?.did || "staff",
       });
     }
-    const populatedProduct = await ProductModel.findById(product._id)
+    const populatedProduct = await ProductCollectionModel.findById(product._id)
       .populate("categories")
       .lean();
 
@@ -509,9 +519,10 @@ export const deleteProduct = async (req, res, next) => {
       ? { $or: [{ _id: id }, { slug: id }, { did: id }] }
       : { $or: [{ slug: id }, { did: id }] };
     const permanent = String(req.query.permanent) === "true";
+    const ProductCollectionModel = resolveServiceProductModel(req);
     const result = permanent
-      ? await ProductModel.deleteOne(filter)
-      : await ProductModel.updateOne(filter, { $set: { isActive: false, updatedBy: req.user?._id || req.user?.id || null } });
+      ? await ProductCollectionModel.deleteOne(filter)
+      : await ProductCollectionModel.updateOne(filter, { $set: { isActive: false, updatedBy: req.user?._id || req.user?.id || null } });
     if ((permanent ? result.deletedCount : result.matchedCount) === 0) {
       res.status(404).json({ status: "error", message: "Product not found" });
       return;

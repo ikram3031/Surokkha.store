@@ -1,5 +1,6 @@
 import { config } from "../../common/config/index.js";
-import { ProductModel } from "../../common/models/product.model.js";
+import { env } from "../../common/config/env.js";
+import { resolveStorefrontProductModel } from "../../common/utils/storefrontPublicPayload.js";
 import {
   serializeProduct,
   attachBrandNames,
@@ -17,12 +18,12 @@ export const listProducts = async (req, res, next) => {
     const queryOptions = method === "POST" ? req.body : req.query;
     const lang = queryOptions?.lang || (req.headers["accept-language"]?.includes("bn") ? "bn" : "en");
     const filter = await buildProductFilter(queryOptions);
-    // Shoppers only see active ones; trashed (isActive false) stay hidden
     filter.isActive = true;
     const sort = buildProductSort(queryOptions);
     const { limit, skip } = parsePagination(queryOptions);
+    const ProductCollectionModel = await resolveStorefrontProductModel(req, env.STOREFRONT_DOMAIN);
 
-    const products = await ProductModel.find(filter)
+    const products = await ProductCollectionModel.find(filter)
       .select("-stockItem -extraStock -stockQty -variants.stockItem -variants.extraStock -variants.stockQty -createdBy -updatedBy")
       .sort(sort)
       .skip(skip)
@@ -30,7 +31,7 @@ export const listProducts = async (req, res, next) => {
       .populate("categories")
       .lean();
 
-    const count = await ProductModel.countDocuments(filter);
+    const count = await ProductCollectionModel.countDocuments(filter);
 
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     res.setHeader("Pragma", "no-cache");
@@ -60,8 +61,9 @@ export const getSingleProduct = async (req, res, next) => {
       ? { $or: [{ _id: identifier }, { slug: identifier }, { did: identifier }] }
       : { $or: [{ slug: identifier }, { did: identifier }] };
     filter.isActive = true;
+    const ProductCollectionModel = await resolveStorefrontProductModel(req, env.STOREFRONT_DOMAIN);
 
-    const product = await ProductModel.findOne(filter)
+    const product = await ProductCollectionModel.findOne(filter)
       .select("-stockItem -extraStock -stockQty -variants.stockItem -variants.extraStock -variants.stockQty -createdBy -updatedBy")
       .populate("categories")
       .lean();
@@ -87,7 +89,8 @@ export const getSingleProduct = async (req, res, next) => {
 // Dynamically generates and returns a CSV file for Meta Commerce Manager Catalog Feed
 export const getMetaCatalogCsv = async (req, res, next) => {
   try {
-    const products = await ProductModel.find({
+    const ProductCollectionModel = await resolveStorefrontProductModel(req, env.STOREFRONT_DOMAIN);
+    const products = await ProductCollectionModel.find({
       isActive: true,
       excludeFromMetaCatalog: { $ne: true }
     })

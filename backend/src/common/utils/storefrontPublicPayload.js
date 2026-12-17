@@ -1,5 +1,8 @@
 import { StorefrontModel, normalizeDomain } from "../models/storefront.model.js";
 import { SiteConfigModel } from "../models/siteConfig.model.js";
+import { PRODUCT_COLLECTION_MODELS, getProductModelByCollection } from "../models/product.model.js";
+
+const SUPPORTED_PUBLIC_COLLECTIONS = new Set(["items", "products", "plexi_products"]);
 
 // Resolves the target storefront domain from env lock, path params, query, or headers
 export const resolveStorefrontDomain = (req, lockedDomain = "") => {
@@ -30,7 +33,9 @@ export const buildPublicSiteConfigPayload = (doc, configSource = "storefronts") 
   const instance = doc.instance && typeof doc.instance === "object" ? doc.instance : {};
 
   const rawCatalogCollection = String(doc.catalogCollection || "items").trim().toLowerCase() || "items";
-  const legacyCatalogCollection = rawCatalogCollection === "products" ? "products" : "items";
+  const publicCatalogCollection = SUPPORTED_PUBLIC_COLLECTIONS.has(rawCatalogCollection)
+    ? rawCatalogCollection
+    : "items";
   const headerPromos = Array.isArray(doc.cms?.headerPromos)
     ? doc.cms.headerPromos
         .map((item) => ({
@@ -46,7 +51,7 @@ export const buildPublicSiteConfigPayload = (doc, configSource = "storefronts") 
     domain: doc.domain || "",
     slug: doc.slug || "",
     sourceType: doc.sourceType || "White Label",
-    catalogCollection: legacyCatalogCollection,
+    catalogCollection: publicCatalogCollection,
     status: doc.status || "active",
     orderPrefix: doc.orderPrefix || "",
     branding: {
@@ -150,4 +155,62 @@ export const findActivePublicSiteConfig = async (domain, allowLegacyFallback = t
   }
 
   return null;
+};
+
+// Resolves the configured catalog collection name for an incoming storefront request
+export const resolveStorefrontCatalogCollection = async (req, lockedDomain = "") => {
+  const explicitCollection = String(
+    req?.productCollection || req?.query?.collection || req?.body?.collection || ""
+  )
+    .trim()
+    .toLowerCase();
+  if (PRODUCT_COLLECTION_MODELS[explicitCollection]) {
+    return explicitCollection;
+  }
+
+  const envCollection = String(process.env.PRODUCTS_COLLECTION || "").trim().toLowerCase();
+  if (PRODUCT_COLLECTION_MODELS[envCollection]) {
+    return envCollection;
+  }
+
+  const domain = resolveStorefrontDomain(req, lockedDomain);
+  if (!domain) {
+    return "products";
+  }
+
+  const candidateDomains = [domain];
+  if (domain.startsWith("api.") || domain.startsWith("server.")) {
+    const bareDomain = domain.replace(/^(api|server)\./, "");
+    if (bareDomain) candidateDomains.push(bareDomain);
+  }
+
+  const storefrontDoc = await StorefrontModel.findOne({
+    domain: { $in: candidateDomains },
+    status: "active",
+  })
+    .select("catalogCollection")
+    .lean();
+
+  if (storefrontDoc?.catalogCollection) {
+    return String(storefrontDoc.catalogCollection).trim().toLowerCase();
+  }
+
+  const legacyDoc = await SiteConfigModel.findOne({
+    domain: { $in: candidateDomains },
+    status: "active",
+  })
+    .select("catalogCollection")
+    .lean();
+
+  if (legacyDoc?.catalogCollection) {
+    return String(legacyDoc.catalogCollection).trim().toLowerCase();
+  }
+
+  return "products";
+};
+
+// Resolves the Mongoose product model matching the active storefront's catalog collection
+export const resolveStorefrontProductModel = async (req, lockedDomain = "") => {
+  const collectionName = await resolveStorefrontCatalogCollection(req, lockedDomain);
+  return getProductModelByCollection(collectionName);
 };

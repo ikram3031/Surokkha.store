@@ -62,6 +62,12 @@ import stylesRouter from "./routes/StylesRoute.js";
 import blogRouter from "./routes/BlogRoute.js";
 import whatsappRouter from "./routes/WhatsAppRoute.js";
 
+// Binds a specific MongoDB product collection name onto the request for shared product routes
+const bindProductCollection = (collectionName) => (req, _res, next) => {
+  req.productCollection = collectionName;
+  next();
+};
+
 const serviceRouter = Router();
 
 // Dashboard admin and business management service routes.
@@ -71,6 +77,7 @@ serviceRouter.use("/styles", stylesRouter);
 serviceRouter.use("/dash/products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), dashProductRouter, clearAccessArea);
 serviceRouter.use("/dash/assets", accessArea({ media: "operator" }), dashAssetsRouter, clearAccessArea);
 serviceRouter.use("/products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), productsRouter, clearAccessArea);
+serviceRouter.use("/plexi-products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), bindProductCollection("plexi_products"), productsRouter, clearAccessArea);
 serviceRouter.use("/items", accessArea({ catalog: "operator", inventory: "read" }), itemsRouter, clearAccessArea);
 serviceRouter.use("/reviews", accessArea({ catalog: "operator" }), reviewRouter, clearAccessArea);
 serviceRouter.use("/images", accessArea({ catalog: "operator", media: "operator" }), imagesRouter, clearAccessArea);

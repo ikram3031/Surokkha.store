@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import { OrderModel } from '../models/order.model.js';
-import { ProductModel } from '../models/product.model.js';
+import { ProductModel, PlexiProductModel } from '../models/product.model.js';
 import { ItemModel } from '../models/item.model.js';
 import { PaymentModel } from '../models/payment.model.js';
 import { UserModel } from '../models/user.model.js';
@@ -100,24 +100,18 @@ export const normalizeOrderItems = async (items = []) => {
     const slugs = refs;
     const names = needsResolution.map((i) => i.name).filter(Boolean);
 
-    // Search in both Product and Item collections
-    const [foundProds, foundItems] = await Promise.all([
-      ProductModel.find({
-        $or: [
-          ...(objectIds.length > 0 ? [{ _id: { $in: objectIds } }] : []),
-          { did: { $in: slugs } },
-          { slug: { $in: slugs } },
-          { name: { $in: names } },
-        ],
-      }, '_id did slug name sku type').lean(),
-      ItemModel.find({
-        $or: [
-          ...(objectIds.length > 0 ? [{ _id: { $in: objectIds } }] : []),
-          { did: { $in: slugs } },
-          { slug: { $in: slugs } },
-          { name: { $in: names } },
-        ],
-      }, '_id did slug name sku type').lean(),
+    const lookupQuery = {
+      $or: [
+        ...(objectIds.length > 0 ? [{ _id: { $in: objectIds } }] : []),
+        { did: { $in: slugs } },
+        { slug: { $in: slugs } },
+        { name: { $in: names } },
+      ],
+    };
+    const [foundProds, foundPlexiProds, foundItems] = await Promise.all([
+      ProductModel.find(lookupQuery, '_id did slug name sku type').lean(),
+      PlexiProductModel.find(lookupQuery, '_id did slug name sku type').lean(),
+      ItemModel.find(lookupQuery, '_id did slug name sku type').lean(),
     ]);
 
     const buildLookupMaps = (docs, defaultType) => {
@@ -135,7 +129,7 @@ export const normalizeOrderItems = async (items = []) => {
       return { byId, byDid, bySlug, byName };
     };
 
-    const prodMaps = buildLookupMaps(foundProds, 'product');
+    const prodMaps = buildLookupMaps([...foundProds, ...foundPlexiProds], 'product');
     const itemMaps = buildLookupMaps(foundItems, 'item');
 
     for (const item of needsResolution) {

@@ -178,7 +178,7 @@ export const buildProductFilter = async (input = {}) => {
   });
 
   Object.entries(source).forEach(([key, value]) => {
-    if (["q", "search", "keyword", "page", "skip", "offset", "limit", "sort", "sortBy", "sortby", "order", "filter", "category", "categories", "brand", "brands", "minPrice", "maxPrice", "min_price", "max_price", "rating", "lang", "language", "locale", "v", "cb", "_", "_t", "t", "timestamp"].includes(key) || key.startsWith("_")) {
+    if (["q", "search", "keyword", "page", "skip", "offset", "limit", "sort", "sortBy", "sortby", "order", "filter", "category", "categories", "brand", "brands", "minPrice", "maxPrice", "min_price", "max_price", "rating", "lang", "language", "locale", "domain", "collection", "site", "tenant", "v", "cb", "_", "_t", "t", "timestamp"].includes(key) || key.startsWith("_")) {
       return;
     }
 

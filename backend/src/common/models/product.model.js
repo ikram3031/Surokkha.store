@@ -186,3 +186,18 @@ productSchema.index({ tags: 1 });
 productSchema.index({ name: "text", description: "text", tags: "text" });
 
 export const ProductModel = mongoose.models.Product || model("Product", productSchema);
+
+const plexiProductSchema = productSchema.clone();
+export const PlexiProductModel =
+  mongoose.models.PlexiProduct || model("PlexiProduct", plexiProductSchema, "plexi_products");
+
+export const PRODUCT_COLLECTION_MODELS = {
+  products: ProductModel,
+  plexi_products: PlexiProductModel,
+};
+
+// Resolves the Mongoose product model for a given MongoDB catalog collection name
+export const getProductModelByCollection = (collectionName = "products") => {
+  const normalized = String(collectionName || "").trim().toLowerCase();
+  return PRODUCT_COLLECTION_MODELS[normalized] || ProductModel;
+};

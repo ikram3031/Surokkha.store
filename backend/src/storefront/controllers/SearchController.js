@@ -1,10 +1,11 @@
-import { ProductModel } from "../../common/models/product.model.js";
+import { env } from "../../common/config/env.js";
+import { resolveStorefrontProductModel } from "../../common/utils/storefrontPublicPayload.js";
 import { RecentSearchModel } from "../../common/models/recentSearch.model.js";
 import { PopularSearchModel } from "../../common/models/popularSearch.model.js";
 import { serializeProduct } from "../../common/utils/productUtils.js";
 import { applyDirectOffers } from "../../common/utils/directOffer.js";
 
-// Search products
+// Searches active products from the active storefront catalog collection
 export const searchProducts = async (req, res, next) => {
   try {
     const query = String(req.query.q || req.query.query || "").trim();
@@ -14,8 +15,9 @@ export const searchProducts = async (req, res, next) => {
       return res.json({ status: "success", data: [] });
     }
 
+    const ProductCollectionModel = await resolveStorefrontProductModel(req, env.STOREFRONT_DOMAIN);
     const regex = new RegExp(query, "i");
-    const products = await ProductModel.find({
+    const products = await ProductCollectionModel.find({
       isActive: true,
       $or: [
         { name: regex },
