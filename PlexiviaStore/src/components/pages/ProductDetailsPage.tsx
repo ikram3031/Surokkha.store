@@ -64,6 +64,10 @@ export const ProductDetailsPage: React.FC = () => {
   }
 
   const isWishlisted = isInWishlist(product.id);
+  const hasDiscount = Boolean(product.originalPrice && product.originalPrice > product.price);
+  const discountPct = hasDiscount
+    ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100)
+    : 0;
 
   // Adds active product with chosen quantity to cart
   const handleAddToCart = () => {
@@ -156,8 +160,22 @@ export const ProductDetailsPage: React.FC = () => {
               <h2 className="text-2xl sm:text-3xl font-black text-plexivia-white tracking-tight mt-1 font-['Space_Grotesk']">
                 {product.name}
               </h2>
-              <div className="text-2xl sm:text-3xl font-extrabold text-plexivia-white mt-3">
-                {product.priceFormatted}
+              <div className="flex items-baseline flex-wrap gap-3 mt-3">
+                <span className="text-2xl sm:text-3xl font-extrabold text-plexivia-white tabular-nums">
+                  {product.priceFormatted}
+                </span>
+                {hasDiscount && (
+                  <>
+                    <span className="text-base sm:text-lg font-semibold text-plexivia-muted line-through tabular-nums">
+                      ৳ {product.originalPrice!.toLocaleString()}
+                    </span>
+                    {discountPct > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-plexivia-cyan/15 text-plexivia-cyan border border-plexivia-cyan/30">
+                        -{discountPct}% OFF
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
             </div>
 

@@ -132,12 +132,13 @@ export const apiGetSiteConfig = async (domain?: string) => {
   return res.json();
 };
 
-// Fetches public catalog items or products from backend API
+// Fetches public catalog items or products from backend API using skip/limit pagination
 export const apiGetItems = async (
   params?: {
     category?: string;
     search?: string;
     limit?: number;
+    skip?: number;
     page?: number;
   },
   collection: CatalogCollection = 'items'
@@ -149,11 +150,14 @@ export const apiGetItems = async (
   if (params?.search) {
     searchParams.append('search', params.search);
   }
-  if (params?.limit) {
-    searchParams.append('limit', String(params.limit));
-  }
-  if (params?.page) {
-    searchParams.append('page', String(params.page));
+  const safeLimit = params?.limit && params.limit > 0 ? Math.min(params.limit, 24) : 12;
+  searchParams.append('limit', String(safeLimit));
+  if (typeof params?.skip === 'number' && params.skip >= 0) {
+    searchParams.append('skip', String(params.skip));
+  } else if (params?.page && params.page > 0) {
+    searchParams.append('skip', String((params.page - 1) * safeLimit));
+  } else {
+    searchParams.append('skip', '0');
   }
 
   const endpoint = collection === 'products' ? 'products' : 'items';
@@ -196,11 +200,14 @@ export const apiGetStoreUtils = async () => {
   return res.json();
 };
 
-// Fetches category list from backend API
-export const apiGetCategories = async () => {
-  const res = await fetch(`${API_BASE_URL}/api/v1/categories`, {
-    headers: getTenantHeaders(),
-  });
+// Fetches paginated category list from backend API
+export const apiGetCategories = async (skip = 0, limit = 24) => {
+  const res = await fetch(
+    `${API_BASE_URL}/api/v1/categories?skip=${encodeURIComponent(String(skip))}&limit=${encodeURIComponent(String(limit))}`,
+    {
+      headers: getTenantHeaders(),
+    }
+  );
   if (!res.ok) {
     throw new Error(`Failed to fetch categories: ${res.statusText}`);
   }

@@ -14,6 +14,10 @@ export const ShopPage: React.FC = () => {
     selectedCategory,
     searchQuery,
     products,
+    productsTotal,
+    hasMoreProducts,
+    isLoadingMoreProducts,
+    loadMoreProducts,
     categories: storeCategories,
     isLoadingProducts,
   } = useStore();
@@ -195,7 +199,7 @@ export const ShopPage: React.FC = () => {
 
         <div className="flex items-center justify-between text-xs text-plexivia-muted mb-6">
           <span>
-            Showing {filteredProducts.length} of {products.length} products
+            Showing {filteredProducts.length} of {productsTotal || products.length} products
           </span>
           {(activeFilter !== 'All' || priceRange !== 'any' || localSearch.trim() !== '') && (
             <button
@@ -216,7 +220,21 @@ export const ShopPage: React.FC = () => {
         {isLoadingProducts ? (
           <ProductGridSkeleton count={8} />
         ) : filteredProducts.length > 0 ? (
-          <ProductGrid products={filteredProducts} />
+          <>
+            <ProductGrid products={filteredProducts} />
+            {hasMoreProducts && (
+              <div className="mt-10 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => loadMoreProducts()}
+                  disabled={isLoadingMoreProducts}
+                  className="px-6 py-2.5 rounded-full bg-plexivia-card border border-plexivia-cyan/50 text-plexivia-cyan hover:bg-plexivia-cyan hover:text-plexivia-dark font-bold text-xs sm:text-sm transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {isLoadingMoreProducts ? 'Loading...' : 'Load More Products'}
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <div className="py-16 text-center bg-plexivia-surface border border-plexivia-border rounded-2xl p-8">
             <p className="text-base text-plexivia-white font-semibold mb-2">

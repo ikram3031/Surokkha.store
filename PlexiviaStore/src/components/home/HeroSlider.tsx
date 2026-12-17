@@ -5,39 +5,6 @@ import { useSiteConfig } from '../../context/SiteConfigContext';
 import { resolveMediaUrl } from '../../services/api';
 import { PageView } from '../../types';
 
-const DEFAULT_SLIDES = [
-  {
-    badge: 'NEW ARRIVALS 2026',
-    title: 'Style Meets Everyday Essentials',
-    subtitle:
-      'Discover unique bags, wallets, keychains and t-shirts crafted for your lifestyle with effortless modern minimalism.',
-    image:
-      'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1600&q=80',
-    ctaText: 'Shop Now',
-    ctaLink: 'shop',
-  },
-  {
-    badge: 'DIGITAL CRAFTSMANSHIP',
-    title: 'Precision Design For Modern Living',
-    subtitle:
-      'Engineered with immaculate aesthetic balance, tactile materials, and forward-thinking digital commerce experiences.',
-    image:
-      'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1600&q=80',
-    ctaText: 'Shop Now',
-    ctaLink: 'shop',
-  },
-  {
-    badge: 'CURATED COLLECTION',
-    title: 'Elevated Everyday Carry',
-    subtitle:
-      'Explore our signature bags, wallets, keychains, and streetwear essentials crafted for daily comfort.',
-    image:
-      'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1600&q=80',
-    ctaText: 'Shop Now',
-    ctaLink: 'shop',
-  },
-];
-
 const VALID_PAGES: PageView[] = [
   'home',
   'shop',
@@ -49,11 +16,10 @@ const VALID_PAGES: PageView[] = [
   'profile',
 ];
 
-// Renders the full-bleed homepage hero carousel driven by tenant SiteConfig slides
+// Renders the full-bleed homepage hero carousel driven strictly by tenant SiteConfig slides
 export const HeroSlider: React.FC = () => {
   const { siteConfig } = useSiteConfig();
-  const slidesData =
-    siteConfig.slides && siteConfig.slides.length > 0 ? siteConfig.slides : DEFAULT_SLIDES;
+  const slidesData = Array.isArray(siteConfig.slides) ? siteConfig.slides : [];
   const [currentIndex, setCurrentIndex] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -133,6 +99,10 @@ export const HeroSlider: React.FC = () => {
     navigateTo('shop');
   };
 
+  if (slidesData.length === 0) {
+    return null;
+  }
+
   return (
     <section
       id="hero-slider-section"
@@ -145,7 +115,7 @@ export const HeroSlider: React.FC = () => {
       <div className="relative w-full h-[480px] sm:h-[540px] md:h-[600px] lg:h-[650px]">
         {slidesData.map((slide, index) => {
           const isActive = index === currentIndex;
-          const imageSrc = resolveMediaUrl(slide.image) || DEFAULT_SLIDES[0].image;
+          const imageSrc = resolveMediaUrl(slide.image);
           return (
             <div
               key={index}
@@ -154,11 +124,13 @@ export const HeroSlider: React.FC = () => {
               }`}
             >
               <div className="absolute inset-0 w-full h-full">
-                <img
-                  src={imageSrc}
-                  alt={slide.title || siteConfig.name}
-                  className="w-full h-full object-cover object-center scale-105 transition-transform duration-1000 ease-out"
-                />
+                {imageSrc && (
+                  <img
+                    src={imageSrc}
+                    alt={slide.title || siteConfig.name}
+                    className="w-full h-full object-cover object-center scale-105 transition-transform duration-1000 ease-out"
+                  />
+                )}
                 <div className="absolute inset-0 bg-[var(--color-plexivia-dark)]/70" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-plexivia-dark)] via-transparent to-[var(--color-plexivia-dark)]/60" />
                 <div className="absolute -top-24 -left-24 w-96 h-96 bg-[var(--color-plexivia-cyan)]/10 rounded-full blur-3xl pointer-events-none" />

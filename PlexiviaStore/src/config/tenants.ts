@@ -33,9 +33,15 @@ export interface SiteTheme {
   themeColor: string;
 }
 
+export interface HeaderPromoItem {
+  text: string;
+  link: string;
+}
+
 export interface SiteCms {
   announcement: string;
   promoMessages: string[];
+  headerPromos?: HeaderPromoItem[];
   copyright: string;
   about: string;
 }
@@ -137,49 +143,13 @@ export const PLEXIVIA_CONFIG: SiteConfig = {
     themeColor: '#0C1618',
   },
   cms: {
-    announcement: 'Free nationwide shipping on orders over ৳ 2,000',
-    promoMessages: [
-      'Free nationwide shipping on orders over ৳ 2,000',
-      'Use code PLEXIVIA10 for 10% off your first order',
-      'New arrivals in Bags, Wallets, Keychains & T-Shirts now in stock',
-      '7-day hassle-free exchange guarantee across all items',
-    ],
+    announcement: '',
+    promoMessages: [],
+    headerPromos: [],
     copyright: '© 2026 Plexivia.online. All rights reserved.',
-    about:
-      'Plexivia.online is your destination for bags, leather wallets, plush keychains, and everyday apparel crafted for style and durability.',
+    about: '',
   },
-  slides: [
-    {
-      badge: 'NEW ARRIVALS 2026',
-      title: 'Style Meets Everyday Essentials',
-      subtitle:
-        'Discover unique bags, wallets, keychains and t-shirts crafted for your lifestyle with effortless modern minimalism.',
-      image:
-        'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1600&q=80',
-      ctaText: 'Shop Now',
-      ctaLink: 'shop',
-    },
-    {
-      badge: 'DIGITAL CRAFTSMANSHIP',
-      title: 'Precision Design For Modern Living',
-      subtitle:
-        'Engineered with immaculate aesthetic balance, tactile materials, and forward-thinking digital commerce experiences.',
-      image:
-        'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1600&q=80',
-      ctaText: 'Shop Now',
-      ctaLink: 'shop',
-    },
-    {
-      badge: 'CURATED COLLECTION',
-      title: 'Elevated Everyday Carry',
-      subtitle:
-        'Explore our signature bags, wallets, keychains, and streetwear essentials crafted for daily comfort.',
-      image:
-        'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1600&q=80',
-      ctaText: 'Shop Now',
-      ctaLink: 'shop',
-    },
-  ],
+  slides: [],
   seo: {
     title: 'Plexivia.online',
     keywords: 'plexivia, bags, wallets, keychains, t-shirts, online store bangladesh',
@@ -233,39 +203,13 @@ export const SUROKKHA_CONFIG: SiteConfig = {
     themeColor: '#110d0f',
   },
   cms: {
-    announcement: 'Plain discreet packaging · Cash on delivery · 100% genuine products',
-    promoMessages: [
-      'Plain discreet packaging on every order',
-      'Cash on delivery across Bangladesh',
-      '100% genuine everyday care essentials',
-      'Fast delivery inside Dhaka and nationwide',
-    ],
+    announcement: '',
+    promoMessages: [],
+    headerPromos: [],
     copyright: '© 2026 SurokkhaShop.store. All rights reserved.',
-    about:
-      'SurokkhaShop.store delivers 100% genuine everyday care essentials across Bangladesh with plain discreet packaging and cash on delivery.',
+    about: '',
   },
-  slides: [
-    {
-      badge: 'DISCREET DELIVERY',
-      title: 'Wellness Delivered With Privacy',
-      subtitle:
-        '100% genuine products shipped in plain unmarked packaging with cash on delivery across Bangladesh.',
-      image:
-        'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1600&q=80',
-      ctaText: 'Shop products',
-      ctaLink: 'shop',
-    },
-    {
-      badge: '100% AUTHENTIC',
-      title: 'Trusted Care For Everyday Confidence',
-      subtitle:
-        'Every item is sourced directly from verified distributors and sealed before dispatch.',
-      image:
-        'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1600&q=80',
-      ctaText: 'Explore catalog',
-      ctaLink: 'shop',
-    },
-  ],
+  slides: [],
   seo: {
     title: 'SurokkhaShop.store',
     keywords: 'surokkhashop, personal care, discreet delivery, cash on delivery bangladesh',
@@ -370,7 +314,11 @@ export const getFallbackSiteConfig = (domain?: string): SiteConfig => {
       branding: { ...preset.branding },
       contact: { ...preset.contact },
       theme: { ...preset.theme, colors: { ...preset.theme.colors } },
-      cms: { ...preset.cms, promoMessages: [...preset.cms.promoMessages] },
+      cms: {
+        ...preset.cms,
+        promoMessages: [...preset.cms.promoMessages],
+        headerPromos: (preset.cms.headerPromos || []).map((p) => ({ ...p })),
+      },
       slides: preset.slides.map((s) => ({ ...s })),
       seo: { ...preset.seo },
       pixel: { ...preset.pixel },
@@ -388,6 +336,7 @@ export const getFallbackSiteConfig = (domain?: string): SiteConfig => {
     cms: {
       ...DEFAULT_FALLBACK_CONFIG.cms,
       promoMessages: [...DEFAULT_FALLBACK_CONFIG.cms.promoMessages],
+      headerPromos: (DEFAULT_FALLBACK_CONFIG.cms.headerPromos || []).map((p) => ({ ...p })),
     },
     slides: DEFAULT_FALLBACK_CONFIG.slides.map((s) => ({ ...s })),
     seo: { ...DEFAULT_FALLBACK_CONFIG.seo },
@@ -435,18 +384,32 @@ export const mergeSiteConfig = (
       : base.catalogCollection;
 
   const hasRemoteCms = Boolean(remote.cms && typeof remote.cms === 'object');
+  const remoteHeaderPromos: HeaderPromoItem[] = Array.isArray(remote.cms?.headerPromos)
+    ? remote.cms.headerPromos
+        .map((item) => ({
+          text: String(item?.text || '').trim(),
+          link: String(item?.link || '').trim(),
+        }))
+        .filter((item) => item.text)
+    : [];
   const mergedAnnouncement = hasRemoteCms
     ? String(remote.cms?.announcement || '').trim()
     : base.cms.announcement;
   const mergedPromoMessages =
-    remotePromos.length > 0
-      ? remotePromos
-      : hasRemoteCms
-        ? mergedAnnouncement
-            .split(/[·|\n]/)
-            .map((m) => m.trim())
-            .filter(Boolean)
-        : [...base.cms.promoMessages];
+    remoteHeaderPromos.length > 0
+      ? remoteHeaderPromos.map((item) => item.text)
+      : remotePromos.length > 0
+        ? remotePromos
+        : hasRemoteCms
+          ? mergedAnnouncement
+              .split(/[·|\n]/)
+              .map((m) => m.trim())
+              .filter(Boolean)
+          : [...base.cms.promoMessages];
+  const mergedHeaderPromos: HeaderPromoItem[] =
+    remoteHeaderPromos.length > 0
+      ? remoteHeaderPromos
+      : mergedPromoMessages.map((text) => ({ text, link: '' }));
 
   const remoteMeta = remote.trackingConfig?.meta;
   const mergedPixelId =
@@ -511,10 +474,11 @@ export const mergeSiteConfig = (
     cms: {
       announcement: mergedAnnouncement,
       promoMessages: mergedPromoMessages,
+      headerPromos: mergedHeaderPromos,
       copyright: pickStr(remote.cms?.copyright, base.cms.copyright),
       about: pickStr(remote.cms?.about, base.cms.about),
     },
-    slides: remoteSlides.length > 0 ? remoteSlides : base.slides.map((s) => ({ ...s })),
+    slides: Array.isArray(remote.slides) ? remoteSlides : base.slides.map((s) => ({ ...s })),
     seo: {
       title: pickStr(remote.seo?.title, base.seo.title),
       keywords: pickStr(remote.seo?.keywords, base.seo.keywords),

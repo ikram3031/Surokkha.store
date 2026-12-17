@@ -94,42 +94,38 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. REPEATED VIEW DEMO CTA (Variant: Laptop Preview) */}
-      <DemoCTA variant="laptop-preview" />
-
-      {/* 6. NEW ARRIVALS SPOTLIGHT */}
-      <section className="w-full py-12 sm:py-16 bg-plexivia-surface">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-8">
-            <div className="text-left">
-              <span className="text-xs font-bold uppercase tracking-wider text-plexivia-green">
-                Fresh Releases
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-plexivia-white tracking-tight mt-1 font-['Space_Grotesk']">
-                New Arrivals
-              </h2>
+      {(isLoadingProducts || newArrivals.length > 0) && (
+        <section className="w-full py-12 sm:py-16 bg-plexivia-surface">
+          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-end justify-between mb-8">
+              <div className="text-left">
+                <span className="text-xs font-bold uppercase tracking-wider text-plexivia-green">
+                  Fresh Releases
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-black text-plexivia-white tracking-tight mt-1 font-['Space_Grotesk']">
+                  New Arrivals
+                </h2>
+              </div>
+              <button
+                onClick={() => navigateTo('shop')}
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-plexivia-cyan hover:text-plexivia-green transition-colors"
+              >
+                <span>Explore More</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
-            <button
-              onClick={() => navigateTo('shop')}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-plexivia-cyan hover:text-plexivia-green transition-colors"
-            >
-              <span>Explore More</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+
+            {isLoadingProducts ? (
+              <ProductGridSkeleton count={4} />
+            ) : (
+              <ProductGrid products={newArrivals} />
+            )}
           </div>
+        </section>
+      )}
 
-          {isLoadingProducts ? (
-            <ProductGridSkeleton count={4} />
-          ) : (
-            <ProductGrid products={newArrivals} />
-          )}
-        </div>
-      </section>
-
-      {/* 7. WHATSAPP FOCUS CTA */}
       <DemoCTA variant="whatsapp-focus" />
 
-      {/* 8. FINAL CONVERSION CTA */}
       <DemoCTA variant="final-cta" />
     </div>
   );

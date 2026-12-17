@@ -1,14 +1,22 @@
 import { create } from 'zustand';
 import {
   Product,
+  ProductCategory,
   CartItem,
   UserProfile,
   PageView,
   Address,
   OrderRecord,
 } from '../types';
-import { PRODUCTS, CATEGORIES, CategoryInfo } from '../data/products';
 import { getTrackingMeta, trackAddToCart, trackOrdered } from '../utils/analytics';
+
+export interface CategoryInfo {
+  id: ProductCategory;
+  name: string;
+  itemCount: number;
+  image: string;
+  subcategories?: Array<{ id: string; name: string }>;
+}
 import {
   CatalogCollection,
   getBrowserTenantDomain,
@@ -80,7 +88,7 @@ export const mapApiItemToProduct = (p: any): Product => {
     pickImageUrl(p?.image) ||
     (Array.isArray(p?.gallery) ? pickImageUrl(p.gallery[0]) : '') ||
     (Array.isArray(p?.images) ? pickImageUrl(p.images[0]) : '') ||
-    'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&h=800&q=80';
+    '';
 
   return {
     id: String(p?._id || p?.id || p?.did || ''),
@@ -115,25 +123,30 @@ export interface CheckoutFormData {
   couponCode?: string;
 }
 
+const PRODUCTS_PAGE_SIZE = 12;
+
 const INITIAL_ADDRESSES: Address[] = [];
 
 const INITIAL_ORDERS: OrderRecord[] = [];
 
 interface StoreState {
-  // Navigation & Page State
   activePage: PageView;
   selectedProductId: string | null;
   selectedCategory: string;
   searchQuery: string;
   navigateTo: (page: PageView, productId?: string, category?: string) => void;
 
-  // Products & Categories (Dynamic with fallback)
   products: Product[];
   featuredProducts: Product[];
   categories: CategoryInfo[];
+  productsTotal: number;
+  productsSkip: number;
+  hasMoreProducts: boolean;
   isLoadingProducts: boolean;
+  isLoadingMoreProducts: boolean;
   isLoadingCategories: boolean;
   fetchProducts: (collectionOverride?: CatalogCollection) => Promise<void>;
+  loadMoreProducts: (collectionOverride?: CatalogCollection) => Promise<void>;
   fetchCategories: () => Promise<void>;
 
   // Cart State
@@ -246,22 +259,26 @@ export const useStore = create<StoreState>((set, get) => ({
     });
   },
 
-  // Products & Categories
-  products: PRODUCTS,
+  products: [],
   featuredProducts: [],
-  categories: CATEGORIES,
-  isLoadingProducts: false,
-  isLoadingCategories: false,
+  categories: [],
+  productsTotal: 0,
+  productsSkip: 0,
+  hasMoreProducts: false,
+  isLoadingProducts: true,
+  isLoadingMoreProducts: false,
+  isLoadingCategories: true,
   fetchProducts: async (collectionOverride) => {
     set({ isLoadingProducts: true });
     try {
       const collection = collectionOverride || getActiveCatalogCollection();
       const [res, utilsRes] = await Promise.all([
-        apiGetItems({ limit: 100 }, collection),
+        apiGetItems({ skip: 0, limit: PRODUCTS_PAGE_SIZE }, collection),
         apiGetStoreUtils().catch(() => null),
       ]);
       const rawList = res?.data || (Array.isArray(res) ? res : []);
       const mapped: Product[] = Array.isArray(rawList) ? rawList.map(mapApiItemToProduct) : [];
+      const total = Number(res?.pagination?.total ?? mapped.length);
 
       const rawFeatured = utilsRes?.data?.featured || utilsRes?.featured || [];
       const featuredIds: string[] = Array.isArray(rawFeatured)
@@ -270,54 +287,79 @@ export const useStore = create<StoreState>((set, get) => ({
             .filter(Boolean)
         : [];
 
-      let resolvedFeatured: Product[] = [];
-      if (featuredIds.length > 0) {
-        const byId = new Map<string, Product>();
-        mapped.forEach((p) => byId.set(String(p.id), p));
-        const hasMissing = featuredIds.some((id) => !byId.has(id));
-        if (hasMissing && collection !== 'products') {
-          const prodRes = await apiGetItems({ limit: 200 }, 'products').catch(() => null);
-          const prodRaw = prodRes?.data || (Array.isArray(prodRes) ? prodRes : []);
-          if (Array.isArray(prodRaw)) {
-            prodRaw.map(mapApiItemToProduct).forEach((p) => {
-              if (!byId.has(String(p.id))) byId.set(String(p.id), p);
-            });
-          }
-        }
-        resolvedFeatured = featuredIds
-          .map((id) => byId.get(id))
-          .filter((p): p is Product => Boolean(p));
-      }
+      const byId = new Map<string, Product>();
+      mapped.forEach((p) => byId.set(String(p.id), p));
+      const resolvedFeatured = featuredIds
+        .map((id) => byId.get(id))
+        .filter((p): p is Product => Boolean(p));
 
       set({
-        ...(mapped.length > 0 ? { products: mapped } : {}),
+        products: mapped,
         featuredProducts: resolvedFeatured,
+        productsTotal: total,
+        productsSkip: mapped.length,
+        hasMoreProducts: mapped.length < total,
         isLoadingProducts: false,
       });
     } catch {
-      set({ isLoadingProducts: false });
+      set({
+        products: [],
+        featuredProducts: [],
+        productsTotal: 0,
+        productsSkip: 0,
+        hasMoreProducts: false,
+        isLoadingProducts: false,
+      });
+    }
+  },
+  loadMoreProducts: async (collectionOverride) => {
+    const state = get();
+    if (state.isLoadingMoreProducts || state.isLoadingProducts || !state.hasMoreProducts) {
+      return;
+    }
+    set({ isLoadingMoreProducts: true });
+    try {
+      const collection = collectionOverride || getActiveCatalogCollection();
+      const res = await apiGetItems(
+        { skip: state.productsSkip, limit: PRODUCTS_PAGE_SIZE },
+        collection
+      );
+      const rawList = res?.data || (Array.isArray(res) ? res : []);
+      const mapped: Product[] = Array.isArray(rawList) ? rawList.map(mapApiItemToProduct) : [];
+      const existingIds = new Set(state.products.map((p) => String(p.id)));
+      const merged = [
+        ...state.products,
+        ...mapped.filter((p) => !existingIds.has(String(p.id))),
+      ];
+      const nextSkip = state.productsSkip + mapped.length;
+      const total = Number(res?.pagination?.total ?? merged.length);
+      set({
+        products: merged,
+        productsTotal: total,
+        productsSkip: nextSkip,
+        hasMoreProducts: mapped.length > 0 && nextSkip < total,
+        isLoadingMoreProducts: false,
+      });
+    } catch {
+      set({ isLoadingMoreProducts: false });
     }
   },
   fetchCategories: async () => {
     set({ isLoadingCategories: true });
     try {
-      const res = await apiGetCategories();
+      const res = await apiGetCategories(0, 24);
       const rawList = res?.data || (Array.isArray(res) ? res : []);
-      if (Array.isArray(rawList) && rawList.length > 0) {
-        const mapped: CategoryInfo[] = rawList.map((c: any) => ({
-          id: (c.name || c.id) as any,
-          name: c.name || 'Category',
-          itemCount: Number(c.productCount || c.itemCount || 0),
-          image: resolveMediaUrl(
-            c.imageUrl || c.image || 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&h=800&q=80'
-          ),
-        }));
-        set({ categories: mapped, isLoadingCategories: false });
-      } else {
-        set({ isLoadingCategories: false });
-      }
+      const mapped: CategoryInfo[] = Array.isArray(rawList)
+        ? rawList.map((c: any) => ({
+            id: (c.name || c.id) as any,
+            name: c.name || 'Category',
+            itemCount: Number(c.productCount || c.itemCount || 0),
+            image: resolveMediaUrl(c.imageUrl || c.image || ''),
+          }))
+        : [];
+      set({ categories: mapped, isLoadingCategories: false });
     } catch {
-      set({ isLoadingCategories: false });
+      set({ categories: [], isLoadingCategories: false });
     }
   },
 
