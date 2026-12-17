@@ -12,12 +12,12 @@ export type CustomerValidationOptions = {
 }
 
 const EMPTY_MESSAGE: Record<CustomerField, [en: string, bn: string]> = {
-  name: ['Please enter your name', 'à¦…à¦¨à§à¦—à§à¦°à¦¹ à¦•à¦°à§‡ à¦†à¦ªà¦¨à¦¾à¦° à¦¨à¦¾à¦® à¦²à¦¿à¦–à§à¦¨'],
-  phone: ['Please enter a valid 11-digit mobile number', 'à¦†à¦ªà¦¨à¦¾à¦° à§§à§§ à¦¡à¦¿à¦œà¦¿à¦Ÿà§‡à¦° à¦­à§à¦¯à¦¾à¦²à¦¿à¦¡ à¦¨à¦¾à¦®à§à¦¬à¦¾à¦°à¦Ÿà¦¿ à¦‡à¦¨à¦ªà§à¦Ÿ à¦•à¦°à§à¦¨'],
-  email: ['Please enter a valid email address', 'à¦…à¦¨à§à¦—à§à¦°à¦¹ à¦•à¦°à§‡ à¦à¦•à¦Ÿà¦¿ à¦¸à¦ à¦¿à¦• à¦‡à¦®à§‡à¦‡à¦² à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦²à¦¿à¦–à§à¦¨'],
-  address: ['Please enter your delivery address (at least 5 characters)', 'à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦²à¦¿à¦–à§à¦¨ (à¦•à¦®à¦ªà¦•à§à¦·à§‡ à§« à¦…à¦•à§à¦·à¦°)'],
-  district: ['Please select your district', 'à¦…à¦¨à§à¦—à§à¦°à¦¹ à¦•à¦°à§‡ à¦†à¦ªà¦¨à¦¾à¦° à¦œà§‡à¦²à¦¾ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨'],
-  thana: ['Please enter your thana / upazila (at least 2 characters)', 'à¦…à¦¨à§à¦—à§à¦°à¦¹ à¦•à¦°à§‡ à¦†à¦ªà¦¨à¦¾à¦° à¦¥à¦¾à¦¨à¦¾ / à¦‰à¦ªà¦œà§‡à¦²à¦¾à¦° à¦¨à¦¾à¦® à¦²à¦¿à¦–à§à¦¨ (à¦•à¦®à¦ªà¦•à§à¦·à§‡ à§¨ à¦…à¦•à§à¦·à¦°)'],
+  name: ['Please enter your name', 'অনুগ্রহ করে আপনার নাম লিখুন'],
+  phone: ['Please enter a valid 11-digit mobile number', 'আপনার ১১ ডিজিটের ভ্যালিড নাম্বারটি ইনপুট করুন'],
+  email: ['Please enter a valid email address', 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন'],
+  address: ['Please enter your delivery address (at least 5 characters)', 'ডেলিভারি ঠিকানা লিখুন (কমপক্ষে ৫ অক্ষর)'],
+  district: ['Please select your district', 'অনুগ্রহ করে আপনার জেলা নির্বাচন করুন'],
+  thana: ['Please enter your thana / upazila (at least 2 characters)', 'অনুগ্রহ করে আপনার থানা / উপজেলার নাম লিখুন (কমপক্ষে ২ অক্ষর)'],
 }
 
 const MIN_LENGTH: Partial<Record<CustomerField, number>> = { name: 2, address: 5, thana: 2 }

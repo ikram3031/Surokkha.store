@@ -40,7 +40,7 @@ export function getGroupOffer(slug: string, options?: { signal?: AbortSignal }) 
   return api.get<{ data?: GroupOffer }>(`/group-offers/${encodeURIComponent(slug)}`, undefined, options)
 }
 
-/** GET /store/v1/group-offers â€” active offers. */
+/** GET /store/v1/group-offers — active offers. */
 export function listGroupOffers(options?: { signal?: AbortSignal }) {
   return api.get<{ data?: GroupOffer[] }>('/group-offers', undefined, options)
 }
@@ -100,7 +100,7 @@ export async function getTrialPack(slug: string, options?: { signal?: AbortSigna
   return {
     id: itemId,
     did,
-    name: item.name ?? L('Trial Pack', 'à¦Ÿà§à¦°à¦¾à¦¯à¦¼à¦¾à¦² à¦ªà§à¦¯à¦¾à¦•'),
+    name: item.name ?? L('Trial Pack', 'ট্রায়াল প্যাক'),
     slug,
     description: item.description ?? '',
     imageUrl: resolveMediaUrl(item.imageUrl) ?? '',

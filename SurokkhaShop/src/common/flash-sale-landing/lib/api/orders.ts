@@ -78,7 +78,7 @@ export function createOrder(payload: NewOrderPayload, token?: string | null) {
   return api.post<CreateOrderResponse>('/orders/new-order', payload, token ? { token } : undefined)
 }
 
-/** GET /store/v1/orders/check-phone â€” flags numbers / emails on the fake-order or spam list. */
+/** GET /store/v1/orders/check-phone — flags numbers / emails on the fake-order or spam list. */
 export function checkPhone(phone: string, email = '') {
   return api.get<{ isFake?: boolean; isSpam?: boolean; message?: string }>(
     '/orders/check-phone',

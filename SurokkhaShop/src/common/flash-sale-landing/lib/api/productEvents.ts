@@ -29,7 +29,7 @@ function resolveTrafficSource(): string {
   return 'direct'
 }
 
-/** POST /store/v1/product-events â€” first-party product funnel for the dashboard. Fire-and-forget. */
+/** POST /store/v1/product-events — first-party product funnel for the dashboard. Fire-and-forget. */
 export function trackProductEvents(events: ProductEvent[]) {
   if (typeof window === 'undefined' || events.length === 0) return
   const visitorId = getExternalId()
@@ -65,7 +65,7 @@ export function trackProductView(productKey: string, productName: string) {
 
 const SKIPPED_PAGE_TYPES = ['product', 'checkout']
 
-/** POST /store/v1/page-views â€” first-party page view for the dashboard Pages report (not sent to Meta). Product and checkout pages are skipped: the product funnel counts them. */
+/** POST /store/v1/page-views — first-party page view for the dashboard Pages report (not sent to Meta). Product and checkout pages are skipped: the product funnel counts them. */
 export function trackPageView(pageType: string) {
   if (typeof window === 'undefined' || SKIPPED_PAGE_TYPES.includes(pageType)) return
   let landing = false

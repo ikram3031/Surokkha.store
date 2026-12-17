@@ -41,11 +41,11 @@ export interface OfferProduct {
   readyCombo?: boolean
 }
 
-export const READY_COMBOS_TITLE = 'à¦…à¦¥à¦¬à¦¾ à¦†à¦®à¦¾à¦¦à§‡à¦° à¦•à¦®à§à¦¬à§‹ à¦¥à§‡à¦•à§‡ à¦¬à§‡à¦›à§‡ à¦¨à¦¿à¦¨'
+export const READY_COMBOS_TITLE = 'অথবা আমাদের কম্বো থেকে বেছে নিন'
 
 export const variantPrice = (p: OfferProduct, v?: OfferVariant) => v?.price ?? p.price
 
-/** Lowest price, shown as "from à§³X" on variable products */
+/** Lowest price, shown as "from ৳X" on variable products */
 export const fromPrice = (p: OfferProduct) => p.price
 
 // Combo discount by subtotal (no free delivery here, delivery is always charged)
@@ -78,7 +78,7 @@ export function deliveryZone(district: string, thana: string): DeliveryZone {
 }
 
 export const ZONE_LABEL: Record<DeliveryZone, string> = {
-  dhakaCity: L('Dhaka City', 'à¦¢à¦¾à¦•à¦¾ à¦¸à¦¿à¦Ÿà¦¿'),
-  dhakaSuburbs: L('Dhaka suburbs', 'à¦¢à¦¾à¦•à¦¾à¦° à¦ªà¦¾à¦°à§à¦¶à§à¦¬à¦¬à¦°à§à¦¤à§€ à¦à¦²à¦¾à¦•à¦¾'),
-  outsideDhaka: L('Outside Dhaka', 'à¦¢à¦¾à¦•à¦¾à¦° à¦¬à¦¾à¦‡à¦°à§‡'),
+  dhakaCity: L('Dhaka City', 'ঢাকা সিটি'),
+  dhakaSuburbs: L('Dhaka suburbs', 'ঢাকার পার্শ্ববর্তী এলাকা'),
+  outsideDhaka: L('Outside Dhaka', 'ঢাকার বাইরে'),
 }

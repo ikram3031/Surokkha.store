@@ -18,7 +18,7 @@ interface Props {
   emptyText?: string
   id?: string
   onClose?: () => void
-  /** Shows a red clear (Ã—) button once something is selected; called when it is pressed */
+  /** Shows a red clear (×) button once something is selected; called when it is pressed */
   onClear?: () => void
 }
 
@@ -106,7 +106,7 @@ export function SearchableSelect({ value, options, onChange, placeholder, disabl
             setOpen(false)
             onClear?.()
           }}
-          aria-label={L('Clear selection', 'à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦®à§à¦›à§à¦¨')}
+          aria-label={L('Clear selection', 'নির্বাচন মুছুন')}
           className="absolute right-9 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-[#dc143c] transition hover:bg-[#dc143c]/10"
         >
           <X className="size-4" strokeWidth={2.5} />
@@ -122,7 +122,7 @@ export function SearchableSelect({ value, options, onChange, placeholder, disabl
                 ref={searchRef}
                 value={query}
                 autoComplete="off"
-                placeholder={L('Searchâ€¦', 'à¦–à§à¦à¦œà§à¦¨â€¦')}
+                placeholder={L('Search…', 'খুঁজুন…')}
                 onChange={(e) => {
                   setQuery(e.target.value)
                   setActive(0)
@@ -173,7 +173,7 @@ export function SearchableSelect({ value, options, onChange, placeholder, disabl
                 )
               })
             ) : (
-              <li className="px-3.5 py-3 text-center text-sm text-gray-400">{emptyText ?? L('No results found', 'à¦•à§‹à¦¨à§‹ à¦«à¦²à¦¾à¦«à¦² à¦ªà¦¾à¦“à¦¯à¦¼à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿')}</li>
+              <li className="px-3.5 py-3 text-center text-sm text-gray-400">{emptyText ?? L('No results found', 'কোনো ফলাফল পাওয়া যায়নি')}</li>
             )}
           </ul>
         </div>

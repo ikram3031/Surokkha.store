@@ -1,9 +1,9 @@
 import type { Order } from '@flashSale/lib/api/orders'
 import { groupOfferDiscount, type GroupOfferRule } from '@flashSale/lib/api/groupOffers'
 
-const BN_TO_EN: Record<string, string> = { 'à§¦': '0', 'à§§': '1', 'à§¨': '2', 'à§©': '3', 'à§ª': '4', 'à§«': '5', 'à§¬': '6', 'à§­': '7', 'à§®': '8', 'à§¯': '9' }
+const BN_TO_EN: Record<string, string> = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' }
 
-export const toEnDigits = (value: string) => value.replace(/[à§¦-à§¯]/g, (c) => BN_TO_EN[c] ?? c)
+export const toEnDigits = (value: string) => value.replace(/[০-৯]/g, (c) => BN_TO_EN[c] ?? c)
 
 /** Normalises a Bangladeshi mobile number to +8801XXXXXXXXX (strict length check). */
 export function normalizePhone(value: string): string {
@@ -42,9 +42,9 @@ export const isValidPhone = (value: string) => /^\+8801[3-9]\d{8}$/.test(normali
 
 export const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 
-const DHAKA_SUBURBS = ['savar', 'ashulia', 'dhamrai', 'keraniganj', 'nawabganj', 'dohar', 'à¦¸à¦¾à¦­à¦¾à¦°', 'à¦†à¦¶à§à¦²à¦¿à¦¯à¦¼à¦¾', 'à¦§à¦¾à¦®à¦°à¦¾à¦‡', 'à¦•à§‡à¦°à¦¾à¦¨à§€à¦—à¦žà§à¦œ', 'à¦•à§‡à¦°à¦¾à¦£à§€à¦—à¦žà§à¦œ', 'à¦¨à¦¬à¦¾à¦¬à¦—à¦žà§à¦œ', 'à¦¦à§‹à¦¹à¦¾à¦°']
+const DHAKA_SUBURBS = ['savar', 'ashulia', 'dhamrai', 'keraniganj', 'nawabganj', 'dohar', 'সাভার', 'আশুলিয়া', 'ধামরাই', 'কেরানীগঞ্জ', 'কেরাণীগঞ্জ', 'নবাবগঞ্জ', 'দোহার']
 
-/** Delivery charge by destination â€” identical to SurokkhaShop's getCartTotals. */
+/** Delivery charge by destination — identical to SurokkhaShop's getCartTotals. */
 export function deliveryFee(district: string, thana: string): number {
   const d = district.trim().toLowerCase()
   if (!d) return 70
@@ -135,7 +135,7 @@ export function saveLastOrder(order: ConfirmedOrder) {
   try {
     sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order))
   } catch {
-    /* storage unavailable â€” confirmation page falls back to a generic message */
+    /* storage unavailable — confirmation page falls back to a generic message */
   }
 }
 

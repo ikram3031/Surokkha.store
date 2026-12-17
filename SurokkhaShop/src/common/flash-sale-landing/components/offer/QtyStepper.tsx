@@ -16,7 +16,7 @@ export function QtyStepper({ value, onDec, onInc, label }: Props) {
         type="button"
         onClick={onDec}
         disabled={value === 0}
-        aria-label={`${label} ${L('decrease quantity', 'à¦ªà¦°à¦¿à¦®à¦¾à¦£ à¦•à¦®à¦¾à¦¨')}`}
+        aria-label={`${label} ${L('decrease quantity', 'পরিমাণ কমান')}`}
         className={`flex size-9 items-center justify-center rounded-full transition disabled:opacity-40 ${
           value > 0 ? 'bg-primary text-primary-foreground hover:opacity-90' : 'bg-gray-100 text-primary'
         }`}
@@ -27,7 +27,7 @@ export function QtyStepper({ value, onDec, onInc, label }: Props) {
       <button
         type="button"
         onClick={onInc}
-        aria-label={`${label} ${L('increase quantity', 'à¦ªà¦°à¦¿à¦®à¦¾à¦£ à¦¬à¦¾à¦¡à¦¼à¦¾à¦¨')}`}
+        aria-label={`${label} ${L('increase quantity', 'পরিমাণ বাড়ান')}`}
         className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90"
       >
         <Plus className="size-4" />

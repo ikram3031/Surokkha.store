@@ -53,7 +53,7 @@ export const OfferProductCard = ({
 
         {product.pieces ? (
           <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 bg-gradient-to-r from-[#991B1B] to-[#B45309] border border-amber-300/60 text-white text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full shadow-md tabular-nums">
-            <span>ðŸ”¥ {product.pieces} Pcs</span>
+            <span>🔥 {product.pieces} Pcs</span>
           </div>
         ) : null}
 
@@ -71,7 +71,7 @@ export const OfferProductCard = ({
 
         {!product.inStock && (
           <span className="absolute inset-x-0 bottom-0 z-20 bg-gray-900/75 py-1 text-center text-xs font-semibold text-white">
-            {L('Out of stock', 'à¦¸à§à¦Ÿà¦•à§‡ à¦¨à§‡à¦‡')}
+            {L('Out of stock', 'স্টকে নেই')}
           </span>
         )}
       </div>
@@ -107,15 +107,15 @@ export const OfferProductCard = ({
               className="flex-1 bg-[#A81038] hover:bg-[#870B2B] active:scale-[0.99] text-white font-bold text-xs sm:text-sm py-2.5 px-3 sm:px-4 rounded-xl shadow-xs transition inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
             >
               <Zap className="size-4 text-amber-300 fill-current shrink-0" />
-              <span>à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦°à§à¦¨</span>
+              <span>অর্ডার করুন</span>
             </button>
 
             <button
               type="button"
               onClick={isVariable ? onChooseOptions : onInc}
               disabled={!product.inStock}
-              aria-label={`${shownName} à¦•à¦¾à¦°à§à¦Ÿà§‡ à¦¯à§‹à¦— à¦•à¦°à§à¦¨`}
-              title="à¦•à¦¾à¦°à§à¦Ÿà§‡ à¦¯à§‹à¦— à¦•à¦°à§à¦¨"
+              aria-label={`${shownName} কার্টে যোগ করুন`}
+              title="কার্টে যোগ করুন"
               className="relative w-10 sm:w-11 h-10 shrink-0 rounded-xl border border-[#A81038]/30 bg-[#FFF1F4] hover:bg-[#A81038] text-[#A81038] hover:text-white active:scale-95 flex items-center justify-center transition disabled:opacity-40"
             >
               <ShoppingCart className="size-5" />

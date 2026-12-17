@@ -22,18 +22,18 @@ function post(path: string, payload: Record<string, unknown>) {
     })
 }
 
-/** POST /store/v1/events/add-to-cart â€” server-side AddToCart (Meta CAPI + TikTok). Fire-and-forget. */
+/** POST /store/v1/events/add-to-cart — server-side AddToCart (Meta CAPI + TikTok). Fire-and-forget. */
 export function trackAddToCart(payload: ServerEvent & { qty?: number }) {
   const { qty, ...rest } = payload
   return post('/events/add-to-cart', { ...rest, quantity: qty ?? 1 })
 }
 
-/** POST /store/v1/events/view-content â€” server-side ViewContent (Meta CAPI). Fire-and-forget. */
+/** POST /store/v1/events/view-content — server-side ViewContent (Meta CAPI). Fire-and-forget. */
 export function trackViewContent(payload: ServerEvent) {
   return post('/events/view-content', { ...payload })
 }
 
-/** POST /store/v1/events/add-payment-info â€” server-side AddPaymentInfo (Meta CAPI). Fire-and-forget. */
+/** POST /store/v1/events/add-payment-info — server-side AddPaymentInfo (Meta CAPI). Fire-and-forget. */
 export function trackAddPaymentInfo(payload: { customData: Record<string, unknown>; paymentType?: string; eventId: string; user?: Record<string, unknown> }) {
   return post('/events/add-payment-info', { ...payload, paymentType: payload.paymentType ?? 'Cash on Delivery' })
 }

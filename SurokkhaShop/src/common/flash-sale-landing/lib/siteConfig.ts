@@ -8,7 +8,7 @@ export const STORE_WHATSAPP_DISPLAY = '+880 1600-905774'
 /** CMS-driven data the storefront needs before it first renders (GET /store/v1/site-config). */
 export interface SiteConfig {
   cms: {
-    /** section key â†’ image path, e.g. { categories: "/uploads/cms/categories.webp?v=â€¦" } */
+    /** section key → image path, e.g. { categories: "/uploads/cms/categories.webp?v=…" } */
     sectionBackgrounds: Record<string, string>
   }
   /** Store browser pixel from the dashboard (Settings > Meta Pixel > Store); null when the API could not resolve it. */

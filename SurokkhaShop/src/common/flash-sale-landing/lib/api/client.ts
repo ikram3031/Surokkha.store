@@ -3,7 +3,7 @@ import { LANG } from '@flashSale/lib/i18n'
 const RAW_ORIGIN = (import.meta.env.VITE_API_BASE_URL || 'https://api.surokkha.shop').replace(/\/$/, '')
 const BASE_URL = `${RAW_ORIGIN}/api/v1`
 
-/** Origin of the API host â€” uploaded media (`/uploads/...`) is served from here. */
+/** Origin of the API host — uploaded media (`/uploads/...`) is served from here. */
 export const API_ORIGIN = RAW_ORIGIN
 
 /** Turns an API media path into an absolute URL; absolute/data URLs pass through. */
@@ -95,7 +95,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const data = text ? safeJsonParse(text) : null
 
   if (!res.ok) {
-    throw new ApiError(extractErrorMessage(data) ?? res.statusText ?? L('Request failed', 'à¦…à¦¨à§à¦°à§‹à¦§ à¦¸à¦®à§à¦ªà¦¨à§à¦¨ à¦•à¦°à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿'), res.status, data)
+    throw new ApiError(extractErrorMessage(data) ?? res.statusText ?? L('Request failed', 'অনুরোধ সম্পন্ন করা যায়নি'), res.status, data)
   }
 
   return data as T

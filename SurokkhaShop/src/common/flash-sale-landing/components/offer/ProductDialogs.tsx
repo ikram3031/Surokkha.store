@@ -30,7 +30,7 @@ const VariantRows = ({ product, qtyOf, change }: Omit<CommonProps, 'onOpenChange
             <p className="text-base font-semibold leading-normal">{v.label}</p>
             <p className="text-sm font-semibold text-rose-600">
               {taka(variantPrice(product, v))}
-              {!v.inStock && <span className="ml-2 text-xs font-normal text-gray-500">{L('Out of stock', 'à¦¸à§à¦Ÿà¦•à§‡ à¦¨à§‡à¦‡')}</span>}
+              {!v.inStock && <span className="ml-2 text-xs font-normal text-gray-500">{L('Out of stock', 'স্টকে নেই')}</span>}
             </p>
           </div>
           <div className={`w-32 ${v.inStock ? '' : 'pointer-events-none opacity-40'}`}>
@@ -54,13 +54,13 @@ export const VariantDialog = ({ product, onOpenChange, qtyOf, change }: CommonPr
       <DialogContent className="offer-font max-h-[90dvh] overflow-y-auto rounded-3xl bg-white p-5 sm:max-w-md">
         <DialogTitle className="pr-8 text-xl leading-snug text-[#141112]">{product.name}</DialogTitle>
         <DialogDescription>
-          {L(`Choose your ${product.variantLabel ?? 'variation'} and quantity`, `à¦†à¦ªà¦¨à¦¾à¦° ${product.variantLabel ?? 'à¦­à§à¦¯à¦¾à¦°à¦¿à¦¯à¦¼à§‡à¦¶à¦¨'} à¦“ à¦ªà¦°à¦¿à¦®à¦¾à¦£ à¦¬à§‡à¦›à§‡ à¦¨à¦¿à¦¨`)}
+          {L(`Choose your ${product.variantLabel ?? 'variation'} and quantity`, `আপনার ${product.variantLabel ?? 'ভ্যারিয়েশন'} ও পরিমাণ বেছে নিন`)}
         </DialogDescription>
         <div className="mt-4">
           <VariantRows product={product} qtyOf={qtyOf} change={change} />
         </div>
         <Button className="mt-4 h-11 w-full rounded-full" onClick={() => onOpenChange(false)}>
-          <Check /> {L('Done', 'à¦¸à¦®à§à¦ªà¦¨à§à¦¨')}
+          <Check /> {L('Done', 'সম্পন্ন')}
         </Button>
       </DialogContent>
     )}
@@ -88,13 +88,13 @@ export const QuickViewDialog = ({ product, onOpenChange }: Pick<CommonProps, 'pr
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#FFF1F4] text-[#A81038]">
                 <Eye className="size-3.5" />
               </span>
-              <span className="text-xs font-extrabold text-gray-700">à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ à¦¸à¦‚à¦•à§à¦·à¦¿à¦ªà§à¦¤ à¦¬à¦¿à¦¬à¦°à¦£</span>
+              <span className="text-xs font-extrabold text-gray-700">প্রোডাক্ট সংক্ষিপ্ত বিবরণ</span>
             </div>
 
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              aria-label="à¦¬à¦¨à§à¦§ à¦•à¦°à§à¦¨"
+              aria-label="বন্ধ করুন"
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-rose-500/20 text-rose-600 transition hover:bg-rose-500/30"
             >
               <X className="size-4" />
@@ -151,7 +151,7 @@ export const QuickViewDialog = ({ product, onOpenChange }: Pick<CommonProps, 'pr
                 {product.details.length > 0 && (
                   <div className="mt-3 border-t border-gray-100 pt-3">
                     <h5 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-gray-500">
-                      à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ à¦¬à§ˆà¦¶à¦¿à¦·à§à¦Ÿà§à¦¯ à¦“ à¦¬à¦¿à¦¬à¦°à¦£:
+                      প্রোডাক্ট বৈশিষ্ট্য ও বিবরণ:
                     </h5>
                     <ul className="space-y-1.5">
                       {product.details.map((d) => (
@@ -168,13 +168,13 @@ export const QuickViewDialog = ({ product, onOpenChange }: Pick<CommonProps, 'pr
           </div>
 
           <div className="flex shrink-0 items-center justify-between gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3 sm:px-5">
-            <span className="text-xs text-gray-500">à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦°à¦¤à§‡ à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ à¦•à¦¾à¦°à§à¦¡à§‡à¦° à¦¬à¦¾à¦Ÿà¦¨ à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à§à¦¨</span>
+            <span className="text-xs text-gray-500">অর্ডার করতে প্রোডাক্ট কার্ডের বাটন ব্যবহার করুন</span>
             <button
               type="button"
               onClick={() => onOpenChange(false)}
               className="shrink-0 cursor-pointer rounded-xl bg-[#141112] px-5 py-2 text-xs font-bold text-white transition hover:bg-gray-800 sm:text-sm"
             >
-              à¦¬à¦¨à§à¦§ à¦•à¦°à§à¦¨
+              বন্ধ করুন
             </button>
           </div>
         </DialogContent>

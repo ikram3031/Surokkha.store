@@ -90,70 +90,70 @@ const openWhatsAppDirect = (text: string): string => {
 }
 
 const DISTRICTS: SelectOption[] = [
-  { value: "Cox's Bazar", label: "Cox's Bazar Â· à¦•à¦•à§à¦¸à¦¬à¦¾à¦œà¦¾à¦°" },
-  { value: 'Kishoreganj', label: 'Kishoreganj Â· à¦•à¦¿à¦¶à§‹à¦°à¦—à¦žà§à¦œ' },
-  { value: 'Kurigram', label: 'Kurigram Â· à¦•à§à¦¡à¦¼à¦¿à¦—à§à¦°à¦¾à¦®' },
-  { value: 'Cumilla', label: 'Cumilla Â· à¦•à§à¦®à¦¿à¦²à§à¦²à¦¾' },
-  { value: 'Kushtia', label: 'Kushtia Â· à¦•à§à¦·à§à¦Ÿà¦¿à¦¯à¦¼à¦¾' },
-  { value: 'Khagrachari', label: 'Khagrachari Â· à¦–à¦¾à¦—à¦¡à¦¼à¦¾à¦›à¦¡à¦¼à¦¿' },
-  { value: 'Khulna', label: 'Khulna Â· à¦–à§à¦²à¦¨à¦¾' },
-  { value: 'Gaibandha', label: 'Gaibandha Â· à¦—à¦¾à¦‡à¦¬à¦¾à¦¨à§à¦§à¦¾' },
-  { value: 'Gazipur', label: 'Gazipur Â· à¦—à¦¾à¦œà§€à¦ªà§à¦°' },
-  { value: 'Gopalgonj', label: 'Gopalgonj Â· à¦—à§‹à¦ªà¦¾à¦²à¦—à¦žà§à¦œ' },
-  { value: 'Chittagong', label: 'Chittagong Â· à¦šà¦Ÿà§à¦Ÿà¦—à§à¦°à¦¾à¦®' },
-  { value: 'Chandpur', label: 'Chandpur Â· à¦šà¦¾à¦à¦¦à¦ªà§à¦°' },
-  { value: 'Chapainawabganj', label: 'Chapainawabganj Â· à¦šà¦¾à¦à¦ªà¦¾à¦‡à¦¨à¦¬à¦¾à¦¬à¦—à¦žà§à¦œ' },
-  { value: 'Chuadanga', label: 'Chuadanga Â· à¦šà§à¦¯à¦¼à¦¾à¦¡à¦¾à¦™à§à¦—à¦¾' },
-  { value: 'Joypurhat', label: 'Joypurhat Â· à¦œà¦¯à¦¼à¦ªà§à¦°à¦¹à¦¾à¦Ÿ' },
-  { value: 'Jamalpur', label: 'Jamalpur Â· à¦œà¦¾à¦®à¦¾à¦²à¦ªà§à¦°' },
-  { value: 'Jhalokathi', label: 'Jhalokathi Â· à¦à¦¾à¦²à¦•à¦¾à¦ à¦¿' },
-  { value: 'Jhenidah', label: 'Jhenidah Â· à¦à¦¿à¦¨à¦¾à¦‡à¦¦à¦¹' },
-  { value: 'Tangail', label: 'Tangail Â· à¦Ÿà¦¾à¦™à§à¦—à¦¾à¦‡à¦²' },
-  { value: 'Thakurgaon', label: 'Thakurgaon Â· à¦ à¦¾à¦•à§à¦°à¦—à¦¾à¦à¦“' },
-  { value: 'Dhaka', label: 'Dhaka Â· à¦¢à¦¾à¦•à¦¾' },
-  { value: 'Dinajpur', label: 'Dinajpur Â· à¦¦à¦¿à¦¨à¦¾à¦œà¦ªà§à¦°' },
-  { value: 'Naogaon', label: 'Naogaon Â· à¦¨à¦“à¦—à¦¾à¦' },
-  { value: 'Narail', label: 'Narail Â· à¦¨à¦¡à¦¼à¦¾à¦‡à¦²' },
-  { value: 'Narshingdi', label: 'Narshingdi Â· à¦¨à¦°à¦¸à¦¿à¦‚à¦¦à§€' },
-  { value: 'Natore', label: 'Natore Â· à¦¨à¦¾à¦Ÿà§‹à¦°' },
-  { value: 'Narayanganj', label: 'Narayanganj Â· à¦¨à¦¾à¦°à¦¾à¦¯à¦¼à¦£à¦—à¦žà§à¦œ' },
-  { value: 'Nilphamari', label: 'Nilphamari Â· à¦¨à§€à¦²à¦«à¦¾à¦®à¦¾à¦°à§€' },
-  { value: 'Netrakona', label: 'Netrakona Â· à¦¨à§‡à¦¤à§à¦°à¦•à§‹à¦£à¦¾' },
-  { value: 'Noakhali', label: 'Noakhali Â· à¦¨à§‹à¦¯à¦¼à¦¾à¦–à¦¾à¦²à§€' },
-  { value: 'Panchagarh', label: 'Panchagarh Â· à¦ªà¦žà§à¦šà¦—à¦¡à¦¼' },
-  { value: 'Patuakhali', label: 'Patuakhali Â· à¦ªà¦Ÿà§à¦¯à¦¼à¦¾à¦–à¦¾à¦²à§€' },
-  { value: 'Pabna', label: 'Pabna Â· à¦ªà¦¾à¦¬à¦¨à¦¾' },
-  { value: 'Pirojpur', label: 'Pirojpur Â· à¦ªà¦¿à¦°à§‹à¦œà¦ªà§à¦°' },
-  { value: 'Faridpur', label: 'Faridpur Â· à¦«à¦°à¦¿à¦¦à¦ªà§à¦°' },
-  { value: 'Feni', label: 'Feni Â· à¦«à§‡à¦¨à§€' },
-  { value: 'Bogra', label: 'Bogra Â· à¦¬à¦—à§à¦¡à¦¼à¦¾' },
-  { value: 'Barguna', label: 'Barguna Â· à¦¬à¦°à¦—à§à¦¨à¦¾' },
-  { value: 'Barisal', label: 'Barisal Â· à¦¬à¦°à¦¿à¦¶à¦¾à¦²' },
-  { value: 'Bagerhat', label: 'Bagerhat Â· à¦¬à¦¾à¦—à§‡à¦°à¦¹à¦¾à¦Ÿ' },
-  { value: 'Bandarban', label: 'Bandarban Â· à¦¬à¦¾à¦¨à§à¦¦à¦°à¦¬à¦¾à¦¨' },
-  { value: 'B. Baria', label: 'Brahmanbaria Â· à¦¬à§à¦°à¦¾à¦¹à§à¦®à¦£à¦¬à¦¾à¦¡à¦¼à¦¿à¦¯à¦¼à¦¾' },
-  { value: 'Bhola', label: 'Bhola Â· à¦­à§‹à¦²à¦¾' },
-  { value: 'Mymensingh', label: 'Mymensingh Â· à¦®à¦¯à¦¼à¦®à¦¨à¦¸à¦¿à¦‚à¦¹' },
-  { value: 'Magura', label: 'Magura Â· à¦®à¦¾à¦—à§à¦°à¦¾' },
-  { value: 'Madaripur', label: 'Madaripur Â· à¦®à¦¾à¦¦à¦¾à¦°à§€à¦ªà§à¦°' },
-  { value: 'Manikganj', label: 'Manikganj Â· à¦®à¦¾à¦¨à¦¿à¦•à¦—à¦žà§à¦œ' },
-  { value: 'Munsiganj', label: 'Munsiganj Â· à¦®à§à¦¨à§à¦¸à§€à¦—à¦žà§à¦œ' },
-  { value: 'Meherpur', label: 'Meherpur Â· à¦®à§‡à¦¹à§‡à¦°à¦ªà§à¦°' },
-  { value: 'Moulvibazar', label: 'Moulvibazar Â· à¦®à§Œà¦²à¦­à§€à¦¬à¦¾à¦œà¦¾à¦°' },
-  { value: 'Jashore', label: 'Jashore Â· à¦¯à¦¶à§‹à¦°' },
-  { value: 'Rangpur', label: 'Rangpur Â· à¦°à¦‚à¦ªà§à¦°' },
-  { value: 'Rangamati', label: 'Rangamati Â· à¦°à¦¾à¦™à§à¦—à¦¾à¦®à¦¾à¦Ÿà¦¿' },
-  { value: 'Rajbari', label: 'Rajbari Â· à¦°à¦¾à¦œà¦¬à¦¾à¦¡à¦¼à§€' },
-  { value: 'Rajshahi', label: 'Rajshahi Â· à¦°à¦¾à¦œà¦¶à¦¾à¦¹à§€' },
-  { value: 'Lakshmipur', label: 'Lakshmipur Â· à¦²à¦•à§à¦·à§à¦®à§€à¦ªà§à¦°' },
-  { value: 'Lalmonirhat', label: 'Lalmonirhat Â· à¦²à¦¾à¦²à¦®à¦¨à¦¿à¦°à¦¹à¦¾à¦Ÿ' },
-  { value: 'Shariatpur', label: 'Shariatpur Â· à¦¶à¦°à§€à¦¯à¦¼à¦¤à¦ªà§à¦°' },
-  { value: 'Sherpur', label: 'Sherpur Â· à¦¶à§‡à¦°à¦ªà§à¦°' },
-  { value: 'Satkhira', label: 'Satkhira Â· à¦¸à¦¾à¦¤à¦•à§à¦·à§€à¦°à¦¾' },
-  { value: 'Sirajganj', label: 'Sirajganj Â· à¦¸à¦¿à¦°à¦¾à¦œà¦—à¦žà§à¦œ' },
-  { value: 'Sylhet', label: 'Sylhet Â· à¦¸à¦¿à¦²à§‡à¦Ÿ' },
-  { value: 'Sunamganj', label: 'Sunamganj Â· à¦¸à§à¦¨à¦¾à¦®à¦—à¦žà§à¦œ' },
-  { value: 'Habiganj', label: 'Habiganj Â· à¦¹à¦¬à¦¿à¦—à¦žà§à¦œ' },
+  { value: "Cox's Bazar", label: "Cox's Bazar · কক্সবাজার" },
+  { value: 'Kishoreganj', label: 'Kishoreganj · কিশোরগঞ্জ' },
+  { value: 'Kurigram', label: 'Kurigram · কুড়িগ্রাম' },
+  { value: 'Cumilla', label: 'Cumilla · কুমিল্লা' },
+  { value: 'Kushtia', label: 'Kushtia · কুষ্টিয়া' },
+  { value: 'Khagrachari', label: 'Khagrachari · খাগড়াছড়ি' },
+  { value: 'Khulna', label: 'Khulna · খুলনা' },
+  { value: 'Gaibandha', label: 'Gaibandha · গাইবান্ধা' },
+  { value: 'Gazipur', label: 'Gazipur · গাজীপুর' },
+  { value: 'Gopalgonj', label: 'Gopalgonj · গোপালগঞ্জ' },
+  { value: 'Chittagong', label: 'Chittagong · চট্টগ্রাম' },
+  { value: 'Chandpur', label: 'Chandpur · চাঁদপুর' },
+  { value: 'Chapainawabganj', label: 'Chapainawabganj · চাঁপাইনবাবগঞ্জ' },
+  { value: 'Chuadanga', label: 'Chuadanga · চুয়াডাঙ্গা' },
+  { value: 'Joypurhat', label: 'Joypurhat · জয়পুরহাট' },
+  { value: 'Jamalpur', label: 'Jamalpur · জামালপুর' },
+  { value: 'Jhalokathi', label: 'Jhalokathi · ঝালকাঠি' },
+  { value: 'Jhenidah', label: 'Jhenidah · ঝিনাইদহ' },
+  { value: 'Tangail', label: 'Tangail · টাঙ্গাইল' },
+  { value: 'Thakurgaon', label: 'Thakurgaon · ঠাকুরগাঁও' },
+  { value: 'Dhaka', label: 'Dhaka · ঢাকা' },
+  { value: 'Dinajpur', label: 'Dinajpur · দিনাজপুর' },
+  { value: 'Naogaon', label: 'Naogaon · নওগাঁ' },
+  { value: 'Narail', label: 'Narail · নড়াইল' },
+  { value: 'Narshingdi', label: 'Narshingdi · নরসিংদী' },
+  { value: 'Natore', label: 'Natore · নাটোর' },
+  { value: 'Narayanganj', label: 'Narayanganj · নারায়ণগঞ্জ' },
+  { value: 'Nilphamari', label: 'Nilphamari · নীলফামারী' },
+  { value: 'Netrakona', label: 'Netrakona · নেত্রকোণা' },
+  { value: 'Noakhali', label: 'Noakhali · নোয়াখালী' },
+  { value: 'Panchagarh', label: 'Panchagarh · পঞ্চগড়' },
+  { value: 'Patuakhali', label: 'Patuakhali · পটুয়াখালী' },
+  { value: 'Pabna', label: 'Pabna · পাবনা' },
+  { value: 'Pirojpur', label: 'Pirojpur · পিরোজপুর' },
+  { value: 'Faridpur', label: 'Faridpur · ফরিদপুর' },
+  { value: 'Feni', label: 'Feni · ফেনী' },
+  { value: 'Bogra', label: 'Bogra · বগুড়া' },
+  { value: 'Barguna', label: 'Barguna · বরগুনা' },
+  { value: 'Barisal', label: 'Barisal · বরিশাল' },
+  { value: 'Bagerhat', label: 'Bagerhat · বাগেরহাট' },
+  { value: 'Bandarban', label: 'Bandarban · বান্দরবান' },
+  { value: 'B. Baria', label: 'Brahmanbaria · ব্রাহ্মণবাড়িয়া' },
+  { value: 'Bhola', label: 'Bhola · ভোলা' },
+  { value: 'Mymensingh', label: 'Mymensingh · ময়মনসিংহ' },
+  { value: 'Magura', label: 'Magura · মাগুরা' },
+  { value: 'Madaripur', label: 'Madaripur · মাদারীপুর' },
+  { value: 'Manikganj', label: 'Manikganj · মানিকগঞ্জ' },
+  { value: 'Munsiganj', label: 'Munsiganj · মুন্সীগঞ্জ' },
+  { value: 'Meherpur', label: 'Meherpur · মেহেরপুর' },
+  { value: 'Moulvibazar', label: 'Moulvibazar · মৌলভীবাজার' },
+  { value: 'Jashore', label: 'Jashore · যশোর' },
+  { value: 'Rangpur', label: 'Rangpur · রংপুর' },
+  { value: 'Rangamati', label: 'Rangamati · রাঙ্গামাটি' },
+  { value: 'Rajbari', label: 'Rajbari · রাজবাড়ী' },
+  { value: 'Rajshahi', label: 'Rajshahi · রাজশাহী' },
+  { value: 'Lakshmipur', label: 'Lakshmipur · লক্ষ্মীপুর' },
+  { value: 'Lalmonirhat', label: 'Lalmonirhat · লালমনিরহাট' },
+  { value: 'Shariatpur', label: 'Shariatpur · শরীয়তপুর' },
+  { value: 'Sherpur', label: 'Sherpur · শেরপুর' },
+  { value: 'Satkhira', label: 'Satkhira · সাতক্ষীরা' },
+  { value: 'Sirajganj', label: 'Sirajganj · সিরাজগঞ্জ' },
+  { value: 'Sylhet', label: 'Sylhet · সিলেট' },
+  { value: 'Sunamganj', label: 'Sunamganj · সুনামগঞ্জ' },
+  { value: 'Habiganj', label: 'Habiganj · হবিগঞ্জ' },
 ]
 
 type FieldKey = 'name' | 'phone' | 'email' | 'district' | 'thana' | 'address'
@@ -232,7 +232,7 @@ export const OfferHome = () => {
       .then((res) =>
         setThanas(
           (res?.data ?? [])
-            .map((t) => ({ value: t.name, label: t.bnName && t.bnName !== t.name ? `${t.name} Â· ${t.bnName}` : t.name }))
+            .map((t) => ({ value: t.name, label: t.bnName && t.bnName !== t.name ? `${t.name} · ${t.bnName}` : t.name }))
             .sort((x, y) => x.label.localeCompare(y.label)),
         ),
       )
@@ -330,9 +330,9 @@ export const OfferHome = () => {
     if (delta > 0) {
       const p = products.find((x) => x.id === productId)!
       const v = p.variants?.find((x) => x.id === variantId)
-      if (!(v ? v.inStock : p.inStock)) return fail(L('Sorry, this is out of stock right now', 'à¦¦à§à¦ƒà¦–à¦¿à¦¤, à¦à¦Ÿà¦¿ à¦à¦–à¦¨ à¦¸à§à¦Ÿà¦•à§‡ à¦¨à§‡à¦‡'))
+      if (!(v ? v.inStock : p.inStock)) return fail(L('Sorry, this is out of stock right now', 'দুঃখিত, এটি এখন স্টকে নেই'))
       if (count >= MAX_QTY_PER_ORDER) {
-        return fail(L(`You can order up to ${bn(MAX_QTY_PER_ORDER)} items in one order`, `à¦à¦• à¦…à¦°à§à¦¡à¦¾à¦°à§‡ à¦¸à¦°à§à¦¬à§‹à¦šà§à¦š ${bn(MAX_QTY_PER_ORDER)}à¦Ÿà¦¿ à¦†à¦‡à¦Ÿà§‡à¦® à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦°à¦¾ à¦¯à¦¾à¦¬à§‡`))
+        return fail(L(`You can order up to ${bn(MAX_QTY_PER_ORDER)} items in one order`, `এক অর্ডারে সর্বোচ্চ ${bn(MAX_QTY_PER_ORDER)}টি আইটেম অর্ডার করা যাবে`))
       }
       sendAddToCart(v?.sku || p.sku || p.id, p.slug || p.id, v ? `${p.name} (${v.label})` : p.name, variantPrice(p, v), 1)
     }
@@ -356,7 +356,7 @@ export const OfferHome = () => {
 
   // Scrolls to the checkout section when at least one item is selected
   const goCheckout = () => {
-    if (!count) return toast.error(L('Please select at least one product first', 'à¦…à¦¨à§à¦—à§à¦°à¦¹ à¦•à¦°à§‡ à¦†à¦—à§‡ à¦…à¦¨à§à¦¤à¦¤ à¦à¦•à¦Ÿà¦¿ à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨'))
+    if (!count) return toast.error(L('Please select at least one product first', 'অনুগ্রহ করে আগে অন্তত একটি প্রোডাক্ট নির্বাচন করুন'))
     checkoutRef.current?.scrollIntoView({ behavior: 'smooth' })
   }
 
@@ -415,7 +415,7 @@ export const OfferHome = () => {
   // Validates form, checks spam list and captcha, fires ClickedPurchase, and opens confirmation modal
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!count) return toast.error(L('Please select at least one product first', 'à¦…à¦¨à§à¦—à§à¦°à¦¹ à¦•à¦°à§‡ à¦†à¦—à§‡ à¦…à¦¨à§à¦¤à¦¤ à¦à¦•à¦Ÿà¦¿ à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨'))
+    if (!count) return toast.error(L('Please select at least one product first', 'অনুগ্রহ করে আগে অন্তত একটি প্রোডাক্ট নির্বাচন করুন'))
     const skipThana = !!(form.district && !thanasLoading && thanas.length === 0)
     const formErrors = validateCustomerForm(form, { lang: LANG, skipThana })
     if (Object.keys(formErrors).length > 0) {
@@ -424,7 +424,7 @@ export const OfferHome = () => {
       return
     }
     if (CHECKOUT_CAPTCHA && !captcha) {
-      return toast.error(L('Please complete the "I am not a robot" check before ordering', 'à¦…à¦°à§à¦¡à¦¾à¦°à§‡à¦° à¦†à¦—à§‡ "à¦†à¦®à¦¿ à¦°à§‹à¦¬à¦Ÿ à¦¨à¦‡" à¦¯à¦¾à¦šà¦¾à¦‡ à¦¸à¦®à§à¦ªà¦¨à§à¦¨ à¦•à¦°à§à¦¨'))
+      return toast.error(L('Please complete the "I am not a robot" check before ordering', 'অর্ডারের আগে "আমি রোবট নই" যাচাই সম্পন্ন করুন'))
     }
 
     const phone = normalizePhone(form.phone)
@@ -434,7 +434,7 @@ export const OfferHome = () => {
     try {
       const flagged = await checkPhone(phone.slice(-10)).catch(() => null)
       if (flagged?.isFake) {
-        const msg = flagged.message || L('Please use a different valid phone number.', 'à¦…à¦¨à§à¦—à§à¦°à¦¹ à¦•à¦°à§‡ à¦…à¦¨à§à¦¯ à¦à¦•à¦Ÿà¦¿ à¦¸à¦ à¦¿à¦• à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦° à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à§à¦¨à¥¤')
+        const msg = flagged.message || L('Please use a different valid phone number.', 'অনুগ্রহ করে অন্য একটি সঠিক মোবাইল নম্বর ব্যবহার করুন।')
         setErrors({ phone: msg })
         throw new Error(msg)
       }
@@ -442,7 +442,7 @@ export const OfferHome = () => {
       if (email) {
         const flaggedEmail = await checkPhone('', email).catch(() => null)
         if (flaggedEmail?.isFake) {
-          const msg = flaggedEmail.message || L('Please use a different email.', 'à¦…à¦¨à§à¦—à§à¦°à¦¹ à¦•à¦°à§‡ à¦…à¦¨à§à¦¯ à¦à¦•à¦Ÿà¦¿ à¦‡à¦®à§‡à¦‡à¦² à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à§à¦¨à¥¤')
+          const msg = flaggedEmail.message || L('Please use a different email.', 'অনুগ্রহ করে অন্য একটি ইমেইল ব্যবহার করুন।')
           setErrors({ email: msg })
           throw new Error(msg)
         }
@@ -461,7 +461,7 @@ export const OfferHome = () => {
     } catch (err) {
       submitLock.current = false
       setSubmitting(false)
-      toast.error(err instanceof Error ? err.message : L('Could not place the order, please try again', 'à¦…à¦°à§à¦¡à¦¾à¦° à¦¸à¦®à§à¦ªà¦¨à§à¦¨ à¦•à¦°à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿, à¦†à¦¬à¦¾à¦° à¦šà§‡à¦·à§à¦Ÿà¦¾ à¦•à¦°à§à¦¨'))
+      toast.error(err instanceof Error ? err.message : L('Could not place the order, please try again', 'অর্ডার সম্পন্ন করা যায়নি, আবার চেষ্টা করুন'))
       captchaRef.current?.reset()
     }
   }
@@ -502,18 +502,18 @@ export const OfferHome = () => {
       })
       if (!res.ok) throw new Error(res.reason === 'contact_required' ? 'CONTACT_REQUIRED' : res.message)
       const orderNumber = res.orderNumber
-      const itemSummary = lines.map((l) => `â€¢ ${l.variant ? `${l.product.name} (${l.variant.label})` : l.product.name} Ã— ${l.qty} (à§³${l.unitPrice * l.qty})`)
+      const itemSummary = lines.map((l) => `• ${l.variant ? `${l.product.name} (${l.variant.label})` : l.product.name} × ${l.qty} (৳${l.unitPrice * l.qty})`)
       const waMessage = [
-        'à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦¨à¦«à¦¾à¦°à§à¦®à§‡à¦¶à¦¨:',
-        orderNumber ? `à¦…à¦°à§à¦¡à¦¾à¦° à¦¨à¦®à§à¦¬à¦°: ${orderNumber}` : '',
+        'অর্ডার কনফার্মেশন:',
+        orderNumber ? `অর্ডার নম্বর: ${orderNumber}` : '',
         ...itemSummary,
-        discount > 0 ? `à¦•à¦®à§à¦¬à§‹ à¦›à¦¾à¦¡à¦¼: -à§³${discount}` : '',
-        `à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ à¦šà¦¾à¦°à§à¦œ: à§³${shipping}`,
-        `à¦¸à¦°à§à¦¬à¦®à§‹à¦Ÿ: à§³${total}`,
-        `à¦¨à¦¾à¦®: ${form.name.trim()}`,
-        `à¦«à§‹à¦¨: ${phone}`,
-        `à¦ à¦¿à¦•à¦¾à¦¨à¦¾: ${[form.address.trim(), form.thana, form.district].filter(Boolean).join(', ')}`,
-        form.note.trim() ? `à¦¨à§‹à¦Ÿ: ${form.note.trim()}` : '',
+        discount > 0 ? `কম্বো ছাড়: -৳${discount}` : '',
+        `ডেলিভারি চার্জ: ৳${shipping}`,
+        `সর্বমোট: ৳${total}`,
+        `নাম: ${form.name.trim()}`,
+        `ফোন: ${phone}`,
+        `ঠিকানা: ${[form.address.trim(), form.thana, form.district].filter(Boolean).join(', ')}`,
+        form.note.trim() ? `নোট: ${form.note.trim()}` : '',
       ]
         .filter(Boolean)
         .join('\n')
@@ -527,10 +527,10 @@ export const OfferHome = () => {
       setConfirmOpen(false)
       toast.error(
         err instanceof Error && err.message === 'CONTACT_REQUIRED'
-          ? L('Sorry, this order cannot be placed online. Please contact us.', 'à¦¦à§à¦ƒà¦–à¦¿à¦¤, à¦à¦‡ à¦…à¦°à§à¦¡à¦¾à¦°à¦Ÿà¦¿ à¦…à¦¨à¦²à¦¾à¦‡à¦¨à§‡ à¦•à¦°à¦¾ à¦¯à¦¾à¦šà§à¦›à§‡ à¦¨à¦¾à¥¤ à¦…à¦¨à§à¦—à§à¦°à¦¹ à¦•à¦°à§‡ à¦†à¦®à¦¾à¦¦à§‡à¦° à¦¸à¦¾à¦¥à§‡ à¦¯à§‹à¦—à¦¾à¦¯à§‹à¦— à¦•à¦°à§à¦¨à¥¤')
+          ? L('Sorry, this order cannot be placed online. Please contact us.', 'দুঃখিত, এই অর্ডারটি অনলাইনে করা যাচ্ছে না। অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।')
           : err instanceof Error
             ? err.message
-            : L('Could not place the order, please try again', 'à¦…à¦°à§à¦¡à¦¾à¦° à¦¸à¦®à§à¦ªà¦¨à§à¦¨ à¦•à¦°à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿, à¦†à¦¬à¦¾à¦° à¦šà§‡à¦·à§à¦Ÿà¦¾ à¦•à¦°à§à¦¨'),
+            : L('Could not place the order, please try again', 'অর্ডার সম্পন্ন করা যায়নি, আবার চেষ্টা করুন'),
       )
       captchaRef.current?.reset()
     } finally {
@@ -545,14 +545,14 @@ export const OfferHome = () => {
       <main className="offer-font flex min-h-[60dvh] items-center justify-center bg-[#F8F9FA] px-4 py-12">
         <div className="w-full max-w-md rounded-3xl border border-gray-200 bg-white p-8 text-center shadow-lg">
           <CheckCircle2 className="mx-auto size-14 text-[#048A5A]" />
-          <h1 className="mt-4 text-2xl font-bold text-[#141112]">{L('Order placed!', 'à¦…à¦°à§à¦¡à¦¾à¦° à¦¸à¦®à§à¦ªà¦¨à§à¦¨ à¦¹à¦¯à¦¼à§‡à¦›à§‡!')}</h1>
+          <h1 className="mt-4 text-2xl font-bold text-[#141112]">{L('Order placed!', 'অর্ডার সম্পন্ন হয়েছে!')}</h1>
           {placed && (
             <p className="mt-2 text-gray-600">
-              {L('Order number:', 'à¦…à¦°à§à¦¡à¦¾à¦° à¦¨à¦®à§à¦¬à¦°:')} <b className="text-[#141112]">{placed}</b>
+              {L('Order number:', 'অর্ডার নম্বর:')} <b className="text-[#141112]">{placed}</b>
             </p>
           )}
           <p className="mt-2 text-sm text-gray-600">
-            {L('Our team will call you shortly to confirm your order.', 'à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦¨à¦«à¦¾à¦°à§à¦® à¦•à¦°à¦¤à§‡ à¦¹à§‹à¦¯à¦¼à¦¾à¦Ÿà¦¸à¦…à§à¦¯à¦¾à¦ªà§‡ à¦®à§‡à¦¸à§‡à¦œ à¦ªà¦¾à¦ à¦¾à¦¨ à¦…à¦¥à¦¬à¦¾ à¦†à¦®à¦¾à¦¦à§‡à¦° à¦Ÿà¦¿à¦® à¦¶à§€à¦˜à§à¦°à¦‡ à¦•à¦² à¦•à¦°à¦¬à§‡à¥¤')}
+            {L('Our team will call you shortly to confirm your order.', 'অর্ডার কনফার্ম করতে হোয়াটসঅ্যাপে মেসেজ পাঠান অথবা আমাদের টিম শীঘ্রই কল করবে।')}
           </p>
           <div className="mt-6 flex flex-col gap-3">
             {waUrl && (
@@ -562,11 +562,11 @@ export const OfferHome = () => {
                 rel="noopener noreferrer"
                 className="inline-flex h-11 items-center justify-center rounded-full bg-[#048A5A] px-6 text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
-                {L('Confirm on WhatsApp', 'WhatsApp-à¦ à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦¨à¦«à¦¾à¦°à§à¦® à¦•à¦°à§à¦¨')}
+                {L('Confirm on WhatsApp', 'WhatsApp-এ অর্ডার কনফার্ম করুন')}
               </a>
             )}
             <Button variant="outline" className="rounded-full" onClick={() => setPlaced(null)}>
-              {L('Order again', 'à¦†à¦¬à¦¾à¦° à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦°à§à¦¨')}
+              {L('Order again', 'আবার অর্ডার করুন')}
             </Button>
           </div>
         </div>
@@ -647,7 +647,7 @@ export const OfferHome = () => {
 
           <div className="relative z-10 mx-auto max-w-4xl text-center">
             <p className="mb-1.5 text-lg font-extrabold tracking-tight text-[#141112] sm:text-2xl lg:text-3xl">
-              à¦¬à¦¿à¦œà§Ÿà§‡à¦° à¦†à¦¨à¦¨à§à¦¦ à¦¦à§à¦¬à¦¿à¦—à§à¦£ à¦•à¦°à§à¦¨ à¦¸à§à¦°à¦•à§à¦·à¦¾à¦° à¦¸à¦¾à¦¥à§‡
+              বিজয়ের আনন্দ দ্বিগুণ করুন সুরক্ষার সাথে
             </p>
             <h1 className="inline-block bg-gradient-to-r from-[#7A0926] via-[#C81042] to-[#EA580C] bg-clip-text text-4xl font-black leading-none tracking-tight text-transparent drop-shadow-[0_6px_18px_rgba(168,16,56,0.2)] sm:text-5xl lg:text-[58px]">
               Flat Discount {liveOfferPct || 32}%
@@ -655,8 +655,8 @@ export const OfferHome = () => {
             <div className="mx-auto mt-2.5 h-1.5 w-28 rounded-full bg-gradient-to-r from-[#A81038] via-[#E11D48] to-amber-400" />
 
             <p className="mx-auto mt-2.5 max-w-2xl text-sm font-medium text-gray-700 sm:text-base">
-              à¦¸à¦¾à¦°à¦¾ à¦¬à¦¾à¦‚à¦²à¦¾à¦¦à§‡à¦¶à§‡ à¦¦à§à¦°à§à¦¤ à¦¹à§‹à¦® à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿, à¦•à§à¦¯à¦¾à¦¶ à¦…à¦¨ à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ à¦“{' '}
-              <span className="font-extrabold text-[#048A5A] underline decoration-emerald-400 underline-offset-4">à§§à§¦à§¦% à¦—à§‹à¦ªà¦¨à§€à§Ÿ à¦ªà§à¦¯à¦¾à¦•à§‡à¦œà¦¿à¦‚</span>à¥¤
+              সারা বাংলাদেশে দ্রুত হোম ডেলিভারি, ক্যাশ অন ডেলিভারি ও{' '}
+              <span className="font-extrabold text-[#048A5A] underline decoration-emerald-400 underline-offset-4">১০০% গোপনীয় প্যাকেজিং</span>।
             </p>
 
             <div className="mx-auto mt-6 max-w-2xl rounded-2xl border-2 border-[#A81038]/30 bg-white p-4 shadow-[0_16px_40px_-12px_rgba(168,16,56,0.25)] sm:mt-7 sm:p-6">
@@ -666,7 +666,7 @@ export const OfferHome = () => {
                   <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-[#A81038]" />
                 </span>
                 <span className="text-sm font-extrabold tracking-tight text-[#141112] sm:text-lg">
-                  à¦…à¦«à¦¾à¦° à¦¶à§‡à¦· à¦¹à¦¤à§‡ à¦¬à¦¾à¦•à¦¿ à¦®à¦¾à¦¤à§à¦°:
+                  অফার শেষ হতে বাকি মাত্র:
                 </span>
               </div>
 
@@ -677,7 +677,7 @@ export const OfferHome = () => {
                       {padBn(countdown.days)}
                     </span>
                   </div>
-                  <span className="mt-1.5 text-[11px] font-extrabold text-gray-800 sm:mt-2 sm:text-sm">à¦¦à¦¿à¦¨</span>
+                  <span className="mt-1.5 text-[11px] font-extrabold text-gray-800 sm:mt-2 sm:text-sm">দিন</span>
                 </div>
 
                 <span className="-mt-5 text-xl font-black text-[#A81038] sm:-mt-6 sm:text-4xl">:</span>
@@ -688,7 +688,7 @@ export const OfferHome = () => {
                       {padBn(countdown.hours)}
                     </span>
                   </div>
-                  <span className="mt-1.5 text-[11px] font-extrabold text-gray-800 sm:mt-2 sm:text-sm">à¦˜à¦£à§à¦Ÿà¦¾</span>
+                  <span className="mt-1.5 text-[11px] font-extrabold text-gray-800 sm:mt-2 sm:text-sm">ঘণ্টা</span>
                 </div>
 
                 <span className="-mt-5 text-xl font-black text-[#A81038] sm:-mt-6 sm:text-4xl">:</span>
@@ -699,7 +699,7 @@ export const OfferHome = () => {
                       {padBn(countdown.minutes)}
                     </span>
                   </div>
-                  <span className="mt-1.5 text-[11px] font-extrabold text-gray-800 sm:mt-2 sm:text-sm">à¦®à¦¿à¦¨à¦¿à¦Ÿ</span>
+                  <span className="mt-1.5 text-[11px] font-extrabold text-gray-800 sm:mt-2 sm:text-sm">মিনিট</span>
                 </div>
 
                 <span className="-mt-5 text-xl font-black text-[#A81038] sm:-mt-6 sm:text-4xl">:</span>
@@ -710,7 +710,7 @@ export const OfferHome = () => {
                       {padBn(countdown.seconds)}
                     </span>
                   </div>
-                  <span className="mt-1.5 text-[11px] font-extrabold text-[#A81038] sm:mt-2 sm:text-sm">à¦¸à§‡à¦•à§‡à¦¨à§à¦¡</span>
+                  <span className="mt-1.5 text-[11px] font-extrabold text-[#A81038] sm:mt-2 sm:text-sm">সেকেন্ড</span>
                 </div>
               </div>
             </div>
@@ -720,9 +720,9 @@ export const OfferHome = () => {
         <div className="mx-auto max-w-6xl space-y-14 px-4 pt-10 sm:px-6">
           <section id="best-deals" className="scroll-mt-24">
             <div className="mb-7 text-center">
-              <h2 className="text-2xl font-black text-[#141112] sm:text-3xl">ðŸ”¥ Best Deals</h2>
+              <h2 className="text-2xl font-black text-[#141112] sm:text-3xl">🔥 Best Deals</h2>
               <p className="mt-1.5 text-sm font-bold text-[#A81038]">
-                Flat {bestDealPct}% OFF on Top Picks â€” Maximum Savings Per Piece
+                Flat {bestDealPct}% OFF on Top Picks — Maximum Savings Per Piece
               </p>
             </div>
 
@@ -825,19 +825,19 @@ export const OfferHome = () => {
           <section ref={checkoutRef} id="checkout-section" className="scroll-mt-24 border-t border-gray-200 pt-8">
             <div className="mb-6">
               <h2 className="text-xl font-black text-[#141112] sm:text-2xl">
-                {L('Enter delivery details to confirm your order', 'à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ à¦¤à¦¥à§à¦¯ à¦¦à¦¿à§Ÿà§‡ à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦¨à¦«à¦¾à¦°à§à¦® à¦•à¦°à§à¦¨')}
+                {L('Enter delivery details to confirm your order', 'ডেলিভারি তথ্য দিয়ে অর্ডার কনফার্ম করুন')}
               </h2>
               <p className="mt-0.5 text-sm text-gray-600">
-                à¦¨à¦¿à¦šà§‡à¦° à¦¤à¦¥à§à¦¯à¦—à§à¦²à§‹ à¦ªà§‚à¦°à¦£ à¦•à¦°à§‡ à¦•à§à¦¯à¦¾à¦¶ à¦…à¦¨ à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿à¦¤à§‡ à¦–à§à¦¬ à¦¸à¦¹à¦œà§‡à¦‡ à¦…à¦°à§à¦¡à¦¾à¦° à¦¸à¦®à§à¦ªà¦¨à§à¦¨ à¦•à¦°à§à¦¨
+                নিচের তথ্যগুলো পূরণ করে ক্যাশ অন ডেলিভারিতে খুব সহজেই অর্ডার সম্পন্ন করুন
               </p>
             </div>
 
             <form onSubmit={submit} noValidate className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               <div className="space-y-5 lg:col-span-7">
-                <CheckoutCard step={1} title={L('Contact details', 'à¦¯à§‹à¦—à¦¾à¦¯à§‹à¦—à§‡à¦° à¦¤à¦¥à§à¦¯')}>
+                <CheckoutCard step={1} title={L('Contact details', 'যোগাযোগের তথ্য')}>
                   <div className="space-y-4">
                     <Field
-                      label={L('Full name', 'à¦ªà§à¦°à§‹ à¦¨à¦¾à¦®')}
+                      label={L('Full name', 'পুরো নাম')}
                       required={isFieldRequired('name')}
                       optional={isFieldOptional('name')}
                       error={errors.name}
@@ -845,7 +845,7 @@ export const OfferHome = () => {
                       <input
                         value={form.name}
                         autoComplete="name"
-                        placeholder={L('Enter your full name', 'à¦†à¦ªà¦¨à¦¾à¦° à¦ªà§à¦°à§‹ à¦¨à¦¾à¦® à¦²à¦¿à¦–à§à¦¨')}
+                        placeholder={L('Enter your full name', 'আপনার পুরো নাম লিখুন')}
                         onChange={(e) => setField('name', e.target.value)}
                         onBlur={() => validate('name')}
                         className={inputCls(!!errors.name)}
@@ -854,7 +854,7 @@ export const OfferHome = () => {
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                       <Field
-                        label={L('Mobile number', 'à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦°')}
+                        label={L('Mobile number', 'মোবাইল নম্বর')}
                         required={isFieldRequired('phone')}
                         optional={isFieldOptional('phone')}
                         error={errors.phone}
@@ -881,7 +881,7 @@ export const OfferHome = () => {
                                 ...cur,
                                 phone:
                                   suffix.length > 0 && suffix.length < 9
-                                    ? L('Please enter a valid 11-digit mobile number', 'à¦†à¦ªà¦¨à¦¾à¦° à§§à§§ à¦¡à¦¿à¦œà¦¿à¦Ÿà§‡à¦° à¦­à§à¦¯à¦¾à¦²à¦¿à¦¡ à¦¨à¦¾à¦®à§à¦¬à¦¾à¦°à¦Ÿà¦¿ à¦‡à¦¨à¦ªà§à¦Ÿ à¦•à¦°à§à¦¨')
+                                    ? L('Please enter a valid 11-digit mobile number', 'আপনার ১১ ডিজিটের ভ্যালিড নাম্বারটি ইনপুট করুন')
                                     : undefined,
                               }))
                             }}
@@ -893,7 +893,7 @@ export const OfferHome = () => {
 
                       {isFieldShown('email') && (
                         <Field
-                          label={L('Email', 'à¦‡à¦®à§‡à¦‡à¦²')}
+                          label={L('Email', 'ইমেইল')}
                           required={isFieldRequired('email')}
                           optional={isFieldOptional('email')}
                           error={errors.email}
@@ -913,11 +913,11 @@ export const OfferHome = () => {
                   </div>
                 </CheckoutCard>
 
-                <CheckoutCard step={2} title={L('Delivery address', 'à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ à¦ à¦¿à¦•à¦¾à¦¨à¦¾')}>
+                <CheckoutCard step={2} title={L('Delivery address', 'ডেলিভারি ঠিকানা')}>
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                       <Field
-                        label={L('District', 'à¦œà§‡à¦²à¦¾')}
+                        label={L('District', 'জেলা')}
                         required={isFieldRequired('district')}
                         optional={isFieldOptional('district')}
                         error={errors.district}
@@ -925,7 +925,7 @@ export const OfferHome = () => {
                         <SearchableSelect
                           value={form.district}
                           options={DISTRICTS}
-                          placeholder={L('Select district', 'à¦œà§‡à¦²à¦¾ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨')}
+                          placeholder={L('Select district', 'জেলা নির্বাচন করুন')}
                           invalid={!!errors.district}
                           onChange={(v) => {
                             setForm((f) => ({ ...f, district: v, thana: '' }))
@@ -937,7 +937,7 @@ export const OfferHome = () => {
 
                       {isFieldShown('thana') && (
                         <Field
-                          label={L('Thana / Upazila', 'à¦¥à¦¾à¦¨à¦¾ / à¦‰à¦ªà¦œà§‡à¦²à¦¾')}
+                          label={L('Thana / Upazila', 'থানা / উপজেলা')}
                           required={isFieldRequired('thana')}
                           optional={isFieldOptional('thana')}
                           error={errors.thana}
@@ -949,12 +949,12 @@ export const OfferHome = () => {
                             disabled={!form.district || thanasLoading}
                             placeholder={
                               !form.district
-                                ? L('Select a district first', 'à¦†à¦—à§‡ à¦œà§‡à¦²à¦¾ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨')
+                                ? L('Select a district first', 'আগে জেলা নির্বাচন করুন')
                                 : thanasLoading
-                                  ? L('Loadingâ€¦', 'à¦²à§‹à¦¡ à¦¹à¦šà§à¦›à§‡â€¦')
-                                  : L('Select a thana', 'à¦¥à¦¾à¦¨à¦¾ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨')
+                                  ? L('Loading…', 'লোড হচ্ছে…')
+                                  : L('Select a thana', 'থানা নির্বাচন করুন')
                             }
-                            emptyText={thanas.length ? undefined : L('No thanas found for this district', 'à¦à¦‡ à¦œà§‡à¦²à¦¾à¦° à¦•à§‹à¦¨à§‹ à¦¥à¦¾à¦¨à¦¾ à¦ªà¦¾à¦“à¦¯à¦¼à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿')}
+                            emptyText={thanas.length ? undefined : L('No thanas found for this district', 'এই জেলার কোনো থানা পাওয়া যায়নি')}
                             onChange={(v) => setField('thana', v)}
                             onClear={() => setField('thana', '')}
                           />
@@ -963,7 +963,7 @@ export const OfferHome = () => {
                     </div>
 
                     <Field
-                      label={L('Full address', 'à¦¬à¦¿à¦¸à§à¦¤à¦¾à¦°à¦¿à¦¤ à¦ à¦¿à¦•à¦¾à¦¨à¦¾')}
+                      label={L('Full address', 'বিস্তারিত ঠিকানা')}
                       required={isFieldRequired('address')}
                       optional={isFieldOptional('address')}
                       error={errors.address}
@@ -971,7 +971,7 @@ export const OfferHome = () => {
                       <textarea
                         rows={2}
                         autoComplete="street-address"
-                        placeholder={L('House no., road no., area, landmarkâ€¦', 'à¦¬à¦¾à§œà¦¿ à¦¨à¦‚, à¦°à§‹à¦¡ à¦¨à¦‚, à¦à¦²à¦¾à¦•à¦¾, à¦²à§à¦¯à¦¾à¦¨à§à¦¡à¦®à¦¾à¦°à§à¦• à¦²à¦¿à¦–à§à¦¨...')}
+                        placeholder={L('House no., road no., area, landmark…', 'বাড়ি নং, রোড নং, এলাকা, ল্যান্ডমার্ক লিখুন...')}
                         value={form.address}
                         onChange={(e) => setField('address', e.target.value)}
                         onBlur={() => validate('address')}
@@ -982,7 +982,7 @@ export const OfferHome = () => {
                     <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-950">
                       <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#048A5A]" />
                       <span>
-                        à¦—à¦¿à¦«à¦Ÿ à¦¬à¦•à§à¦¸à§‡ à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ à¦•à¦°à¦¾ à¦¹à¦¬à§‡à¥¤ à¦ªà¦¾à¦°à§à¦¸à§‡à¦²à§‡à¦° à¦‰à¦ªà¦°à§‡ à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿà§‡à¦° à¦•à§‹à¦¨à§‹ à¦¨à¦¾à¦® à¦¬à¦¾ à¦¬à¦¿à¦¬à¦°à¦£ à¦²à§‡à¦–à¦¾ à¦¥à¦¾à¦•à¦¬à§‡ à¦¨à¦¾à¥¤
+                        গিফট বক্সে ডেলিভারি করা হবে। পার্সেলের উপরে প্রোডাক্টের কোনো নাম বা বিবরণ লেখা থাকবে না।
                       </span>
                     </div>
                   </div>
@@ -991,9 +991,9 @@ export const OfferHome = () => {
 
               <aside className="sticky top-20 rounded-2xl border border-gray-200 bg-white p-5 shadow-2xs sm:p-6 lg:col-span-5">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-                  <h3 className="text-base font-extrabold text-[#141112] sm:text-lg">{L('Order summary', 'à¦…à¦°à§à¦¡à¦¾à¦° à¦¸à¦¾à¦®à¦¾à¦°à¦¿')}</h3>
+                  <h3 className="text-base font-extrabold text-[#141112] sm:text-lg">{L('Order summary', 'অর্ডার সামারি')}</h3>
                   <span className="rounded-full bg-[#FFF1F4] px-2.5 py-1 text-xs font-bold text-[#A81038] tabular-nums">
-                    {count} à¦Ÿà¦¿ à¦†à¦‡à¦Ÿà§‡à¦®
+                    {count} টি আইটেম
                   </span>
                 </div>
 
@@ -1014,7 +1014,7 @@ export const OfferHome = () => {
                             <button
                               type="button"
                               onClick={() => change(l.product.id, l.variant?.id, -1)}
-                              aria-label={`${l.product.name} ${L('decrease quantity', 'à¦ªà¦°à¦¿à¦®à¦¾à¦£ à¦•à¦®à¦¾à¦¨')}`}
+                              aria-label={`${l.product.name} ${L('decrease quantity', 'পরিমাণ কমান')}`}
                               className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-gray-700 hover:bg-gray-100"
                             >
                               <Minus className="h-3.5 w-3.5" />
@@ -1023,7 +1023,7 @@ export const OfferHome = () => {
                             <button
                               type="button"
                               onClick={() => change(l.product.id, l.variant?.id, 1)}
-                              aria-label={`${l.product.name} ${L('increase quantity', 'à¦ªà¦°à¦¿à¦®à¦¾à¦£ à¦¬à¦¾à¦¡à¦¼à¦¾à¦¨')}`}
+                              aria-label={`${l.product.name} ${L('increase quantity', 'পরিমাণ বাড়ান')}`}
                               className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-gray-700 hover:bg-gray-100"
                             >
                               <Plus className="h-3.5 w-3.5" />
@@ -1035,50 +1035,50 @@ export const OfferHome = () => {
                           <button
                             type="button"
                             onClick={() => removeLine(l.product.id, l.variant?.id)}
-                            aria-label={`${l.product.name} ${L('remove', 'à¦®à§à¦›à§à¦¨')}`}
+                            aria-label={`${l.product.name} ${L('remove', 'মুছুন')}`}
                             className="flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#A81038] hover:text-[#870B2B]"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                            <span>{L('Remove', 'à¦®à§à¦›à§à¦¨')}</span>
+                            <span>{L('Remove', 'মুছুন')}</span>
                           </button>
                         </div>
                       </div>
                     ))
                   ) : (
                     <p className="rounded-xl border border-dashed border-gray-200 py-5 text-center text-sm text-gray-500">
-                      {L('No products selected yet.', 'à¦à¦–à¦¨à§‹ à¦•à§‹à¦¨à§‹ à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à¦¾ à¦¹à¦¯à¦¼à¦¨à¦¿à¥¤')}
+                      {L('No products selected yet.', 'এখনো কোনো প্রোডাক্ট নির্বাচন করা হয়নি।')}
                     </p>
                   )}
                 </div>
 
                 <div className="space-y-2 border-t border-gray-100 pt-3.5 text-sm">
                   <div className="flex justify-between text-gray-600">
-                    <span>à¦¸à¦¾à¦¬à¦Ÿà§‹à¦Ÿà¦¾à¦²</span>
+                    <span>সাবটোটাল</span>
                     <span className="font-bold text-gray-900 tabular-nums">{taka(subtotal)}</span>
                   </div>
                   {totalSavings > 0 && (
                     <div className="flex justify-between text-xs font-bold text-[#048A5A]">
-                      <span>à¦«à§à¦²à§à¦¯à¦¾à¦¶ à¦¸à§‡à¦² à¦¸à¦¾à¦¶à§à¦°à§Ÿ (à¦¡à¦¿à¦¸à¦•à¦¾à¦‰à¦¨à§à¦Ÿ)</span>
+                      <span>ফ্ল্যাশ সেল সাশ্রয় (ডিসকাউন্ট)</span>
                       <span className="tabular-nums">- {taka(totalSavings)}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-gray-600">
                     <span>
-                      à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ à¦šà¦¾à¦°à§à¦œ{' '}
+                      ডেলিভারি চার্জ{' '}
                       {form.district && <span className="text-xs text-gray-400">({ZONE_LABEL[zone]})</span>}
                     </span>
                     <span className="font-bold text-gray-900 tabular-nums">
                       {count === 0 ? (
-                        'â€”'
+                        '—'
                       ) : addressKnown ? (
                         taka(shipping)
                       ) : (
-                        <span className="text-xs font-medium text-gray-500">à¦œà§‡à¦²à¦¾ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨à§‡à¦° à¦ªà¦° à¦¯à§‹à¦— à¦¹à¦¬à§‡</span>
+                        <span className="text-xs font-medium text-gray-500">জেলা নির্বাচনের পর যোগ হবে</span>
                       )}
                     </span>
                   </div>
                   <div className="flex items-center justify-between border-t border-dashed border-gray-200 pt-2.5 text-base font-extrabold text-[#141112]">
-                    <span>à¦¸à¦°à§à¦¬à¦®à§‹à¦Ÿ à¦ªà§à¦°à¦¦à§‡à§Ÿ</span>
+                    <span>সর্বমোট প্রদেয়</span>
                     <span className="text-xl font-black text-[#A81038] tabular-nums">{taka(total)}</span>
                   </div>
                 </div>
@@ -1091,7 +1091,7 @@ export const OfferHome = () => {
                   className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#A81038] px-5 py-3.5 text-base font-extrabold text-white shadow-md transition hover:bg-[#870B2B] disabled:cursor-not-allowed disabled:bg-gray-300"
                 >
                   {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                  <span>{submitting ? L('Placing orderâ€¦', 'à¦…à¦°à§à¦¡à¦¾à¦° à¦ªà§à¦°à¦•à§à¦°à¦¿à¦¯à¦¼à¦¾à¦§à§€à¦¨â€¦') : 'à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦¨à¦«à¦¾à¦°à§à¦® à¦•à¦°à§à¦¨'}</span>
+                  <span>{submitting ? L('Placing order…', 'অর্ডার প্রক্রিয়াধীন…') : 'অর্ডার কনফার্ম করুন'}</span>
                   {!submitting && <ArrowRight className="h-4 w-4" />}
                 </button>
 
@@ -1117,7 +1117,7 @@ export const OfferHome = () => {
               type="button"
               onClick={() => setCartOpen(true)}
               className="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#A81038] text-white shadow-xs transition hover:bg-[#870B2B]"
-              aria-label="à¦•à¦¾à¦°à§à¦Ÿ à¦–à§à¦²à§à¦¨"
+              aria-label="কার্ট খুলুন"
             >
               <ShoppingCart className="h-5 w-5" />
               <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#141112] px-1 text-[11px] font-extrabold text-white tabular-nums">
@@ -1127,7 +1127,7 @@ export const OfferHome = () => {
 
             <div className="min-w-0 leading-tight">
               <div className="whitespace-nowrap text-[11px] font-medium text-gray-500 tabular-nums sm:text-xs">
-                à¦¸à¦°à§à¦¬à¦®à§‹à¦Ÿ ({count}):
+                সর্বমোট ({count}):
               </div>
               <div className="text-base font-black text-[#A81038] tabular-nums sm:text-xl">{taka(total)}</div>
             </div>
@@ -1138,7 +1138,7 @@ export const OfferHome = () => {
             onClick={goCheckout}
             className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#A81038] px-3.5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#870B2B] sm:gap-2 sm:px-5 sm:text-sm"
           >
-            <span>à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦°à§à¦¨</span>
+            <span>অর্ডার করুন</span>
             <ArrowDown className="h-4 w-4" />
           </button>
         </div>
@@ -1208,7 +1208,7 @@ const Field = ({
   <div className={className}>
     <label className="mb-1.5 block text-xs font-bold text-gray-700 sm:text-sm">
       {label} {required && <span className="text-[#A81038]">*</span>}
-      {optional && <span className="font-normal text-gray-400"> {L('(optional)', '(à¦à¦šà§à¦›à¦¿à¦•)')}</span>}
+      {optional && <span className="font-normal text-gray-400"> {L('(optional)', '(ঐচ্ছিক)')}</span>}
     </label>
     {children}
     {error && (

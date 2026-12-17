@@ -80,7 +80,7 @@ const toOfferProduct = (p: ApiProduct, readyCombo = false): OfferProduct => {
     c2: '#C9475F',
     images,
     variants: variants.length > 1 ? variants : undefined,
-    variantLabel: variants.length > 1 ? L('Option', 'à¦…à¦ªà¦¶à¦¨') : undefined,
+    variantLabel: variants.length > 1 ? L('Option', 'অপশন') : undefined,
     readyCombo,
   }
 }
