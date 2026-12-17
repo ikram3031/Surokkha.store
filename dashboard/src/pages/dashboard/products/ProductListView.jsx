@@ -42,10 +42,14 @@ import styles from '@/styles/styles.json';
 import { PageHeader } from '@/components/ui/page-header';
 import { PRODUCT_COLLECTIONS, getProductCollection } from '@/config/productCollections';
 
-// Renders the unified reusable Product List page parameterized by storefront collection config
+// Renders the unified reusable Product List page parameterized by storefront collection config or explicit API props
 const ProductListView = ({
   collectionKey = 'shop',
   collectionConfig = null,
+  apiEndpoint: apiEndpointProp = null,
+  queryKey: queryKeyProp = null,
+  addNewRoute: addNewRouteProp = null,
+  detailBaseRoute: detailBaseRouteProp = null,
   fixedCategory = null,
   pageTitle = null,
 }) => {
@@ -57,9 +61,11 @@ const ProductListView = ({
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeCollection = collectionConfig || getProductCollection(collectionKey);
-  const isItemsMode = activeCollection.collection === 'items';
-  const apiEndpoint = activeCollection.apiEndpoint || '/api/v1/products';
-  const queryKeyName = activeCollection.queryKey || 'products';
+  const isItemsMode = activeCollection.collection === 'items' && !apiEndpointProp;
+  const apiEndpoint = apiEndpointProp || activeCollection.apiEndpoint || '/api/v1/products';
+  const queryKeyName = queryKeyProp || activeCollection.queryKey || 'products';
+  const resolvedAddNewRoute = addNewRouteProp || activeCollection.addNewRoute || '/dashboard/products/new';
+  const resolvedDetailBaseRoute = detailBaseRouteProp || activeCollection.detailBaseRoute || '/dashboard/products';
 
   const pageParam = parseInt(searchParams.get('page') || '1', 10);
   const currentPage = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
@@ -191,8 +197,8 @@ const ProductListView = ({
 
   const resolvedTitle = pageTitle || `${t('nav.product_list', 'Product List')}:`;
   const addNewTarget = fixedCategory
-    ? `${activeCollection.addNewRoute}?category=${encodeURIComponent(fixedCategory.toLowerCase())}`
-    : activeCollection.addNewRoute;
+    ? `${resolvedAddNewRoute}?category=${encodeURIComponent(fixedCategory.toLowerCase())}`
+    : resolvedAddNewRoute;
 
   const titleBadge = (
     <div className="inline-flex items-center gap-2 flex-wrap">
@@ -436,6 +442,10 @@ const ProductListView = ({
             />
           ) : (
             <ProductsTable
+              apiEndpoint={apiEndpoint}
+              queryKey={queryKeyName}
+              detailBaseRoute={resolvedDetailBaseRoute}
+              addNewRoute={resolvedAddNewRoute}
               searchQuery={debouncedSearch}
               categoryFilter={categoryFilter}
               brandFilter={brandFilter}

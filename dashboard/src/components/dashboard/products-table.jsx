@@ -60,6 +60,10 @@ export const ProductsTable = ({
   onSelectedIdsChange,
   fixedOnSale = false,
   isReadOnly = false,
+  apiEndpoint = '/api/v1/products',
+  queryKey = 'products',
+  detailBaseRoute = '/dashboard/products',
+  addNewRoute = '/dashboard/products/new',
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -72,11 +76,11 @@ export const ProductsTable = ({
   const handleDuplicate = async (product) => {
     setDuplicatingId(product.id);
     try {
-      const res = await apiClient.get(`/api/v1/products/${product.id}`);
+      const res = await apiClient.get(`${apiEndpoint}/${product.id}`);
       const fullProduct = res.data?.data || res.data;
       if (!fullProduct) throw new Error('No product data received');
       setDuplicateDraft(fullProduct);
-      navigate('/dashboard/products/new');
+      navigate(addNewRoute);
     } catch {
       toast.error(t('products.duplicate_failed', { name: product.name, defaultValue: `Failed to duplicate "${product.name}". Please try again.` }));
     } finally {
@@ -84,15 +88,15 @@ export const ProductsTable = ({
     }
   };
 
-  // Completed-order counts replace the SKU column (cancelled, fake and returned orders never count)
   const { data: soldCounts = {} } = useSoldCounts();
   const { data: responseData, isLoading, isError, error } = useProducts({
+    apiEndpoint,
+    queryKey,
     search: searchQuery,
     category: categoryFilter !== 'All' && categoryFilter !== 'LowStock' ? categoryFilter : undefined,
     brand: brandFilter !== 'All' ? brandFilter : undefined,
     stockStatus: stockStatusFilter !== 'all' ? stockStatusFilter : undefined,
     onSale: fixedOnSale ? true : undefined,
-    // Deleted (inactive) products live in the Trash
     isActive: true,
     page,
     limit: 15,
@@ -114,9 +118,9 @@ export const ProductsTable = ({
     if (!deleteTarget) return;
     setIsDeleting(true);
     try {
-      await apiClient.delete(`/api/v1/products/${deleteTarget.id}`);
+      await apiClient.delete(`${apiEndpoint}/${deleteTarget.id}`);
       toast.success(`"${deleteTarget.name}" moved to Trash.`);
-      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: [queryKey] });
       onSelectedIdsChange(selectedIds.filter(id => id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch {
@@ -165,17 +169,17 @@ export const ProductsTable = ({
     try {
       if (stockTarget.type === 'variant' && targetVariants.length > 0) {
         const anyInStock = targetVariants.some((v) => v.stockStatus === 'instock');
-        await apiClient.put(`/api/v1/products/${stockTarget.id}`, {
+        await apiClient.put(`${apiEndpoint}/${stockTarget.id}`, {
           variants: targetVariants,
           stockStatus: anyInStock ? 'instock' : 'outofstock',
         });
       } else {
-        await apiClient.put(`/api/v1/products/${stockTarget.id}`, {
+        await apiClient.put(`${apiEndpoint}/${stockTarget.id}`, {
           stockStatus: targetStockStatus,
         });
       }
       toast.success(t('products.stock_updated_success', { name: stockTarget.name, defaultValue: `Stock status of "${stockTarget.name}" updated successfully.` }));
-      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: [queryKey] });
       setStockTarget(null);
     } catch {
       toast.error(t('common.error'));
@@ -270,7 +274,7 @@ export const ProductsTable = ({
                   />
                 </TableCell>
                 <TableCell className="max-w-[200px]">
-                  <Link to={`/dashboard/products/${product.id}`} className="flex items-center gap-3 min-w-0 hover:underline">
+                  <Link to={`${detailBaseRoute}/${product.id}`} className="flex items-center gap-3 min-w-0 hover:underline">
                     {product.image ? (
                       <div className="relative h-9 w-9 overflow-hidden rounded-md border flex-shrink-0">
                         <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
@@ -345,7 +349,7 @@ export const ProductsTable = ({
                     <DropdownMenuContent align="end" className="min-w-[150px]">
                       <DropdownMenuLabel className="text-xs">{t('common.actions')}</DropdownMenuLabel>
                       <DropdownMenuItem render={
-                        <Link to={`/dashboard/products/${product.id}`} className="cursor-pointer text-xs flex items-center gap-2">
+                        <Link to={`${detailBaseRoute}/${product.id}`} className="cursor-pointer text-xs flex items-center gap-2">
                           <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                           {t('products.view_edit_product', 'View / Edit Product')}
                         </Link>

@@ -27,6 +27,7 @@ import {
   sectionsPayload,
 } from "@/components/dashboard/products";
 import { PageHeader } from '@/components/ui/page-header';
+import { getProductCollection } from '@/config/productCollections';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB limit
 
@@ -54,9 +55,19 @@ function slugify(text) {
 
 const API_BASE = (baseURL || "").replace(/\/$/, "");
 
-const AddNewProduct = () => {
+// Renders the reusable Add Product form parameterized by storefront site/collection API props
+const AddNewProduct = ({
+  collectionKey = 'shop',
+  apiEndpoint: apiEndpointProp = null,
+  queryKey: queryKeyProp = null,
+  listRoute: listRouteProp = null,
+} = {}) => {
   const navigate = useNavigate();
-  const { category: paramCategory } = useParams();
+  const { category: paramCategory, siteKey } = useParams();
+  const activeCollection = getProductCollection(siteKey || collectionKey);
+  const apiEndpoint = apiEndpointProp || activeCollection.apiEndpoint || "/api/v1/products";
+  const queryKey = queryKeyProp || activeCollection.queryKey || "products";
+  const listRoute = listRouteProp || activeCollection.route || "/dashboard/products";
   const [searchParams] = useSearchParams();
   const queryCategory = searchParams.get("category");
   const [isCreating, setIsCreating] = useState(false);
@@ -716,11 +727,11 @@ const AddNewProduct = () => {
         body.variants = uploadedVariants;
       }
 
-      await apiClient.post("/api/v1/products", body);
+      await apiClient.post(apiEndpoint, body);
       toast.success("Product published successfully!");
-      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: [queryKey] });
       clearDuplicateDraft();
-      navigate("/dashboard/products");
+      navigate(listRoute);
     } catch (err) {
       if (uploadToastId) {
         toast.dismiss(uploadToastId);
@@ -742,8 +753,8 @@ const AddNewProduct = () => {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Header Actions */}
         <PageHeader
-          back="/dashboard/products"
-          title={draftSourceName ? 'Duplicate Product' : 'Add New Product'}
+          back={listRoute}
+          title={draftSourceName ? 'Duplicate Product' : `Add New Product (${activeCollection.prefix})`}
           actions={
             <>
               <div className="flex items-center gap-2">
@@ -760,7 +771,7 @@ const AddNewProduct = () => {
               type="button"
               onClick={() => {
                 clearDuplicateDraft();
-                navigate("/dashboard/products");
+                navigate(listRoute);
               }}
               className="text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
             >

@@ -1,7 +1,15 @@
 export const CATALOG_COLLECTION_OPTIONS = [
-  { value: 'items', label: 'Items Collection (/api/v1/items)' },
-  { value: 'products', label: 'Products Collection (/api/v1/products)' },
+  { value: 'products', label: 'Products Collection (products · /api/v1/products)' },
+  { value: 'plexi_products', label: 'Plexi Products Collection (plexi_products · /api/v1/products)' },
+  { value: 'items', label: 'Items Collection (items · /api/v1/items)' },
 ];
+
+// Formats a stored catalogCollection key into a human-readable display label
+export const getCatalogCollectionLabel = (collection) => {
+  if (collection === 'plexi_products') return 'Plexi Products';
+  if (collection === 'products') return 'Products';
+  return 'Items';
+};
 
 export const FONT_OPTIONS = [
   'Plus Jakarta Sans',

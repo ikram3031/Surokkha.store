@@ -427,6 +427,22 @@ const dashboardRoutes = [
             ),
           },
           {
+            path: 'site/:siteKey/new',
+            element: (
+              <RoleGuard menuKey="products.new">
+                <AddNewProduct />
+              </RoleGuard>
+            ),
+          },
+          {
+            path: 'site/:siteKey/:id',
+            element: (
+              <RoleGuard menuKey="products.list">
+                <ProductDetails />
+              </RoleGuard>
+            ),
+          },
+          {
             path: 'miniature',
             element: (
               <RoleGuard menuKey="products.miniature">

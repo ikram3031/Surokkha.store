@@ -25,6 +25,7 @@ import {
   sectionsPayload,
 } from "@/components/dashboard/products";
 import { PageHeader } from '@/components/ui/page-header';
+import { getProductCollection } from '@/config/productCollections';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB limit
 
@@ -52,9 +53,19 @@ function slugify(text) {
 
 const API_BASE = (baseURL || "").replace(/\/$/, "");
 
-const EditProductPage = () => {
+// Renders the reusable Edit Product form parameterized by storefront site/collection API props
+const EditProductPage = ({
+  collectionKey = 'shop',
+  apiEndpoint: apiEndpointProp = null,
+  queryKey: queryKeyProp = null,
+  listRoute: listRouteProp = null,
+} = {}) => {
   const navigate = useNavigate();
-  const { id } = useParams();
+  const { id, siteKey } = useParams();
+  const activeCollection = getProductCollection(siteKey || collectionKey);
+  const apiEndpoint = apiEndpointProp || activeCollection.apiEndpoint || "/api/v1/products";
+  const queryKey = queryKeyProp || activeCollection.queryKey || "products";
+  const listRoute = listRouteProp || activeCollection.route || "/dashboard/products";
 
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -216,7 +227,7 @@ const EditProductPage = () => {
     const fetchProduct = async () => {
       setIsLoading(true);
       try {
-        const res = await apiClient.get(`/api/v1/products/${id}`);
+        const res = await apiClient.get(`${apiEndpoint}/${id}`);
         const product = res.data?.data || res.data;
 
         if (product) {
@@ -330,7 +341,7 @@ const EditProductPage = () => {
       }
     };
     fetchProduct();
-  }, [id]);
+  }, [id, apiEndpoint]);
 
   const handleNameChange = useCallback(
     (value) => {
@@ -706,13 +717,13 @@ const EditProductPage = () => {
         body.variants = uploadedVariants;
       }
 
-      await apiClient.put(`/api/v1/products/${id}`, body);
+      await apiClient.put(`${apiEndpoint}/${id}`, body);
       toast.success("Product updated successfully!");
-      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: [queryKey] });
       if (window.history.length > 1) {
         navigate(-1);
       } else {
-        navigate("/dashboard/products");
+        navigate(listRoute);
       }
     } catch (err) {
       if (uploadToastId) {
@@ -745,15 +756,15 @@ const EditProductPage = () => {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Header Actions */}
         <PageHeader
-          back={() => window.history.length > 1 ? navigate(-1) : navigate("/dashboard/products")}
-          title="Edit Product"
+          back={() => window.history.length > 1 ? navigate(-1) : navigate(listRoute)}
+          title={`Edit Product (${activeCollection.prefix})`}
           actions={
             <>
               <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               type="button"
-              onClick={() => window.history.length > 1 ? navigate(-1) : navigate("/dashboard/products")}
+              onClick={() => window.history.length > 1 ? navigate(-1) : navigate(listRoute)}
               className="text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
             >
               Discard

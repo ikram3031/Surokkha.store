@@ -2,14 +2,26 @@ import { useParams } from 'react-router-dom';
 import ProductListView from './ProductListView';
 import { getProductCollection } from '@/config/productCollections';
 
-// Renders the Shop (SH) or parameterized storefront product list via the shared ProductListView
-const ProductsPage = ({ fixedCategory = null, pageTitle = null, collectionKey = 'shop' }) => {
+// Renders a site-wise product list via the shared ProductListView using route params or explicit API props
+const ProductsPage = ({
+  fixedCategory = null,
+  pageTitle = null,
+  collectionKey = 'shop',
+  apiEndpoint = null,
+  queryKey = null,
+  addNewRoute = null,
+  detailBaseRoute = null,
+}) => {
   const { siteKey } = useParams();
   const resolvedCollection = getProductCollection(siteKey || collectionKey);
 
   return (
     <ProductListView
       collectionConfig={resolvedCollection}
+      apiEndpoint={apiEndpoint}
+      queryKey={queryKey}
+      addNewRoute={addNewRoute}
+      detailBaseRoute={detailBaseRoute}
       fixedCategory={fixedCategory}
       pageTitle={pageTitle}
     />

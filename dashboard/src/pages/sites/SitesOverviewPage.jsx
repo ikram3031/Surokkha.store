@@ -28,7 +28,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useDashboardStore } from '@/store/use-dashboard-store';
 import { useSitesData } from './useSitesData';
-import { getBrandInitials } from './siteUtils';
+import { getBrandInitials, getCatalogCollectionLabel } from './siteUtils';
 
 // Resolves the isolated database display label for a storefront entry
 const getDbName = (site) => site?.instance?.dbName?.trim() || 'Default DB';
@@ -294,7 +294,7 @@ const SitesOverviewPage = () => {
                       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                         <span className="truncate">
                           {site.telemetry?.catalogMatchText ||
-                            `Catalog: ${site.catalogCollection === 'products' ? 'Products' : 'Items'} collection`}
+                            `Catalog: ${getCatalogCollectionLabel(site.catalogCollection)} collection`}
                         </span>
                         {hasTestCode ? (
                           <span className="px-2 py-0.5 rounded-md bg-warning/15 border border-warning/35 text-warning font-mono text-[11px] font-medium shrink-0">

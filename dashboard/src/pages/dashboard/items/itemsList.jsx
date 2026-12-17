@@ -1,10 +1,10 @@
 import ProductListView from '@/pages/dashboard/products/ProductListView';
-import { getProductCollection } from '@/config/productCollections';
+import { ITEMS_COLLECTION_CONFIG } from '@/config/productCollections';
 
-// Renders the Plexivia Store (PX) items product list via the shared ProductListView
+// Renders the legacy Items catalog list via the shared ProductListView
 const ItemsPage = ({ fixedCategory = null, pageTitle = null }) => (
   <ProductListView
-    collectionConfig={getProductCollection('plexivia')}
+    collectionConfig={ITEMS_COLLECTION_CONFIG}
     fixedCategory={fixedCategory}
     pageTitle={pageTitle}
   />

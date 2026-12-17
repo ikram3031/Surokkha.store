@@ -21,22 +21,42 @@ export const PRODUCT_COLLECTIONS = [
     siteName: 'Plexivia Store',
     domain: 'plexivia.online',
     prefix: 'PX',
-    collection: 'items',
-    route: '/dashboard/items',
-    matchPaths: ['/dashboard/items'],
-    addNewRoute: '/dashboard/items/new',
-    detailBaseRoute: '/dashboard/items',
-    apiEndpoint: '/api/v1/items',
-    queryKey: 'items',
-    menuKey: 'items.list',
+    collection: 'plexi_products',
+    route: '/dashboard/products/site/plexivia',
+    matchPaths: ['/dashboard/products/site/plexivia'],
+    addNewRoute: '/dashboard/products/site/plexivia/new',
+    detailBaseRoute: '/dashboard/products/site/plexivia',
+    apiEndpoint: '/api/v1/plexi-products',
+    queryKey: 'plexi_products',
+    menuKey: 'products.list',
     settingsRoute: '/sites/plexivia',
     badgeClass: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500',
   },
 ];
 
-// Finds a registered product collection by its key, slug, or prefix
+export const ITEMS_COLLECTION_CONFIG = {
+  key: 'items',
+  siteName: 'Items Catalog',
+  domain: 'items',
+  prefix: 'IT',
+  collection: 'items',
+  route: '/dashboard/items',
+  matchPaths: ['/dashboard/items'],
+  addNewRoute: '/dashboard/items/new',
+  detailBaseRoute: '/dashboard/items',
+  apiEndpoint: '/api/v1/items',
+  queryKey: 'items',
+  menuKey: 'items.list',
+  settingsRoute: '/sites',
+  badgeClass: 'border-sky-500/40 bg-sky-500/15 text-sky-500',
+};
+
+// Finds a registered product collection by its key, slug, prefix, or DB collection name
 export const getProductCollection = (keyOrPrefix = 'shop') => {
   const target = String(keyOrPrefix || '').trim().toLowerCase();
+  if (target === 'items') {
+    return ITEMS_COLLECTION_CONFIG;
+  }
   return (
     PRODUCT_COLLECTIONS.find(
       (c) =>

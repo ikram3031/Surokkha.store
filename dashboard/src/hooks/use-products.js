@@ -10,10 +10,12 @@ const resolveImageUrl = (raw) => {
   return `${API_BASE}${raw.startsWith('/') ? '' : '/'}${raw}`;
 };
 
+// Fetches paginated products from the specified collection API endpoint using skip/limit
 const fetchProducts = async (params) => {
   const limit = params?.limit ?? 15;
   const page = params?.page ?? 1;
-  const skip = (page - 1) * limit;
+  const skip = typeof params?.skip === 'number' && params.skip >= 0 ? params.skip : (page - 1) * limit;
+  const endpoint = params?.apiEndpoint || '/api/v1/products';
 
   const queryParams = { skip, limit };
   if (params?.search && params.search.trim() !== '') {
@@ -25,7 +27,7 @@ const fetchProducts = async (params) => {
   if (params?.onSale) queryParams.onSale = true;
   if (params?.isActive !== undefined) queryParams.isActive = params.isActive;
 
-  const response = await apiClient.get('/api/v1/products', { params: queryParams });
+  const response = await apiClient.get(endpoint, { params: queryParams });
 
   const responseData = response.data;
   let productList = [];
@@ -124,9 +126,11 @@ const fetchProducts = async (params) => {
   };
 };
 
-export function useProducts(params) {
+// Queries paginated products scoped to the active site collection query key and API endpoint
+export const useProducts = (params) => {
+  const queryKeyName = params?.queryKey || 'products';
   return useQuery({
-    queryKey: ['products', params],
+    queryKey: [queryKeyName, params],
     queryFn: () => fetchProducts(params),
   });
-}
+};
