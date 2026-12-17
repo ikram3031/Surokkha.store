@@ -5,6 +5,7 @@ import { env } from "../config/env.js";
 import { config as clientConfig } from "../config/index.js";
 import { StoreSettingsModel } from "../models/storeSettings.model.js";
 import { SiteConfigModel, normalizeDomain } from "../models/siteConfig.model.js";
+import { StorefrontModel } from "../models/storefront.model.js";
 import { MemberModel } from "../models/member.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { dispatchCapiEvent, recordCapiSkip } from "./metaCapiLog.service.js";
@@ -70,13 +71,19 @@ const extractRequestDomain = (source = null, req = null) => {
   return "";
 };
 
-// Looks up an active white-label site config with its own enabled Meta Pixel credentials
+// Looks up an active storefront or legacy site config with its own enabled Meta Pixel credentials
 const getSiteConfigMetaPixel = async (domain) => {
   if (!domain || mongoose.connection?.readyState !== 1) return null;
-  const siteDoc = await SiteConfigModel.findOne({ domain, status: "active" })
+  const storefrontDoc = await StorefrontModel.findOne({ domain, status: "active" })
     .select("pixel")
     .lean()
     .catch(() => null);
+  const siteDoc = storefrontDoc?.pixel?.enabled
+    ? storefrontDoc
+    : await SiteConfigModel.findOne({ domain, status: "active" })
+        .select("pixel")
+        .lean()
+        .catch(() => null);
   const pixel = siteDoc?.pixel;
   if (!pixel?.enabled || !pixel?.pixelId || !pixel?.accessToken) return null;
   return {
@@ -84,12 +91,12 @@ const getSiteConfigMetaPixel = async (domain) => {
     accessToken: pixel.accessToken,
     testEventCode: pixel.testEventCode || "",
     isEnabled: true,
-    enableBrowserPixel: true,
-    enableCapi: true,
-    advancedMatching: true,
-    lastVerifiedAt: null,
-    lastTestStatus: "untested",
-    lastTestMessage: "",
+    enableBrowserPixel: pixel.enableBrowserPixel !== false,
+    enableCapi: pixel.enableCapi !== false,
+    advancedMatching: pixel.advancedMatching !== false,
+    lastVerifiedAt: pixel.lastVerifiedAt || null,
+    lastTestStatus: pixel.lastTestStatus || "untested",
+    lastTestMessage: pixel.lastTestMessage || "",
   };
 };
 

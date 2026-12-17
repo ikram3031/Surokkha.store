@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import { useDashboardStore } from '@/store/use-dashboard-store';
 import { useSitesData } from './useSitesData';
-import { CATALOG_COLLECTION_OPTIONS } from '@/pages/dashboard/settings/whiteLabel/whiteLabelUtils';
+import { CATALOG_COLLECTION_OPTIONS } from './siteUtils';
 import { toast } from 'sonner';
 
 // Generates a URL-safe slug from a storefront name
@@ -46,6 +46,8 @@ export const AddSiteModal = () => {
   const [prefixTouched, setPrefixTouched] = useState(false);
   const [status, setStatus] = useState('active');
   const [catalogCollection, setCatalogCollection] = useState('items');
+  const [apiBaseUrl, setApiBaseUrl] = useState('');
+  const [apiTouched, setApiTouched] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -56,8 +58,23 @@ export const AddSiteModal = () => {
       setPrefixTouched(false);
       setStatus('active');
       setCatalogCollection('items');
+      setApiBaseUrl('');
+      setApiTouched(false);
     }
   }, [open]);
+
+  const handleDomainChange = (value) => {
+    setDomain(value);
+    const cleaned = String(value || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/[/?#].*$/, '')
+      .replace(/^www\./, '');
+    if (!apiTouched) {
+      setApiBaseUrl(cleaned ? `https://api.${cleaned}` : '');
+    }
+  };
 
   const handleNameChange = (value) => {
     setName(value);
@@ -84,15 +101,30 @@ export const AddSiteModal = () => {
       return;
     }
 
+    const cleanDomain = domain
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/[/?#].*$/, '')
+      .replace(/^www\./, '');
+    const resolvedDbName = `surokkha_${cleanSlug.replace(/-/g, '_')}`;
+    const resolvedApiUrl = apiBaseUrl.trim() || (cleanDomain ? `https://api.${cleanDomain}` : '');
+
     try {
       const created = await createMutation.mutateAsync({
         name: name.trim(),
-        domain: domain.trim().toLowerCase(),
+        domain: cleanDomain,
         slug: cleanSlug,
         orderPrefix: prefix.trim().toUpperCase() || cleanSlug.slice(0, 2).toUpperCase(),
         status,
         catalogCollection,
         sourceType: 'White Label',
+        instance: {
+          apiBaseUrl: resolvedApiUrl,
+          dbName: resolvedDbName,
+          accountingSync: 'realtime',
+          catalogRef: `Isolated storefront (${resolvedDbName}) connected to Central HQ Accounting.`,
+        },
       });
       setOpen(false);
       if (created?.slug) {
@@ -114,7 +146,7 @@ export const AddSiteModal = () => {
             <span>Add New Storefront</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Creates a new entry in <code className="font-mono text-primary">SiteConfigModel</code> and appends it to Sites Workspace.
+            Creates a new entry in the <code className="font-mono text-primary">storefronts</code> collection and appends it to Sites Workspace.
           </DialogDescription>
         </DialogHeader>
 
@@ -143,7 +175,7 @@ export const AddSiteModal = () => {
                 required
                 placeholder="e.g. cares.com.bd"
                 value={domain}
-                onChange={(e) => setDomain(e.target.value)}
+                onChange={(e) => handleDomainChange(e.target.value)}
                 disabled={createMutation.isPending}
               />
             </div>
@@ -196,6 +228,24 @@ export const AddSiteModal = () => {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="new-site-api-url" className="text-xs font-semibold">
+              Storefront Public Backend API URL
+            </Label>
+            <Input
+              id="new-site-api-url"
+              type="url"
+              placeholder="e.g. https://api.cares.com.bd"
+              value={apiBaseUrl}
+              onChange={(e) => {
+                setApiTouched(true);
+                setApiBaseUrl(e.target.value);
+              }}
+              disabled={createMutation.isPending}
+              className="font-mono text-xs"
+            />
           </div>
 
           <div className="space-y-1.5">

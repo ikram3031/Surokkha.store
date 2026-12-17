@@ -1,10 +1,12 @@
-import { useLocation } from 'react-router-dom';
-import { LayoutGrid, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ChevronDown, LayoutGrid, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDashboardStore } from '@/store/use-dashboard-store';
 import { useSitesData } from '@/pages/sites/useSitesData';
+import { SITE_SECTIONS } from '@/pages/sites/siteSections';
 import { isSandboxMode } from '@/lib/sandbox';
-import { getBrandInitials } from '@/pages/dashboard/settings/whiteLabel/whiteLabelUtils';
+import { getBrandInitials } from '@/pages/sites/siteUtils';
 import {
   SecondaryMobileStrip,
   SecondaryNavGroupLabel,
@@ -12,14 +14,42 @@ import {
   SecondarySidebarShell,
 } from './secondary-sidebar-shell';
 
+// Extracts the active site slug from a /sites/:slug pathname
+const extractSiteSlug = (pathname) => {
+  const match = pathname.match(/^\/sites\/([^/]+)/);
+  return match ? match[1] : null;
+};
+
 // Renders the secondary contextual sidebar for the multi-storefront Sites workspace
 export const SitesSidebar = ({ className = '' }) => {
   const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const setAddSiteModalOpen = useDashboardStore((state) => state.setAddSiteModalOpen);
   const { sites, isLoading } = useSitesData();
   const sandbox = isSandboxMode();
 
   const isAllSites = pathname === '/sites' || pathname === '/sites/';
+  const activeSlug = extractSiteSlug(pathname);
+  const requestedTab = searchParams.get('tab');
+  const activeTab = SITE_SECTIONS.some((s) => s.key === requestedTab) ? requestedTab : 'general';
+
+  const [expandedSlug, setExpandedSlug] = useState(activeSlug);
+
+  useEffect(() => {
+    if (activeSlug) {
+      setExpandedSlug(activeSlug);
+    }
+  }, [activeSlug]);
+
+  const handleToggleSite = (siteSlug) => {
+    if (activeSlug === siteSlug) {
+      setExpandedSlug((prev) => (prev === siteSlug ? null : siteSlug));
+      return;
+    }
+    setExpandedSlug(siteSlug);
+    navigate(`/sites/${siteSlug}?tab=general`);
+  };
 
   const addAction = (
     <button
@@ -70,23 +100,116 @@ export const SitesSidebar = ({ className = '' }) => {
           <div className="h-14 rounded-xl bg-sidebar border border-sidebar-border animate-pulse" />
         </div>
       ) : (
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {sites.map((site) => {
-            const targetPath = `/sites/${site.slug}`;
-            const isActiveSite = pathname === targetPath || pathname.startsWith(`${targetPath}/`);
+            const isActiveSite = activeSlug === site.slug || activeSlug === site._id;
+            const isExpanded = expandedSlug === site.slug;
             const isLive = site.status !== 'inactive';
+            const hasTestCode = Boolean(site.pixel?.testEventCode?.trim());
             const prefixLabel = site.orderPrefix || getBrandInitials(site.name);
 
             return (
-              <SecondaryNavLink
-                key={site._id || site.slug}
-                to={targetPath}
-                active={isActiveSite}
-                dotTone={isLive ? 'success' : 'warning'}
-                label={site.name}
-                subtitle={site.domain}
-                badge={prefixLabel}
-              />
+              <div key={site._id || site.slug} className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => handleToggleSite(site.slug)}
+                  aria-expanded={isExpanded}
+                  className={cn(
+                    'group relative w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer',
+                    isActiveSite
+                      ? 'border-primary/45 bg-primary/12 text-sidebar-foreground shadow-xs'
+                      : 'border-transparent text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                  )}
+                >
+                  {isActiveSite && (
+                    <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-primary" />
+                  )}
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={cn(
+                        'h-2 w-2 rounded-full shrink-0',
+                        isLive ? 'bg-success' : 'bg-warning'
+                      )}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-sidebar-foreground truncate leading-tight">
+                        {site.name}
+                      </div>
+                      <div className="text-[11px] font-mono text-muted-foreground truncate mt-0.5">
+                        {site.domain}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      className={cn(
+                        'px-1.5 py-0.5 rounded-md border text-[10px] font-mono font-semibold',
+                        isActiveSite
+                          ? 'bg-primary/15 border-primary/40 text-primary'
+                          : 'bg-sidebar border-sidebar-border text-muted-foreground'
+                      )}
+                    >
+                      {prefixLabel}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        'h-3.5 w-3.5 text-muted-foreground transition-transform duration-200',
+                        isExpanded && 'rotate-180 text-primary'
+                      )}
+                    />
+                  </div>
+                </button>
+
+                <div
+                  className={cn(
+                    'grid transition-[grid-template-rows] duration-200 ease-out',
+                    isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                  )}
+                >
+                  <div className={cn('min-h-0 overflow-hidden', isExpanded ? 'visible' : 'invisible')}>
+                    <div className="ml-3.5 pl-2.5 border-l border-sidebar-border space-y-0.5 py-1">
+                      {SITE_SECTIONS.map((section) => {
+                        const Icon = section.icon;
+                        const isSectionActive = isActiveSite && activeTab === section.key;
+
+                        return (
+                          <Link
+                            key={section.key}
+                            to={`/sites/${site.slug}?tab=${section.key}`}
+                            className={cn(
+                              'group/sub flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors',
+                              isSectionActive
+                                ? 'bg-primary/15 text-primary font-semibold'
+                                : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground font-medium'
+                            )}
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <Icon
+                                className={cn(
+                                  'h-3.5 w-3.5 shrink-0',
+                                  isSectionActive
+                                    ? 'text-primary'
+                                    : 'text-muted-foreground group-hover/sub:text-primary'
+                                )}
+                              />
+                              <span className="truncate">{section.label}</span>
+                            </span>
+                            {section.key === 'pixels' && (
+                              <span
+                                className={cn(
+                                  'h-1.5 w-1.5 rounded-full shrink-0',
+                                  hasTestCode ? 'bg-warning animate-pulse' : 'bg-success'
+                                )}
+                              />
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
             );
           })}
         </div>
@@ -98,10 +221,33 @@ export const SitesSidebar = ({ className = '' }) => {
 // Renders a compact horizontal Sites switcher bar on mobile viewports below md
 export const SitesMobileStrip = () => {
   const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
   const setAddSiteModalOpen = useDashboardStore((state) => state.setAddSiteModalOpen);
   const { sites } = useSitesData();
-  const isAllSites = pathname === '/sites' || pathname === '/sites/';
 
+  const activeSlug = extractSiteSlug(pathname);
+  const requestedTab = searchParams.get('tab');
+  const activeTab = SITE_SECTIONS.some((s) => s.key === requestedTab) ? requestedTab : 'general';
+
+  if (activeSlug) {
+    const sectionItems = [
+      {
+        to: '/sites',
+        label: 'Sites',
+        icon: ArrowLeft,
+        active: false,
+      },
+      ...SITE_SECTIONS.map((section) => ({
+        to: `/sites/${activeSlug}?tab=${section.key}`,
+        label: section.label,
+        icon: section.icon,
+        active: activeTab === section.key,
+      })),
+    ];
+    return <SecondaryMobileStrip items={sectionItems} />;
+  }
+
+  const isAllSites = pathname === '/sites' || pathname === '/sites/';
   const items = [
     {
       to: '/sites',
@@ -109,15 +255,12 @@ export const SitesMobileStrip = () => {
       icon: LayoutGrid,
       active: isAllSites,
     },
-    ...sites.map((site) => {
-      const target = `/sites/${site.slug}`;
-      return {
-        to: target,
-        label: site.name,
-        dotTone: site.status !== 'inactive' ? 'success' : 'warning',
-        active: pathname === target || pathname.startsWith(`${target}/`),
-      };
-    }),
+    ...sites.map((site) => ({
+      to: `/sites/${site.slug}?tab=general`,
+      label: site.name,
+      dotTone: site.status !== 'inactive' ? 'success' : 'warning',
+      active: false,
+    })),
   ];
 
   const addButton = (

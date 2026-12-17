@@ -1,29 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import {
-  SITE_CONFIGS_API,
-  extractSiteConfigsList,
+  extractStorefrontsList,
   extractUploadedUrl,
-} from '@/pages/dashboard/settings/whiteLabel/whiteLabelUtils';
+} from './siteUtils';
 import { toast } from 'sonner';
 
-export const SITES_QUERY_KEY = ['site-configs'];
+export const STOREFRONTS_API = '/api/v2/storefronts';
+export const SITES_QUERY_KEY = ['storefronts'];
 
-// Fetches all configured storefronts from SiteConfigModel and exposes CRUD mutations
+// Fetches all configured storefronts from the storefronts collection via Service API and exposes CRUD mutations
 export const useSitesData = () => {
   const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: SITES_QUERY_KEY,
     queryFn: async () => {
-      const res = await apiClient.get(SITE_CONFIGS_API);
-      return extractSiteConfigsList(res);
+      const res = await apiClient.get(STOREFRONTS_API);
+      return extractStorefrontsList(res);
     },
   });
 
   const createMutation = useMutation({
     mutationFn: async (payload) => {
-      const res = await apiClient.post(SITE_CONFIGS_API, payload);
+      const res = await apiClient.post(STOREFRONTS_API, payload);
       return res.data?.data || res.data;
     },
     onSuccess: (created) => {
@@ -37,7 +37,7 @@ export const useSitesData = () => {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, payload }) => {
-      const res = await apiClient.put(`${SITE_CONFIGS_API}/${id}`, payload);
+      const res = await apiClient.put(`${STOREFRONTS_API}/${id}`, payload);
       return res.data?.data || res.data;
     },
     onSuccess: (updated) => {
@@ -52,7 +52,7 @@ export const useSitesData = () => {
   const toggleStatusMutation = useMutation({
     mutationFn: async (site) => {
       const nextStatus = site.status === 'inactive' ? 'active' : 'inactive';
-      const res = await apiClient.patch(`${SITE_CONFIGS_API}/${site._id}/status`, {
+      const res = await apiClient.patch(`${STOREFRONTS_API}/${site._id}/status`, {
         status: nextStatus,
       });
       return res.data?.data || res.data;
@@ -66,6 +66,20 @@ export const useSitesData = () => {
     },
   });
 
+  const testMetaPixelMutation = useMutation({
+    mutationFn: async ({ id, pixelId, accessToken, testEventCode }) => {
+      const res = await apiClient.post(`${STOREFRONTS_API}/${id}/pixel/test`, {
+        pixelId,
+        accessToken,
+        testEventCode,
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: SITES_QUERY_KEY });
+    },
+  });
+
   const uploadAsset = async (siteId, file, fieldKey) => {
     if (!siteId || !file) return '';
     if (file.size > 10 * 1024 * 1024) {
@@ -75,7 +89,7 @@ export const useSitesData = () => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('field', fieldKey);
-    const res = await apiClient.post(`${SITE_CONFIGS_API}/${siteId}/upload`, formData, {
+    const res = await apiClient.post(`${STOREFRONTS_API}/${siteId}/upload`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     const url = extractUploadedUrl(res);
@@ -94,6 +108,7 @@ export const useSitesData = () => {
     createMutation,
     updateMutation,
     toggleStatusMutation,
+    testMetaPixelMutation,
     uploadAsset,
   };
 };

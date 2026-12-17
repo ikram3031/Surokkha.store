@@ -360,17 +360,6 @@ export const AdminSidebar = ({ ...props }) => {
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
                   )}
-                  {isAllowed("products.on-sale") && (
-                    <SidebarMenuSubItem>
-                      <SidebarMenuSubButton
-                        isActive={pathname === "/admin/products/on-sale"}
-                        render={<Link to="/admin/products/on-sale" />}
-                      >
-                        <Tag className="h-3.5 w-3.5" />
-                        <span>{t("nav.on_sale", "On Sale")}</span>
-                      </SidebarMenuSubButton>
-                    </SidebarMenuSubItem>
-                  )}
                   {(isAllowed("products.showcases") || isAllowed("settings")) && (
                     <SidebarMenuSubItem>
                       <SidebarMenuSubButton

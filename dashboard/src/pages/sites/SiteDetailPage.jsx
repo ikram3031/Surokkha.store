@@ -30,6 +30,7 @@ import {
 import { cn } from '@/lib/utils';
 import { resolveImageUrl } from '@/lib/api-client';
 import { useSitesData } from './useSitesData';
+import { SITE_SECTIONS } from './siteSections';
 import {
   BRANDING_SLOTS,
   CATALOG_COLLECTION_OPTIONS,
@@ -37,20 +38,10 @@ import {
   createEmptySlide,
   getBrandInitials,
   toSafePickerHex,
-} from '@/pages/dashboard/settings/whiteLabel/whiteLabelUtils';
+} from './siteUtils';
 import { toast } from 'sonner';
 
-const DETAIL_TABS = [
-  { key: 'general', label: '1. General & Domain' },
-  { key: 'branding', label: '2. Branding & Theme' },
-  { key: 'contact', label: '3. Contact & Social' },
-  { key: 'cms', label: '4. CMS & Hero Slider' },
-  { key: 'seo', label: '5. SEO' },
-  { key: 'pixels', label: '6. Pixels & Tracking' },
-  { key: 'instance', label: '7. Instance Config' },
-];
-
-// Converts a site document into the editable multi-tab form state
+// Converts a site document into the editable section form state
 const buildSiteForm = (site) => {
   const slug = site?.slug || '';
   const domain = site?.domain || '';
@@ -134,12 +125,12 @@ const buildSiteForm = (site) => {
   };
 };
 
-// Renders View B (/sites/:slug): 7-tab storefront configuration workspace
+// Renders View B (/sites/:slug): storefront configuration workspace navigated via Sites sidebar sub-menu
 const SiteDetailPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { sites, isLoading, updateMutation, uploadAsset } = useSitesData();
+  const [searchParams] = useSearchParams();
+  const { sites, isLoading, updateMutation, testMetaPixelMutation, uploadAsset } = useSitesData();
 
   const currentSite = useMemo(
     () => sites.find((s) => s.slug === slug || s._id === slug) || null,
@@ -147,7 +138,8 @@ const SiteDetailPage = () => {
   );
 
   const requestedTab = searchParams.get('tab');
-  const activeTab = DETAIL_TABS.some((t) => t.key === requestedTab) ? requestedTab : 'general';
+  const activeSection = SITE_SECTIONS.find((s) => s.key === requestedTab) || SITE_SECTIONS[0];
+  const activeTab = activeSection.key;
 
   const [form, setForm] = useState(() => buildSiteForm(currentSite));
   const [dirty, setDirty] = useState(false);
@@ -155,7 +147,6 @@ const SiteDetailPage = () => {
   const [uploadingSlot, setUploadingSlot] = useState('');
   const [testingCapi, setTestingCapi] = useState(false);
   const [capiTestOutput, setCapiTestOutput] = useState(null);
-  const tabButtonRefs = useRef({});
   const fileInputRefs = useRef({});
 
   useEffect(() => {
@@ -163,31 +154,6 @@ const SiteDetailPage = () => {
     setDirty(false);
     setCapiTestOutput(null);
   }, [currentSite]);
-
-  const setActiveTab = (nextKey) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set('tab', nextKey);
-        return next;
-      },
-      { replace: true }
-    );
-    tabButtonRefs.current[nextKey]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  };
-
-  const handleTabKeyDown = (event, currentIndex) => {
-    let nextIndex = null;
-    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % DETAIL_TABS.length;
-    if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + DETAIL_TABS.length) % DETAIL_TABS.length;
-    if (event.key === 'Home') nextIndex = 0;
-    if (event.key === 'End') nextIndex = DETAIL_TABS.length - 1;
-    if (nextIndex === null) return;
-    event.preventDefault();
-    const nextKey = DETAIL_TABS[nextIndex].key;
-    setActiveTab(nextKey);
-    tabButtonRefs.current[nextKey]?.focus();
-  };
 
   const updateForm = (updater) => {
     setDirty(true);
@@ -248,29 +214,43 @@ const SiteDetailPage = () => {
     toast.info('Reverted unsaved form changes');
   };
 
-  const handleTestCapi = () => {
-    setTestingCapi(true);
-    const pixelId = form.pixel.pixelId.trim() || 'UNSET_PIXEL_ID';
+  const handleTestCapi = async () => {
+    const pixelId = form.pixel.pixelId.trim();
+    const accessToken = form.pixel.accessToken.trim();
     const testCode = form.pixel.testEventCode.trim();
-    setTimeout(() => {
-      setTestingCapi(false);
-      setCapiTestOutput({
-        endpoint: `POST https://graph.facebook.com/v21.0/${pixelId}/events`,
-        payload: {
-          events_received: 1,
-          messages: [],
-          fbtrace_id: 'AHkOqa0V73THXpDqC3T4mmT',
-          pixel_id: pixelId,
-          event_source_url: `https://${form.domain || 'surokkha.shop'}/checkout`,
-          enrichment: {
-            client_ip_address: '103.145.x.x (preserved)',
-            client_user_agent: '100% present',
-          },
-          mode: testCode ? `TEST (${testCode})` : 'LIVE_PRODUCTION',
-        },
+    if (!currentSite?._id) return;
+    if (!pixelId || !accessToken) {
+      toast.error('Both Meta Pixel ID and CAPI Access Token are required to test the connection');
+      return;
+    }
+
+    setTestingCapi(true);
+    try {
+      const res = await testMetaPixelMutation.mutateAsync({
+        id: currentSite._id,
+        pixelId,
+        accessToken,
+        testEventCode: testCode,
       });
-      toast.success(`Meta CAPI 200 OK — events_received: 1 (${testCode ? 'Test Mode' : 'Live Production'})`);
-    }, 400);
+      setCapiTestOutput({
+        ok: true,
+        endpoint: `POST /api/v2/storefronts/${currentSite._id}/pixel/test`,
+        statusLabel: 'HTTP 200 OK',
+        payload: res?.data || res,
+      });
+      toast.success(res?.message || `Meta CAPI verified (${testCode ? 'Test Mode' : 'Live Production'})`);
+    } catch (err) {
+      const errMsg = err.response?.data?.message || 'Meta CAPI connection test failed';
+      setCapiTestOutput({
+        ok: false,
+        endpoint: `POST /api/v2/storefronts/${currentSite._id}/pixel/test`,
+        statusLabel: `HTTP ${err.response?.status || 400} ERROR`,
+        payload: err.response?.data || { message: errMsg },
+      });
+      toast.error(errMsg);
+    } finally {
+      setTestingCapi(false);
+    }
   };
 
   if (isLoading) {
@@ -348,7 +328,7 @@ const SiteDetailPage = () => {
                   </a>
                 </div>
                 <p className="text-xs font-mono text-muted-foreground mt-0.5 truncate">
-                  Route: <span className="text-foreground">/sites/{currentSite.slug}</span> · Instance DB:{' '}
+                  <span className="text-foreground font-sans font-medium">{activeSection.label}</span> · Instance DB:{' '}
                   <span className="text-primary">{form.instance.dbName}</span>
                 </p>
               </div>
@@ -381,55 +361,10 @@ const SiteDetailPage = () => {
               </Button>
             </div>
           </div>
-
-          <div
-            role="tablist"
-            aria-label="Site Configuration Sections"
-            className="flex items-center gap-1 overflow-x-auto no-scrollbar -mb-px"
-          >
-            {DETAIL_TABS.map((tab, index) => {
-              const selected = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  ref={(el) => {
-                    tabButtonRefs.current[tab.key] = el;
-                  }}
-                  id={`site-tab-${tab.key}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => setActiveTab(tab.key)}
-                  onKeyDown={(e) => handleTabKeyDown(e, index)}
-                  className={cn(
-                    'shrink-0 px-3.5 py-2.5 text-xs sm:text-sm border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-t-md',
-                    selected
-                      ? 'border-primary text-primary font-semibold'
-                      : 'border-transparent text-muted-foreground font-medium hover:text-foreground'
-                  )}
-                >
-                  <span>{tab.label}</span>
-                  {tab.key === 'pixels' && (
-                    <span
-                      className={cn(
-                        'h-2 w-2 rounded-full',
-                        hasTestCode ? 'bg-warning animate-pulse' : 'bg-success'
-                      )}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
         </div>
       </div>
 
-      <div
-        role="tabpanel"
-        aria-labelledby={`site-tab-${activeTab}`}
-        className="page-container p-4 sm:p-6 space-y-6 pb-12"
-      >
+      <div className="page-container p-4 sm:p-6 space-y-6 pb-12">
         {activeTab === 'general' && (
           <Card className="rounded-2xl border-border/70 bg-card shadow-xs">
             <CardContent className="p-6 space-y-5">
@@ -1141,7 +1076,9 @@ const SiteDetailPage = () => {
                   <div className="dark v2-shell rounded-xl bg-sidebar text-sidebar-foreground border border-sidebar-border p-4 font-mono text-xs space-y-1.5">
                     <div className="flex items-center justify-between text-muted-foreground flex-wrap gap-2">
                       <span>{capiTestOutput.endpoint}</span>
-                      <span className="text-success font-semibold">HTTP 200 OK</span>
+                      <span className={capiTestOutput.ok === false ? 'text-destructive font-semibold' : 'text-success font-semibold'}>
+                        {capiTestOutput.statusLabel || 'HTTP 200 OK'}
+                      </span>
                     </div>
                     <pre className="text-primary overflow-x-auto pt-1">
                       {JSON.stringify(capiTestOutput.payload, null, 2)}

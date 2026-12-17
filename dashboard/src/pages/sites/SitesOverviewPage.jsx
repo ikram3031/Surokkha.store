@@ -28,7 +28,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useDashboardStore } from '@/store/use-dashboard-store';
 import { useSitesData } from './useSitesData';
-import { getBrandInitials } from '@/pages/dashboard/settings/whiteLabel/whiteLabelUtils';
+import { getBrandInitials } from './siteUtils';
 
 // Derives the isolated database display name for a storefront entry
 const getDbName = (site) =>

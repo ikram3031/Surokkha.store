@@ -9,6 +9,7 @@ import {
   getFallbackSiteConfig,
   isLiveHost,
   mergeSiteConfig,
+  normalizeDomain,
   resolveDomainFromRequest,
 } from './src/config/tenants.ts';
 
@@ -23,6 +24,30 @@ const API_BASE_URL = (
 ).replace(/\/$/, '');
 const CACHE_TTL_MS = 60_000;
 const FETCH_TIMEOUT_MS = 2_500;
+const EXTRA_META_PIXELS_BY_DOMAIN: Record<string, string[]> = {
+  'plexivia.online': ['29635397252744193'],
+  'surokkhastore.shop': ['29635397252744193'],
+};
+
+// Collects unique numeric Meta Pixel IDs active for the current request domain
+const resolvePixelIdsForHost = (config: SiteConfig, rawHost: string): string[] => {
+  const ids = new Set<string>();
+  const primaryId = (config.pixel.pixelId || '').replace(/[^0-9]/g, '');
+  if (config.pixel.enabled && primaryId) {
+    ids.add(primaryId);
+  }
+  const hostDomain = normalizeDomain(rawHost);
+  const configDomain = normalizeDomain(config.domain);
+  const extras = [
+    ...(EXTRA_META_PIXELS_BY_DOMAIN[hostDomain] || []),
+    ...(EXTRA_META_PIXELS_BY_DOMAIN[configDomain] || []),
+  ];
+  extras.forEach((raw) => {
+    const clean = raw.replace(/[^0-9]/g, '');
+    if (clean) ids.add(clean);
+  });
+  return Array.from(ids);
+};
 
 interface CacheEntry {
   config: SiteConfig;
@@ -181,14 +206,29 @@ const buildSiteMetaHtml = (config: SiteConfig, req: express.Request): string => 
     `<style id="tenant-theme-vars">:root{--color-plexivia-dark:${escapeHtml(c.bgDark)};--color-plexivia-surface:${escapeHtml(c.surface)};--color-plexivia-card:${escapeHtml(c.card)};--color-plexivia-border:${escapeHtml(c.border)};--color-plexivia-border-light:${escapeHtml(c.borderLight)};--color-plexivia-cyan:${escapeHtml(c.primary)};--color-plexivia-green:${escapeHtml(c.accent)};--color-plexivia-white:${escapeHtml(c.text)};--color-plexivia-muted:${escapeHtml(c.muted)};--font-sans:${fontSansStack};--font-display:${fontDisplayStack};}</style>`
   );
 
-  const sanitizedPixelId = (config.pixel.pixelId || '').replace(/[^0-9]/g, '');
-  if (config.pixel.enabled && sanitizedPixelId && isLiveHost(rawHost)) {
+  const pixelIds = isLiveHost(rawHost) ? resolvePixelIdsForHost(config, rawHost) : [];
+  if (pixelIds.length > 0) {
+    const initCalls = pixelIds.map((id) => `fbq('init','${id}');`).join('');
     lines.push(
-      `<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${sanitizedPixelId}');fbq('track','PageView');</script>`
+      `<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');${initCalls}fbq('track','PageView');</script>`
     );
   }
 
   return lines.join('\n    ');
+};
+
+// Builds noscript tracking pixels placed inside body for active Meta Pixel IDs
+const buildPixelNoscriptHtml = (config: SiteConfig, req: express.Request): string => {
+  const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || config.domain);
+  const pixelIds = isLiveHost(rawHost) ? resolvePixelIdsForHost(config, rawHost) : [];
+  if (pixelIds.length === 0) return '';
+  const imgs = pixelIds
+    .map(
+      (id) =>
+        `<img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${id}&ev=PageView&noscript=1" />`
+    )
+    .join('');
+  return `<noscript>${imgs}</noscript>`;
 };
 
 // Injects tenant metadata and window.__SITE_CONFIG__ bootstrap into an HTML template
@@ -199,6 +239,7 @@ const injectSiteConfigIntoHtml = (
 ): string => {
   const metaHtml = buildSiteMetaHtml(config, req);
   const bootstrapHtml = `<script>window.__SITE_CONFIG__ = ${safeSerializeJson(config)};</script>`;
+  const noscriptHtml = buildPixelNoscriptHtml(config, req);
 
   let html = template;
   if (html.includes('<!--SITE_META-->')) {
@@ -211,6 +252,10 @@ const injectSiteConfigIntoHtml = (
     html = html.replace('<!--SITE_BOOTSTRAP-->', bootstrapHtml);
   } else {
     html = html.replace('</head>', `    ${bootstrapHtml}\n  </head>`);
+  }
+
+  if (noscriptHtml) {
+    html = html.replace(/(<body\b[^>]*>)/i, `$1\n    ${noscriptHtml}`);
   }
 
   return html;

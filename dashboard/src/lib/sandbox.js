@@ -1,4 +1,4 @@
-const SANDBOX_SITES_KEY = 'sandbox_site_configs_v1';
+const SANDBOX_SITES_KEY = 'sandbox_storefronts_v3';
 
 const SANDBOX_USER_DEFAULT = {
   id: 'sandbox-owner-01',
@@ -11,180 +11,7 @@ const SANDBOX_USER_DEFAULT = {
   avatar: '',
 };
 
-const INITIAL_SANDBOX_SITES = [
-  {
-    _id: 'sandbox-site-shop',
-    slug: 'shop',
-    name: 'Surokkha Shop',
-    domain: 'surokkha.shop',
-    sourceType: 'Converted Store',
-    catalogCollection: 'products',
-    status: 'active',
-    orderPrefix: 'SH',
-    branding: {
-      primaryLogo: '',
-      darkLogo: '',
-      favicon: '',
-    },
-    contact: {
-      email: 'support@surokkha.shop',
-      phone: '+880 1700-000101',
-      whatsappNumber: '8801700000101',
-      whatsappDefaultMessage: 'Hello Surokkha Shop support',
-      address: 'House 14, Road 7, Dhanmondi, Dhaka 1209',
-      facebookUrl: 'https://facebook.com/surokkhashop',
-      instagramUrl: 'https://instagram.com/surokkhashop',
-    },
-    theme: {
-      colors: {
-        bgDark: '#0b0b0f',
-        surface: '#14141b',
-        card: '#1a1a24',
-        border: '#2a2a38',
-        borderLight: '#3a3a4d',
-        primary: '#c1121f',
-        accent: '#d4af37',
-        text: '#f5f5f7',
-        muted: '#9ca3af',
-      },
-      fontSans: 'Manrope',
-      fontDisplay: 'Marcellus',
-      themeColor: '#0b0b0f',
-    },
-    cms: {
-      announcement: 'Discreet nationwide delivery across Bangladesh · Cash on delivery available',
-      promoMessages: ['Free shipping on orders above ৳1,500'],
-      copyright: '© 2026 Surokkha Shop. All rights reserved.',
-      about: 'Authentic everyday personal care and wellness essentials delivered discreetly.',
-    },
-    slides: [
-      {
-        title: 'Everyday Health, Personal Hygiene & Daily Essentials Delivered Fast',
-        subtitle: '100% authentic curated collections with discreet nationwide delivery.',
-        badge: 'Primary Storefront',
-        image: 'https://cdn.surokkha.shop/banners/hero-main-v2.webp',
-        ctaText: 'Explore Essentials',
-        ctaLink: '/collections/daily-essentials',
-      },
-    ],
-    seo: {
-      title: 'Surokkha Shop | Authentic Personal Care & Daily Essentials in Bangladesh',
-      keywords: 'personal care, daily essentials, health, wellness, bangladesh',
-      description: 'Shop 100% authentic Beauty, Health, Men & Women Personal Care and Daily Essentials with discreet nationwide delivery.',
-      ogTitle: 'Surokkha Shop',
-      ogDescription: 'Authentic Personal Care & Daily Essentials in Bangladesh.',
-      ogImage: '',
-      canonicalBaseUrl: 'https://surokkha.shop',
-      robotsDirective: 'index, follow',
-    },
-    pixel: {
-      pixelId: '2225748248325264',
-      oldPixelId: '1565104865301894',
-      accessToken: 'SANDBOX_CAPI_TOKEN_SUROKKHA_SHOP',
-      testEventCode: '',
-      tiktokPixelId: 'C9SHOP882100TT',
-      enabled: true,
-    },
-    instance: {
-      dbName: 'surokkha_shop',
-      apiBaseUrl: 'https://api.surokkha.shop/v1',
-      accountingSync: 'realtime',
-      catalogRef: 'Independent product catalog & inventory (surokkha_shop). Syncs order revenue and courier COD settlements directly to Central Accounting.',
-    },
-    telemetry: {
-      capi24hSent: 209,
-      capi24hFailed: 0,
-      emq: '7.0/10',
-      catalogMatchText: 'Primary Storefront Funnel · Lead EMQ 9.3/10 · 43 Mid-Range Drip Active',
-    },
-  },
-  {
-    _id: 'sandbox-site-store',
-    slug: 'store',
-    name: 'Plexivia Store',
-    domain: 'plexivia.online',
-    sourceType: 'White Label',
-    catalogCollection: 'items',
-    status: 'active',
-    orderPrefix: 'PX',
-    branding: {
-      primaryLogo: '',
-      darkLogo: '',
-      favicon: '',
-    },
-    contact: {
-      email: 'care@plexivia.online',
-      phone: '+880 1700-000202',
-      whatsappNumber: '8801700000202',
-      whatsappDefaultMessage: 'Hello Plexivia Store care team',
-      address: 'Level 5, Banani Commercial Area, Dhaka 1213',
-      facebookUrl: 'https://facebook.com/plexivia.online',
-      instagramUrl: 'https://instagram.com/plexivia.online',
-    },
-    theme: {
-      colors: {
-        bgDark: '#0c1618',
-        surface: '#122225',
-        card: '#15272b',
-        border: '#1e373d',
-        borderLight: '#284a52',
-        primary: '#58c1c3',
-        accent: '#97cc6f',
-        text: '#f5f7f7',
-        muted: '#94afb5',
-      },
-      fontSans: 'Plus Jakarta Sans',
-      fontDisplay: 'Space Grotesk',
-      themeColor: '#0c1618',
-    },
-    cms: {
-      announcement: 'Authentic Beauty, Health & Personal Care Essentials for Him & Her',
-      promoMessages: ['Same-day Dhaka dispatch before 4 PM'],
-      copyright: '© 2026 Plexivia Store. All rights reserved.',
-      about: 'Curated beauty, health, and personal hygiene storefront powered by Plexivia.',
-    },
-    slides: [
-      {
-        title: 'Authentic Beauty, Health & Personal Care Essentials for Him & Her',
-        subtitle: 'Fast and discreet home delivery across Bangladesh.',
-        badge: 'Live Storefront',
-        image: 'https://cdn.plexivia.online/banners/plexivia-hero.webp',
-        ctaText: 'Shop Products',
-        ctaLink: '/products',
-      },
-    ],
-    seo: {
-      title: 'Plexivia Store | Beauty, Health & Personal Hygiene Online Shop',
-      keywords: 'beauty, health, personal hygiene, online shop, bangladesh',
-      description: 'Authentic Beauty, Health & Personal Care essentials for Men & Women. Fast & discreet home delivery across Bangladesh.',
-      ogTitle: 'Plexivia Store',
-      ogDescription: 'Beauty, Health & Personal Hygiene Online Shop.',
-      ogImage: '',
-      canonicalBaseUrl: 'https://plexivia.online',
-      robotsDirective: 'index, follow',
-    },
-    pixel: {
-      pixelId: '2642398762860982',
-      oldPixelId: '',
-      accessToken: 'SANDBOX_CAPI_TOKEN_PLEXIVIA_STORE',
-      testEventCode: '',
-      tiktokPixelId: '',
-      enabled: true,
-    },
-    instance: {
-      dbName: 'plexivia_store',
-      apiBaseUrl: 'https://api.plexivia.online/v1',
-      accountingSync: 'realtime',
-      catalogRef: '48 active catalog SKUs with 97% match rate (128/132 orders >= 800 BDT) synced to Meta Commerce Manager.',
-    },
-    telemetry: {
-      capi24hSent: 6,
-      capi24hFailed: 0,
-      emq: '7.4/10',
-      catalogMatchText: 'Catalog Match: 97% (128/132 orders >= 800 BDT)',
-    },
-  },
-];
+const INITIAL_SANDBOX_SITES = [];
 
 // Checks whether the dashboard is running in isolated demo/sandbox mode
 export const isSandboxMode = () =>
@@ -360,11 +187,13 @@ export const handleSandboxApiRequest = async (config) => {
     return okResponse(config, { status: 'success', data: stored });
   }
 
-  if (pathname === '/site-configs' && method === 'get') {
+  const isStorefrontRoot = pathname === '/site-configs' || pathname === '/storefronts';
+
+  if (isStorefrontRoot && method === 'get') {
     return okResponse(config, { status: 'success', data: readSandboxSites() });
   }
 
-  if (pathname === '/site-configs' && method === 'post') {
+  if (isStorefrontRoot && method === 'post') {
     const body = parseBody(config.data);
     const sites = readSandboxSites();
     const name = String(body.name || '').trim();
@@ -451,9 +280,9 @@ export const handleSandboxApiRequest = async (config) => {
       },
       instance: {
         dbName,
-        apiBaseUrl: `https://api.${domain}/v1`,
-        accountingSync: 'realtime',
-        catalogRef: `Isolated database (${dbName}) connected to Central HQ Accounting.`,
+        apiBaseUrl: String(body.instance?.apiBaseUrl || `https://api.${domain}`).trim(),
+        accountingSync: body.instance?.accountingSync || 'realtime',
+        catalogRef: String(body.instance?.catalogRef || `Isolated database (${dbName}) connected to Central HQ Accounting.`),
       },
       telemetry: {
         capi24hSent: 0,
@@ -467,7 +296,29 @@ export const handleSandboxApiRequest = async (config) => {
     return okResponse(config, { status: 'success', data: created }, 201);
   }
 
-  const uploadMatch = pathname.match(/^\/site-configs\/([^/]+)\/upload$/);
+  const pixelTestMatch = pathname.match(/^\/(?:site-configs|storefronts)\/([^/]+)\/pixel\/test$/);
+  if (pixelTestMatch && method === 'post') {
+    const id = pixelTestMatch[1];
+    const body = parseBody(config.data);
+    const sites = readSandboxSites();
+    const target = sites.find((s) => s._id === id || s.slug === id);
+    if (!target) return errorResponse(config, 404, 'Storefront not found');
+    const pixelId = String(body.pixelId || target.pixel?.pixelId || '').trim();
+    const testCode = String(body.testEventCode ?? target.pixel?.testEventCode ?? '').trim();
+    return okResponse(config, {
+      status: 'success',
+      message: 'Sandbox Meta CAPI connection verified.',
+      data: {
+        pixelId,
+        eventsReceived: 1,
+        fbtraceId: 'SANDBOX_TRACE_OK',
+        verifiedAt: new Date().toISOString(),
+        mode: testCode ? `TEST (${testCode})` : 'LIVE_PRODUCTION',
+      },
+    });
+  }
+
+  const uploadMatch = pathname.match(/^\/(?:site-configs|storefronts)\/([^/]+)\/upload$/);
   if (uploadMatch && method === 'post') {
     const id = uploadMatch[1];
     const sites = readSandboxSites();
@@ -478,7 +329,7 @@ export const handleSandboxApiRequest = async (config) => {
     return okResponse(config, { status: 'success', url: dataUrl, data: target });
   }
 
-  const statusMatch = pathname.match(/^\/site-configs\/([^/]+)\/status$/);
+  const statusMatch = pathname.match(/^\/(?:site-configs|storefronts)\/([^/]+)\/status$/);
   if (statusMatch && method === 'patch') {
     const id = statusMatch[1];
     const body = parseBody(config.data);
@@ -496,7 +347,7 @@ export const handleSandboxApiRequest = async (config) => {
     return okResponse(config, { status: 'success', data: sites[idx] });
   }
 
-  const detailMatch = pathname.match(/^\/site-configs\/([^/]+)$/);
+  const detailMatch = pathname.match(/^\/(?:site-configs|storefronts)\/([^/]+)$/);
   if (detailMatch) {
     const id = detailMatch[1];
     const sites = readSandboxSites();

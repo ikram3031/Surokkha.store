@@ -38,7 +38,6 @@ import CouriersSettingsPage from './pages/dashboard/settings/couriers';
 import RedxCourierSettingsPage from './pages/dashboard/settings/redxCourier';
 import SmtpSettingsPage from './pages/dashboard/settings/smtpSettings';
 import BusinessSettingsPage from './pages/dashboard/settings/businessSettings';
-import WhiteLabelSettingsPage from './pages/dashboard/settings/whiteLabelSettings';
 import SitesOverviewPage from './pages/sites/SitesOverviewPage';
 import SiteDetailPage from './pages/sites/SiteDetailPage';
 import R2StorageSettingsPage from './pages/dashboard/settings/r2StorageSettings';
@@ -50,7 +49,6 @@ import LandingPagesSettings from './pages/dashboard/settings/landingPages';
 
 // Products
 import ProductsList from './pages/dashboard/products/productsList';
-import OnSaleProductsList from './pages/dashboard/products/onSaleProductsList';
 import MiniatureProductsList from './pages/dashboard/products/miniatureProductsList';
 import ProductDetails from './pages/dashboard/products/productDetails';
 import AddNewProduct from './pages/dashboard/products/addNewProduct';
@@ -421,10 +419,10 @@ const dashboardRoutes = [
             ),
           },
           {
-            path: 'on-sale',
+            path: 'site/:siteKey',
             element: (
-              <RoleGuard menuKey="products.on-sale">
-                <OnSaleProductsList />
+              <RoleGuard menuKey="products.list">
+                <ProductsList />
               </RoleGuard>
             ),
           },
@@ -890,7 +888,7 @@ const settingsRoutes = [
     ),
   },
   { path: 'meta-pixel/shop', element: <Navigate to="/settings/meta-pixel" replace /> },
-  { path: 'meta-pixel/store', element: <Navigate to="/settings/white-label" replace /> },
+  { path: 'meta-pixel/store', element: <Navigate to="/sites" replace /> },
   {
     path: 'tiktok-pixel',
     element: (
@@ -916,7 +914,7 @@ const settingsRoutes = [
     ),
   },
   { path: 'cms-content/shop', element: <Navigate to="/settings/cms-content" replace /> },
-  { path: 'cms-content/store', element: <Navigate to="/settings/white-label" replace /> },
+  { path: 'cms-content/store', element: <Navigate to="/sites" replace /> },
   {
     path: 'cms-content/slider',
     element: (
@@ -926,7 +924,7 @@ const settingsRoutes = [
     ),
   },
   { path: 'cms-content/slider/shop', element: <Navigate to="/settings/cms-content/slider" replace /> },
-  { path: 'cms-content/slider/store', element: <Navigate to="/settings/white-label" replace /> },
+  { path: 'cms-content/slider/store', element: <Navigate to="/sites" replace /> },
   {
     path: 'cms-content/slider/templates',
     element: (
@@ -961,7 +959,7 @@ const settingsRoutes = [
     ),
   },
   { path: 'seo/shop', element: <Navigate to="/settings/seo" replace /> },
-  { path: 'seo/store', element: <Navigate to="/settings/white-label" replace /> },
+  { path: 'seo/store', element: <Navigate to="/sites" replace /> },
   {
     path: 'couriers',
     element: (
@@ -1013,14 +1011,7 @@ const settingsRoutes = [
       </RoleGuard>
     ),
   },
-  {
-    path: 'white-label',
-    element: (
-      <RoleGuard menuKey="settings.business">
-        <WhiteLabelSettingsPage />
-      </RoleGuard>
-    ),
-  },
+  { path: 'white-label', element: <Navigate to="/sites" replace /> },
   { path: 'site-config', element: <Navigate to="/settings/business?tab=site-shop-site" replace /> },
   { path: 'site-config/shop', element: <Navigate to="/settings/business?tab=site-shop-site" replace /> },
   { path: 'site-config/store', element: <Navigate to="/settings/business?tab=site-store-site" replace /> },

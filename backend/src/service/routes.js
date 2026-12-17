@@ -50,7 +50,7 @@ import reportsRouter from "./routes/ReportsRoute.js";
 import sizeChartRouter from "./routes/SizeChartRoute.js";
 import cmsContentRouter from "./routes/CmsContentRoute.js";
 import settingsRouter from "./routes/SettingsRoute.js";
-import siteConfigRouter from "./routes/SiteConfigRoute.js";
+import storefrontAdminRouter from "./routes/StorefrontRoute.js";
 import telemetryRouter from "./routes/TelemetryRoute.js";
 import attributeRouter from "./routes/attribute.route.js";
 import mediaAuditRouter from "./routes/mediaAuditRoute.js";
@@ -128,7 +128,7 @@ serviceRouter.use("/webmail", accessArea({ webmail: "operator" }), webmailRouter
 serviceRouter.use("/deploy", deployRouter);
 serviceRouter.use("/store-utils", storeUtilsRouter);
 serviceRouter.use("/settings", settingsRouter);
-serviceRouter.use("/site-configs", accessArea({ settings: "admin" }), siteConfigRouter, clearAccessArea);
+serviceRouter.use("/storefronts", accessArea({ settings: "admin" }), storefrontAdminRouter, clearAccessArea);
 serviceRouter.use("/telemetry", telemetryRouter);
 serviceRouter.use("/search", searchRouter);
 serviceRouter.use("/logs", accessArea({ notifications: "operator" }), logsRouter, clearAccessArea);

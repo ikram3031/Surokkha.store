@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import {
   Building2,
   GalleryHorizontal,
-  Globe,
   HardDrive,
   Image as ImageIcon,
   LayoutTemplate,
@@ -50,12 +49,6 @@ const useSettingsNav = () => {
             active: pathname.startsWith('/settings/business') || pathname.startsWith('/settings/site-config'),
             icon: Building2,
             label: t('nav.general_settings', 'General Settings'),
-          },
-          {
-            to: '/settings/white-label',
-            active: pathname.startsWith('/settings/white-label'),
-            icon: Globe,
-            label: t('nav.white_label', 'White Label'),
           },
         ]
       : [];

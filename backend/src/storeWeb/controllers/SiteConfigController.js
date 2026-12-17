@@ -1,7 +1,12 @@
 import { CMSContentModel } from "../../common/models/cmsContent.model.js";
+import { env } from "../../common/config/env.js";
 import { getStoreMetaPixelConfig } from "../../common/services/facebookCapi.service.js";
+import {
+  findActivePublicSiteConfig,
+  resolveStorefrontDomain,
+} from "../../common/utils/storefrontPublicPayload.js";
 
-// Browser pixel settings saved in the dashboard (Settings > Meta Pixel > Store). Never exposes the CAPI token.
+// Resolves public browser pixel settings for the store without exposing server CAPI credentials
 const getPublicStorePixel = async () => {
   try {
     const meta = await getStoreMetaPixelConfig();
@@ -12,10 +17,11 @@ const getPublicStorePixel = async () => {
   }
 };
 
-// GET /store/v1/site-config : everything the storefront needs before it first renders (CMS-driven content)
+// Serves legacy CMS and pixel payload alongside additive per-domain storefrontConfig data
 export const getSiteConfig = async (req, res) => {
   try {
-    const [sectionBgDoc, metaPixel] = await Promise.all([
+    const domain = resolveStorefrontDomain(req, env.STOREFRONT_DOMAIN);
+    const [sectionBgDoc, metaPixel, storefrontConfig] = await Promise.all([
       CMSContentModel.findOne({
         type: "section-bg",
         page: "home",
@@ -26,18 +32,25 @@ export const getSiteConfig = async (req, res) => {
         .select("items updatedAt")
         .lean(),
       getPublicStorePixel(),
+      domain ? findActivePublicSiteConfig(domain, false).catch(() => null) : Promise.resolve(null),
     ]);
 
-    // { "categories": "/uploads/cms/categories.webp?v=...", "safe-use": "..." }
     const sectionBackgrounds = Object.fromEntries(
       (sectionBgDoc?.items || [])
         .filter((i) => i.isActive !== false && i.badge && i.image)
-        .map((i) => [i.badge, i.image]),
+        .map((i) => [i.badge, i.image])
     );
 
     res.set("Cache-Control", "public, max-age=60");
-    res.json({ status: "success", data: { cms: { sectionBackgrounds }, metaPixel } });
-  } catch (err) {
+    res.json({
+      status: "success",
+      data: {
+        cms: { sectionBackgrounds },
+        metaPixel,
+        storefrontConfig,
+      },
+    });
+  } catch {
     res.status(500).json({ status: "error", message: "Unable to load site config" });
   }
 };

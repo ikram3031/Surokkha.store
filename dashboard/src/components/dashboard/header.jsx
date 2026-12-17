@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, PanelLeftIcon, RotateCw } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { LanguageToggle } from '@/components/LanguageToggle';
 import { NotificationBell } from './NotificationBell';
 import { CacheCleanButton } from './CacheCleanButton';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -13,7 +12,7 @@ import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { useDashboardStore } from '@/store/use-dashboard-store';
 import { isSandboxMode } from '@/lib/sandbox';
 
-// Renders the top navigation header containing refresh button, cache clean, theme toggle, and language selector
+// Renders the top navigation header containing refresh button, cache clean, theme toggle, and notifications
 export const Header = ({ hasSecondarySidebar = false }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -62,7 +61,7 @@ export const Header = ({ hasSecondarySidebar = false }) => {
             variant="outline"
             size="icon"
             onClick={goBack}
-            className="h-8.5 w-8.5 rounded-lg border-destructive! bg-transparent! text-destructive! hover:bg-destructive/15! hover:text-destructive! shrink-0 cursor-pointer"
+            className="h-8.5 w-8.5 rounded-lg border-destructive! bg-destructive/20! text-destructive! hover:bg-destructive/30! hover:text-destructive! shrink-0 cursor-pointer"
             title={t('common.back', 'Back')}
             aria-label={t('common.back', 'Back')}
           >
@@ -96,7 +95,6 @@ export const Header = ({ hasSecondarySidebar = false }) => {
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <CacheCleanButton />
           <div className="hidden md:flex items-center gap-2">
-            <LanguageToggle />
             <ThemeToggle />
           </div>
           <NotificationBell />

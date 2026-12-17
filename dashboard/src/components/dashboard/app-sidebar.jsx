@@ -18,7 +18,6 @@ import {
   Receipt,
   Ticket,
   Megaphone,
-  Tag,
   X,
   Menu,
   Sliders,
@@ -85,6 +84,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-context"
 import { hasMenuAccess } from "@/lib/rbac"
+import { PRODUCT_COLLECTIONS, isProductCollectionActive } from "@/config/productCollections"
 import { useCourierProviders } from "@/hooks/use-couriers"
 
 const navItemClass = "relative h-10 gap-3 rounded-lg px-3 font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:font-medium data-active:text-primary data-active:[&>svg]:text-primary group-data-[collapsible=icon]:justify-center"
@@ -473,25 +473,43 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
             <NavLink to="/dashboard/reviews" active={pathname.startsWith("/dashboard/reviews")} icon={Star} label={t("nav.reviews", "Reviews")} />
           )}
 
-          {(showProducts || showItems || showMedia || isAllowed("tools.meta-catalog")) && <NavLabel>{t("nav.group_catalog", "Catalog")}</NavLabel>}
-          {showProducts && (
+          {(showProducts || showItems || isAllowed("tools.meta-catalog")) && <NavLabel>{t("nav.group_catalog", "Catalog")}</NavLabel>}
+          {(showProducts || showItems) && (
             <NavGroup id="products" icon={Package} label={t("nav.products", "Products")} active={activeGroup === "products"} open={openMenu === "products"} onToggle={toggleMenu}>
-              {isAllowed("products.list") && (
-                <NavSub to="/dashboard/products" active={pathname === "/dashboard/products" || pathname === "/dashboard/products/list"} icon={ListOrdered}>
-                  {t("nav.product_list", "Product List")}
-                </NavSub>
-              )}
-              {showItems && isAllowed("items.list") && (
-                <NavSub to="/dashboard/items" active={pathname.startsWith("/dashboard/items")} icon={ListOrdered}>
-                  {t("nav.item_list", "Item List")}
-                </NavSub>
-              )}
-
-              {isAllowed("products.on-sale") && (
-                <NavSub to="/dashboard/products/on-sale" active={pathname === "/dashboard/products/on-sale"} icon={Tag}>
-                  {t("nav.on_sale", "On Sale")}
-                </NavSub>
-              )}
+              {PRODUCT_COLLECTIONS.filter((col) => isAllowed(col.menuKey)).map((col) => {
+                const isActive = isProductCollectionActive(pathname, col)
+                return (
+                  <SidebarMenuSubItem key={col.key} className="group/prodrow flex items-center gap-1">
+                    <SidebarMenuSubButton
+                      isActive={isActive}
+                      render={<Link to={col.route} />}
+                      className="relative h-9 flex-1 min-w-0 translate-x-0 rounded-lg px-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:text-primary"
+                    >
+                      <ListOrdered className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{t("nav.product_list", "Product List")}:</span>
+                      <span
+                        className={cn(
+                          "ml-auto shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tracking-wider uppercase",
+                          col.badgeClass
+                        )}
+                        title={col.siteName}
+                      >
+                        {col.prefix}
+                      </span>
+                    </SidebarMenuSubButton>
+                    {showSites && col.settingsRoute && (
+                      <Link
+                        to={col.settingsRoute}
+                        title={`${col.siteName} Settings`}
+                        aria-label={`${col.siteName} Settings`}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-sidebar-border hover:bg-sidebar-accent hover:text-primary"
+                      >
+                        <Settings className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
+                  </SidebarMenuSubItem>
+                )
+              })}
             </NavGroup>
           )}
           {showProducts && (isAllowed("products.categories") || isAllowed("products.brands") || isAllowed("products.attributes") || isAllowed("products.size-charts")) && (
@@ -550,20 +568,6 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
           {isAllowed("tools.meta-catalog") && (
             <NavLink to="/dashboard/tools/meta-catalog" active={pathname === "/dashboard/tools/meta-catalog"} icon={Share2} label={t("nav.meta_catalog", "Meta Catalog")} />
           )}
-          {showMedia && (
-            <NavGroup id="media" icon={Images} label={t("nav.media", "Media")} active={activeGroup === "media"} open={openMenu === "media"} onToggle={toggleMenu}>
-              {(isAllowed("tools.assets") || isAllowed("tools.media") || isAllowed("tools")) && (
-                <NavSub to="/dashboard/media" active={pathname.startsWith("/dashboard/media")} icon={Images}>
-                  {t("nav.all_media", "All Media")}
-                </NavSub>
-              )}
-              {isAllowed("tools.bulk-image-resize") && (
-                <NavSub to="/dashboard/tools/bulk-image-resize" active={pathname === "/dashboard/tools/bulk-image-resize"} icon={ImageDown}>
-                  {t("nav.bulk_image_resize", "Bulk Image Resize")}
-                </NavSub>
-              )}
-            </NavGroup>
-          )}
 
           {showSites && <NavLabel>{t("nav.group_storefronts", "Storefronts")}</NavLabel>}
           {showSites && (
@@ -590,7 +594,21 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
             <NavLink to="/blog" active={pathname.startsWith("/blog")} icon={Newspaper} label={t("nav.blog", "Blog")} />
           )}
 
-          {(showSettingsGroup || showSystem) && <NavLabel>{t("nav.group_system", "System")}</NavLabel>}
+          {(showMedia || showSettingsGroup || showSystem) && <NavLabel>{t("nav.group_system", "System")}</NavLabel>}
+          {showMedia && (
+            <NavGroup id="media" icon={Images} label={t("nav.media", "Media")} active={activeGroup === "media"} open={openMenu === "media"} onToggle={toggleMenu}>
+              {(isAllowed("tools.assets") || isAllowed("tools.media") || isAllowed("tools")) && (
+                <NavSub to="/dashboard/media" active={pathname.startsWith("/dashboard/media")} icon={Images}>
+                  {t("nav.all_media", "All Media")}
+                </NavSub>
+              )}
+              {isAllowed("tools.bulk-image-resize") && (
+                <NavSub to="/dashboard/tools/bulk-image-resize" active={pathname === "/dashboard/tools/bulk-image-resize"} icon={ImageDown}>
+                  {t("nav.bulk_image_resize", "Bulk Image Resize")}
+                </NavSub>
+              )}
+            </NavGroup>
+          )}
           {showSettingsGroup && (
             <NavLink to="/settings" active={pathname.startsWith("/settings")} icon={Settings} label={t("nav.settings", "Settings")} />
           )}
