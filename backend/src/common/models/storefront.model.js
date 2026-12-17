@@ -15,6 +15,14 @@ const slideSchema = new Schema(
   { _id: false }
 );
 
+const headerPromoSchema = new Schema(
+  {
+    text: { type: String, default: "", trim: true },
+    link: { type: String, default: "", trim: true },
+  },
+  { _id: false }
+);
+
 const storefrontSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -85,6 +93,7 @@ const storefrontSchema = new Schema(
     cms: {
       announcement: { type: String, default: "", trim: true },
       promoMessages: { type: [String], default: [] },
+      headerPromos: { type: [headerPromoSchema], default: [] },
       copyright: { type: String, default: "", trim: true },
       about: { type: String, default: "", trim: true },
     },

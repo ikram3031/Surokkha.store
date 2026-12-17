@@ -109,6 +109,27 @@ const buildPayload = (body = {}) => {
       .replace(/[^a-z0-9_-]/g, "");
     payload.catalogCollection = normalizedCollection || "items";
   }
+  if (payload.cms && typeof payload.cms === "object") {
+    const cleanHeaderPromos = Array.isArray(payload.cms.headerPromos)
+      ? payload.cms.headerPromos
+          .map((item) => ({
+            text: String(item?.text || "").trim(),
+            link: String(item?.link || "").trim(),
+          }))
+          .filter((item) => item.text)
+          .slice(0, 10)
+      : undefined;
+    payload.cms = {
+      ...payload.cms,
+      ...(cleanHeaderPromos !== undefined
+        ? {
+            headerPromos: cleanHeaderPromos,
+            promoMessages: cleanHeaderPromos.map((item) => item.text),
+            announcement: cleanHeaderPromos.map((item) => item.text).join(" · "),
+          }
+        : {}),
+    };
+  }
   if (payload.instance && typeof payload.instance === "object") {
     const allowedSync = new Set(["realtime", "hourly", "manual"]);
     const rawSync = String(payload.instance.accountingSync || "").trim().toLowerCase();

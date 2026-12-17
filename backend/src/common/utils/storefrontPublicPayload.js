@@ -31,6 +31,14 @@ export const buildPublicSiteConfigPayload = (doc, configSource = "storefronts") 
 
   const rawCatalogCollection = String(doc.catalogCollection || "items").trim().toLowerCase() || "items";
   const legacyCatalogCollection = rawCatalogCollection === "products" ? "products" : "items";
+  const headerPromos = Array.isArray(doc.cms?.headerPromos)
+    ? doc.cms.headerPromos
+        .map((item) => ({
+          text: String(item?.text || "").trim(),
+          link: String(item?.link || "").trim(),
+        }))
+        .filter((item) => item.text)
+    : [];
 
   return {
     _id: doc._id,
@@ -74,6 +82,7 @@ export const buildPublicSiteConfigPayload = (doc, configSource = "storefronts") 
     cms: {
       announcement: doc.cms?.announcement || "",
       promoMessages: Array.isArray(doc.cms?.promoMessages) ? doc.cms.promoMessages : [],
+      headerPromos,
       copyright: doc.cms?.copyright || "",
       about: doc.cms?.about || "",
     },
