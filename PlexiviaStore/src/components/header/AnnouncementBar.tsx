@@ -12,9 +12,6 @@ const VALID_PAGES: PageView[] = [
   'wishlist',
   'checkout',
   'profile',
-  'offer',
-  'combo-offer',
-  'special-offer',
 ];
 
 // Renders the scrolling promotional announcement marquee from active tenant CMS headerPromos

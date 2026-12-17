@@ -86,7 +86,7 @@ export interface SiteTrackingConfig {
   };
 }
 
-export type CatalogCollection = 'items' | 'products';
+export type CatalogCollection = 'items' | 'products' | 'plexi_products';
 
 export interface SiteConfig {
   name: string;
@@ -111,7 +111,7 @@ export const PLEXIVIA_CONFIG: SiteConfig = {
   slug: 'plexivia',
   status: 'active',
   orderPrefix: '',
-  catalogCollection: 'products',
+  catalogCollection: 'plexi_products',
   branding: {
     primaryLogo: '/assets/plexiStore.png',
     darkLogo: '/assets/plexiStore.png',
@@ -379,7 +379,9 @@ export const mergeSiteConfig = (
     : [];
 
   const mergedCatalogCollection: CatalogCollection =
-    remote.catalogCollection === 'items' || remote.catalogCollection === 'products'
+    remote.catalogCollection === 'items' ||
+    remote.catalogCollection === 'products' ||
+    remote.catalogCollection === 'plexi_products'
       ? remote.catalogCollection
       : base.catalogCollection;
 

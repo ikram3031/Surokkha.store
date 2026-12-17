@@ -9,7 +9,6 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
-        '@offer': path.resolve(__dirname, 'src/offer-landing'),
       },
     },
     server: {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Minus, Plus, ShoppingBag, Heart, Check, Share2 } from 'lucide-react';
-import { useStore, mapApiItemToProduct } from '../../store/useStore';
+import { useStore, mapApiItemToProduct, getActiveCatalogCollection } from '../../store/useStore';
 import { PageHeader } from '../common/PageHeader';
 import { ProductDetailsSkeleton } from '../common/Skeleton';
 import { trackViewContent } from '../../utils/analytics';
@@ -34,7 +34,7 @@ export const ProductDetailsPage: React.FC = () => {
     setSelectedThumb(0);
     if (!selectedProductId) return;
     let cancelled = false;
-    apiGetItemById(selectedProductId)
+    apiGetItemById(selectedProductId, getActiveCatalogCollection())
       .then((res) => {
         if (cancelled) return;
         const p = res?.data || res;
