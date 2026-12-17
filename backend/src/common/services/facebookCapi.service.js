@@ -71,19 +71,34 @@ const extractRequestDomain = (source = null, req = null) => {
   return "";
 };
 
-// Looks up an active storefront or legacy site config with its own enabled Meta Pixel credentials
+// Looks up an active storefront or legacy site config with authoritative Meta Pixel credentials
 const getSiteConfigMetaPixel = async (domain) => {
   if (!domain || mongoose.connection?.readyState !== 1) return null;
   const storefrontDoc = await StorefrontModel.findOne({ domain, status: "active" })
     .select("pixel")
     .lean()
     .catch(() => null);
-  const siteDoc = storefrontDoc?.pixel?.enabled
-    ? storefrontDoc
-    : await SiteConfigModel.findOne({ domain, status: "active" })
-        .select("pixel")
-        .lean()
-        .catch(() => null);
+  if (storefrontDoc) {
+    const pixel = storefrontDoc.pixel || {};
+    const hasCredentials = Boolean(pixel.pixelId && pixel.accessToken);
+    const isEnabled = Boolean(pixel.enabled) && hasCredentials;
+    return {
+      pixelId: pixel.pixelId || "",
+      accessToken: pixel.accessToken || "",
+      testEventCode: pixel.testEventCode || "",
+      isEnabled,
+      enableBrowserPixel: Boolean(pixel.enabled) && pixel.enableBrowserPixel !== false,
+      enableCapi: isEnabled && pixel.enableCapi !== false,
+      advancedMatching: pixel.advancedMatching !== false,
+      lastVerifiedAt: pixel.lastVerifiedAt || null,
+      lastTestStatus: pixel.lastTestStatus || "untested",
+      lastTestMessage: pixel.lastTestMessage || "",
+    };
+  }
+  const siteDoc = await SiteConfigModel.findOne({ domain, status: "active" })
+    .select("pixel")
+    .lean()
+    .catch(() => null);
   const pixel = siteDoc?.pixel;
   if (!pixel?.enabled || !pixel?.pixelId || !pixel?.accessToken) return null;
   return {

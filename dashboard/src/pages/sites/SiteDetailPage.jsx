@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -45,7 +46,6 @@ import { toast } from 'sonner';
 const buildSiteForm = (site) => {
   const slug = site?.slug || '';
   const domain = site?.domain || '';
-  const dbFallback = `surokkha_${slug.replace(/-/g, '_') || 'store'}`;
   const colors = site?.theme?.colors || {};
   return {
     name: site?.name || '',
@@ -104,7 +104,7 @@ const buildSiteForm = (site) => {
       title: site?.seo?.title || '',
       description: site?.seo?.description || '',
       keywords: site?.seo?.keywords || '',
-      canonicalBaseUrl: site?.seo?.canonicalBaseUrl || (domain ? `https://${domain}` : ''),
+      canonicalBaseUrl: site?.seo?.canonicalBaseUrl || '',
       robotsDirective: site?.seo?.robotsDirective || 'index, follow',
       ogImage: site?.seo?.ogImage || '',
     },
@@ -115,12 +115,15 @@ const buildSiteForm = (site) => {
       testEventCode: site?.pixel?.testEventCode || '',
       tiktokPixelId: site?.pixel?.tiktokPixelId || '',
       enabled: Boolean(site?.pixel?.enabled),
+      enableBrowserPixel: site?.pixel?.enableBrowserPixel !== false,
+      enableCapi: site?.pixel?.enableCapi !== false,
+      advancedMatching: site?.pixel?.advancedMatching !== false,
     },
     instance: {
-      dbName: site?.instance?.dbName || dbFallback,
-      apiBaseUrl: site?.instance?.apiBaseUrl || (domain ? `https://api.${domain}/v1` : ''),
+      dbName: site?.instance?.dbName || '',
+      apiBaseUrl: site?.instance?.apiBaseUrl || '',
       accountingSync: site?.instance?.accountingSync || 'realtime',
-      catalogRef: site?.instance?.catalogRef || `Isolated database (${dbFallback}) connected to Central HQ Accounting.`,
+      catalogRef: site?.instance?.catalogRef || '',
     },
   };
 };
@@ -328,8 +331,13 @@ const SiteDetailPage = () => {
                   </a>
                 </div>
                 <p className="text-xs font-mono text-muted-foreground mt-0.5 truncate">
-                  <span className="text-foreground font-sans font-medium">{activeSection.label}</span> · Instance DB:{' '}
-                  <span className="text-primary">{form.instance.dbName}</span>
+                  <span className="text-foreground font-sans font-medium">{activeSection.label}</span>
+                  {form.instance.dbName ? (
+                    <>
+                      {' · Instance DB: '}
+                      <span className="text-primary">{form.instance.dbName}</span>
+                    </>
+                  ) : null}
                 </p>
               </div>
             </div>
@@ -371,8 +379,8 @@ const SiteDetailPage = () => {
               <div className="border-b border-border/70 pb-4">
                 <h2 className="text-lg font-bold text-foreground">General &amp; Domain Identity</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Core routing parameters resolved by <code className="text-primary font-mono">resolveSite</code> middleware via{' '}
-                  <code className="text-foreground font-mono">Host</code> / <code className="text-foreground font-mono">x-site-domain</code>.
+                  Core routing parameters resolved via{' '}
+                  <code className="text-foreground font-mono">Host</code> / <code className="text-foreground font-mono">x-tenant-domain</code>.
                 </p>
               </div>
 
@@ -858,6 +866,7 @@ const SiteDetailPage = () => {
                     <Label className="text-xs font-semibold">Canonical Base URL</Label>
                     <Input
                       type="url"
+                      placeholder={form.domain ? `https://${form.domain}` : 'https://example.com'}
                       value={form.seo.canonicalBaseUrl}
                       onChange={(e) =>
                         updateForm((prev) => ({
@@ -896,14 +905,21 @@ const SiteDetailPage = () => {
             <div
               className={cn(
                 'rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4',
-                hasTestCode
-                  ? 'border-warning/35 bg-warning/10'
-                  : 'border-success/30 bg-success/10'
+                !form.pixel.enabled
+                  ? 'border-border/70 bg-muted/35'
+                  : hasTestCode
+                    ? 'border-warning/35 bg-warning/10'
+                    : 'border-success/30 bg-success/10'
               )}
             >
               <div className="flex items-start gap-3">
-                {hasTestCode ? (
-                  <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
+                {!form.pixel.enabled || hasTestCode ? (
+                  <AlertTriangle
+                    className={cn(
+                      'h-5 w-5 shrink-0 mt-0.5',
+                      !form.pixel.enabled ? 'text-muted-foreground' : 'text-warning'
+                    )}
+                  />
                 ) : (
                   <CheckCircle2 className="h-5 w-5 text-success shrink-0 mt-0.5" />
                 )}
@@ -911,22 +927,34 @@ const SiteDetailPage = () => {
                   <div
                     className={cn(
                       'text-sm font-semibold',
-                      hasTestCode ? 'text-warning' : 'text-success'
+                      !form.pixel.enabled
+                        ? 'text-foreground'
+                        : hasTestCode
+                          ? 'text-warning'
+                          : 'text-success'
                     )}
                   >
-                    {hasTestCode
-                      ? `Production Warning: Test Event Code Active (${form.pixel.testEventCode})`
-                      : 'Live Production Mode Active'}
+                    {!form.pixel.enabled
+                      ? 'Meta Pixel & CAPI Tracking Disabled'
+                      : hasTestCode
+                        ? `Production Warning: Test Event Code Active (${form.pixel.testEventCode})`
+                        : 'Live Production Mode Active'}
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {hasTestCode
-                      ? 'Events sent with a test_event_code are treated as test traffic by Meta and excluded from live ad optimization.'
-                      : 'testEventCode is empty. All browser & CAPI events route directly to production attribution.'}
+                    {!form.pixel.enabled
+                      ? 'No hardcoded pixel is active. Enable tracking below and save to fire Browser Pixel and CAPI events for this storefront.'
+                      : hasTestCode
+                        ? 'Events sent with a test_event_code are treated as test traffic by Meta and excluded from live ad optimization.'
+                        : 'testEventCode is empty. All browser & CAPI events route directly to production attribution.'}
                   </p>
                 </div>
               </div>
 
-              {hasTestCode ? (
+              {!form.pixel.enabled ? (
+                <span className="shrink-0 px-3 py-1 rounded-md bg-card border border-border/70 text-xs font-mono font-semibold text-muted-foreground">
+                  DISABLED
+                </span>
+              ) : hasTestCode ? (
                 <Button
                   type="button"
                   size="sm"
@@ -953,7 +981,7 @@ const SiteDetailPage = () => {
                       Meta Pixel, Conversions API (CAPI) &amp; TikTok
                     </h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Server-side event pipeline with <code className="font-mono text-primary">buildEnrichedReq</code> IP + User-Agent preservation.
+                      Dynamic per-site tracking configuration with zero hardcoded fallback pixels.
                     </p>
                   </div>
                   <Button
@@ -967,6 +995,72 @@ const SiteDetailPage = () => {
                     {testingCapi ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
                     <span>{testingCapi ? 'Pinging Meta Graph API...' : 'Test Connection'}</span>
                   </Button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <label className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/35 p-3.5 cursor-pointer">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground">Enable Meta Tracking</div>
+                      <div className="text-[11px] text-muted-foreground">Master switch</div>
+                    </div>
+                    <Switch
+                      checked={form.pixel.enabled}
+                      onCheckedChange={(checked) =>
+                        updateForm((prev) => ({ ...prev, pixel: { ...prev.pixel, enabled: checked } }))
+                      }
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/35 p-3.5 cursor-pointer">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground">Browser Pixel</div>
+                      <div className="text-[11px] text-muted-foreground">Inject fbq script</div>
+                    </div>
+                    <Switch
+                      checked={form.pixel.enableBrowserPixel}
+                      disabled={!form.pixel.enabled}
+                      onCheckedChange={(checked) =>
+                        updateForm((prev) => ({
+                          ...prev,
+                          pixel: { ...prev.pixel, enableBrowserPixel: checked },
+                        }))
+                      }
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/35 p-3.5 cursor-pointer">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground">Server-Side CAPI</div>
+                      <div className="text-[11px] text-muted-foreground">Backend Graph API</div>
+                    </div>
+                    <Switch
+                      checked={form.pixel.enableCapi}
+                      disabled={!form.pixel.enabled}
+                      onCheckedChange={(checked) =>
+                        updateForm((prev) => ({
+                          ...prev,
+                          pixel: { ...prev.pixel, enableCapi: checked },
+                        }))
+                      }
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/35 p-3.5 cursor-pointer">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground">Advanced Matching</div>
+                      <div className="text-[11px] text-muted-foreground">Hashed customer data</div>
+                    </div>
+                    <Switch
+                      checked={form.pixel.advancedMatching}
+                      disabled={!form.pixel.enabled}
+                      onCheckedChange={(checked) =>
+                        updateForm((prev) => ({
+                          ...prev,
+                          pixel: { ...prev.pixel, advancedMatching: checked },
+                        }))
+                      }
+                    />
+                  </label>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -1108,6 +1202,7 @@ const SiteDetailPage = () => {
                   </Label>
                   <Input
                     value={form.instance.dbName}
+                    placeholder="Leave empty unless using a dedicated DB"
                     onChange={(e) =>
                       updateForm((prev) => ({
                         ...prev,
@@ -1124,6 +1219,7 @@ const SiteDetailPage = () => {
                   <Input
                     type="url"
                     value={form.instance.apiBaseUrl}
+                    placeholder="e.g. https://api.example.com"
                     onChange={(e) =>
                       updateForm((prev) => ({
                         ...prev,
@@ -1159,7 +1255,7 @@ const SiteDetailPage = () => {
                     Catalog Match &amp; Inventory Isolation
                   </div>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    {form.instance.catalogRef}
+                    {form.instance.catalogRef || 'No custom catalog isolation note configured.'}
                   </p>
                 </div>
               </div>

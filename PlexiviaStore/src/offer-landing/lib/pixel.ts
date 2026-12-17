@@ -1,12 +1,5 @@
 import { loadSiteConfig } from '@offer/lib/siteConfig'
 
-// Meta (Facebook) browser pixel. Purchase uses the order number as eventID so it
-// de-duplicates against the server-side CAPI Purchase the backend sends with the same id.
-// The pixel id is the one saved in the dashboard (Settings > Meta Pixel > Store), served by
-// GET /store/v1/site-config: the same settings the backend's store CAPI events use.
-// Used only when the site-config API cannot be reached, so tracking keeps working during an API outage
-const STORE_FALLBACK_PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID || '2642398762860982'
-
 type Fbq = ((...args: unknown[]) => void) & { callMethod?: (...args: unknown[]) => void; queue: unknown[][]; loaded?: boolean; version?: string; push?: unknown }
 
 declare global {
@@ -34,11 +27,18 @@ export function getExternalId(): string {
   }
 }
 
-/** Resolves the pixel id for this site, or '' when the dashboard has the browser pixel turned off. */
-async function resolvePixelId(): Promise<string> {
-  const { metaPixel } = await loadSiteConfig()
-  if (!metaPixel) return STORE_FALLBACK_PIXEL_ID
-  return metaPixel.enabled ? metaPixel.pixelId : ''
+// Resolves the active browser Meta Pixel ID strictly from dashboard site configuration
+const resolvePixelId = async (): Promise<string> => {
+  const { metaPixel, storefrontConfig } = await loadSiteConfig()
+  const sfMeta = storefrontConfig?.trackingConfig?.meta
+  if (sfMeta) {
+    return sfMeta.enabled && sfMeta.enableBrowserPixel !== false ? String(sfMeta.pixelId || '').trim() : ''
+  }
+  if (storefrontConfig?.pixel) {
+    return storefrontConfig.pixel.enabled ? String(storefrontConfig.pixel.pixelId || '').trim() : ''
+  }
+  if (!metaPixel) return ''
+  return metaPixel.enabled ? String(metaPixel.pixelId || '').trim() : ''
 }
 
 // Events fired before the pixel id is known wait here, then go out in order
@@ -123,7 +123,8 @@ export function setPixelUserData(customer: { phone?: string; email?: string; ful
   }
 }
 
-export function initPixel() {
+// Initializes the browser Meta Pixel from live dashboard site-config without hardcoded fallbacks
+export const initPixel = () => {
   if (starting || typeof window === 'undefined') return
   starting = true
   if (typeof window.fbq === 'function') {
@@ -133,7 +134,7 @@ export function initPixel() {
     return
   }
   resolvePixelId()
-    .catch(() => STORE_FALLBACK_PIXEL_ID)
+    .catch(() => '')
     .then((pixelId) => {
       const queued = pending ?? []
       pending = null

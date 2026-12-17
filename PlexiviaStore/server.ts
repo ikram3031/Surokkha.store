@@ -9,7 +9,6 @@ import {
   getFallbackSiteConfig,
   isLiveHost,
   mergeSiteConfig,
-  normalizeDomain,
   resolveDomainFromRequest,
 } from './src/config/tenants.ts';
 
@@ -22,31 +21,15 @@ const API_BASE_URL = (
   process.env.API_BASE_URL ||
   'https://api.plexivia.online'
 ).replace(/\/$/, '');
-const CACHE_TTL_MS = 60_000;
+const CACHE_TTL_MS = process.env.NODE_ENV === 'production' ? 60_000 : 0;
 const FETCH_TIMEOUT_MS = 2_500;
-const EXTRA_META_PIXELS_BY_DOMAIN: Record<string, string[]> = {
-  'plexivia.online': ['29635397252744193'],
-  'surokkhastore.shop': ['29635397252744193'],
-};
 
-// Collects unique numeric Meta Pixel IDs active for the current request domain
-const resolvePixelIdsForHost = (config: SiteConfig, rawHost: string): string[] => {
-  const ids = new Set<string>();
+// Collects numeric Meta Pixel ID strictly from active dashboard SiteConfig
+const resolvePixelIdsForHost = (config: SiteConfig): string[] => {
+  const browserEnabled =
+    config.pixel.enabled && config.pixel.enableBrowserPixel !== false;
   const primaryId = (config.pixel.pixelId || '').replace(/[^0-9]/g, '');
-  if (config.pixel.enabled && primaryId) {
-    ids.add(primaryId);
-  }
-  const hostDomain = normalizeDomain(rawHost);
-  const configDomain = normalizeDomain(config.domain);
-  const extras = [
-    ...(EXTRA_META_PIXELS_BY_DOMAIN[hostDomain] || []),
-    ...(EXTRA_META_PIXELS_BY_DOMAIN[configDomain] || []),
-  ];
-  extras.forEach((raw) => {
-    const clean = raw.replace(/[^0-9]/g, '');
-    if (clean) ids.add(clean);
-  });
-  return Array.from(ids);
+  return browserEnabled && primaryId ? [primaryId] : [];
 };
 
 interface CacheEntry {
@@ -206,7 +189,7 @@ const buildSiteMetaHtml = (config: SiteConfig, req: express.Request): string => 
     `<style id="tenant-theme-vars">:root{--color-plexivia-dark:${escapeHtml(c.bgDark)};--color-plexivia-surface:${escapeHtml(c.surface)};--color-plexivia-card:${escapeHtml(c.card)};--color-plexivia-border:${escapeHtml(c.border)};--color-plexivia-border-light:${escapeHtml(c.borderLight)};--color-plexivia-cyan:${escapeHtml(c.primary)};--color-plexivia-green:${escapeHtml(c.accent)};--color-plexivia-white:${escapeHtml(c.text)};--color-plexivia-muted:${escapeHtml(c.muted)};--font-sans:${fontSansStack};--font-display:${fontDisplayStack};}</style>`
   );
 
-  const pixelIds = isLiveHost(rawHost) ? resolvePixelIdsForHost(config, rawHost) : [];
+  const pixelIds = isLiveHost(rawHost) ? resolvePixelIdsForHost(config) : [];
   if (pixelIds.length > 0) {
     const initCalls = pixelIds.map((id) => `fbq('init','${id}');`).join('');
     lines.push(
@@ -220,7 +203,7 @@ const buildSiteMetaHtml = (config: SiteConfig, req: express.Request): string => 
 // Builds noscript tracking pixels placed inside body for active Meta Pixel IDs
 const buildPixelNoscriptHtml = (config: SiteConfig, req: express.Request): string => {
   const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || config.domain);
-  const pixelIds = isLiveHost(rawHost) ? resolvePixelIdsForHost(config, rawHost) : [];
+  const pixelIds = isLiveHost(rawHost) ? resolvePixelIdsForHost(config) : [];
   if (pixelIds.length === 0) return '';
   const imgs = pixelIds
     .map(
@@ -274,9 +257,13 @@ app.get('/api/health', (_req, res) => {
 app.use('/offer-api', async (req, res) => {
   try {
     const upstreamUrl = `${OFFER_UPSTREAM_BASE}${req.url}`;
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+    const queryDomain = typeof req.query.domain === 'string' ? req.query.domain : undefined;
+    const tenantDomain = resolveDomainFromRequest(rawHost, queryDomain);
     const headers: Record<string, string> = {};
     if (req.headers['content-type']) headers['content-type'] = String(req.headers['content-type']);
     if (req.headers.authorization) headers.authorization = String(req.headers.authorization);
+    if (tenantDomain) headers['x-tenant-domain'] = tenantDomain;
     const hasBody = !['GET', 'HEAD'].includes(req.method.toUpperCase());
     const upstreamRes = await fetch(upstreamUrl, {
       method: req.method,

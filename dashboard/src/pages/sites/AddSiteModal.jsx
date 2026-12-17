@@ -47,7 +47,6 @@ export const AddSiteModal = () => {
   const [status, setStatus] = useState('active');
   const [catalogCollection, setCatalogCollection] = useState('items');
   const [apiBaseUrl, setApiBaseUrl] = useState('');
-  const [apiTouched, setApiTouched] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -59,21 +58,11 @@ export const AddSiteModal = () => {
       setStatus('active');
       setCatalogCollection('items');
       setApiBaseUrl('');
-      setApiTouched(false);
     }
   }, [open]);
 
   const handleDomainChange = (value) => {
     setDomain(value);
-    const cleaned = String(value || '')
-      .trim()
-      .toLowerCase()
-      .replace(/^https?:\/\//, '')
-      .replace(/[/?#].*$/, '')
-      .replace(/^www\./, '');
-    if (!apiTouched) {
-      setApiBaseUrl(cleaned ? `https://api.${cleaned}` : '');
-    }
   };
 
   const handleNameChange = (value) => {
@@ -107,8 +96,6 @@ export const AddSiteModal = () => {
       .replace(/^https?:\/\//, '')
       .replace(/[/?#].*$/, '')
       .replace(/^www\./, '');
-    const resolvedDbName = `surokkha_${cleanSlug.replace(/-/g, '_')}`;
-    const resolvedApiUrl = apiBaseUrl.trim() || (cleanDomain ? `https://api.${cleanDomain}` : '');
 
     try {
       const created = await createMutation.mutateAsync({
@@ -120,10 +107,10 @@ export const AddSiteModal = () => {
         catalogCollection,
         sourceType: 'White Label',
         instance: {
-          apiBaseUrl: resolvedApiUrl,
-          dbName: resolvedDbName,
+          apiBaseUrl: apiBaseUrl.trim(),
+          dbName: '',
           accountingSync: 'realtime',
-          catalogRef: `Isolated storefront (${resolvedDbName}) connected to Central HQ Accounting.`,
+          catalogRef: '',
         },
       });
       setOpen(false);
@@ -134,8 +121,6 @@ export const AddSiteModal = () => {
       return;
     }
   };
-
-  const dbPreview = slug ? `surokkha_${slug.replace(/-/g, '_')}` : 'surokkha_<slug>';
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -237,12 +222,9 @@ export const AddSiteModal = () => {
             <Input
               id="new-site-api-url"
               type="url"
-              placeholder="e.g. https://api.cares.com.bd"
+              placeholder="e.g. https://api.cares.com.bd (optional)"
               value={apiBaseUrl}
-              onChange={(e) => {
-                setApiTouched(true);
-                setApiBaseUrl(e.target.value);
-              }}
+              onChange={(e) => setApiBaseUrl(e.target.value)}
               disabled={createMutation.isPending}
               className="font-mono text-xs"
             />
@@ -271,8 +253,7 @@ export const AddSiteModal = () => {
           <div className="rounded-xl bg-muted/35 border border-border/70 p-3 text-xs text-muted-foreground flex items-start gap-2.5">
             <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
             <span>
-              Each storefront maps to an isolated database instance (
-              <code className="font-mono text-foreground">{dbPreview}</code>) while sharing the Central HQ Accounting &amp; Site Registry.
+              Registers this storefront in the <code className="font-mono text-foreground">storefronts</code> collection. Pixels, API URL, and database settings stay empty until configured manually.
             </span>
           </div>
 

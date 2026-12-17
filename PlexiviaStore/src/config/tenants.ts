@@ -61,6 +61,23 @@ export interface SiteSeo {
 export interface SitePixel {
   pixelId: string;
   enabled: boolean;
+  enableBrowserPixel?: boolean;
+  enableCapi?: boolean;
+  advancedMatching?: boolean;
+}
+
+export interface SiteTrackingConfig {
+  meta?: {
+    pixelId?: string;
+    oldPixelId?: string;
+    enabled?: boolean;
+    enableBrowserPixel?: boolean;
+    enableCapi?: boolean;
+    advancedMatching?: boolean;
+  };
+  tiktok?: {
+    pixelId?: string;
+  };
 }
 
 export type CatalogCollection = 'items' | 'products';
@@ -79,6 +96,7 @@ export interface SiteConfig {
   slides: SiteSlide[];
   seo: SiteSeo;
   pixel: SitePixel;
+  trackingConfig?: SiteTrackingConfig;
 }
 
 export const PLEXIVIA_CONFIG: SiteConfig = {
@@ -171,8 +189,9 @@ export const PLEXIVIA_CONFIG: SiteConfig = {
     ogImage: '/assets/plexiStore.png',
   },
   pixel: {
-    pixelId: '2642398762860982',
-    enabled: true,
+    pixelId: '',
+    enabled: false,
+    enableBrowserPixel: false,
   },
 };
 
@@ -260,6 +279,7 @@ export const SUROKKHA_CONFIG: SiteConfig = {
   pixel: {
     pixelId: '',
     enabled: false,
+    enableBrowserPixel: false,
   },
 };
 
@@ -414,6 +434,40 @@ export const mergeSiteConfig = (
       ? remote.catalogCollection
       : base.catalogCollection;
 
+  const hasRemoteCms = Boolean(remote.cms && typeof remote.cms === 'object');
+  const mergedAnnouncement = hasRemoteCms
+    ? String(remote.cms?.announcement || '').trim()
+    : base.cms.announcement;
+  const mergedPromoMessages =
+    remotePromos.length > 0
+      ? remotePromos
+      : hasRemoteCms
+        ? mergedAnnouncement
+            .split(/[·|\n]/)
+            .map((m) => m.trim())
+            .filter(Boolean)
+        : [...base.cms.promoMessages];
+
+  const remoteMeta = remote.trackingConfig?.meta;
+  const mergedPixelId =
+    typeof remote.pixel?.pixelId === 'string'
+      ? remote.pixel.pixelId.trim()
+      : typeof remoteMeta?.pixelId === 'string'
+        ? remoteMeta.pixelId.trim()
+        : '';
+  const mergedPixelEnabled =
+    typeof remote.pixel?.enabled === 'boolean'
+      ? remote.pixel.enabled
+      : typeof remoteMeta?.enabled === 'boolean'
+        ? remoteMeta.enabled
+        : false;
+  const mergedBrowserPixel =
+    typeof remoteMeta?.enableBrowserPixel === 'boolean'
+      ? remoteMeta.enableBrowserPixel
+      : typeof remote.pixel?.enableBrowserPixel === 'boolean'
+        ? remote.pixel.enableBrowserPixel
+        : true;
+
   return {
     name: pickStr(remote.name, base.name),
     domain: pickStr(remote.domain, base.domain),
@@ -455,8 +509,8 @@ export const mergeSiteConfig = (
       themeColor: pickStr(remote.theme?.themeColor, base.theme.themeColor),
     },
     cms: {
-      announcement: pickStr(remote.cms?.announcement, base.cms.announcement),
-      promoMessages: remotePromos.length > 0 ? remotePromos : [...base.cms.promoMessages],
+      announcement: mergedAnnouncement,
+      promoMessages: mergedPromoMessages,
       copyright: pickStr(remote.cms?.copyright, base.cms.copyright),
       about: pickStr(remote.cms?.about, base.cms.about),
     },
@@ -470,10 +524,11 @@ export const mergeSiteConfig = (
       ogImage: pickStr(remote.seo?.ogImage, base.seo.ogImage),
     },
     pixel: {
-      pixelId: pickStr(remote.pixel?.pixelId, base.pixel.pixelId),
-      enabled:
-        typeof remote.pixel?.enabled === 'boolean' ? remote.pixel.enabled : base.pixel.enabled,
+      pixelId: mergedPixelId,
+      enabled: mergedPixelEnabled,
+      enableBrowserPixel: mergedBrowserPixel,
     },
+    trackingConfig: remote.trackingConfig,
   };
 };
 

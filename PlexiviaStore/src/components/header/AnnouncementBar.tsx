@@ -4,12 +4,19 @@ import { useSiteConfig } from '../../context/SiteConfigContext';
 // Renders the scrolling promotional announcement marquee from active tenant CMS settings
 export const AnnouncementBar: React.FC = () => {
   const { siteConfig } = useSiteConfig();
+  const rawAnnouncement = String(siteConfig.cms.announcement || '').trim();
+  const announcementItems = rawAnnouncement
+    ? rawAnnouncement
+        .split(/[·|\n]/)
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
   const promoItems =
-    siteConfig.cms.promoMessages && siteConfig.cms.promoMessages.length > 0
-      ? siteConfig.cms.promoMessages
-      : siteConfig.cms.announcement
-      ? [siteConfig.cms.announcement]
-      : [];
+    announcementItems.length > 0
+      ? announcementItems
+      : siteConfig.cms.promoMessages && siteConfig.cms.promoMessages.length > 0
+        ? siteConfig.cms.promoMessages
+        : [];
 
   if (promoItems.length === 0) {
     return null;

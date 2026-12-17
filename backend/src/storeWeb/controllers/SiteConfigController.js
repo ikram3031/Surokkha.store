@@ -17,11 +17,22 @@ const getPublicStorePixel = async () => {
   }
 };
 
+// Extracts public browser pixel fields from an authoritative storefronts document
+const resolveStorefrontPublicPixel = (storefrontConfig) => {
+  const meta = storefrontConfig?.trackingConfig?.meta;
+  if (meta) {
+    const enabled = Boolean(meta.enabled) && meta.enableBrowserPixel !== false;
+    return { pixelId: enabled ? meta.pixelId || "" : "", enabled };
+  }
+  const enabled = Boolean(storefrontConfig?.pixel?.enabled);
+  return { pixelId: enabled ? storefrontConfig?.pixel?.pixelId || "" : "", enabled };
+};
+
 // Serves legacy CMS and pixel payload alongside additive per-domain storefrontConfig data
 export const getSiteConfig = async (req, res) => {
   try {
     const domain = resolveStorefrontDomain(req, env.STOREFRONT_DOMAIN);
-    const [sectionBgDoc, metaPixel, storefrontConfig] = await Promise.all([
+    const [sectionBgDoc, storefrontConfig] = await Promise.all([
       CMSContentModel.findOne({
         type: "section-bg",
         page: "home",
@@ -31,9 +42,12 @@ export const getSiteConfig = async (req, res) => {
         .sort({ updatedAt: -1 })
         .select("items updatedAt")
         .lean(),
-      getPublicStorePixel(),
       domain ? findActivePublicSiteConfig(domain, false).catch(() => null) : Promise.resolve(null),
     ]);
+
+    const metaPixel = storefrontConfig
+      ? resolveStorefrontPublicPixel(storefrontConfig)
+      : await getPublicStorePixel();
 
     const sectionBackgrounds = Object.fromEntries(
       (sectionBgDoc?.items || [])
@@ -41,7 +55,9 @@ export const getSiteConfig = async (req, res) => {
         .map((i) => [i.badge, i.image])
     );
 
-    res.set("Cache-Control", "public, max-age=60");
+    const cacheControl =
+      env.NODE_ENV === "production" ? "public, max-age=60" : "no-store";
+    res.set("Cache-Control", cacheControl);
     res.json({
       status: "success",
       data: {
