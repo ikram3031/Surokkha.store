@@ -60,6 +60,7 @@ Every git commit must strictly adhere to the format:
 - **No Inline Comments**: Do not place inline comments inside function bodies, conditionals, or JSX.
 - **Single-Line Preceding Function Comment**: Put exactly one clean single-line comment on the line immediately preceding the function.
 - **Multi-Tenant Safety**: Never hardcode tenant-specific keys or settings in the core codebase.
+- **Paginated Frontend Data Fetching (`skip` / `limit`)**: Always fetch `products`, `items`, `blogs`, or any collection/list data on the frontend using `skip` and `limit` pagination — never bulk-fetch entire collections in a single request (e.g. `limit=100`).
 
 ---
 
