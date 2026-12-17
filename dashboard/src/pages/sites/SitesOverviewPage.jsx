@@ -30,9 +30,8 @@ import { useDashboardStore } from '@/store/use-dashboard-store';
 import { useSitesData } from './useSitesData';
 import { getBrandInitials } from './siteUtils';
 
-// Derives the isolated database display name for a storefront entry
-const getDbName = (site) =>
-  site?.instance?.dbName || `surokkha_${String(site?.slug || 'store').replace(/-/g, '_')}`;
+// Resolves the isolated database display label for a storefront entry
+const getDbName = (site) => site?.instance?.dbName?.trim() || 'Default DB';
 
 // Renders View A (/sites): Multi-storefront overview KPIs, instance cards, and registry matrix
 const SitesOverviewPage = () => {
@@ -354,7 +353,7 @@ const SitesOverviewPage = () => {
               />
             </div>
             <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-muted/35 border border-border/70 text-[11px] font-mono text-primary">
-              Model: SiteConfigModel
+              Collection: storefronts
             </span>
           </div>
         </div>

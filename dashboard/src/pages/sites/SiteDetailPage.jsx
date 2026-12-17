@@ -12,6 +12,7 @@ import {
   Plus,
   Trash2,
   UploadCloud,
+  X,
   Zap,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -41,6 +42,30 @@ import {
   toSafePickerHex,
 } from './siteUtils';
 import { toast } from 'sonner';
+
+const MAX_HEADER_PROMOS = 10;
+const EMPTY_PROMO_LINE = { text: '', link: '' };
+
+// Builds editable header promo rows from structured headerPromos or legacy announcement text
+const buildHeaderPromos = (cms) => {
+  if (Array.isArray(cms?.headerPromos) && cms.headerPromos.length > 0) {
+    return cms.headerPromos.map((item) => ({
+      text: String(item?.text || ''),
+      link: String(item?.link || ''),
+    }));
+  }
+  const legacyList =
+    Array.isArray(cms?.promoMessages) && cms.promoMessages.length > 0
+      ? cms.promoMessages
+      : String(cms?.announcement || '')
+          .split(/[·|\n]/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+  if (legacyList.length > 0) {
+    return legacyList.map((text) => ({ text: String(text || ''), link: '' }));
+  }
+  return [{ ...EMPTY_PROMO_LINE }];
+};
 
 // Converts a site document into the editable section form state
 const buildSiteForm = (site) => {
@@ -85,6 +110,7 @@ const buildSiteForm = (site) => {
     },
     cms: {
       announcement: site?.cms?.announcement || '',
+      headerPromos: buildHeaderPromos(site?.cms),
       copyright: site?.cms?.copyright || '',
       about: site?.cms?.about || '',
     },
@@ -183,6 +209,12 @@ const SiteDetailPage = () => {
 
   const handleSave = async () => {
     if (!currentSite?._id) return;
+    const cleanHeaderPromos = (form.cms.headerPromos || [])
+      .map((item) => ({
+        text: String(item?.text || '').trim(),
+        link: String(item?.link || '').trim(),
+      }))
+      .filter((item) => item.text);
     const payload = {
       name: form.name.trim() || currentSite.name,
       domain: form.domain.trim().toLowerCase() || currentSite.domain,
@@ -197,7 +229,13 @@ const SiteDetailPage = () => {
         themeColor: form.theme.themeColor,
       },
       contact: { ...form.contact },
-      cms: { ...form.cms },
+      cms: {
+        copyright: form.cms.copyright,
+        about: form.cms.about,
+        headerPromos: cleanHeaderPromos,
+        promoMessages: cleanHeaderPromos.map((item) => item.text),
+        announcement: cleanHeaderPromos.map((item) => item.text).join(' · '),
+      },
       slides: form.slides.map(({ _key, ...rest }) => rest),
       seo: { ...form.seo },
       pixel: { ...form.pixel },
@@ -732,16 +770,105 @@ const SiteDetailPage = () => {
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5 md:col-span-2">
-                  <Label className="text-xs font-semibold">Announcement Bar Text</Label>
-                  <Input
-                    value={form.cms.announcement}
-                    onChange={(e) =>
-                      updateForm((prev) => ({ ...prev, cms: { ...prev.cms, announcement: e.target.value } }))
+              <div className="rounded-xl border border-border/70 bg-muted/35 p-4 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground">Header Promo (Announcement Bar)</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Scrolling notices at the very top of {form.domain || currentSite.domain} ({form.cms.headerPromos.length}/{MAX_HEADER_PROMOS}).
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (form.cms.headerPromos.length >= MAX_HEADER_PROMOS) return;
+                      if (form.cms.headerPromos.some((item) => !item.text.trim())) {
+                        toast.error('Please enter promo text before adding another line.');
+                        return;
+                      }
+                      updateForm((prev) => ({
+                        ...prev,
+                        cms: {
+                          ...prev.cms,
+                          headerPromos: [...prev.cms.headerPromos, { ...EMPTY_PROMO_LINE }],
+                        },
+                      }));
+                    }}
+                    disabled={
+                      form.cms.headerPromos.length >= MAX_HEADER_PROMOS ||
+                      form.cms.headerPromos.some((item) => !item.text.trim())
                     }
-                  />
+                    className="h-8 gap-1.5 text-xs cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add</span>
+                  </Button>
                 </div>
+
+                <div className="space-y-2.5">
+                  {form.cms.headerPromos.map((item, idx) => (
+                    <div key={idx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                      <Input
+                        value={item.text}
+                        onChange={(e) =>
+                          updateForm((prev) => ({
+                            ...prev,
+                            cms: {
+                              ...prev.cms,
+                              headerPromos: prev.cms.headerPromos.map((row, i) =>
+                                i === idx ? { ...row, text: e.target.value } : row
+                              ),
+                            },
+                          }))
+                        }
+                        placeholder={`Header promo #${idx + 1} (e.g. Free delivery on orders over ৳ 2,000)`}
+                        className="flex-1 bg-card"
+                      />
+                      <Input
+                        value={item.link}
+                        onChange={(e) =>
+                          updateForm((prev) => ({
+                            ...prev,
+                            cms: {
+                              ...prev.cms,
+                              headerPromos: prev.cms.headerPromos.map((row, i) =>
+                                i === idx ? { ...row, link: e.target.value } : row
+                              ),
+                            },
+                          }))
+                        }
+                        placeholder="Link (optional, e.g. /shop)"
+                        className="sm:w-56 bg-card font-mono text-xs"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() =>
+                          updateForm((prev) => {
+                            const next = prev.cms.headerPromos.filter((_, i) => i !== idx);
+                            return {
+                              ...prev,
+                              cms: {
+                                ...prev.cms,
+                                headerPromos: next.length > 0 ? next : [{ ...EMPTY_PROMO_LINE }],
+                              },
+                            };
+                          })
+                        }
+                        title="Remove"
+                        className="shrink-0 cursor-pointer text-muted-foreground hover:text-destructive"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold">Footer Copyright</Label>
                   <Input
