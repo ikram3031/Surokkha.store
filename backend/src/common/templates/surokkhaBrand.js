@@ -19,39 +19,77 @@ export const BRAND = {
 
 const trimSlash = (u) => String(u || "").replace(/\/+$/, "");
 
-// Picks the site an order or email belongs to: explicit key, the order number prefix (SH / ST),
-// then the order's domain. The prefix comes first because store orders are saved with the shop domain.
-const pickSiteKey = ({ site, clientDomain, orderId } = {}) => {
+// Normalizes a domain or URL string to a bare lowercase hostname
+const cleanHost = (raw) =>
+  String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/[/?#].*$/, "")
+    .replace(/:\d+$/, "")
+    .replace(/^www\./, "");
+
+// Picks the site key or storefront slug by explicit key, order prefix, or domain across config.sites and StorefrontModel data
+const pickSiteKey = ({ site, siteKey, slug, clientDomain, domain, orderId, storefront, storefronts } = {}) => {
   const sites = config.sites || {};
-  if (site && sites[site]) return site;
-  // Store numbers lead with a batch digit (0ST2601), so ignore leading digits before matching the prefix
+  const sfList = Array.isArray(storefronts) ? storefronts : storefront ? [storefront] : [];
+  const requestedSite = String(site || siteKey || slug || "").trim();
+  if (requestedSite) {
+    const matchedSf = sfList.find((sf) => sf?.slug && sf.slug.toLowerCase() === requestedSite.toLowerCase());
+    if (matchedSf) return matchedSf.slug;
+    if (sites[requestedSite]) return requestedSite;
+  }
   const id = String(orderId || "").toUpperCase().replace(/^\d+/, "");
-  const byPrefix = Object.keys(sites).find((k) => sites[k].orderPrefix && id.startsWith(String(sites[k].orderPrefix).toUpperCase()));
-  if (byPrefix) return byPrefix;
-  const domain = String(clientDomain || "").toLowerCase();
-  const byDomain = Object.keys(sites).find((k) => domain && domain.includes(String(sites[k].domain || "").toLowerCase()));
-  return byDomain || (sites.shop ? "shop" : Object.keys(sites)[0]);
+  if (id) {
+    const sfByPrefix = sfList.find((sf) => sf?.orderPrefix && id.startsWith(String(sf.orderPrefix).toUpperCase()));
+    if (sfByPrefix?.slug || sfByPrefix?.domain) return sfByPrefix.slug || cleanHost(sfByPrefix.domain);
+    const byPrefix = Object.keys(sites).find((k) => sites[k].orderPrefix && id.startsWith(String(sites[k].orderPrefix).toUpperCase()));
+    if (byPrefix) return byPrefix;
+  }
+  const host = cleanHost(clientDomain || domain);
+  if (host) {
+    const sfByDomain = sfList.find((sf) => sf?.domain && cleanHost(sf.domain) === host);
+    if (sfByDomain?.slug || sfByDomain?.domain) return sfByDomain.slug || cleanHost(sfByDomain.domain);
+    const byDomain = Object.keys(sites).find((k) => {
+      const siteHost = cleanHost(sites[k].domain);
+      return siteHost && (host === siteHost || host.includes(siteHost));
+    });
+    if (byDomain) return byDomain;
+  }
+  if (requestedSite) return requestedSite;
+  if (storefront?.slug || storefront?.domain) return storefront.slug || cleanHost(storefront.domain);
+  if (host) return host;
+  return sites.shop ? "shop" : Object.keys(sites)[0] || config.clientKey || "";
 };
 
-// Brand identity for one site, all read from the client config
+// Resolves brand identity for a storefront slug, domain, or config.sites entry
 export const resolveSite = (opts = {}) => {
   const key = pickSiteKey(opts);
-  const s = (config.sites || {})[key] || {};
-  const domain = s.domain || config.domain || "";
-  const apiBase = trimSlash(s.apiBaseUrl || config.apiBaseUrl);
+  const sites = config.sites || {};
+  const sfList = Array.isArray(opts.storefronts) ? opts.storefronts : opts.storefront ? [opts.storefront] : [];
+  const host = cleanHost(opts.clientDomain || opts.domain);
+  const sf =
+    opts.storefront ||
+    sfList.find((item) => (key && item?.slug === key) || (host && cleanHost(item?.domain) === host)) ||
+    null;
+  const s =
+    sites[key] ||
+    Object.values(sites).find((item) => host && cleanHost(item?.domain) === host) ||
+    {};
+  const domain = cleanHost(sf?.domain) || cleanHost(s.domain) || host || cleanHost(config.domain) || "";
+  const apiBase = trimSlash(sf?.instance?.apiBaseUrl || s.apiBaseUrl || config.apiBaseUrl);
   const dashboardUrl = trimSlash(config.dashboardUrl);
   return {
     key,
     domain,
-    name: s.name || config.brandName || domain,
-    url: trimSlash(s.storefrontUrl || s.url || config.storefrontUrl || (domain ? `https://${domain}` : "")),
-    email: s.supportEmail || config.supportEmail || (domain ? `support@${domain}` : ""),
-    helpline: s.whatsappNumber || config.whatsappNumber || config.supportPhone || config.phone || "",
+    name: sf?.name || s.name || config.brandName || domain,
+    url: trimSlash(s.storefrontUrl || s.url || (sf?.domain ? `https://${cleanHost(sf.domain)}` : "") || config.storefrontUrl || (domain ? `https://${domain}` : "")),
+    email: sf?.contact?.email || s.supportEmail || config.supportEmail || (domain ? `support@${domain}` : ""),
+    helpline: sf?.contact?.whatsappNumber || sf?.contact?.phone || s.whatsappNumber || config.whatsappNumber || config.supportPhone || config.phone || "",
     invoiceBase: apiBase ? `${apiBase}${s.invoicePath || "/api/v1/orders"}` : "",
     tagline: config.tagline || "Safe today · Tomorrow",
-    // Each site has its own logo file (served from the dashboard's public folder); an absolute URL is used as is
-    logo: siteLogoUrl(s.logo, dashboardUrl),
-    logoDark: siteLogoUrl(s.logoDark, dashboardUrl),
+    logo: siteLogoUrl(sf?.branding?.primaryLogo || s.logo, dashboardUrl),
+    logoDark: siteLogoUrl(sf?.branding?.darkLogo || s.logoDark, dashboardUrl),
   };
 };
 

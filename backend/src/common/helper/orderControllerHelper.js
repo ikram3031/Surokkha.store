@@ -7,6 +7,8 @@ import { ItemModel } from '../models/item.model.js';
 import { PaymentModel } from '../models/payment.model.js';
 import { UserModel } from '../models/user.model.js';
 import { FakeOrderModel } from '../models/fakeOrder.model.js';
+import { StorefrontModel, normalizeDomain } from '../models/storefront.model.js';
+import { SiteConfigModel } from '../models/siteConfig.model.js';
 import { buildOrderNumber } from './orderHelper.js';
 import { config, getClientPolicy } from '../config/index.js';
 import { extractClientIp } from '../services/facebookCapi.service.js';
@@ -157,6 +159,54 @@ export const normalizeOrderItems = async (items = []) => {
   return normalized;
 };
 
+// Resolves siteKey, clientDomain, and orderPrefix dynamically from payload, request domain, or StorefrontModel
+const resolveOrderSiteContext = async (payload, req, isCustom, isInstore) => {
+  const explicitSiteKey = normalizeText(payload.siteKey).toLowerCase();
+  const rawDomain = normalizeDomain(
+    payload.clientDomain || req?.headers?.['x-tenant-domain'] || req?.headers?.origin || req?.headers?.referer || ''
+  );
+  const rawPrefix = normalizeText(payload.orderPrefix).toUpperCase();
+
+  if (isCustom || isInstore) {
+    const explicitCustomPrefix = isCustom && /^[A-Z]{2}$/.test(rawPrefix) ? rawPrefix : null;
+    const siteKey = explicitSiteKey || (isCustom ? normalizeText(payload.metaSite).toLowerCase() : '') || 'shop';
+    const domain = rawDomain || 'surokkha.shop';
+    const orderPrefix = explicitCustomPrefix || (isCustom ? 'CO' : 'IS');
+    return { siteKey, domain, orderPrefix, useCustomPrefix: Boolean(explicitCustomPrefix) };
+  }
+
+  let storefront = null;
+  if (rawDomain) {
+    const candidateDomains = [rawDomain];
+    if (rawDomain.startsWith('api.') || rawDomain.startsWith('server.')) {
+      const bare = rawDomain.replace(/^(api|server)\./, '');
+      if (bare) candidateDomains.push(bare);
+    }
+    storefront =
+      (await StorefrontModel.findOne({ domain: { $in: candidateDomains } }).select('slug domain orderPrefix').lean()) ||
+      (await SiteConfigModel.findOne({ domain: { $in: candidateDomains } }).select('slug domain').lean());
+  } else if (explicitSiteKey) {
+    storefront =
+      (await StorefrontModel.findOne({ slug: explicitSiteKey }).select('slug domain orderPrefix').lean()) ||
+      (await SiteConfigModel.findOne({ slug: explicitSiteKey }).select('slug domain').lean());
+  }
+
+  const siteKey =
+    explicitSiteKey ||
+    normalizeText(storefront?.slug).toLowerCase() ||
+    (rawPrefix === 'ST' ? 'store' : 'shop');
+  const domain =
+    rawDomain ||
+    normalizeDomain(storefront?.domain) ||
+    (siteKey === 'store' ? 'plexivia.online' : 'surokkha.shop');
+  const orderPrefix =
+    rawPrefix ||
+    normalizeText(storefront?.orderPrefix).toUpperCase() ||
+    (siteKey === 'store' ? 'ST' : 'SH');
+
+  return { siteKey, domain, orderPrefix, useCustomPrefix: false };
+};
+
 // Build the Mongo order document from the incoming checkout payload.
 export const buildOrderDocument = async (payload, req = null) => {
   const createdByUserId = await resolveUserIdFromReference(payload.createdBy);
@@ -187,28 +237,19 @@ export const buildOrderDocument = async (payload, req = null) => {
 
   const isInstore = payload.orderType === 'instore';
   const isCustom = payload.orderType === 'custom';
-  // Every new order (online, custom, in-store) starts as pending regardless of input
   const initialStatus = 'pending';
   const resolvedOrderType = isCustom ? 'custom' : isInstore ? 'instore' : 'online';
-  const isStoreOrder =
-    !isCustom &&
-    !isInstore &&
-    (String(payload.orderPrefix || '').trim().toUpperCase() === 'ST' ||
-      String(payload.siteKey || '').trim().toLowerCase() === 'store' ||
-      String(payload.clientDomain || '').toLowerCase().includes('plexivia'));
-  const resolvedSiteKey = isStoreOrder ? 'store' : 'shop';
-  const resolvedDomain = payload.clientDomain || (isStoreOrder ? 'plexivia.online' : 'surokkha.shop');
-  // A custom order may carry its own two-letter prefix; dashboard custom orders stay CO
-  const explicitCustomPrefix = isCustom && /^[A-Z]{2}$/.test(String(payload.orderPrefix || '').trim().toUpperCase())
-    ? String(payload.orderPrefix).trim().toUpperCase()
-    : null;
-  const customPrefix = explicitCustomPrefix || (isCustom ? 'CO' : isInstore ? 'IS' : (payload.orderPrefix || 'SH'));
+  const {
+    siteKey: resolvedSiteKey,
+    domain: resolvedDomain,
+    orderPrefix: customPrefix,
+    useCustomPrefix,
+  } = await resolveOrderSiteContext(payload, req, isCustom, isInstore);
 
-    const calculatedTotal = Number(payload.total || payload.totalAmount || (Number(payload.subtotal || 0) + Number(payload.shippingFee || payload.shippingTotalAmount || 0) - Number(payload.discountTotalAmount || 0)));
+  const calculatedTotal = Number(payload.total || payload.totalAmount || (Number(payload.subtotal || 0) + Number(payload.shippingFee || payload.shippingTotalAmount || 0) - Number(payload.discountTotalAmount || 0)));
   const rawMethod = normalizeText(payload.paymentMethod).toLowerCase();
   const isCash = rawMethod === 'cash' || rawMethod === 'instore';
   const hasExplicitPaid = payload.paidAmount !== undefined && payload.paidAmount !== null && payload.paidAmount !== '';
-  // An explicit paid amount from the dashboard always wins; in-store/cash default to fully paid.
   const initialPaidAmount = hasExplicitPaid
     ? Math.min(calculatedTotal, Math.max(0, Number(payload.paidAmount) || 0))
     : (isInstore || isCash ? calculatedTotal : 0);
@@ -221,9 +262,13 @@ export const buildOrderDocument = async (payload, req = null) => {
   } else if (initialPaidAmount > 0) {
     initialPaymentStatus = 'partial';
   }
+  const normalizedMetaSite =
+    isCustom && payload.reportToMeta === true && typeof payload.metaSite === 'string' && payload.metaSite.trim()
+      ? payload.metaSite.trim().toLowerCase()
+      : null;
 
   return {
-    orderNumber: await buildOrderNumber(explicitCustomPrefix ? false : resolvedOrderType, resolvedSiteKey, customPrefix),
+    orderNumber: await buildOrderNumber(useCustomPrefix ? false : resolvedOrderType, resolvedSiteKey, customPrefix),
     siteKey: resolvedSiteKey,
     clientDomain: resolvedDomain,
     status: initialStatus,
@@ -243,8 +288,7 @@ export const buildOrderDocument = async (payload, req = null) => {
     orderType: resolvedOrderType,
     isLead: payload.isLead === true,
     reportToMeta: isCustom && payload.reportToMeta === true,
-    metaSite: isCustom && payload.reportToMeta === true && ['store', 'shop'].includes(payload.metaSite) ? payload.metaSite : null,
-    // Website orders opt in from the page payload; custom orders only when staff report them to Meta
+    metaSite: normalizedMetaSite,
     setNewOrderAsLead: payload.setNewOrderAsLead === true && (isCustom ? payload.reportToMeta === true : !isInstore),
     items: await normalizeOrderItems(payload.items),
     totals: {

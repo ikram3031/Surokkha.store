@@ -6,7 +6,7 @@ const { models } = mongoose;
 // landing marks the first page of a visit, so the dashboard can show where visitors enter the site.
 const pageViewSchema = new Schema(
   {
-    site: { type: String, enum: ["shop", "store"], default: "shop" },
+    site: { type: String, trim: true, default: "shop", index: true },
     path: { type: String, required: true, trim: true },
     pageType: { type: String, default: "other", trim: true },
     title: { type: String, default: "", trim: true },

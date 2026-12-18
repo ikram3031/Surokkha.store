@@ -107,6 +107,13 @@ const customerSchema = new Schema(
       enum: ["instore", "custom", "online", "manual", "import"],
       default: "online",
     },
+    siteKey: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: "",
+      index: true,
+    },
   },
   {
     collection: "customers",
@@ -130,6 +137,8 @@ customerSchema.virtual("fullName").get(function () {
 
 // Compound indexes for high-performance searching
 customerSchema.index({ phone: 1, email: 1 });
+customerSchema.index({ phone: 1, siteKey: 1 });
+customerSchema.index({ email: 1, siteKey: 1 });
 customerSchema.index({ firstName: "text", lastName: "text", address: "text" });
 
 export const CustomerModel = models.Customer || model("Customer", customerSchema);

@@ -194,7 +194,7 @@ const orderSchema = new Schema(
     // Set once the confirmed Purchase for a setNewOrderAsLead order has been dispatched
     metaPurchaseSentAt: { type: Date, default: null },
     // Which site's Meta pixel a reported custom order belongs to; custom orders are otherwise filed under the shop
-    metaSite: { type: String, enum: ["store", "shop", null], default: null },
+    metaSite: { type: String, trim: true, default: null },
     // Storefront checkout fingerprint: browser visitor id plus the device it was placed from
     tracking: {
       type: new Schema(

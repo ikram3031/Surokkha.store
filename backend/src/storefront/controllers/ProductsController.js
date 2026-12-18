@@ -1,6 +1,6 @@
 import { config } from "../../common/config/index.js";
 import { env } from "../../common/config/env.js";
-import { resolveStorefrontProductModel } from "../../common/utils/storefrontPublicPayload.js";
+import { resolveStorefrontProductModel, resolveActiveStorefrontRecord } from "../../common/utils/storefrontPublicPayload.js";
 import {
   serializeProduct,
   attachBrandNames,
@@ -116,24 +116,33 @@ export const getMetaCatalogCsv = async (req, res, next) => {
     
     let csvData = headers.join(',') + '\n';
     
+    const storefrontDoc = await resolveActiveStorefrontRecord(req);
     const pathLower = (req.path || '').toLowerCase();
-    const querySite = (req.query?.site || '').toLowerCase().trim();
-    let targetSite = 'shop';
-    if (querySite === 'store' || pathLower.includes('-store') || pathLower.includes('store')) {
-      targetSite = 'store';
-    } else if (querySite === 'shop' || pathLower.includes('-shop')) {
-      targetSite = 'shop';
-    }
+    const querySite = (req.query?.site || req.query?.siteKey || '').toLowerCase().trim();
+    const targetSite =
+      querySite ||
+      String(storefrontDoc?.slug || '').toLowerCase().trim() ||
+      (pathLower.includes('-store') ? 'sst' : 'ssh');
 
     const queryDomain = String(req.query?.domain || '').trim();
     const queryDomainUrl = queryDomain
       ? (/^https?:\/\//i.test(queryDomain) ? queryDomain : `https://${queryDomain}`)
       : '';
-    const siteConfig = config.sites?.[targetSite] || (targetSite === 'store' ? config.sites?.store : config.sites?.shop);
-    const defaultSiteUrl = targetSite === 'store' ? 'https://plexivia.online' : 'https://surokkha.shop';
-    const defaultBrandName = targetSite === 'store' ? 'Plexivia Store' : 'Surokkha Shop';
-    const baseSiteUrl = (queryDomainUrl || siteConfig?.url || siteConfig?.storefrontUrl || (siteConfig?.domain ? `https://${siteConfig.domain}` : defaultSiteUrl)).replace(/\/$/, '');
-    const brandName = siteConfig?.name || defaultBrandName;
+    const siteConfig =
+      config.sites?.[targetSite] ||
+      Object.values(config.sites || {}).find((s) => String(s?.key || '').toLowerCase() === targetSite) ||
+      null;
+    const storefrontUrl = storefrontDoc?.domain ? `https://${storefrontDoc.domain}` : '';
+    const defaultSiteUrl = config.storefrontUrl || 'https://surokkha.shop';
+    const baseSiteUrl = (
+      queryDomainUrl ||
+      storefrontUrl ||
+      siteConfig?.url ||
+      siteConfig?.storefrontUrl ||
+      (siteConfig?.domain ? `https://${siteConfig.domain}` : defaultSiteUrl)
+    ).replace(/\/$/, '');
+    const brandName = storefrontDoc?.name || siteConfig?.name || config.brandName || 'Surokkha';
+    const isShopRoute = targetSite === 'ssh' || targetSite === 'shop';
 
     // Construct rows
     products.forEach((p) => {
@@ -162,9 +171,9 @@ export const getMetaCatalogCsv = async (req, res, next) => {
         .replace(/[^\w\s-]/g, '')
         .replace(/[\s_-]+/g, '-');
 
-      const link = targetSite === 'store'
-        ? `${baseSiteUrl}/product/${p.slug}`
-        : `${baseSiteUrl}/shop/${catSlug || 'wellness'}/${p.slug}`;
+      const link = isShopRoute
+        ? `${baseSiteUrl}/shop/${catSlug || 'wellness'}/${p.slug}`
+        : `${baseSiteUrl}/product/${p.slug}`;
       const resolveImage = (url) => (url ? (url.startsWith('http') ? url : `${config.apiBaseUrl || 'https://api.' + (config.domain || 'localhost')}${url}`) : '');
       const imageLink = resolveImage(p.imageUrl);
       const productType = 'Product';

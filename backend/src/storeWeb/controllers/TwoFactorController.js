@@ -8,6 +8,7 @@ import { config } from "../../common/config/index.js";
 import { logger } from "../../common/config/logger.js";
 import { buildTwoFactorQrEmailHtml } from "../../common/templates/twoFactorEmailTemplate.js";
 import { getSmtpTransport } from "../../common/services/smtpConfig.service.js";
+import { resolveStorefrontSiteKey } from "../../common/utils/storefrontPublicPayload.js";
 
 // Generates/retrieves TOTP secret and emails QR Code to user
 export const sendQrCodeEmail = async (req, res, next) => {
@@ -49,7 +50,8 @@ export const sendQrCodeEmail = async (req, res, next) => {
     const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `noreply@${config.domain || "plexivia.online"}`;
     const fromAddress = `"${fromName}" <${fromEmail}>`;
 
-    const htmlContent = buildTwoFactorQrEmailHtml({ name: user.name, secret, siteKey: "store" });
+    const siteKey = (await resolveStorefrontSiteKey(req)) || "store";
+    const htmlContent = buildTwoFactorQrEmailHtml({ name: user.name, secret, siteKey });
 
     await transport.sendMail({
       from: fromAddress,

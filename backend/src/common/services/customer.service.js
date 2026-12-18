@@ -1,6 +1,7 @@
 import { CustomerModel } from "../models/customer.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { toLocalBdPhone } from "../utils/phone.js";
+import { buildSiteKeyFilter } from "../utils/storefrontPublicPayload.js";
 
 // Standard 01XXXXXXXXX form of a Bangladeshi phone (shared phone utility)
 export const normalizeCustomerPhone = toLocalBdPhone;
@@ -45,12 +46,11 @@ export const parseCustomerNames = (rawFullName = "", rawFirstName = "", rawLastN
   };
 };
 
-/**
- * Lookup existing customer by phone or email
- */
-export const findCustomerByPhoneOrEmail = async ({ phone = "", email = "" }) => {
+// Lookup existing customer by phone or email scoped by optional siteKey
+export const findCustomerByPhoneOrEmail = async ({ phone = "", email = "", siteKey = "" }) => {
   const cleanPhone = normalizeCustomerPhone(phone);
   const cleanEmail = (email || "").trim().toLowerCase();
+  const siteFilter = buildSiteKeyFilter(siteKey);
   const isDummyEmail =
     !cleanEmail ||
     cleanEmail.includes("@instore") ||
@@ -60,13 +60,18 @@ export const findCustomerByPhoneOrEmail = async ({ phone = "", email = "" }) => 
   if (cleanPhone) {
     const phoneSuffix = cleanPhone.startsWith("0") ? cleanPhone.slice(1) : cleanPhone;
     const byPhone = await CustomerModel.findOne({
-      $or: [{ phone: cleanPhone }, { phone: { $regex: `${phoneSuffix}$` } }],
+      $and: [
+        { $or: [{ phone: cleanPhone }, { phone: { $regex: `${phoneSuffix}$` } }] },
+        siteFilter,
+      ],
     }).sort({ updatedAt: -1 });
     if (byPhone) return byPhone;
   }
 
   if (!cleanPhone && cleanEmail && !isDummyEmail) {
-    return await CustomerModel.findOne({ email: cleanEmail }).sort({ updatedAt: -1 });
+    return await CustomerModel.findOne({
+      $and: [{ email: cleanEmail }, siteFilter],
+    }).sort({ updatedAt: -1 });
   }
 
   return null;
@@ -99,14 +104,15 @@ export const upsertCustomerFromOrder = async ({ order, payload = {}, updatedBy =
     const orderTotal = Number(order.totals?.total || order.total || payload.total || 0);
     const orderNumber = order.orderNumber || payload.orderNumber || "UNKNOWN";
     const orderType = order.orderType || payload.orderType || "online";
+    const siteKey = String(order.siteKey || payload.siteKey || "").trim().toLowerCase();
 
     let customer = await findCustomerByPhoneOrEmail({
       phone: cleanPhone,
       email: rawEmail,
+      siteKey,
     });
 
     if (!customer) {
-      // 1. Create New Customer
       const historyEntry = JSON.stringify({
         timestamp: new Date().toISOString(),
         action: "created",
@@ -149,10 +155,13 @@ export const upsertCustomerFromOrder = async ({ order, payload = {}, updatedBy =
           },
         ],
         source: orderType,
+        siteKey,
       });
     } else {
-      // 2. Update Existing Customer & Record History Diff
       const changes = {};
+      if (!customer.siteKey && siteKey) {
+        customer.siteKey = siteKey;
+      }
 
       if (firstName && firstName !== "Customer" && firstName !== "Walk-in" && firstName !== customer.firstName) {
         changes.firstName = { old: customer.firstName, new: firstName };

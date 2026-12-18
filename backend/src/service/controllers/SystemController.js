@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { config } from '../../common/config/index.js';
 import { StoreSettingsModel } from '../../common/models/storeSettings.model.js';
+import { StorefrontModel, normalizeDomain } from '../../common/models/storefront.model.js';
 import { decryptText } from '../../common/utils/crypto.util.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -80,23 +81,40 @@ export const getMetadata = async (req, res, next) => {
   }
 };
 
-// Cloudflare zone IDs come from Settings (storesettings.cloudflare.zoneId / .zones), never from code
+// Resolves Cloudflare zone IDs dynamically from StoreSettings, StorefrontModel, and config
 const loadCloudflareZoneMap = async () => {
   const map = {};
   try {
-    const doc = await StoreSettingsModel.findOne({ key: 'default' }, { cloudflare: 1 }).lean();
+    const [doc, storefronts] = await Promise.all([
+      StoreSettingsModel.findOne({ key: 'default' }, { cloudflare: 1 }).lean(),
+      StorefrontModel.find({ status: 'active' }, { domain: 1, slug: 1 }).lean(),
+    ]);
     for (const z of doc?.cloudflare?.zones || []) {
-      if (z?.domain && z?.zoneId) map[z.domain.toLowerCase()] = z.zoneId;
+      const d = normalizeDomain(z?.domain || '');
+      if (d && z?.zoneId) map[d] = String(z.zoneId).trim();
     }
-    const mainDomain = (config.domain || '').replace(/^https?:\/\//, '').split('/')[0].toLowerCase();
+    const mainDomain = normalizeDomain(config.domain || '');
     if (doc?.cloudflare?.zoneId && mainDomain) map[mainDomain] = doc.cloudflare.zoneId.trim();
+    for (const sf of storefronts || []) {
+      const sfDomain = normalizeDomain(sf?.domain || '');
+      const zId = sfDomain ? map[sfDomain] || '' : '';
+      if (sfDomain && zId && sf?.slug) {
+        const slugKey = String(sf.slug).trim().toLowerCase();
+        if (slugKey && !map[slugKey]) map[slugKey] = zId;
+      }
+    }
   } catch {}
-  // short aliases used by the dashboard (store / shop / client key)
+  if (config.sites && typeof config.sites === 'object') {
+    for (const [key, s] of Object.entries(config.sites)) {
+      const sDomain = normalizeDomain(s?.domain || '');
+      const zId = s?.cloudflare?.zoneId?.trim() || (sDomain ? map[sDomain] : '') || '';
+      if (sDomain && zId && !map[sDomain]) map[sDomain] = zId;
+      if (key && zId && !map[key.toLowerCase()]) map[key.toLowerCase()] = zId;
+    }
+  }
   for (const [domain, zoneId] of Object.entries({ ...map })) {
     const label = domain.split('.')[0];
-    if (!map[label]) map[label] = zoneId;
-    if (domain.endsWith('.store') && !map.store) map.store = zoneId;
-    if (domain.endsWith('.shop') && !map.shop) map.shop = zoneId;
+    if (label && !map[label]) map[label] = zoneId;
   }
   return map;
 };
@@ -129,45 +147,72 @@ const resolveCloudflareToken = async () => {
   return '';
 };
 
+// Purges Cloudflare edge cache for a requested storefront/zone or all configured zones
 export const purgeSystemCache = async (req, res, next) => {
   try {
     const clientKey = config.clientKey || process.env.CLIENT_NAME || 'surokkha';
-    const domain = (config.domain || `${clientKey}.store`).replace(/^https?:\/\//, '').split('/')[0].toLowerCase();
+    const domain = normalizeDomain(config.domain || '');
     const token = await resolveCloudflareToken();
-
     const ZONE_MAP = await loadCloudflareZoneMap();
 
     let dbZoneId = '';
+    let settingsZones = [];
+    let storefronts = [];
     try {
-      const doc = await StoreSettingsModel.findOne({ key: 'default' }).lean();
+      const [doc, sfDocs] = await Promise.all([
+        StoreSettingsModel.findOne({ key: 'default' }, { cloudflare: 1 }).lean(),
+        StorefrontModel.find({ status: 'active' }, { domain: 1, slug: 1 }).lean(),
+      ]);
       if (doc?.cloudflare?.zoneId) dbZoneId = doc.cloudflare.zoneId.trim();
+      settingsZones = doc?.cloudflare?.zones || [];
+      storefronts = sfDocs || [];
     } catch {}
 
-    const requestedDomain = (req.body?.domain || req.body?.site || req.query?.domain || '').trim().toLowerCase();
+    const rawRequested = (req.body?.domain || req.body?.site || req.query?.domain || '').trim().toLowerCase();
+    const requestedDomain = normalizeDomain(rawRequested);
     const zonesToPurge = [];
-
-    if (requestedDomain) {
-      if (requestedDomain === 'shop' || requestedDomain.includes('shop')) {
-        zonesToPurge.push({ domain: 'surokkha.shop', zoneId: (ZONE_MAP['surokkha.shop'] || '') });
-      } else if (requestedDomain === 'store' || requestedDomain.includes('store')) {
-        zonesToPurge.push({ domain: 'plexivia.online', zoneId: dbZoneId || (ZONE_MAP['plexivia.online'] || '') });
-      } else if (ZONE_MAP[requestedDomain]) {
-        zonesToPurge.push({ domain: requestedDomain, zoneId: ZONE_MAP[requestedDomain] });
+    const addZoneTarget = (targetDomain, zoneId) => {
+      const cleanZone = String(zoneId || '').trim();
+      if (!cleanZone) return;
+      if (!zonesToPurge.some((zp) => zp.zoneId === cleanZone)) {
+        zonesToPurge.push({ domain: targetDomain || cleanZone, zoneId: cleanZone });
       }
+    };
+
+    if (rawRequested) {
+      const matchedSf = storefronts.find(
+        (sf) => normalizeDomain(sf.domain) === requestedDomain || String(sf.slug || '').toLowerCase() === rawRequested,
+      );
+      const matchedSite = config.sites?.[rawRequested] || Object.values(config.sites || {}).find(
+        (s) => normalizeDomain(s?.domain || '') === requestedDomain,
+      );
+      const targetDomain = normalizeDomain(matchedSf?.domain || matchedSite?.domain || '') || requestedDomain || rawRequested;
+      const targetZoneId =
+        matchedSite?.cloudflare?.zoneId ||
+        ZONE_MAP[targetDomain] ||
+        ZONE_MAP[rawRequested] ||
+        (targetDomain === domain ? dbZoneId : '');
+      addZoneTarget(targetDomain, targetZoneId);
     }
 
-    if (zonesToPurge.length === 0) {
+    if (zonesToPurge.length === 0 && !rawRequested) {
+      for (const sf of storefronts) {
+        const sfDomain = normalizeDomain(sf?.domain || '');
+        if (sfDomain) addZoneTarget(sfDomain, ZONE_MAP[sfDomain]);
+      }
+      for (const z of settingsZones) {
+        const zDomain = normalizeDomain(z?.domain || '');
+        if (zDomain && z?.zoneId) addZoneTarget(zDomain, z.zoneId);
+      }
       if (config.sites && typeof config.sites === 'object') {
         Object.values(config.sites).forEach((s) => {
-          const zId = s.cloudflare?.zoneId || ZONE_MAP[s.domain] || '';
-          if (zId && !zonesToPurge.some((zp) => zp.zoneId === zId)) {
-            zonesToPurge.push({ domain: s.domain, zoneId: zId });
-          }
+          const sDomain = normalizeDomain(s?.domain || '');
+          addZoneTarget(sDomain || s?.domain, s?.cloudflare?.zoneId || ZONE_MAP[sDomain] || '');
         });
       }
       if (zonesToPurge.length === 0) {
-        const zoneId = dbZoneId || config.cloudflare?.zoneId || ZONE_MAP[domain] || ZONE_MAP[clientKey] || (ZONE_MAP['plexivia.online'] || '');
-        zonesToPurge.push({ domain, zoneId });
+        const fallbackZoneId = dbZoneId || config.cloudflare?.zoneId || ZONE_MAP[domain] || ZONE_MAP[clientKey] || '';
+        addZoneTarget(domain || clientKey, fallbackZoneId);
       }
     }
 
@@ -227,57 +272,97 @@ const formatNumber = (num) => {
   return String(num);
 };
 
+// Fetches Cloudflare GraphQL analytics for a storefront or configured zone
 export const getCloudflareAnalytics = async (req, res, next) => {
   try {
     const clientKey = config.clientKey || process.env.CLIENT_NAME || 'surokkha';
-    const domain = (config.domain || 'surokkha.shop').replace(/^https?:\/\//, '').split('/')[0].toLowerCase();
     const token = await resolveCloudflareToken();
     const range = req.query.range || '24h';
-
     const ZONE_MAP = await loadCloudflareZoneMap();
 
-    const sitesList = config.sites && typeof config.sites === 'object'
-      ? Object.entries(config.sites).map(([k, s]) => ({
-          key: k,
-          name: s.name || 'Surokkha Shop',
-          domain: s.domain || 'surokkha.shop',
-          url: s.url || s.storefrontUrl || `https://${s.domain || 'surokkha.shop'}`,
-          orderPrefix: s.orderPrefix || 'SH',
-          zoneId: s.cloudflare?.zoneId || ZONE_MAP[s.domain] || ZONE_MAP[k] || '',
-        }))
-      : [
-          { key: 'shop', name: 'Surokkha Shop', domain: 'surokkha.shop', url: 'https://surokkha.shop', orderPrefix: 'SH', zoneId: (ZONE_MAP['surokkha.shop'] || '') },
-        ];
+    let dbZoneId = '';
+    let storefronts = [];
+    let settingsZones = [];
+    try {
+      const [doc, sfDocs] = await Promise.all([
+        StoreSettingsModel.findOne({ key: 'default' }, { cloudflare: 1 }).lean(),
+        StorefrontModel.find({ status: 'active' }, { name: 1, domain: 1, slug: 1, orderPrefix: 1 }).lean(),
+      ]);
+      if (doc?.cloudflare?.zoneId) dbZoneId = doc.cloudflare.zoneId.trim();
+      settingsZones = doc?.cloudflare?.zones || [];
+      storefronts = sfDocs || [];
+    } catch {}
+
+    const sitesList = [];
+    for (const sf of storefronts) {
+      const sfDomain = normalizeDomain(sf.domain || '');
+      if (!sfDomain) continue;
+      sitesList.push({
+        key: sf.slug || sfDomain,
+        name: sf.name || sfDomain,
+        domain: sfDomain,
+        url: `https://${sfDomain}`,
+        orderPrefix: sf.orderPrefix || '',
+        zoneId: ZONE_MAP[sfDomain] || ZONE_MAP[sf.slug] || '',
+      });
+    }
+    if (config.sites && typeof config.sites === 'object') {
+      for (const [k, s] of Object.entries(config.sites)) {
+        const sDomain = normalizeDomain(s?.domain || '');
+        if (sDomain && !sitesList.some((item) => item.domain === sDomain)) {
+          sitesList.push({
+            key: k,
+            name: s.name || sDomain,
+            domain: sDomain,
+            url: s.url || s.storefrontUrl || `https://${sDomain}`,
+            orderPrefix: s.orderPrefix || '',
+            zoneId: s.cloudflare?.zoneId || ZONE_MAP[sDomain] || ZONE_MAP[k] || '',
+          });
+        }
+      }
+    }
+    for (const z of settingsZones) {
+      const zDomain = normalizeDomain(z?.domain || '');
+      if (zDomain && z?.zoneId && !sitesList.some((item) => item.domain === zDomain)) {
+        sitesList.push({
+          key: zDomain.split('.')[0] || zDomain,
+          name: zDomain,
+          domain: zDomain,
+          url: `https://${zDomain}`,
+          orderPrefix: '',
+          zoneId: String(z.zoneId).trim(),
+        });
+      }
+    }
 
     const requestedParam = (req.query.domain || req.query.site || '').trim().toLowerCase();
+    const requestedDomain = normalizeDomain(requestedParam);
     let targetDomain = '';
     let zoneId = '';
-    let activeSiteKey = 'shop';
+    let activeSiteKey = sitesList[0]?.key || clientKey;
 
     if (requestedParam) {
-      if (ZONE_MAP[requestedParam]) {
-        targetDomain = requestedParam;
-        zoneId = ZONE_MAP[requestedParam];
-      } else {
-        targetDomain = 'surokkha.shop';
-        zoneId = ZONE_MAP['surokkha.shop'] || '';
+      const matched = sitesList.find(
+        (s) => s.domain === requestedDomain || String(s.key || '').toLowerCase() === requestedParam,
+      );
+      if (matched) {
+        targetDomain = matched.domain;
+        zoneId = matched.zoneId || ZONE_MAP[matched.domain] || '';
+        activeSiteKey = matched.key;
+      } else if (ZONE_MAP[requestedDomain] || ZONE_MAP[requestedParam]) {
+        targetDomain = requestedDomain || requestedParam;
+        zoneId = ZONE_MAP[requestedDomain] || ZONE_MAP[requestedParam];
+        activeSiteKey = requestedParam;
       }
     }
 
     if (!targetDomain) {
-      targetDomain = (config.domain || 'surokkha.shop').replace(/^https?:\/\//, '').split('/')[0].toLowerCase();
-      zoneId = config.cloudflare?.zoneId || ZONE_MAP[targetDomain] || ZONE_MAP[clientKey] || (ZONE_MAP['surokkha.shop'] || '');
+      const primary = sitesList[0];
+      targetDomain = primary?.domain || normalizeDomain(config.domain || '');
+      zoneId = primary?.zoneId || config.cloudflare?.zoneId || ZONE_MAP[targetDomain] || ZONE_MAP[clientKey] || '';
     }
 
-    let dbZoneId = '';
-    try {
-      const doc = await StoreSettingsModel.findOne({ key: 'default' }).lean();
-      if (doc?.cloudflare?.zoneId && !requestedParam) {
-        dbZoneId = doc.cloudflare.zoneId.trim();
-      }
-    } catch {}
-
-    if (dbZoneId) {
+    if (dbZoneId && !requestedParam && !zoneId) {
       zoneId = dbZoneId;
     }
 

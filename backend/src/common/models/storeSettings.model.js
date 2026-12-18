@@ -588,7 +588,7 @@ const storeSettingsSchema = new Schema(
             slug: { type: String, required: true, trim: true, lowercase: true },
             name: { type: String, required: true, trim: true },
             path: { type: String, required: true, trim: true },
-            site: { type: String, enum: ["shop", "store", "both"], default: "shop" },
+            site: { type: String, trim: true, default: "shop" },
             description: { type: String, default: "", trim: true },
             isActive: { type: Boolean, default: true },
             hasTieredDiscount: { type: Boolean, default: false },

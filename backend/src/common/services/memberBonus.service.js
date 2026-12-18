@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { MemberModel } from "../models/member.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { hashPassword } from "../utils/password.js";
+import { buildSiteKeyFilter } from "../utils/storefrontPublicPayload.js";
 
 // Membership bonus: a customer who gives an email at checkout gets an account (no password yet).
 // Once they verify that email (set a password with the emailed code, or the normal sign-up code),
@@ -19,8 +20,8 @@ export const offerMemberBonus = async (order) => {
     const email = String(order?.billingInfo?.email || "").trim().toLowerCase();
     if (!EMAIL_RE.test(email) || email.includes("instore@")) return null;
 
-    // Checkout no longer creates a member; the account is made only when the customer claims the bonus
-    const member = await MemberModel.findOne({ email }).lean();
+    const siteKey = String(order?.siteKey || "").trim().toLowerCase();
+    const member = await MemberModel.findOne({ email, ...buildSiteKeyFilter(siteKey) }).lean();
     if (member?.isEmailVerified && !member.registrationPending) return null; // already a member
 
     const amount = memberBonusAmount(order.totals?.subtotal);
@@ -34,22 +35,23 @@ export const offerMemberBonus = async (order) => {
   }
 };
 
-// The customer asked for a claim code: create their (still unverified) account from the order that
-// waits for the bonus. Returns the member, or null when no such order exists.
-export const createClaimMember = async (email) => {
+// Creates an unverified claim member from the latest pending bonus order scoped by siteKey
+export const createClaimMember = async (email, siteKey = "") => {
   const clean = String(email || "").trim().toLowerCase();
+  const cleanSiteKey = String(siteKey || "").trim().toLowerCase();
   if (!EMAIL_RE.test(clean)) return null;
   const order = await OrderModel.findOne({
     "billingInfo.email": clean,
     "memberBonus.status": "pending",
     status: "pending",
+    ...buildSiteKeyFilter(cleanSiteKey),
   }).sort({ createdAt: -1 }).lean();
   if (!order) return null;
   return MemberModel.create({
     name: String(order.billingInfo?.fullName || "Customer").trim().slice(0, 80) || "Customer",
     email: clean,
+    siteKey: cleanSiteKey || String(order.siteKey || "").trim().toLowerCase(),
     phone: String(order.billingInfo?.phone || "").trim(),
-    // Random password nobody knows: the customer sets their own with the emailed code
     passwordHash: await hashPassword(crypto.randomBytes(24).toString("hex")),
     isEmailVerified: false,
     registrationPending: false,

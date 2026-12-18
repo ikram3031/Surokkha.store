@@ -4,6 +4,7 @@ import { getMetaPixelConfig } from "./facebookCapi.service.js";
 import { toIntlBdPhone } from "../utils/phone.js";
 import { ProductModel } from "../models/product.model.js";
 import { MetaCapiEventModel } from "../models/metaCapiEvent.model.js";
+import { StorefrontModel } from "../models/storefront.model.js";
 import {
   loadStoreCatalogProducts,
   buildComboCart,
@@ -26,7 +27,7 @@ const TARGETS = {
   store: {
     key: "store",
     stateId: "plexivia_mixed_v1",
-    site: "store",
+    site: "PLX",
     domain: "plexivia.online",
     baseUrl: "https://plexivia.online",
     eventPrefix: "pxdrip",
@@ -64,7 +65,17 @@ const SETTING_RANGES = [
 const runtimeMap = new Map();
 
 // Normalizes a target string into either shop or store configuration
-const resolveTarget = (raw) => (String(raw || "").toLowerCase() === "store" ? TARGETS.store : TARGETS.shop);
+const resolveTarget = (raw) => {
+  const clean = String(raw || "").toLowerCase().trim();
+  if (clean === "store" || clean === "plx" || clean === "sst") return TARGETS.store;
+  return TARGETS.shop;
+};
+
+// Returns active storefront site keys for drip order queries including legacy shop/store keys
+const resolveActiveSiteKeys = async () => {
+  const slugs = await StorefrontModel.distinct("slug", { status: "active" }).catch(() => []);
+  return Array.from(new Set(["shop", "store", ...slugs.map((s) => String(s || "").trim().toLowerCase()).filter(Boolean)]));
+};
 
 // Returns the mutable per-target timer and lock handle
 const getRuntime = (targetKey) => {
@@ -189,12 +200,13 @@ const saveState = async (targetKey, patch) => {
 // Queries mid-range delivered orders (500-799 BDT) for the shop drip
 const queryShopOrders = async (scope = "unsent_43") => {
   const ordersCol = mongoose.connection.db.collection("orders");
+  const activeSiteKeys = await resolveActiveSiteKeys();
   const midDocs = await ordersCol
     .find({
       active: { $ne: false },
       status: "completed",
       orderType: { $ne: "instore" },
-      siteKey: { $in: ["shop", "store"] },
+      siteKey: { $in: activeSiteKeys },
       "totals.total": { $gte: 500, $lt: 800 },
     })
     .sort({ createdAt: 1 })
@@ -207,7 +219,7 @@ const queryShopOrders = async (scope = "unsent_43") => {
       active: { $ne: false },
       status: "completed",
       orderType: { $ne: "instore" },
-      siteKey: { $in: ["shop", "store"] },
+      siteKey: { $in: activeSiteKeys },
       "totals.total": { $lte: 1000 },
     })
     .sort({ createdAt: -1 })
@@ -222,6 +234,7 @@ const queryShopOrders = async (scope = "unsent_43") => {
 // Queries delivered non-low-value orders for the PlexiviaStore mixed drip
 const queryStoreOrders = async (scope = "mixed_gte500") => {
   const ordersCol = mongoose.connection.db.collection("orders");
+  const activeSiteKeys = await resolveActiveSiteKeys();
   const totalFilter = scope === "high_gt1000"
     ? { $gt: 1000 }
     : scope === "high_gte800"
@@ -233,7 +246,7 @@ const queryStoreOrders = async (scope = "mixed_gte500") => {
       active: { $ne: false },
       status: "completed",
       orderType: { $ne: "instore" },
-      siteKey: { $in: ["shop", "store"] },
+      siteKey: { $in: activeSiteKeys },
       "totals.total": totalFilter,
     })
     .sort({ createdAt: 1 })
@@ -381,13 +394,22 @@ const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDid
   return { resolvedOrderNumber, userData, contents, contentIds, value, baseCustom, productUrl, checkoutUrl };
 };
 
-// Resolves live Meta Pixel ID and Access Token for the given drip target
+// Resolves live Meta Pixel ID and Access Token dynamically from StorefrontModel for the given drip target
 const resolveTargetPixel = async (targetKey = "shop") => {
   const target = resolveTarget(targetKey);
-  if (target.key === "store") {
-    return getMetaPixelConfig({ headers: { origin: target.baseUrl }, siteKey: "store", clientDomain: target.domain });
+  const storefront = await StorefrontModel.findOne({
+    $or: [{ slug: targetKey }, { domain: target.domain || "" }],
+    status: "active",
+  })
+    .select("slug domain")
+    .lean()
+    .catch(() => null);
+  const resolvedDomain = storefront?.domain || target.domain || "";
+  const resolvedSiteKey = storefront?.slug || target.key;
+  if (resolvedDomain) {
+    return getMetaPixelConfig({ headers: { origin: `https://${resolvedDomain}` }, siteKey: resolvedSiteKey, clientDomain: resolvedDomain });
   }
-  return getMetaPixelConfig("shop");
+  return getMetaPixelConfig(resolvedSiteKey);
 };
 
 // Posts a batch of live CAPI events to the target pixel without test_event_code and records logs

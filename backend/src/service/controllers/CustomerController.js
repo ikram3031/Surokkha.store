@@ -5,6 +5,7 @@ import {
   normalizeCustomerPhone,
   parseCustomerNames,
 } from "../../common/services/customer.service.js";
+import { resolveStorefrontSiteKey } from "../../common/utils/storefrontPublicPayload.js";
 
 /**
  * Manually create a new customer record
@@ -40,8 +41,9 @@ export const createCustomerController = async (req, res, next) => {
     }
 
     const cleanEmail = email.trim().toLowerCase();
+    const siteKey = await resolveStorefrontSiteKey(req);
 
-    const existing = await findCustomerByPhoneOrEmail({ phone: cleanPhone, email: cleanEmail });
+    const existing = await findCustomerByPhoneOrEmail({ phone: cleanPhone, email: cleanEmail, siteKey });
     if (existing) {
       return res.status(409).json({
         status: "error",
@@ -69,6 +71,7 @@ export const createCustomerController = async (req, res, next) => {
       postcode: postcode.trim(),
       notes: notes.trim(),
       source,
+      siteKey,
       history: [historyEntry],
     });
 
@@ -205,6 +208,11 @@ export const getCustomersListController = async (req, res, next) => {
 
     if (district && district.trim()) {
       filter.district = { $regex: new RegExp(`^${district.trim()}$`, "i") };
+    }
+
+    const siteFilterKey = String(req.query.siteKey || req.query.site || "").trim().toLowerCase();
+    if (siteFilterKey && siteFilterKey !== "all") {
+      filter.siteKey = siteFilterKey;
     }
 
     const sort = { [sortBy]: sortOrder === "asc" ? 1 : -1 };

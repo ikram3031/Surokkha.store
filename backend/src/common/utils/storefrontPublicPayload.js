@@ -214,3 +214,71 @@ export const resolveStorefrontProductModel = async (req, lockedDomain = "") => {
   const collectionName = await resolveStorefrontCatalogCollection(req, lockedDomain);
   return getProductModelByCollection(collectionName);
 };
+
+// Builds a MongoDB query filter matching siteKey with safe fallback for legacy docs without siteKey
+export const buildSiteKeyFilter = (siteKey) => {
+  const clean = String(siteKey || "").trim().toLowerCase();
+  if (!clean) return {};
+  return {
+    $or: [
+      { siteKey: clean },
+      { siteKey: { $exists: false } },
+      { siteKey: null },
+      { siteKey: "" },
+    ],
+  };
+};
+
+// Resolves active storefront record dynamically by explicit slug, domain, or request headers
+export const resolveActiveStorefrontRecord = async (req, explicitSiteKey = "", lockedDomain = "") => {
+  const candidateKey = String(
+    explicitSiteKey ||
+      req?.body?.siteKey ||
+      req?.query?.siteKey ||
+      req?.query?.site ||
+      req?.headers?.["x-site-key"] ||
+      ""
+  )
+    .trim()
+    .toLowerCase();
+
+  if (candidateKey) {
+    const bySlug =
+      (await StorefrontModel.findOne({ slug: candidateKey, status: "active" }).lean()) ||
+      (await SiteConfigModel.findOne({ slug: candidateKey, status: "active" }).lean());
+    if (bySlug) return bySlug;
+  }
+
+  const domain = resolveStorefrontDomain(req, lockedDomain);
+  if (!domain) return null;
+
+  const candidateDomains = [domain];
+  if (domain.startsWith("api.") || domain.startsWith("server.")) {
+    const bareDomain = domain.replace(/^(api|server)\./, "");
+    if (bareDomain) candidateDomains.push(bareDomain);
+  }
+
+  return (
+    (await StorefrontModel.findOne({ domain: { $in: candidateDomains }, status: "active" }).lean()) ||
+    (await SiteConfigModel.findOne({ domain: { $in: candidateDomains }, status: "active" }).lean()) ||
+    null
+  );
+};
+
+// Resolves the canonical siteKey slug for an incoming request or explicit siteKey
+export const resolveStorefrontSiteKey = async (req, explicitSiteKey = "", lockedDomain = "") => {
+  const candidateKey = String(
+    explicitSiteKey ||
+      req?.body?.siteKey ||
+      req?.query?.siteKey ||
+      req?.query?.site ||
+      req?.headers?.["x-site-key"] ||
+      ""
+  )
+    .trim()
+    .toLowerCase();
+  if (candidateKey) return candidateKey;
+
+  const storefrontDoc = await resolveActiveStorefrontRecord(req, "", lockedDomain);
+  return String(storefrontDoc?.slug || "").trim().toLowerCase();
+};

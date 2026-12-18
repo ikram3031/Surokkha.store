@@ -6,13 +6,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const uniqueCount = { $size: { $setDifference: ["$visitors", [""]] } };
 
-// Page views report: totals, timeline, most viewed pages, landing pages and their traffic sources (?site=shop|store)
+// Page views report: totals, timeline, most viewed pages, landing pages and their traffic sources (?site=<slug>)
 export const getPageReport = async (req, res) => {
   try {
     const range = rangeOf(req.query);
     if (!range) return res.status(400).json({ status: "error", message: "Invalid date range." });
     const match = { createdAt: { $gte: range.from, $lte: range.to } };
-    if (["shop", "store"].includes(req.query.site)) match.site = req.query.site;
+    const siteFilter = typeof req.query.site === "string" ? req.query.site.trim().toLowerCase() : "";
+    if (siteFilter && siteFilter !== "all") match.site = siteFilter;
     const hourly = range.to - range.from <= DAY_MS + 1000;
     const bucket = { $dateToString: { format: hourly ? "%H:00" : "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Dhaka" } };
 

@@ -1,9 +1,41 @@
 import crypto from "crypto";
 import mongoose from "mongoose";
+import { StorefrontModel } from "../models/storefront.model.js";
 
 export const STORE_CATALOG_FEED_URL =
   "https://api.plexivia.online/api/v1/products/feed/meta-catalog-store.csv?collection=plexi_products&domain=plexivia.online";
 export const STORE_BASE_URL = "https://plexivia.online";
+
+// Resolves storefront catalog feed URL, base URL, and collection dynamically from StorefrontModel
+const resolveStorefrontCatalogConfig = async (siteKeyOrDomain = "") => {
+  const clean = String(siteKeyOrDomain || "").trim().toLowerCase();
+  let sf = null;
+  if (mongoose.connection?.readyState === 1) {
+    if (clean) {
+      sf = await StorefrontModel.findOne({
+        $or: [{ slug: clean }, { domain: clean }],
+        status: "active",
+      })
+        .select("slug domain catalogCollection")
+        .lean()
+        .catch(() => null);
+    }
+    if (!sf) {
+      sf = await StorefrontModel.findOne({
+        $or: [{ catalogCollection: "plexi_products" }, { domain: "plexivia.online" }],
+        status: "active",
+      })
+        .select("slug domain catalogCollection")
+        .lean()
+        .catch(() => null);
+    }
+  }
+  const domain = String(sf?.domain || "plexivia.online").trim();
+  const catalogCollection = String(sf?.catalogCollection || "plexi_products").trim();
+  const baseUrl = `https://${domain}`;
+  const feedUrl = `https://api.${domain}/api/v1/products/feed/meta-catalog-store.csv?collection=${encodeURIComponent(catalogCollection)}&domain=${encodeURIComponent(domain)}`;
+  return { baseUrl, feedUrl, catalogCollection, domain, slug: sf?.slug || "" };
+};
 
 const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
 const VISITOR_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -72,16 +104,12 @@ const mapCsvRowToProduct = (headers, cols) => {
   };
 };
 
-// Loads fallback store catalog products from MongoDB storefronts and plexi_products collections
-const loadStoreCatalogFromDb = async () => {
+// Loads fallback store catalog products from MongoDB storefronts and catalog collections
+const loadStoreCatalogFromDb = async (siteKeyOrDomain = "") => {
   if (mongoose.connection?.readyState !== 1) return [];
   const db = mongoose.connection.db;
-  const sf = await db.collection("storefronts").findOne(
-    { domain: "plexivia.online" },
-    { projection: { catalogCollection: 1 } },
-  ).catch(() => null);
-  const colName = sf?.catalogCollection || "plexi_products";
-  const docs = await db.collection(colName)
+  const cfg = await resolveStorefrontCatalogConfig(siteKeyOrDomain);
+  const docs = await db.collection(cfg.catalogCollection)
     .find({ active: { $ne: false } })
     .project({ did: 1, slug: 1, name: 1, price: 1, offerPrice: 1, sku: 1 })
     .sort({ name: 1 })
@@ -97,7 +125,7 @@ const loadStoreCatalogFromDb = async () => {
         name: String(d.name || "").trim(),
         sku: "",
         price,
-        link: slug ? `${STORE_BASE_URL}/product/${slug}` : `${STORE_BASE_URL}/`,
+        link: slug ? `${cfg.baseUrl}/product/${slug}` : `${cfg.baseUrl}/`,
         availability: "in stock",
       };
     })
@@ -105,12 +133,13 @@ const loadStoreCatalogFromDb = async () => {
 };
 
 // Loads all in-stock store catalog products from the live CSV feed with 5-minute cache and DB fallback
-export const loadStoreCatalogProducts = async () => {
+export const loadStoreCatalogProducts = async (siteKeyOrDomain = "") => {
   if (catalogCache.items.length && Date.now() < catalogCache.expiresAt) {
     return catalogCache.items;
   }
+  const cfg = await resolveStorefrontCatalogConfig(siteKeyOrDomain);
   try {
-    const res = await fetch(STORE_CATALOG_FEED_URL, {
+    const res = await fetch(cfg.feedUrl, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (res.ok) {

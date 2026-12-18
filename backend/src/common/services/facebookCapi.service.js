@@ -6,6 +6,7 @@ import { config as clientConfig } from "../config/index.js";
 import { StoreSettingsModel } from "../models/storeSettings.model.js";
 import { SiteConfigModel, normalizeDomain } from "../models/siteConfig.model.js";
 import { StorefrontModel } from "../models/storefront.model.js";
+import { resolveStorefrontDomain } from "../utils/storefrontPublicPayload.js";
 import { MemberModel } from "../models/member.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { dispatchCapiEvent, recordCapiSkip } from "./metaCapiLog.service.js";
@@ -33,7 +34,7 @@ const toCategoryString = (value) => {
 // The store (plexivia.online) keeps its Meta Pixel in its own settings document, separate from the shop's
 export const STORE_META_PIXEL_KEY = "store-meta-pixel";
 
-// Requests served by /store/..., plexivia, or any non-surokkha.shop white-label domain belong to the store
+// Checks explicit legacy store markers without hardcoding tenant domains
 const isStoreRequest = (...sources) =>
   sources.some((s) => {
     if (!s) return false;
@@ -41,27 +42,25 @@ const isStoreRequest = (...sources) =>
     if (typeof s === "object") {
       if (s.siteKey === "store" || s.metaSite === "store" || s.site === "store" || s.body?.site === "store") return true;
       if (String(s.originalUrl || s.baseUrl || "").startsWith("/store/")) return true;
-      const tenantDomain = normalizeDomain(s.headers?.["x-tenant-domain"]);
-      if (tenantDomain && tenantDomain !== "surokkha.shop") return true;
-      const clientDomain = normalizeDomain(s.clientDomain);
-      if (clientDomain && clientDomain !== "surokkha.shop") return true;
-      const hint = `${s.headers?.origin || ""} ${s.headers?.referer || ""} ${s.body?.eventSourceUrl || ""} ${s.clientDomain || ""}`.toLowerCase();
-      if (hint.includes("plexivia")) return true;
     }
     return false;
   });
 
 // Extracts the normalized tenant domain from request headers or source metadata
 const extractRequestDomain = (source = null, req = null) => {
+  if (req && typeof req === "object") {
+    const resolved = resolveStorefrontDomain(req);
+    if (resolved) return resolved;
+  }
+  if (source && typeof source === "object" && source !== req) {
+    const resolved = resolveStorefrontDomain(source);
+    if (resolved) return resolved;
+  }
   const candidates = [
-    req?.headers?.["x-tenant-domain"],
-    source?.headers?.["x-tenant-domain"],
-    req?.headers?.origin,
-    source?.headers?.origin,
-    req?.headers?.referer,
-    source?.headers?.referer,
     source?.clientDomain,
     req?.clientDomain,
+    source?.body?.eventSourceUrl,
+    req?.body?.eventSourceUrl,
     typeof source === "string" && source !== "store" && source !== "shop" ? source : "",
   ];
   for (const raw of candidates) {
@@ -71,32 +70,65 @@ const extractRequestDomain = (source = null, req = null) => {
   return "";
 };
 
-// Looks up an active storefront or legacy site config with authoritative Meta Pixel credentials
-const getSiteConfigMetaPixel = async (domain) => {
-  if (!domain || mongoose.connection?.readyState !== 1) return null;
-  const storefrontDoc = await StorefrontModel.findOne({ domain, status: "active" })
-    .select("pixel")
+// Extracts an explicit storefront slug or site key from source or request metadata
+const extractRequestSlug = (source = null, req = null) => {
+  const candidates = [
+    typeof source === "string" ? source : "",
+    source?.siteKey,
+    source?.metaSite,
+    source?.site,
+    req?.body?.site,
+    req?.query?.site,
+    req?.headers?.["x-site-key"],
+  ];
+  for (const raw of candidates) {
+    const slug = String(raw || "").trim().toLowerCase();
+    if (slug && !slug.includes(".")) return slug;
+  }
+  return "";
+};
+
+// Resolves the canonical site slug for MetaCapiEventModel logging
+const resolveCapiSiteKey = (metaConfig = null, source = null, req = null) => {
+  if (metaConfig?.siteKey) return metaConfig.siteKey;
+  const slug = extractRequestSlug(source, req);
+  if (slug) return slug;
+  if (isStoreRequest(source, req)) return "store";
+  if (metaConfig?.domain) return metaConfig.domain;
+  const domain = extractRequestDomain(source, req);
+  if (domain) return domain;
+  return clientConfig?.clientKey || "shop";
+};
+
+// Looks up an active storefront or legacy site config with configured Meta Pixel credentials
+const getSiteConfigMetaPixel = async (domain, slug = "") => {
+  if (mongoose.connection?.readyState !== 1) return null;
+  if (!domain && !slug) return null;
+  const query = domain ? { domain, status: "active" } : { slug, status: "active" };
+  const storefrontDoc = await StorefrontModel.findOne(query)
+    .select("pixel slug domain")
     .lean()
     .catch(() => null);
-  if (storefrontDoc) {
-    const pixel = storefrontDoc.pixel || {};
-    const hasCredentials = Boolean(pixel.pixelId && pixel.accessToken);
-    const isEnabled = Boolean(pixel.enabled) && hasCredentials;
+  if (storefrontDoc?.pixel?.pixelId && storefrontDoc?.pixel?.accessToken) {
+    const pixel = storefrontDoc.pixel;
+    const isEnabled = Boolean(pixel.enabled);
     return {
-      pixelId: pixel.pixelId || "",
-      accessToken: pixel.accessToken || "",
+      pixelId: pixel.pixelId,
+      accessToken: pixel.accessToken,
       testEventCode: pixel.testEventCode || "",
       isEnabled,
-      enableBrowserPixel: Boolean(pixel.enabled) && pixel.enableBrowserPixel !== false,
+      enableBrowserPixel: isEnabled && pixel.enableBrowserPixel !== false,
       enableCapi: isEnabled && pixel.enableCapi !== false,
       advancedMatching: pixel.advancedMatching !== false,
       lastVerifiedAt: pixel.lastVerifiedAt || null,
       lastTestStatus: pixel.lastTestStatus || "untested",
       lastTestMessage: pixel.lastTestMessage || "",
+      siteKey: storefrontDoc.slug || slug || "",
+      domain: storefrontDoc.domain || domain || "",
     };
   }
-  const siteDoc = await SiteConfigModel.findOne({ domain, status: "active" })
-    .select("pixel")
+  const siteDoc = await SiteConfigModel.findOne(query)
+    .select("pixel slug domain")
     .lean()
     .catch(() => null);
   const pixel = siteDoc?.pixel;
@@ -112,6 +144,8 @@ const getSiteConfigMetaPixel = async (domain) => {
     lastVerifiedAt: pixel.lastVerifiedAt || null,
     lastTestStatus: pixel.lastTestStatus || "untested",
     lastTestMessage: pixel.lastTestMessage || "",
+    siteKey: siteDoc.slug || slug || "",
+    domain: siteDoc.domain || domain || "",
   };
 };
 
@@ -141,12 +175,14 @@ export const getStoreMetaPixelConfig = async () => {
   };
 };
 
-// Resolves active Meta Pixel configuration: white-label override if enabled, else store settings, else shop settings
+// Resolves active Meta Pixel configuration dynamically by storefront domain/slug first, then legacy StoreSettings
 export const getMetaPixelConfig = async (source = null, req = null) => {
+  const domain = extractRequestDomain(source, req);
+  const slug = extractRequestSlug(source, req);
+  const dynamicPixel = await getSiteConfigMetaPixel(domain, slug);
+  if (dynamicPixel) return dynamicPixel;
+
   if (isStoreRequest(source, req)) {
-    const domain = extractRequestDomain(source, req);
-    const whiteLabelPixel = await getSiteConfigMetaPixel(domain);
-    if (whiteLabelPixel) return whiteLabelPixel;
     return getStoreMetaPixelConfig().catch((error) => {
       console.error("[Meta CAPI Config] Error resolving store Meta Pixel config:", error.message);
       return { pixelId: "", accessToken: "", testEventCode: "", isEnabled: false, enableCapi: false };
@@ -409,9 +445,9 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
     }
     recentServerPurchases.set(dedupKey, now);
 
-    const site = isStoreRequest(order, req) ? "store" : "shop";
     const eventId = `${eventIdPrefix}${resolvedOrderNumber}`;
-    const metaConfig = await getMetaPixelConfig(order || site, req);
+    const metaConfig = await getMetaPixelConfig(order, req);
+    const site = resolveCapiSiteKey(metaConfig, order, req);
     const { pixelId, accessToken, testEventCode, advancedMatching } = metaConfig;
     const skipBase = { eventName, eventId, orderNumber: resolvedOrderNumber, site, pixelId: pixelId || "" };
     const nowSec = Math.floor(now / 1000);
@@ -690,7 +726,7 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
       eventName,
       eventId: `${eventIdPrefix}${order?.orderNumber || ""}`,
       orderNumber: String(order?.orderNumber || ""),
-      site: order?.siteKey === "store" ? "store" : "shop",
+      site: resolveCapiSiteKey(null, order, req),
       reason: `The event could not be built: ${err.message}`,
       alert: true,
     }).catch(() => null);
@@ -816,7 +852,7 @@ export const sendServerViewContentEvent = async ({
       ...(testEventCode ? { test_event_code: testEventCode } : {}),
     };
 
-    const site = isStoreRequest(req || eventSourceUrl) ? "store" : "shop";
+    const site = resolveCapiSiteKey(metaConfig, req || eventSourceUrl, req);
     dispatchCapiEvent({
       eventName: "ViewContent",
       eventId: eventPayload.event_id,
@@ -940,7 +976,7 @@ export const sendServerAddToCartEvent = async ({
       ...(testEventCode ? { test_event_code: testEventCode } : {}),
     };
 
-    const site = isStoreRequest(req || eventSourceUrl) ? "store" : "shop";
+    const site = resolveCapiSiteKey(metaConfig, req || eventSourceUrl, req);
     dispatchCapiEvent({
       eventName: "AddToCart",
       eventId: eventPayload.event_id,
@@ -1020,7 +1056,7 @@ const sendServerCheckoutFunnelEvent = async ({ eventName = 'InitiateCheckout', c
       ...(testEventCode ? { test_event_code: testEventCode } : {}),
     };
 
-    const site = isStoreRequest(req || eventSourceUrl) ? 'store' : 'shop';
+    const site = resolveCapiSiteKey(metaConfig, req || eventSourceUrl, req);
     dispatchCapiEvent({
       eventName,
       eventId: resolvedEventId,

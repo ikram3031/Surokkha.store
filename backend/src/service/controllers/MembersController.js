@@ -14,6 +14,10 @@ import {
   validateAddressPayload,
   validateMemberPayload,
 } from "../../common/helper/memberControllerHelper.js";
+import {
+  resolveStorefrontSiteKey,
+  buildSiteKeyFilter,
+} from "../../common/utils/storefrontPublicPayload.js";
 
 const { Types } = mongoose;
 
@@ -68,6 +72,11 @@ export const listMembers = async (req, res, next) => {
     
     if (req.query.segment && req.query.segment !== 'All') {
       filter.segment = req.query.segment;
+    }
+
+    const siteFilterKey = String(req.query.siteKey || req.query.site || '').trim().toLowerCase();
+    if (siteFilterKey && siteFilterKey !== 'all') {
+      filter.siteKey = siteFilterKey;
     }
     
     const total = await MemberModel.countDocuments(filter);
@@ -244,8 +253,10 @@ export const createMember = async (req, res, next) => {
       });
     }
 
+    const siteKey = await resolveStorefrontSiteKey(req);
     const existing = await MemberModel.findOne({
       email: payload.email.toLowerCase().trim(),
+      ...buildSiteKeyFilter(siteKey),
     });
     if (existing) {
       return res.status(409).json({
@@ -257,6 +268,7 @@ export const createMember = async (req, res, next) => {
     const member = await MemberModel.create({
       name: payload.name.trim(),
       email: payload.email.toLowerCase().trim(),
+      siteKey,
       phone: payload.phone.trim(),
       passwordHash: await hashPassword(payload.password),
       billingAddress: sanitizeInfo(payload.billingAddress ?? payload.billingInfo),
@@ -398,8 +410,10 @@ export const registerMember = async (req, res, next) => {
       });
     }
 
+    const siteKey = await resolveStorefrontSiteKey(req);
     const existingMember = await MemberModel.findOne({
       email: trimmedEmail,
+      ...buildSiteKeyFilter(siteKey),
     });
     if (existingMember) {
       return res.status(409).json({
@@ -409,7 +423,10 @@ export const registerMember = async (req, res, next) => {
     }
 
     if (trimmedPhone) {
-      const existingPhoneMember = await MemberModel.findOne({ phone: trimmedPhone }).lean();
+      const existingPhoneMember = await MemberModel.findOne({
+        phone: trimmedPhone,
+        ...buildSiteKeyFilter(siteKey),
+      }).lean();
       if (existingPhoneMember) {
         return res.status(409).json({
           status: "error",
@@ -423,6 +440,7 @@ export const registerMember = async (req, res, next) => {
       member = await MemberModel.create({
         name: trimmedName,
         email: trimmedEmail,
+        siteKey,
         phone: trimmedPhone,
         passwordHash: await hashPassword(trimmedPassword),
         isEmailVerified: true,
@@ -483,8 +501,10 @@ export const verifyMemberOtp = async (req, res, next) => {
         .json({ status: "error", message: "Email and OTP are required" });
     }
 
+    const siteKey = await resolveStorefrontSiteKey(req);
     const member = await MemberModel.findOne({
       email: trimmedEmail,
+      ...buildSiteKeyFilter(siteKey),
     }).select("+passwordHash +emailOtp +emailOtpExpiresAt");
     if (!member) {
       return res
@@ -617,7 +637,8 @@ export const checkMemberEmail = async (req, res, next) => {
       return res.status(400).json({ status: "error", message: "Email is required" });
     }
 
-    const member = await MemberModel.findOne({ email: normalizedEmail });
+    const siteKey = await resolveStorefrontSiteKey(req);
+    const member = await MemberModel.findOne({ email: normalizedEmail, ...buildSiteKeyFilter(siteKey) });
     if (!member) {
       return res.status(404).json({ status: "error", message: "No member account found with this email" });
     }
@@ -649,7 +670,8 @@ export const loginMember = async (req, res, next) => {
         .json({ status: "error", message: "Email and password are required" });
     }
 
-    const member = await MemberModel.findOne({ email: normalizedEmail }).select(
+    const siteKey = await resolveStorefrontSiteKey(req);
+    const member = await MemberModel.findOne({ email: normalizedEmail, ...buildSiteKeyFilter(siteKey) }).select(
       "+passwordHash",
     );
     if (!member) {
@@ -718,7 +740,8 @@ export const resendMemberOtp = async (req, res, next) => {
         .json({ status: "error", message: "Email is required" });
     }
 
-    const member = await MemberModel.findOne({ email: trimmedEmail });
+    const siteKey = await resolveStorefrontSiteKey(req);
+    const member = await MemberModel.findOne({ email: trimmedEmail, ...buildSiteKeyFilter(siteKey) });
     if (!member) {
       return res
         .status(404)
@@ -801,7 +824,8 @@ export const forgotPassword = async (req, res, next) => {
         .json({ status: "error", message: "Email is required" });
     }
 
-    const member = await MemberModel.findOne({ email: trimmedEmail }).select(
+    const siteKey = await resolveStorefrontSiteKey(req);
+    const member = await MemberModel.findOne({ email: trimmedEmail, ...buildSiteKeyFilter(siteKey) }).select(
       "+emailOtp +emailOtpExpiresAt",
     );
     if (!member) {
@@ -876,9 +900,11 @@ export const resetPassword = async (req, res, next) => {
       });
     }
 
+    const siteKey = await resolveStorefrontSiteKey(req);
     const member = await MemberModel.findOne({
       email: trimmedEmail,
       emailOtp: trimmedOtp,
+      ...buildSiteKeyFilter(siteKey),
     }).select("+emailOtp +emailOtpExpiresAt +passwordHash");
     if (
       !member ||

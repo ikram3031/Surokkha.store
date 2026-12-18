@@ -6,7 +6,8 @@ const { models } = mongoose;
 const memberSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
-    email: { type: String, required: true, trim: true, lowercase: true, unique: true, index: true },
+    email: { type: String, required: true, trim: true, lowercase: true, index: true },
+    siteKey: { type: String, trim: true, lowercase: true, default: "", index: true },
     phone: { type: String, trim: true, default: "" },
     names: { type: [String], default: [] },
     phones: { type: [String], default: [] },
@@ -125,5 +126,7 @@ const memberSchema = new Schema(
     },
   },
 );
+
+memberSchema.index({ email: 1, siteKey: 1 }, { unique: true });
 
 export const MemberModel = models.Member || model("Member", memberSchema);

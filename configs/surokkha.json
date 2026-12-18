@@ -95,8 +95,8 @@
     "advancedMatching": true
   },
   "sites": {
-    "shop": {
-      "key": "shop",
+    "ssh": {
+      "key": "ssh",
       "domain": "surokkha.shop",
       "url": "https://surokkha.shop",
       "storefrontUrl": "https://surokkha.shop",
@@ -114,16 +114,29 @@
       "logo": "surokkha_logo.png",
       "logoDark": "surokkha_logo_dark.png"
     },
-    "store": {
-      "key": "store",
+    "sst": {
+      "key": "sst",
+      "domain": "surokkhastore.shop",
+      "url": "https://surokkhastore.shop",
+      "storefrontUrl": "https://surokkhastore.shop",
+      "name": "Surokkha Store",
+      "orderPrefix": "ST",
+      "supportEmail": "support@surokkhastore.shop",
+      "apiBaseUrl": "https://api.surokkhastore.shop",
+      "invoicePath": "/api/v1/orders",
+      "logo": "surokkha_store_logo.png",
+      "logoDark": "surokkha_store_logo_dark.png"
+    },
+    "plx": {
+      "key": "plx",
       "domain": "plexivia.online",
       "url": "https://plexivia.online",
       "storefrontUrl": "https://plexivia.online",
       "name": "Plexivia Store",
-      "orderPrefix": "ST",
+      "orderPrefix": "PL",
       "supportEmail": "support@plexivia.online",
       "apiBaseUrl": "https://api.plexivia.online",
-      "invoicePath": "/store/v1/orders",
+      "invoicePath": "/api/v1/orders",
       "logo": "surokkha_store_logo.png",
       "logoDark": "surokkha_store_logo_dark.png"
     }

@@ -153,9 +153,12 @@ export const createOrder = async (req, res, next) => {
         let isTrustedCustomer = false;
         if (corePhone) {
           const { CustomerModel } = await import('../../common/models/customer.model.js');
+          const { resolveStorefrontSiteKey, buildSiteKeyFilter } = await import('../../common/utils/storefrontPublicPayload.js');
+          const siteKey = await resolveStorefrontSiteKey(req);
           const verifiedCustomer = await CustomerModel.findOne({
             phone: { $regex: corePhone },
             isActive: true,
+            ...buildSiteKeyFilter(siteKey),
           }).lean();
           if (verifiedCustomer && verifiedCustomer.totalOrders > 1) {
             isTrustedCustomer = true;
@@ -422,9 +425,12 @@ export const checkPhoneStatus = async (req, res, next) => {
     // Exemption check for trusted existing customer
     if (corePhone) {
       const { CustomerModel } = await import('../../common/models/customer.model.js');
+      const { resolveStorefrontSiteKey, buildSiteKeyFilter } = await import('../../common/utils/storefrontPublicPayload.js');
+      const siteKey = await resolveStorefrontSiteKey(req);
       const verifiedCustomer = await CustomerModel.findOne({
         phone: { $regex: corePhone },
         isActive: true,
+        ...buildSiteKeyFilter(siteKey),
       }).lean();
       if (verifiedCustomer && verifiedCustomer.totalOrders > 1) {
         return res.json({ status: 'success', isFake: false, isTrustedCustomer: true });

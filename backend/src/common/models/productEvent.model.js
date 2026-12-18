@@ -9,7 +9,7 @@ export const PRODUCT_EVENT_TYPES = ["view", "add_to_cart", "checkout", "purchase
 const productEventSchema = new Schema(
   {
     // Which storefront sent it: "shop" (surokkha.shop) or "store" (plexivia.online)
-    site: { type: String, enum: ["shop", "store"], default: "shop" },
+    site: { type: String, trim: true, default: "shop", index: true },
     productKey: { type: String, required: true, trim: true },
     productName: { type: String, default: "", trim: true },
     eventType: { type: String, enum: PRODUCT_EVENT_TYPES, required: true },

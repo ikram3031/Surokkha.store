@@ -11,6 +11,7 @@ import { newUserFreeDeliveryFor } from "../../common/utils/promo.js";
 import { bdPhoneVariants } from "../../common/utils/phone.js";
 import { OrderModel } from "../../common/models/order.model.js";
 import { applyMemberBonus, createClaimMember } from "../../common/services/memberBonus.service.js";
+import { resolveStorefrontSiteKey, buildSiteKeyFilter } from "../../common/utils/storefrontPublicPayload.js";
 
 // Customer tokens use a secret derived from the staff one, so a customer token can never
 // authenticate against the dashboard/staff APIs (and vice versa).
@@ -99,8 +100,8 @@ export const register = async (req, res, next) => {
       return res.status(400).json({ status: "error", message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` });
     }
 
-    const existing = await MemberModel.findOne({ email });
-    // An account made from a checkout email (never verified) can still be claimed by signing up
+    const siteKey = await resolveStorefrontSiteKey(req);
+    const existing = await MemberModel.findOne({ email, ...buildSiteKeyFilter(siteKey) });
     if (existing && !existing.registrationPending && !(existing.createdFromCheckout && !existing.isEmailVerified)) {
       return res.status(409).json({
         status: "error",
@@ -108,8 +109,8 @@ export const register = async (req, res, next) => {
       });
     }
 
-    // Signing up again before verifying just refreshes the details and sends a new code
-    const member = existing || new MemberModel({ email, registrationPending: true, isEmailVerified: false });
+    const member = existing || new MemberModel({ email, siteKey, registrationPending: true, isEmailVerified: false });
+    if (!member.siteKey && siteKey) member.siteKey = siteKey;
     member.name = name;
     member.phone = phone;
     member.passwordHash = await hashPassword(password);
@@ -150,7 +151,8 @@ export const verifyEmail = async (req, res, next) => {
     }
     if (!allowHit(`verify:${email}`, { max: MAX_OTP_ATTEMPTS, windowMs: OTP_TTL_MS })) return tooMany(res);
 
-    const member = await MemberModel.findOne({ email }).select("+emailOtp +emailOtpExpiresAt");
+    const siteKey = await resolveStorefrontSiteKey(req);
+    const member = await MemberModel.findOne({ email, ...buildSiteKeyFilter(siteKey) }).select("+emailOtp +emailOtpExpiresAt");
     const expected = member?.emailOtp && /^[0-9a-f]{64}$/.test(member.emailOtp) ? Buffer.from(member.emailOtp, "hex") : null;
     const given = Buffer.from(otpHash(email, otp), "hex");
     const matches = !!expected && expected.length === given.length && crypto.timingSafeEqual(expected, given);
@@ -180,7 +182,8 @@ export const resendVerification = async (req, res, next) => {
     const email = cleanEmail(req.body?.email);
     if (!EMAIL_RE.test(email)) return res.status(400).json({ status: "error", message: "Please enter a valid email address" });
     if (!allowHit(`resend:${clientIp(req)}`, { max: 5, windowMs: 15 * 60 * 1000 })) return tooMany(res);
-    const member = await MemberModel.findOne({ email });
+    const siteKey = await resolveStorefrontSiteKey(req);
+    const member = await MemberModel.findOne({ email, ...buildSiteKeyFilter(siteKey) });
     if (member?.registrationPending && allowHit(`resend-email:${email}`, { max: 3, windowMs: 15 * 60 * 1000 })) {
       await sendVerificationCode(member);
     }
@@ -244,7 +247,8 @@ export const login = async (req, res, next) => {
     const limitKey = `login:${clientIp(req)}:${email}`;
     if (!allowHit(limitKey, { max: 10, windowMs: 15 * 60 * 1000 })) return tooMany(res);
 
-    const member = await MemberModel.findOne({ email }).select("+passwordHash");
+    const siteKey = await resolveStorefrontSiteKey(req);
+    const member = await MemberModel.findOne({ email, ...buildSiteKeyFilter(siteKey) }).select("+passwordHash");
     const valid = member?.passwordHash ? await comparePassword(password, member.passwordHash) : false;
     if (!member || !valid) return res.status(401).json({ status: "error", message: "Invalid email or password" });
     if (member.isActive === false) return res.status(403).json({ status: "error", message: "This account is deactivated" });
@@ -273,8 +277,10 @@ export const forgotPassword = async (req, res, next) => {
     if (!EMAIL_RE.test(email)) return res.status(400).json({ status: "error", message: "Please enter a valid email address" });
     if (!allowHit(`forgot:${clientIp(req)}`, { max: 5, windowMs: 15 * 60 * 1000 })) return tooMany(res);
 
-    // A checkout customer claiming the member bonus gets their account only now, when they ask for the code
-    const member = (await MemberModel.findOne({ email })) || (await createClaimMember(email).catch(() => null));
+    const siteKey = await resolveStorefrontSiteKey(req);
+    const member =
+      (await MemberModel.findOne({ email, ...buildSiteKeyFilter(siteKey) })) ||
+      (await createClaimMember(email, siteKey).catch(() => null));
     if (member && member.isActive !== false && allowHit(`forgot-email:${email}`, { max: 3, windowMs: 15 * 60 * 1000 })) {
       const otp = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
       member.emailOtp = otpHash(email, otp);
@@ -309,7 +315,8 @@ export const resetPassword = async (req, res, next) => {
     }
     if (!allowHit(`reset:${email}`, { max: MAX_OTP_ATTEMPTS, windowMs: OTP_TTL_MS })) return tooMany(res);
 
-    const member = await MemberModel.findOne({ email }).select("+passwordHash +emailOtp +emailOtpExpiresAt");
+    const siteKey = await resolveStorefrontSiteKey(req);
+    const member = await MemberModel.findOne({ email, ...buildSiteKeyFilter(siteKey) }).select("+passwordHash +emailOtp +emailOtpExpiresAt");
     const expected = member?.emailOtp && /^[0-9a-f]{64}$/.test(member.emailOtp) ? Buffer.from(member.emailOtp, "hex") : null;
     const given = Buffer.from(otpHash(email, otp), "hex");
     const matches = !!expected && expected.length === given.length && crypto.timingSafeEqual(expected, given);

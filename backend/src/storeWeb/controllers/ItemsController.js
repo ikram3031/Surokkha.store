@@ -7,6 +7,7 @@ import {
   parsePagination,
 } from "../../common/utils/productUtils.js";
 import { applyDirectOffers } from "../../common/utils/directOffer.js";
+import { resolveActiveStorefrontRecord } from "../../common/utils/storefrontPublicPayload.js";
 
 // Lists items matching filter, pagination, and sorting criteria for storefront customers
 export const listItems = async (req, res, next) => {
@@ -114,20 +115,28 @@ export const getMetaCatalogCsv = async (req, res, next) => {
     
     let csvData = headers.join(',') + '\n';
     
+    const storefrontDoc = await resolveActiveStorefrontRecord(req);
     const pathLower = (req.path || '').toLowerCase();
-    const querySite = (req.query?.site || '').toLowerCase().trim();
-    let targetSite = 'store';
-    if (querySite === 'shop' || pathLower.includes('-shop')) {
-      targetSite = 'shop';
-    } else if (querySite === 'store' || pathLower.includes('-store') || pathLower.includes('store')) {
-      targetSite = 'store';
-    }
+    const querySite = (req.query?.site || req.query?.siteKey || '').toLowerCase().trim();
+    const targetSite =
+      querySite ||
+      String(storefrontDoc?.slug || '').toLowerCase().trim() ||
+      (pathLower.includes('-shop') ? 'ssh' : 'sst');
 
-    const siteConfig = config.sites?.[targetSite] || (targetSite === 'store' ? config.sites?.store : config.sites?.shop);
-    const defaultSiteUrl = targetSite === 'store' ? 'https://plexivia.online' : 'https://surokkha.shop';
-    const defaultBrandName = targetSite === 'store' ? 'Plexivia Store' : 'Surokkha Shop';
-    const baseSiteUrl = (siteConfig?.url || siteConfig?.storefrontUrl || (siteConfig?.domain ? `https://${siteConfig.domain}` : defaultSiteUrl)).replace(/\/$/, '');
-    const brandName = siteConfig?.name || defaultBrandName;
+    const siteConfig =
+      config.sites?.[targetSite] ||
+      Object.values(config.sites || {}).find((s) => String(s?.key || '').toLowerCase() === targetSite) ||
+      null;
+    const storefrontUrl = storefrontDoc?.domain ? `https://${storefrontDoc.domain}` : '';
+    const defaultSiteUrl = config.storefrontUrl || 'https://surokkha.shop';
+    const baseSiteUrl = (
+      storefrontUrl ||
+      siteConfig?.url ||
+      siteConfig?.storefrontUrl ||
+      (siteConfig?.domain ? `https://${siteConfig.domain}` : defaultSiteUrl)
+    ).replace(/\/$/, '');
+    const brandName = storefrontDoc?.name || siteConfig?.name || config.brandName || 'Surokkha';
+    const isShopRoute = targetSite === 'ssh' || targetSite === 'shop';
 
     // Construct rows
     items.forEach((p) => {
@@ -156,9 +165,9 @@ export const getMetaCatalogCsv = async (req, res, next) => {
         .replace(/[^\w\s-]/g, '')
         .replace(/[\s_-]+/g, '-');
 
-      const link = targetSite === 'store'
-        ? `${baseSiteUrl}/product/${p.slug}`
-        : `${baseSiteUrl}/shop/${catSlug || 'combo'}/${p.slug}`;
+      const link = isShopRoute
+        ? `${baseSiteUrl}/shop/${catSlug || 'combo'}/${p.slug}`
+        : `${baseSiteUrl}/product/${p.slug}`;
       const rawImg = p.imageUrl || p.featuredImage || (Array.isArray(p.gallery) && p.gallery.length > 0 ? p.gallery[0] : '');
       const apiBase = (config.apiBaseUrl || 'https://api.' + (config.domain || 'plexivia.online')).replace(/\/$/, '');
       const imageLink = rawImg ? (rawImg.startsWith('http') ? rawImg : `${apiBase}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`) : '';
@@ -190,8 +199,8 @@ export const getMetaCatalogCsv = async (req, res, next) => {
       const productType = `"${String(rawCategoryName).replace(/"/g, '""')}"`;
       const gender = 'unisex';
       const ageGroup = '';
-      const googleProductCategory = targetSite === 'shop' ? '"Health & Beauty > Personal Care"' : '';
-      const fbProductCategory = targetSite === 'shop' ? '"health & beauty > personal care"' : '';
+      const googleProductCategory = isShopRoute ? '"Health & Beauty > Personal Care"' : '';
+      const fbProductCategory = isShopRoute ? '"health & beauty > personal care"' : '';
       
       const row = [
         id,

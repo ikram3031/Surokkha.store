@@ -1,5 +1,7 @@
 import { PageViewModel } from "../../common/models/pageView.model.js";
-import { normalizeDomain } from "../../common/models/siteConfig.model.js";
+import { StorefrontModel, normalizeDomain } from "../../common/models/storefront.model.js";
+import { SiteConfigModel } from "../../common/models/siteConfig.model.js";
+import { resolveStorefrontDomain } from "../../common/utils/storefrontPublicPayload.js";
 import { extractClientIp } from "../../common/services/facebookCapi.service.js";
 import { parseUserAgent } from "../../common/helper/visitorTracking.js";
 import { logger } from "../../common/config/logger.js";
@@ -10,14 +12,18 @@ const BOT_RX = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|ligh
 
 const SKIPPED_TYPES = ["product", "checkout"];
 
-// Resolves storefront site ("store" vs "shop") from route flag, URL prefix, tenant domain, body, or origin/referer headers
-const resolvePageViewSite = (req, bodySite) => {
-  if (req.pageViewSite === "store" || bodySite === "store") return "store";
-  if (req.originalUrl?.startsWith("/store/")) return "store";
-  const tenantDomain = normalizeDomain(req.headers?.["x-tenant-domain"]);
-  if (tenantDomain && tenantDomain !== "surokkha.shop") return "store";
-  const hint = `${req.headers?.origin || ""} ${req.headers?.referer || ""}`.toLowerCase();
-  if (hint.includes("plexivia")) return "store";
+// Resolves storefront site slug dynamically from request flags, payload, or storefront domain lookup
+const resolvePageViewSite = async (req, bodySite) => {
+  const explicit = str(req.pageViewSite || bodySite || req.body?.siteKey, 60).toLowerCase();
+  if (explicit) return explicit;
+  const domain = resolveStorefrontDomain(req);
+  if (domain) {
+    const storefront = await StorefrontModel.findOne({ domain }).select("slug").lean();
+    if (storefront?.slug) return str(storefront.slug, 60).toLowerCase();
+    const siteConfig = await SiteConfigModel.findOne({ domain }).select("slug").lean();
+    if (siteConfig?.slug) return str(siteConfig.slug, 60).toLowerCase();
+    return str(normalizeDomain(domain), 60) || "shop";
+  }
   return "shop";
 };
 
@@ -32,7 +38,7 @@ export const recordPageView = async (req, res) => {
     if (SKIPPED_TYPES.includes(pageType)) return res.json({ status: "success", saved: 0 });
     const { device, os, browser } = parseUserAgent(userAgent);
     await PageViewModel.create({
-      site: resolvePageViewSite(req, str(body.site, 20).toLowerCase()),
+      site: await resolvePageViewSite(req, str(body.site, 60).toLowerCase()),
       path,
       pageType,
       title: str(body.title, 200),

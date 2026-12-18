@@ -30,9 +30,10 @@ export const validateOrderPayload = (body) => {
   const isCustom = body.orderType === 'custom';
   const isLead = body.isLead === true;
   const orderPrefix = String(body.orderPrefix || '').trim().toUpperCase();
-  const isStoreSite = String(body.siteKey || '').trim().toLowerCase() === 'store';
-  const isEmailOptional = isLead || orderPrefix === 'ST' || orderPrefix === 'SH' || isStoreSite;
-  const addressOpts = { areaOptional: isLead || orderPrefix === 'SH' || orderPrefix === 'ST' || isStoreSite };
+  const siteKeyLower = String(body.siteKey || '').trim().toLowerCase();
+  const isStoreSite = siteKeyLower === 'store' || siteKeyLower === 'sst' || siteKeyLower === 'plx' || siteKeyLower === 'ssh';
+  const isEmailOptional = isLead || Boolean(orderPrefix) || isStoreSite;
+  const addressOpts = { areaOptional: isLead || Boolean(orderPrefix) || isStoreSite };
 
   // 1. Validate billingInfo (Mandatory for online and custom orders)
   const billing = body.billingInfo || {};
@@ -176,10 +177,28 @@ const buildStoreOrderNumber = async () => {
 // Which Business Settings ID format an order uses; null for a dashboard-chosen prefix, which keeps its own numbering
 const orderIdType = (orderTypeParam, customPrefix, siteOrDomain) => {
   const prefix = String(customPrefix || '').trim().toUpperCase();
+  const site = String(siteOrDomain || '').trim().toLowerCase();
+  const shopSiteConfig = config.sites?.ssh || config.sites?.shop;
+  const storeSiteConfig = config.sites?.sst || config.sites?.store;
   if (orderTypeParam === 'custom' || orderTypeParam === 'co') return 'orderCustom';
   if (orderTypeParam === true || orderTypeParam === 'instore' || orderTypeParam === 'is') return 'orderInstore';
-  if (prefix === 'ST' || siteOrDomain === 'store') return 'orderStore';
-  if (!prefix || prefix === 'SH' || prefix === String(config.sites?.shop?.orderPrefix || '').toUpperCase()) return 'orderShop';
+  if (
+    prefix === 'ST' ||
+    site === 'store' ||
+    site === 'sst' ||
+    (storeSiteConfig?.orderPrefix && prefix === String(storeSiteConfig.orderPrefix).toUpperCase())
+  ) {
+    return 'orderStore';
+  }
+  if (
+    !prefix ||
+    prefix === 'SH' ||
+    site === 'shop' ||
+    site === 'ssh' ||
+    (shopSiteConfig?.orderPrefix && prefix === String(shopSiteConfig.orderPrefix).toUpperCase())
+  ) {
+    return 'orderShop';
+  }
   return null;
 };
 
@@ -208,7 +227,7 @@ export const buildOrderNumber = async (orderTypeParam = false, siteOrDomain = nu
   } else if (customPrefix && typeof customPrefix === 'string' && customPrefix.trim()) {
     prefixType = customPrefix.toUpperCase().trim();
   } else {
-    prefixType = config.sites?.shop?.orderPrefix || config.orderPrefix || 'SH';
+    prefixType = config.sites?.ssh?.orderPrefix || config.sites?.shop?.orderPrefix || config.orderPrefix || 'SH';
   }
 
   prefixType = prefixType.toUpperCase().trim();
