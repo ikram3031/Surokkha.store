@@ -22,7 +22,7 @@ export const HomePage: React.FC = () => {
   const newArrivals = products.filter((p) => !featuredIds.has(p.id)).slice(0, 4);
 
   return (
-    <div className="w-full bg-plexivia-surface">
+    <div className="w-full">
       {/* 1. FULL-BLEED HOMEPAGE HERO SLIDER (CRITICAL: 100% viewport width) */}
       <HeroSlider />
 

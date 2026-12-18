@@ -203,7 +203,7 @@ export const ProfilePage: React.FC = () => {
       .toUpperCase();
 
   return (
-    <div className="w-full bg-plexivia-surface pb-16">
+    <div className="w-full pb-16">
       <PageHeader
         kicker="Customer Account"
         title="My Profile"

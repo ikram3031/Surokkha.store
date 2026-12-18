@@ -112,7 +112,7 @@ export const HeroSlider: React.FC = () => {
       onTouchEnd={handleTouchEnd}
       aria-label="Homepage Hero Carousel"
     >
-      <div className="relative w-full h-[480px] sm:h-[540px] md:h-[600px] lg:h-[650px]">
+      <div className="relative w-full h-[60vh]">
         {slidesData.map((slide, index) => {
           const isActive = index === currentIndex;
           const imageSrc = resolveMediaUrl(slide.image);

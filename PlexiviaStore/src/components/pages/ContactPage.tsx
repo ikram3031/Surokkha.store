@@ -46,7 +46,7 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full bg-[var(--color-plexivia-surface)] pb-16">
+    <div className="w-full pb-16">
       <PageHeader
         kicker="Customer Care"
         title={`Contact ${siteConfig.name}`}

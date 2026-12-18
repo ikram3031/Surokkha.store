@@ -18,7 +18,7 @@ import { trackPageView } from './utils/analytics';
 
 // Renders the root multi-tenant storefront application shell
 const App: React.FC = () => {
-  const { activePage, fetchProducts, fetchCategories } = useStore();
+  const { activePage, fetchProducts, fetchCategories, syncRouteFromLocation } = useStore();
 
   useEffect(() => {
     fetchProducts();
@@ -26,12 +26,20 @@ const App: React.FC = () => {
   }, [fetchProducts, fetchCategories]);
 
   useEffect(() => {
+    const handlePopState = () => {
+      syncRouteFromLocation();
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [syncRouteFromLocation]);
+
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     trackPageView(activePage);
   }, [activePage]);
 
   return (
-    <div className="min-h-screen bg-[var(--color-plexivia-surface)] text-[var(--color-plexivia-white)] flex flex-col font-sans selection:bg-[var(--color-plexivia-cyan)]/30 selection:text-[var(--color-plexivia-cyan)]">
+    <div className="min-h-screen bg-[var(--color-plexivia-surface)]/70 text-[var(--color-plexivia-white)] flex flex-col font-sans selection:bg-[var(--color-plexivia-cyan)]/30 selection:text-[var(--color-plexivia-cyan)]">
       <Toast />
       <Header />
       <main className="flex-1 w-full">

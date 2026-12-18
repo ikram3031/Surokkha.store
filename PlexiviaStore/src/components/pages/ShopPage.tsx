@@ -58,7 +58,7 @@ export const ShopPage: React.FC = () => {
         matchPrice = product.price > 1800;
       }
 
-      return matchCat && matchSearch && matchPrice;
+      return product.inStock && matchCat && matchSearch && matchPrice;
     });
 
     const sorted = [...filtered];
@@ -88,7 +88,7 @@ export const ShopPage: React.FC = () => {
         ];
 
   return (
-    <div className="w-full bg-plexivia-surface pb-12 sm:pb-16">
+    <div className="w-full pb-12 sm:pb-16">
       <PageHeader
         kicker="Curated Collection"
         title="Shop All Products"

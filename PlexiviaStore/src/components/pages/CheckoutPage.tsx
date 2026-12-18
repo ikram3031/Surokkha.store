@@ -200,7 +200,7 @@ export const CheckoutPage: React.FC = () => {
 
   if (isOrdered) {
     return (
-      <div className="w-full bg-plexivia-surface pb-16">
+      <div className="w-full pb-16">
         <PageHeader
           kicker="Order Complete"
           title="Order Confirmed"
@@ -269,7 +269,7 @@ export const CheckoutPage: React.FC = () => {
   }
 
   return (
-    <div className="w-full bg-plexivia-surface pb-16">
+    <div className="w-full pb-16">
       <PageHeader
         kicker="Secure Checkout"
         title="Checkout & Shipping Details"

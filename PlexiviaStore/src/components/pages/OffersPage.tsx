@@ -8,7 +8,7 @@ export const OffersPage: React.FC = () => {
   const { navigateTo } = useStore();
 
   return (
-    <div className="w-full bg-plexivia-surface pb-16">
+    <div className="w-full pb-16">
       <PageHeader
         kicker="Curated Deals & Perks"
         title="Exclusive Store Promotions"

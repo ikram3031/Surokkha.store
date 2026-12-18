@@ -11,7 +11,7 @@ export const WishlistPage: React.FC = () => {
   const wishlistedProducts = products.filter((p) => wishlist.includes(p.id));
 
   return (
-    <div className="w-full bg-plexivia-surface pb-16">
+    <div className="w-full pb-16">
       <PageHeader
         kicker="Saved Favorites"
         title="Your Wishlist"
