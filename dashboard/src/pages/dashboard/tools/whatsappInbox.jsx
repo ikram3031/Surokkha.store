@@ -305,11 +305,11 @@ const WhatsappInbox = () => {
   }, [selectedJid]);
 
   // Starts WhatsApp session and reveals QR pairing panel
-  const handleConnect = async () => {
+  const handleConnect = async (fresh = false) => {
     setConnecting(true);
     setShowQrPanel(true);
     try {
-      const res = await apiClient.post('/api/v2/whatsapp/connect');
+      const res = await apiClient.post('/api/v2/whatsapp/connect', fresh ? { fresh: true } : {});
       if (res.data?.data) setWaStatus(res.data.data);
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to start WhatsApp session');
@@ -411,10 +411,15 @@ const WhatsappInbox = () => {
   return (
     <div className="flex flex-col h-[calc(100vh-4.5rem)] p-2 sm:p-4 gap-2.5">
       {showQrPanel && waStatus.status !== 'connected' && (
-        <div className="rounded-xl border bg-card p-4 flex flex-col sm:flex-row items-center gap-5 shrink-0">
-          <div className="flex h-44 w-44 shrink-0 items-center justify-center rounded-lg border bg-white p-2">
+        <div className="rounded-xl border bg-card p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-6 shrink-0">
+          <div className="flex h-64 w-64 sm:h-72 sm:w-72 shrink-0 items-center justify-center rounded-xl border bg-white p-3 shadow-xs">
             {waStatus.qrDataUrl ? (
-              <img src={waStatus.qrDataUrl} alt="WhatsApp Pairing QR" className="h-full w-full object-contain" />
+              <img
+                src={waStatus.qrDataUrl}
+                alt="WhatsApp Pairing QR"
+                className="h-full w-full object-contain"
+                style={{ imageRendering: 'pixelated' }}
+              />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground text-xs text-center">
                 <Loader2 className="h-6 w-6 animate-spin text-[#00a884]" />
@@ -422,7 +427,7 @@ const WhatsappInbox = () => {
               </div>
             )}
           </div>
-          <div className="space-y-2 text-sm flex-1">
+          <div className="space-y-3 text-sm flex-1">
             <div className="flex items-center gap-2">
               <WhatsAppGlyph className="h-5 w-5 text-[#00a884]" />
               <h3 className="font-semibold text-base">Link WhatsApp Business Account</h3>
@@ -431,9 +436,21 @@ const WhatsappInbox = () => {
               Open WhatsApp on your phone → Linked Devices → Link a Device → Scan this QR code.
             </p>
             {waStatus.lastError && <p className="text-xs text-destructive">{waStatus.lastError}</p>}
-            <Button size="sm" variant="outline" onClick={() => setShowQrPanel(false)}>
-              Hide QR
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={connecting}
+                onClick={() => handleConnect(true)}
+                className="gap-1.5"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${connecting ? 'animate-spin' : ''}`} />
+                Fresh QR
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setShowQrPanel(false)}>
+                Hide QR
+              </Button>
+            </div>
           </div>
         </div>
       )}
@@ -504,7 +521,7 @@ const WhatsappInbox = () => {
                 <Button
                   type="button"
                   size="sm"
-                  onClick={handleConnect}
+                  onClick={() => handleConnect(false)}
                   disabled={connecting}
                   className="h-8 px-2.5 text-xs bg-[#00a884] hover:bg-[#008f72] text-white gap-1"
                 >

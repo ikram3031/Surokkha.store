@@ -1,4 +1,5 @@
 import makeWASocket, {
+  Browsers,
   BufferJSON,
   DisconnectReason,
   fetchLatestBaileysVersion,
@@ -12,7 +13,7 @@ import { WhatsAppAuthModel } from "../../common/models/whatsappAuth.model.js";
 import { WhatsAppChatModel, WhatsAppMessageModel } from "../../common/models/whatsappMessage.model.js";
 
 const CREDS_KEY = "creds";
-const MAX_RECONNECT_ATTEMPTS = 5;
+const RECONNECT_DELAYS_MS = [5_000, 15_000, 30_000, 60_000, 300_000];
 const baileysLogger = pino({ level: "silent" });
 
 let sock = null;
@@ -293,12 +294,18 @@ const closeActiveSocket = () => {
   }
 };
 
+// Formats a millisecond delay into a short human-readable label
+const formatRetryDelay = (ms) => {
+  const sec = Math.round(ms / 1000);
+  return sec >= 60 ? `${Math.round(sec / 60)}m` : `${sec}s`;
+};
+
 // Starts or resumes the Baileys WhatsApp Web socket inside the service backend
-export const startWhatsAppSession = async ({ resetRetries = false } = {}) => {
-  if (resetRetries) {
+export const startWhatsAppSession = async ({ resetRetries = false, fresh = false } = {}) => {
+  if (resetRetries || fresh) {
     reconnectAttempts = 0;
   }
-  if (isStarting || connectionStatus === "connected") {
+  if (!fresh && (isStarting || connectionStatus === "connected")) {
     return getWhatsAppStatus();
   }
 
@@ -312,6 +319,10 @@ export const startWhatsAppSession = async ({ resetRetries = false } = {}) => {
 
   try {
     closeActiveSocket();
+
+    if (fresh) {
+      await WhatsAppAuthModel.deleteMany({});
+    }
 
     const { state, saveCreds } = await useMongoAuthState();
 
@@ -328,7 +339,9 @@ export const startWhatsAppSession = async ({ resetRetries = false } = {}) => {
       auth: state,
       logger: baileysLogger,
       printQRInTerminal: false,
-      browser: ["Surokkha Dashboard", "Chrome", "1.0.0"],
+      browser: Browsers.ubuntu("Chrome"),
+      keepAliveIntervalMs: 25_000,
+      connectTimeoutMs: 60_000,
       syncFullHistory: false,
       markOnlineOnConnect: false,
     });
@@ -345,7 +358,11 @@ export const startWhatsAppSession = async ({ resetRetries = false } = {}) => {
       if (qr) {
         try {
           reconnectAttempts = 0;
-          currentQrDataUrl = await QRCode.toDataURL(qr, { width: 280, margin: 2 });
+          currentQrDataUrl = await QRCode.toDataURL(qr, {
+            width: 512,
+            margin: 4,
+            errorCorrectionLevel: "M",
+          });
           connectionStatus = "qr";
           lastError = null;
           emitStatus();
@@ -387,27 +404,27 @@ export const startWhatsAppSession = async ({ resetRetries = false } = {}) => {
           connectionStatus = "disconnected";
           lastError = loggedOut
             ? "Logged out from WhatsApp. Scan QR again to reconnect."
-            : `WhatsApp rejected session (code ${statusCode || "unknown"}). Click Connect QR to retry.`;
+            : `WhatsApp rejected session (code ${statusCode || "unknown"}). Click Fresh QR to retry.`;
           await WhatsAppAuthModel.deleteMany({});
           emitStatus();
           logger.warn({ statusCode }, "WhatsApp auth state cleared after fatal disconnect");
-        } else if (restartRequired || reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+        } else if (restartRequired || reconnectAttempts < RECONNECT_DELAYS_MS.length) {
+          const delayMs = restartRequired ? 1000 : RECONNECT_DELAYS_MS[reconnectAttempts];
           reconnectAttempts += 1;
           connectionStatus = "connecting";
           lastError = restartRequired
             ? "Completing pairing, reconnecting..."
-            : `${errMessage} (retry ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`;
+            : `${errMessage} — retrying in ${formatRetryDelay(delayMs)} (${reconnectAttempts}/${RECONNECT_DELAYS_MS.length})`;
           emitStatus();
-          const delayMs = restartRequired ? 1000 : 5000;
           reconnectTimer = setTimeout(() => {
             void startWhatsAppSession();
           }, delayMs);
         } else {
           reconnectAttempts = 0;
           connectionStatus = "disconnected";
-          lastError = `Connection failed after ${MAX_RECONNECT_ATTEMPTS} attempts (${errMessage}). Click Connect QR to try again.`;
+          lastError = `Disconnected after ${RECONNECT_DELAYS_MS.length} reconnect attempts (${errMessage}). Click Connect to retry or Fresh QR to re-link.`;
           emitStatus();
-          logger.error({ statusCode, errMessage }, "WhatsApp reconnect limit reached");
+          logger.error({ statusCode, errMessage }, "WhatsApp reconnect schedule exhausted");
         }
       }
     });
