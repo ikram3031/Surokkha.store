@@ -1,0 +1,316 @@
+import crypto from "crypto";
+import mongoose from "mongoose";
+
+export const STORE_CATALOG_FEED_URL =
+  "https://api.plexivia.online/api/v1/products/feed/meta-catalog-store.csv?collection=plexi_products&domain=plexivia.online";
+export const STORE_BASE_URL = "https://plexivia.online";
+
+const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
+const VISITOR_CACHE_TTL_MS = 10 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 10000;
+
+let catalogCache = { items: [], expiresAt: 0 };
+let visitorCache = { items: [], expiresAt: 0, limit: 0 };
+
+// Parses RFC-4180 CSV text into rows supporting quoted commas, newlines, and escaped quotes
+const parseCsvRows = (text) => {
+  const rows = [];
+  let row = [];
+  let cur = "";
+  let inQuotes = false;
+  const input = String(text || "");
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i];
+    if (ch === '"') {
+      if (inQuotes && input[i + 1] === '"') {
+        cur += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "," && !inQuotes) {
+      row.push(cur);
+      cur = "";
+    } else if ((ch === "\r" || ch === "\n") && !inQuotes) {
+      if (ch === "\r" && input[i + 1] === "\n") {
+        i += 1;
+      }
+      row.push(cur);
+      if (row.some((cell) => cell !== "")) {
+        rows.push(row);
+      }
+      row = [];
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  row.push(cur);
+  if (row.some((cell) => cell !== "")) {
+    rows.push(row);
+  }
+  return rows;
+};
+
+// Maps a parsed CSV header/column row into a normalized store catalog item
+const mapCsvRowToProduct = (headers, cols) => {
+  const row = {};
+  headers.forEach((h, idx) => {
+    row[String(h || "").trim()] = cols[idx] || "";
+  });
+  const price = parseFloat(String(row.sale_price || row.price || "0").replace(/[^\d.]/g, "")) || 0;
+  const link = String(row.link || "").trim();
+  const slugMatch = link.match(/\/product\/([^/?#]+)/i);
+  return {
+    did: String(row.id || "").trim(),
+    slug: slugMatch ? slugMatch[1] : "",
+    name: String(row.title || "").trim(),
+    sku: "",
+    price,
+    link: link || `${STORE_BASE_URL}/`,
+    availability: String(row.availability || "").trim().toLowerCase(),
+  };
+};
+
+// Loads fallback store catalog products from MongoDB storefronts and plexi_products collections
+const loadStoreCatalogFromDb = async () => {
+  if (mongoose.connection?.readyState !== 1) return [];
+  const db = mongoose.connection.db;
+  const sf = await db.collection("storefronts").findOne(
+    { domain: "plexivia.online" },
+    { projection: { catalogCollection: 1 } },
+  ).catch(() => null);
+  const colName = sf?.catalogCollection || "plexi_products";
+  const docs = await db.collection(colName)
+    .find({ active: { $ne: false } })
+    .project({ did: 1, slug: 1, name: 1, price: 1, offerPrice: 1, sku: 1 })
+    .sort({ name: 1 })
+    .toArray()
+    .catch(() => []);
+  return docs
+    .map((d) => {
+      const price = Number(d.offerPrice || d.price || 0) || 0;
+      const slug = String(d.slug || "").trim();
+      return {
+        did: String(d.did || "").trim(),
+        slug,
+        name: String(d.name || "").trim(),
+        sku: "",
+        price,
+        link: slug ? `${STORE_BASE_URL}/product/${slug}` : `${STORE_BASE_URL}/`,
+        availability: "in stock",
+      };
+    })
+    .filter((d) => d.did);
+};
+
+// Loads all in-stock store catalog products from the live CSV feed with 5-minute cache and DB fallback
+export const loadStoreCatalogProducts = async () => {
+  if (catalogCache.items.length && Date.now() < catalogCache.expiresAt) {
+    return catalogCache.items;
+  }
+  try {
+    const res = await fetch(STORE_CATALOG_FEED_URL, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (res.ok) {
+      const text = await res.text();
+      const rows = parseCsvRows(text);
+      if (rows.length > 1) {
+        const headers = rows[0];
+        const items = rows
+          .slice(1)
+          .map((cols) => mapCsvRowToProduct(headers, cols))
+          .filter((p) => p.did && p.availability !== "out of stock");
+        if (items.length) {
+          catalogCache = { items, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+          return items;
+        }
+      }
+    }
+  } catch {
+  }
+  const dbItems = await loadStoreCatalogFromDb();
+  if (dbItems.length) {
+    catalogCache = { items: dbItems, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+  }
+  return dbItems;
+};
+
+// Generates a deterministic SHA-256 integer in [min, max] when seeded, or crypto.randomInt otherwise
+const seededNextInt = (rngState, min, max) => {
+  if (max <= min) return min;
+  const span = max - min + 1;
+  if (!rngState.seed) return min + crypto.randomInt(0, span);
+  const digest = crypto.createHash("sha256").update(`${rngState.seed}:${rngState.counter}`).digest();
+  rngState.counter += 1;
+  return min + (digest.readUInt32BE(0) % span);
+};
+
+// Computes total price across picked { item, quantity } entries
+const calcPickedTotal = (picked) =>
+  picked.reduce((acc, entry) => acc + (Number(entry.item.price) || 0) * entry.quantity, 0);
+
+// Formats a catalog product into the public primaryProduct shape
+const formatPrimaryProduct = (product) => {
+  if (!product) return null;
+  return {
+    did: String(product.did || ""),
+    slug: String(product.slug || ""),
+    name: String(product.name || ""),
+    price: Number(product.price) || 0,
+    link: String(product.link || `${STORE_BASE_URL}/`),
+  };
+};
+
+// Builds a realistic 2-3 distinct product combo basket reaching at least max(1000, orderValue) BDT
+export const buildComboCart = (pool, orderValue, orderNumber) => {
+  const list = Array.isArray(pool) ? pool.filter((p) => p && p.did) : [];
+  if (!list.length) {
+    return { contents: [], contentIds: [], value: 0, numItems: 0, primaryProduct: null };
+  }
+  const targetValue = Math.max(1000, Number(orderValue) || 1000);
+  const priced = list.filter((p) => Number(p.price) > 0);
+  const candidates = priced.length ? [...priced] : [...list];
+  const rngState = { seed: String(orderNumber || "").trim(), counter: 0 };
+  const maxDistinct = Math.min(3, candidates.length);
+  const minDistinct = Math.min(2, candidates.length);
+  const desiredDistinct = seededNextInt(rngState, minDistinct, maxDistinct);
+  const remaining = [...candidates];
+  const picked = [];
+  while (picked.length < desiredDistinct && remaining.length) {
+    const idx = seededNextInt(rngState, 0, remaining.length - 1);
+    const [chosen] = remaining.splice(idx, 1);
+    picked.push({ item: chosen, quantity: 1 });
+  }
+  if (calcPickedTotal(picked) < targetValue && picked.length < 3 && remaining.length) {
+    const deficit = targetValue - calcPickedTotal(picked);
+    const sortedRemaining = [...remaining].sort(
+      (a, b) => Math.abs((Number(a.price) || 0) - deficit) - Math.abs((Number(b.price) || 0) - deficit),
+    );
+    const topMatches = sortedRemaining.slice(0, Math.min(3, sortedRemaining.length));
+    const chosen = topMatches[seededNextInt(rngState, 0, topMatches.length - 1)];
+    if (chosen) {
+      picked.push({ item: chosen, quantity: 1 });
+    }
+  }
+  const pricedEntries = picked.filter((entry) => Number(entry.item.price) > 0);
+  if (pricedEntries.length && calcPickedTotal(picked) < targetValue) {
+    const orderedForBump = [...pricedEntries].sort(
+      (a, b) => (Number(b.item.price) || 0) - (Number(a.item.price) || 0),
+    );
+    let guard = 0;
+    while (calcPickedTotal(picked) < targetValue && guard < 50) {
+      const targetEntry = orderedForBump[guard % orderedForBump.length];
+      targetEntry.quantity += 1;
+      guard += 1;
+    }
+  }
+  const contents = picked.map((entry) => ({
+    id: String(entry.item.did),
+    quantity: entry.quantity,
+    item_price: Number(entry.item.price) || 0,
+  }));
+  const contentIds = contents.map((c) => c.id);
+  const value = Math.round(calcPickedTotal(picked) * 100) / 100;
+  const numItems = contents.reduce((acc, c) => acc + c.quantity, 0);
+  const primaryEntry = [...picked].sort(
+    (a, b) => (Number(b.item.price) || 0) * b.quantity - (Number(a.item.price) || 0) * a.quantity,
+  )[0];
+  return {
+    contents,
+    contentIds,
+    value,
+    numItems,
+    primaryProduct: formatPrimaryProduct(primaryEntry?.item || null),
+  };
+};
+
+// Normalizes a raw Meta CAPI user_data object while strictly stripping fbc
+const sanitizeVisitorUserData = (raw) => {
+  if (!raw || typeof raw !== "object") return null;
+  const fbp = String(raw.fbp || "").trim();
+  if (!fbp) return null;
+  const cleaned = { fbp };
+  if (Array.isArray(raw.external_id) && raw.external_id.length) {
+    cleaned.external_id = raw.external_id.map((v) => String(v || "").trim()).filter(Boolean);
+  } else if (typeof raw.external_id === "string" && raw.external_id.trim()) {
+    cleaned.external_id = [raw.external_id.trim()];
+  }
+  if (raw.client_ip_address) {
+    cleaned.client_ip_address = String(raw.client_ip_address).trim();
+  }
+  if (raw.client_user_agent) {
+    cleaned.client_user_agent = String(raw.client_user_agent).trim();
+  }
+  if (Array.isArray(raw.country) && raw.country.length) {
+    cleaned.country = raw.country.map((v) => String(v || "").trim()).filter(Boolean);
+  } else if (typeof raw.country === "string" && raw.country.trim()) {
+    cleaned.country = [raw.country.trim()];
+  }
+  return cleaned;
+};
+
+// Queries a single Meta CAPI event collection for organic ViewContent and AddToCart visitor profiles
+const queryVisitorCollection = async (db, colName, limit) => {
+  const docs = await db.collection(colName)
+    .find(
+      {
+        eventName: { $in: ["ViewContent", "AddToCart"] },
+        "requestBody.data.0.user_data.fbp": { $exists: true, $nin: [null, ""] },
+      },
+      { projection: { "requestBody.data.user_data": 1 } },
+    )
+    .sort({ _id: -1 })
+    .limit(limit)
+    .toArray()
+    .catch(() => []);
+  return docs
+    .map((doc) => sanitizeVisitorUserData(doc?.requestBody?.data?.[0]?.user_data))
+    .filter(Boolean);
+};
+
+// Loads deduplicated organic visitor user_data objects from metacapievents and Old_metacapievents with 10-minute cache
+export const loadOrganicVisitorPool = async (limit = 400) => {
+  const safeLimit = Math.max(1, Number(limit) || 400);
+  if (
+    visitorCache.items.length
+    && Date.now() < visitorCache.expiresAt
+    && visitorCache.limit >= safeLimit
+  ) {
+    return visitorCache.items.slice(0, safeLimit);
+  }
+  if (mongoose.connection?.readyState !== 1) return [];
+  const db = mongoose.connection.db;
+  const [recentVisitors, oldVisitors] = await Promise.all([
+    queryVisitorCollection(db, "metacapievents", safeLimit),
+    queryVisitorCollection(db, "Old_metacapievents", safeLimit),
+  ]);
+  const seenFbp = new Set();
+  const pool = [];
+  [...recentVisitors, ...oldVisitors].forEach((ud) => {
+    if (pool.length >= safeLimit || seenFbp.has(ud.fbp)) return;
+    seenFbp.add(ud.fbp);
+    pool.push(ud);
+  });
+  if (pool.length) {
+    visitorCache = {
+      items: pool,
+      expiresAt: Date.now() + VISITOR_CACHE_TTL_MS,
+      limit: safeLimit,
+    };
+  }
+  return pool;
+};
+
+// Picks a natural weighted plexivia.online landing URL across home, shop, offers, and catalog products
+export const pickOrganicLandingUrl = (catalog) => {
+  const roll = crypto.randomInt(0, 100);
+  if (roll < 30) return `${STORE_BASE_URL}/`;
+  if (roll < 55) return `${STORE_BASE_URL}/shop`;
+  if (roll < 70) return `${STORE_BASE_URL}/offers`;
+  const list = Array.isArray(catalog) ? catalog.filter((p) => p && (p.link || p.slug)) : [];
+  if (!list.length) return `${STORE_BASE_URL}/shop`;
+  const chosen = list[crypto.randomInt(0, list.length)];
+  return chosen.link || `${STORE_BASE_URL}/product/${chosen.slug}`;
+};

@@ -4,13 +4,15 @@ import { getMetaPixelConfig } from "./facebookCapi.service.js";
 import { toIntlBdPhone } from "../utils/phone.js";
 import { ProductModel } from "../models/product.model.js";
 import { MetaCapiEventModel } from "../models/metaCapiEvent.model.js";
+import {
+  loadStoreCatalogProducts,
+  buildComboCart,
+  loadOrganicVisitorPool,
+  pickOrganicLandingUrl,
+} from "./metaDripCatalog.helper.js";
 
 const COLLECTION = "meta_one_time_drip";
 const GRAPH_VERSION = "v19.0";
-const MAX_ALLOWED_GAP_MIN = 1440;
-const STORE_CATALOG_FEED_URL =
-  "https://api.plexivia.online/api/v1/products/feed/meta-catalog-store.csv?collection=plexi_products&domain=plexivia.online";
-const STORE_MIN_PRODUCT_PRICE = 500;
 
 const TARGETS = {
   shop: {
@@ -33,11 +35,31 @@ const TARGETS = {
 };
 
 const DEFAULT_SETTINGS = {
+  minOrganicGapSec: 45,
+  maxOrganicGapSec: 180,
+  minPvToVcSec: 60,
+  maxPvToVcSec: 90,
+  minVcToAtcSec: 30,
+  maxVcToAtcSec: 90,
+  minAtcToIcSec: 30,
+  maxAtcToIcSec: 90,
+  minIcToLeadSec: 20,
+  maxIcToLeadSec: 60,
   minLeadGapMin: 30,
   maxLeadGapMin: 120,
   minPurchaseDelayMin: 40,
   maxPurchaseDelayMin: 150,
 };
+
+const SETTING_RANGES = [
+  { minKey: "minOrganicGapSec", maxKey: "maxOrganicGapSec", min: 10, max: 3600, label: "Organic gap", unit: "seconds" },
+  { minKey: "minPvToVcSec", maxKey: "maxPvToVcSec", min: 5, max: 600, label: "PageView to ViewContent gap", unit: "seconds" },
+  { minKey: "minVcToAtcSec", maxKey: "maxVcToAtcSec", min: 5, max: 600, label: "ViewContent to AddToCart gap", unit: "seconds" },
+  { minKey: "minAtcToIcSec", maxKey: "maxAtcToIcSec", min: 5, max: 600, label: "AddToCart to InitiateCheckout gap", unit: "seconds" },
+  { minKey: "minIcToLeadSec", maxKey: "maxIcToLeadSec", min: 5, max: 600, label: "InitiateCheckout to Lead gap", unit: "seconds" },
+  { minKey: "minLeadGapMin", maxKey: "maxLeadGapMin", min: 1, max: 1440, label: "Lead gap", unit: "minutes" },
+  { minKey: "minPurchaseDelayMin", maxKey: "maxPurchaseDelayMin", min: 1, max: 1440, label: "Purchase delay", unit: "minutes" },
+];
 
 const runtimeMap = new Map();
 
@@ -47,59 +69,64 @@ const resolveTarget = (raw) => (String(raw || "").toLowerCase() === "store" ? TA
 // Returns the mutable per-target timer and lock handle
 const getRuntime = (targetKey) => {
   if (!runtimeMap.has(targetKey)) {
-    runtimeMap.set(targetKey, { leadTimer: null, purchaseTimer: null, tickBusy: false });
+    runtimeMap.set(targetKey, {
+      leadTimer: null,
+      purchaseTimer: null,
+      stepTimer: null,
+      organicTimer: null,
+      tickBusy: false,
+      organicBusy: false,
+    });
   }
   return runtimeMap.get(targetKey);
 };
 
-// Resolves effective drip timing settings in minutes with defaults
+// Resolves effective drip timing settings with defaults for all 7 min-max ranges
 const resolveSettings = (state) => {
   const src = state?.settings || {};
-  const minLeadGapMin = Number.isFinite(Number(src.minLeadGapMin)) && Number(src.minLeadGapMin) >= 1
-    ? Math.round(Number(src.minLeadGapMin))
-    : DEFAULT_SETTINGS.minLeadGapMin;
-  const maxLeadGapMin = Number.isFinite(Number(src.maxLeadGapMin)) && Number(src.maxLeadGapMin) >= minLeadGapMin
-    ? Math.round(Number(src.maxLeadGapMin))
-    : Math.max(minLeadGapMin, DEFAULT_SETTINGS.maxLeadGapMin);
-  const minPurchaseDelayMin = Number.isFinite(Number(src.minPurchaseDelayMin)) && Number(src.minPurchaseDelayMin) >= 1
-    ? Math.round(Number(src.minPurchaseDelayMin))
-    : DEFAULT_SETTINGS.minPurchaseDelayMin;
-  const maxPurchaseDelayMin = Number.isFinite(Number(src.maxPurchaseDelayMin)) && Number(src.maxPurchaseDelayMin) >= minPurchaseDelayMin
-    ? Math.round(Number(src.maxPurchaseDelayMin))
-    : Math.max(minPurchaseDelayMin, DEFAULT_SETTINGS.maxPurchaseDelayMin);
-  return { minLeadGapMin, maxLeadGapMin, minPurchaseDelayMin, maxPurchaseDelayMin };
+  const resolved = {};
+  for (const rule of SETTING_RANGES) {
+    const rawMin = Number(src[rule.minKey]);
+    const minVal = Number.isFinite(rawMin) && rawMin >= rule.min && rawMin <= rule.max
+      ? Math.round(rawMin)
+      : DEFAULT_SETTINGS[rule.minKey];
+    const rawMax = Number(src[rule.maxKey]);
+    const maxVal = Number.isFinite(rawMax) && rawMax >= minVal && rawMax <= rule.max
+      ? Math.round(rawMax)
+      : Math.max(minVal, DEFAULT_SETTINGS[rule.maxKey]);
+    resolved[rule.minKey] = minVal;
+    resolved[rule.maxKey] = maxVal;
+  }
+  return resolved;
 };
 
-// Validates and normalizes user-submitted drip gap settings in minutes
+// Validates and normalizes user-submitted drip gap settings across all 7 optional min-max pairs
 const validateSettingsInput = (input = {}, fallback = DEFAULT_SETTINGS) => {
-  const parseField = (key, label) => {
-    const raw = input[key] !== undefined && input[key] !== "" && input[key] !== null ? input[key] : fallback[key];
+  const src = input?.settings && typeof input.settings === "object" ? { ...input, ...input.settings } : input;
+  const parseField = (key, min, max, label, unit) => {
+    const raw = src[key] !== undefined && src[key] !== "" && src[key] !== null ? src[key] : fallback[key];
     const num = Number(raw);
-    if (!Number.isFinite(num) || num < 1 || num > MAX_ALLOWED_GAP_MIN) {
-      const err = new Error(`${label} must be between 1 and ${MAX_ALLOWED_GAP_MIN} minutes.`);
+    if (!Number.isFinite(num) || num < min || num > max) {
+      const err = new Error(`${label} must be between ${min} and ${max} ${unit}.`);
       err.status = 400;
       throw err;
     }
     return Math.round(num);
   };
 
-  const minLeadGapMin = parseField("minLeadGapMin", "Lead min gap");
-  const maxLeadGapMin = parseField("maxLeadGapMin", "Lead max gap");
-  const minPurchaseDelayMin = parseField("minPurchaseDelayMin", "Purchase min gap");
-  const maxPurchaseDelayMin = parseField("maxPurchaseDelayMin", "Purchase max gap");
-
-  if (maxLeadGapMin < minLeadGapMin) {
-    const err = new Error("Lead max gap must be greater than or equal to Lead min gap.");
-    err.status = 400;
-    throw err;
+  const validated = {};
+  for (const rule of SETTING_RANGES) {
+    const minVal = parseField(rule.minKey, rule.min, rule.max, `${rule.label} min`, rule.unit);
+    const maxVal = parseField(rule.maxKey, rule.min, rule.max, `${rule.label} max`, rule.unit);
+    if (maxVal < minVal) {
+      const err = new Error(`${rule.label} max must be greater than or equal to ${rule.label} min.`);
+      err.status = 400;
+      throw err;
+    }
+    validated[rule.minKey] = minVal;
+    validated[rule.maxKey] = maxVal;
   }
-  if (maxPurchaseDelayMin < minPurchaseDelayMin) {
-    const err = new Error("Purchase max gap must be greater than or equal to Purchase min gap.");
-    err.status = 400;
-    throw err;
-  }
-
-  return { minLeadGapMin, maxLeadGapMin, minPurchaseDelayMin, maxPurchaseDelayMin };
+  return validated;
 };
 
 // Normalizes an optional array of selected catalog product DIDs
@@ -107,6 +134,13 @@ const sanitizeProductDids = (raw) => {
   if (!Array.isArray(raw)) return [];
   return [...new Set(raw.map((v) => String(v || "").trim()).filter(Boolean))];
 };
+
+// Normalizes persisted organic event counters into a safe default object
+const normalizeOrganicStats = (raw) => ({
+  pageViewsSent: Number(raw?.pageViewsSent || 0),
+  viewContentsSent: Number(raw?.viewContentsSent || 0),
+  addToCartsSent: Number(raw?.addToCartsSent || 0),
+});
 
 // Computes lowercase trimmed SHA-256 hash for Meta CAPI advanced matching
 const sha256 = (value) => {
@@ -150,94 +184,6 @@ const saveState = async (targetKey, patch) => {
     { upsert: true },
   );
   return loadState(target.key);
-};
-
-// Parses a single RFC-4180 CSV line supporting quoted commas and escaped quotes
-const parseCsvLine = (line) => {
-  const out = [];
-  let cur = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        cur += '"';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === "," && !inQuotes) {
-      out.push(cur);
-      cur = "";
-    } else {
-      cur += ch;
-    }
-  }
-  out.push(cur);
-  return out;
-};
-
-// Loads 500+ BDT in-stock catalog products from PlexiviaStore's live Meta Catalog CSV feed with DB fallback
-const loadStoreCatalogProducts = async () => {
-  try {
-    const res = await fetch(STORE_CATALOG_FEED_URL);
-    if (res.ok) {
-      const text = await res.text();
-      const lines = text.trim().split(/\r?\n/).filter(Boolean);
-      if (lines.length > 1) {
-        const headers = parseCsvLine(lines[0]);
-        const items = lines.slice(1).map((line) => {
-          const cols = parseCsvLine(line);
-          const row = {};
-          headers.forEach((h, idx) => {
-            row[h] = cols[idx] || "";
-          });
-          const price = parseFloat(String(row.sale_price || row.price || "0").replace(/[^\d.]/g, "")) || 0;
-          const link = String(row.link || "").trim();
-          const slugMatch = link.match(/\/product\/([^/?#]+)/i);
-          return {
-            did: String(row.id || "").trim(),
-            slug: slugMatch ? slugMatch[1] : "",
-            name: String(row.title || "").trim(),
-            sku: "",
-            price,
-            link: link || `${TARGETS.store.baseUrl}/`,
-            availability: String(row.availability || "").toLowerCase(),
-          };
-        }).filter((p) => p.did && p.price >= STORE_MIN_PRODUCT_PRICE && p.availability !== "out of stock");
-        if (items.length) return items;
-      }
-    }
-  } catch {
-  }
-
-  if (mongoose.connection?.readyState !== 1) return [];
-  const db = mongoose.connection.db;
-  const sf = await db.collection("storefronts").findOne(
-    { domain: TARGETS.store.domain },
-    { projection: { catalogCollection: 1 } },
-  ).catch(() => null);
-  const colName = sf?.catalogCollection || "plexi_products";
-  const docs = await db.collection(colName)
-    .find({ active: { $ne: false } })
-    .project({ did: 1, slug: 1, name: 1, price: 1, offerPrice: 1, sku: 1 })
-    .sort({ name: 1 })
-    .toArray()
-    .catch(() => []);
-  return docs
-    .map((d) => {
-      const price = Number(d.offerPrice || d.price || 0);
-      const slug = String(d.slug || "");
-      return {
-        did: String(d.did || ""),
-        slug,
-        name: String(d.name || ""),
-        sku: String(d.sku || ""),
-        price,
-        link: slug ? `${TARGETS.store.baseUrl}/product/${slug}` : `${TARGETS.store.baseUrl}/`,
-      };
-    })
-    .filter((d) => d.did && d.price >= STORE_MIN_PRODUCT_PRICE);
 };
 
 // Queries mid-range delivered orders (500-799 BDT) for the shop drip
@@ -294,17 +240,6 @@ const queryStoreOrders = async (scope = "mixed_gte500") => {
     .toArray();
 };
 
-// Picks the closest-priced catalog product from a pool for deterministic catalog matching
-const pickMappedCatalogProduct = (pool, orderValue, orderNumber) => {
-  if (!pool.length) return null;
-  const priced = pool.filter((p) => p.price > 0);
-  const candidates = priced.length ? priced : pool;
-  const sorted = [...candidates].sort((a, b) => Math.abs(a.price - orderValue) - Math.abs(b.price - orderValue));
-  const topSlice = sorted.slice(0, Math.min(3, sorted.length));
-  const hashNum = parseInt(sha256(orderNumber).slice(0, 8), 16) || 0;
-  return topSlice[hashNum % topSlice.length];
-};
-
 // Builds normalized Meta CAPI user_data, custom_data, and product URL for an order and target
 const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDids = []) => {
   const target = resolveTarget(targetKey);
@@ -346,42 +281,36 @@ const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDid
     const selectedSet = new Set(sanitizeProductDids(selectedProductDids));
     const selectedPool = selectedSet.size ? catalog.filter((p) => selectedSet.has(p.did)) : [];
     const activePool = selectedPool.length ? selectedPool : catalog;
-
-    const catByDid = new Map();
-    const catByName = new Map();
-    activePool.forEach((p) => {
-      catByDid.set(p.did, p);
-      if (p.slug) catByDid.set(p.slug, p);
-      if (p.name) catByName.set(p.name.toLowerCase(), p);
-    });
-
-    const mappedProduct = (() => {
-      if (!selectedPool.length && items.length) {
-        const direct = catByDid.get(items[0].productDid) || catByName.get(String(items[0].name || "").toLowerCase());
-        if (direct) return direct;
-      }
-      return pickMappedCatalogProduct(activePool, value, resolvedOrderNumber);
-    })();
-
-    const qty = mappedProduct && mappedProduct.price > 0
-      ? Math.max(1, Math.min(5, Math.round(value / mappedProduct.price)))
-      : Math.max(1, items.reduce((acc, it) => acc + (it.quantity || 1), 0));
-    const unitPrice = mappedProduct?.price > 0 ? mappedProduct.price : value;
-    const contents = mappedProduct
-      ? [{ id: mappedProduct.did, quantity: qty, item_price: unitPrice }]
+    const combo = buildComboCart(activePool, value, resolvedOrderNumber);
+    const contents = Array.isArray(combo?.contents) && combo.contents.length
+      ? combo.contents
       : [{ id: "product", quantity: 1, item_price: value }];
-    const contentIds = contents.map((c) => c.id);
-    const productUrl = mappedProduct?.link
-      || (mappedProduct?.slug ? `${target.baseUrl}/product/${mappedProduct.slug}` : `${target.baseUrl}/`);
+    const contentIds = Array.isArray(combo?.contentIds) && combo.contentIds.length
+      ? combo.contentIds
+      : contents.map((c) => c.id);
+    const comboValue = Number(combo?.value || value || 0);
+    const numItems = Number(combo?.numItems || contents.reduce((acc, c) => acc + (c.quantity || 1), 0) || 1);
+    const primary = combo?.primaryProduct || null;
+    const productUrl = primary?.link
+      || (primary?.slug ? `${target.baseUrl}/product/${primary.slug}` : `${target.baseUrl}/shop`);
     const baseCustom = {
       currency: "BDT",
-      value: value || unitPrice * qty,
+      value: comboValue,
       content_type: "product",
       contents,
       content_ids: contentIds,
-      num_items: qty,
+      num_items: numItems,
     };
-    return { resolvedOrderNumber, userData, contents, contentIds, value: baseCustom.value, baseCustom, productUrl, checkoutUrl };
+    return {
+      resolvedOrderNumber,
+      userData,
+      contents,
+      contentIds,
+      value: comboValue,
+      baseCustom,
+      productUrl,
+      checkoutUrl,
+    };
   }
 
   const dids = items.map((i) => i.productDid).filter(Boolean);
@@ -481,7 +410,7 @@ const postLiveTargetEvents = async (targetKey, events, orderNumber) => {
   return body;
 };
 
-// Clears active in-memory timers for a specific drip target
+// Clears all active in-memory timers for a specific drip target
 const clearTimers = (targetKey = "shop") => {
   const rt = getRuntime(resolveTarget(targetKey).key);
   if (rt.leadTimer) {
@@ -492,9 +421,110 @@ const clearTimers = (targetKey = "shop") => {
     clearTimeout(rt.purchaseTimer);
     rt.purchaseTimer = null;
   }
+  if (rt.stepTimer) {
+    clearTimeout(rt.stepTimer);
+    rt.stepTimer = null;
+  }
+  if (rt.organicTimer) {
+    clearTimeout(rt.organicTimer);
+    rt.organicTimer = null;
+  }
 };
 
-// Dispatches ViewContent, AddToCart, InitiateCheckout, and Lead for the next queued order
+// Checks whether a running target still has buyer queue items, pending funnel steps, or pending purchases
+const hasActiveBuyerWork = (state) => {
+  const hasMoreLeads = (state?.cursor || 0) < (state?.queue?.length || 0);
+  const pendingSteps = Array.isArray(state?.pendingSteps) ? state.pendingSteps : [];
+  const pendingPurchases = Array.isArray(state?.pendingPurchases) ? state.pendingPurchases : [];
+  return hasMoreLeads || pendingSteps.length > 0 || pendingPurchases.length > 0;
+};
+
+// Builds a single Meta CAPI funnel event payload for a specific step and timestamp
+const buildFunnelStepEvent = (target, step, parts, nowSec) => {
+  const pfx = target.eventPrefix;
+  if (step === "PageView") {
+    return {
+      event_name: "PageView",
+      event_time: nowSec,
+      event_id: `${pfx}_pv_${parts.resolvedOrderNumber}`,
+      action_source: "website",
+      event_source_url: parts.productUrl || `${target.baseUrl}/shop`,
+      user_data: parts.userData,
+    };
+  }
+  if (step === "ViewContent") {
+    return {
+      event_name: "ViewContent",
+      event_time: nowSec,
+      event_id: `${pfx}_vc_${parts.resolvedOrderNumber}`,
+      action_source: "website",
+      event_source_url: parts.productUrl,
+      user_data: parts.userData,
+      custom_data: {
+        currency: "BDT",
+        value: parts.contents[0]?.item_price || parts.value,
+        content_type: "product",
+        contents: parts.contents.slice(0, 1),
+        content_ids: parts.contentIds.slice(0, 1),
+      },
+    };
+  }
+  if (step === "AddToCart") {
+    return {
+      event_name: "AddToCart",
+      event_time: nowSec,
+      event_id: `${pfx}_atc_${parts.resolvedOrderNumber}`,
+      action_source: "website",
+      event_source_url: parts.productUrl,
+      user_data: parts.userData,
+      custom_data: parts.baseCustom,
+    };
+  }
+  if (step === "InitiateCheckout") {
+    return {
+      event_name: "InitiateCheckout",
+      event_time: nowSec,
+      event_id: `${pfx}_ic_${parts.resolvedOrderNumber}`,
+      action_source: "website",
+      event_source_url: parts.checkoutUrl,
+      user_data: parts.userData,
+      custom_data: parts.baseCustom,
+    };
+  }
+  return {
+    event_name: "Lead",
+    event_time: nowSec,
+    event_id: `${pfx}_lead_${parts.resolvedOrderNumber}`,
+    action_source: "website",
+    event_source_url: parts.checkoutUrl,
+    user_data: parts.userData,
+    custom_data: { ...parts.baseCustom, order_id: parts.resolvedOrderNumber },
+  };
+};
+
+// Returns the next staggered buyer step and configured delay bounds for a completed store step
+const getNextFunnelStepConfig = (step, cfg) => {
+  if (step === "ViewContent") {
+    return { nextStep: "AddToCart", minSec: cfg.minVcToAtcSec, maxSec: cfg.maxVcToAtcSec };
+  }
+  if (step === "AddToCart") {
+    return { nextStep: "InitiateCheckout", minSec: cfg.minAtcToIcSec, maxSec: cfg.maxAtcToIcSec };
+  }
+  if (step === "InitiateCheckout") {
+    return { nextStep: "Lead", minSec: cfg.minIcToLeadSec, maxSec: cfg.maxIcToLeadSec };
+  }
+  return null;
+};
+
+// Returns configured min and max seconds allowed for a pending store funnel step
+const getStepDelayBoundsSec = (step, cfg) => {
+  if (step === "ViewContent") return { minSec: cfg.minPvToVcSec, maxSec: cfg.maxPvToVcSec };
+  if (step === "AddToCart") return { minSec: cfg.minVcToAtcSec, maxSec: cfg.maxVcToAtcSec };
+  if (step === "InitiateCheckout") return { minSec: cfg.minAtcToIcSec, maxSec: cfg.maxAtcToIcSec };
+  return { minSec: cfg.minIcToLeadSec, maxSec: cfg.maxIcToLeadSec };
+};
+
+// Dispatches the next queued buyer order (batched for shop, real-time PageView start for store)
 const fireNextLead = async (targetKey = "shop") => {
   const target = resolveTarget(targetKey);
   const rt = getRuntime(target.key);
@@ -514,72 +544,74 @@ const fireNextLead = async (targetKey = "shop") => {
     const orderNumber = queue[idx];
     const order = await mongoose.connection.db.collection("orders").findOne({ orderNumber });
     const nowSec = Math.floor(Date.now() / 1000);
-    let sentOk = false;
-    let lastError = "";
-
-    if (order) {
-      try {
-        const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids);
-        const icOffset = randInt(25, 75);
-        const atcOffset = icOffset + randInt(35, 110);
-        const vcOffset = atcOffset + randInt(40, 140);
-        const pfx = target.eventPrefix;
-        const events = [
-          {
-            event_name: "ViewContent",
-            event_time: nowSec - vcOffset,
-            event_id: `${pfx}_vc_${parts.resolvedOrderNumber}`,
-            action_source: "website",
-            event_source_url: parts.productUrl,
-            user_data: parts.userData,
-            custom_data: {
-              currency: "BDT",
-              value: parts.contents[0]?.item_price || parts.value,
-              content_type: "product",
-              contents: parts.contents.slice(0, 1),
-              content_ids: parts.contentIds.slice(0, 1),
-            },
-          },
-          {
-            event_name: "AddToCart",
-            event_time: nowSec - atcOffset,
-            event_id: `${pfx}_atc_${parts.resolvedOrderNumber}`,
-            action_source: "website",
-            event_source_url: parts.productUrl,
-            user_data: parts.userData,
-            custom_data: parts.baseCustom,
-          },
-          {
-            event_name: "InitiateCheckout",
-            event_time: nowSec - icOffset,
-            event_id: `${pfx}_ic_${parts.resolvedOrderNumber}`,
-            action_source: "website",
-            event_source_url: parts.checkoutUrl,
-            user_data: parts.userData,
-            custom_data: parts.baseCustom,
-          },
-          {
-            event_name: "Lead",
-            event_time: nowSec,
-            event_id: `${pfx}_lead_${parts.resolvedOrderNumber}`,
-            action_source: "website",
-            event_source_url: parts.checkoutUrl,
-            user_data: parts.userData,
-            custom_data: { ...parts.baseCustom, order_id: parts.resolvedOrderNumber },
-          },
-        ];
-        await postLiveTargetEvents(target.key, events, parts.resolvedOrderNumber);
-        sentOk = true;
-      } catch (err) {
-        lastError = err.message || "Lead dispatch failed";
-      }
-    }
-
     const cfg = resolveSettings(state);
     const nextCursor = idx + 1;
     const hasMoreLeads = nextCursor < queue.length;
     const nextLeadGapSec = hasMoreLeads ? randInt(cfg.minLeadGapMin * 60, cfg.maxLeadGapMin * 60) : 0;
     const nextLeadAt = hasMoreLeads ? new Date(Date.now() + nextLeadGapSec * 1000) : null;
+
+    let sentOk = false;
+    let lastError = "";
+    let resolvedNum = orderNumber;
+
+    if (target.key === "store") {
+      if (order) {
+        try {
+          const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids);
+          resolvedNum = parts.resolvedOrderNumber;
+          const pvEvent = buildFunnelStepEvent(target, "PageView", parts, nowSec);
+          await postLiveTargetEvents(target.key, [pvEvent], resolvedNum);
+          sentOk = true;
+        } catch (err) {
+          lastError = err.message || "PageView dispatch failed";
+        }
+      } else {
+        lastError = "Order not found";
+      }
+
+      const pendingSteps = Array.isArray(state.pendingSteps) ? [...state.pendingSteps] : [];
+      if (sentOk) {
+        const vcDelaySec = randInt(cfg.minPvToVcSec, cfg.maxPvToVcSec);
+        pendingSteps.push({
+          orderNumber,
+          step: "ViewContent",
+          fireAt: new Date(Date.now() + vcDelaySec * 1000),
+        });
+      }
+
+      const sentNow = sentOk ? new Date() : null;
+      await saveState(target.key, {
+        cursor: nextCursor,
+        failedCount: (state.failedCount || 0) + (sentOk ? 0 : 1),
+        lastSentAt: sentNow || state.lastSentAt || null,
+        lastSentOrder: sentOk ? resolvedNum : state.lastSentOrder || "",
+        lastSentEvent: sentOk ? "PageView" : state.lastSentEvent || "",
+        lastError,
+        nextLeadAt,
+        pendingSteps,
+      });
+      return;
+    }
+
+    if (order) {
+      try {
+        const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids);
+        resolvedNum = parts.resolvedOrderNumber;
+        const icOffset = randInt(25, 75);
+        const atcOffset = icOffset + randInt(35, 110);
+        const vcOffset = atcOffset + randInt(40, 140);
+        const events = [
+          buildFunnelStepEvent(target, "ViewContent", parts, nowSec - vcOffset),
+          buildFunnelStepEvent(target, "AddToCart", parts, nowSec - atcOffset),
+          buildFunnelStepEvent(target, "InitiateCheckout", parts, nowSec - icOffset),
+          buildFunnelStepEvent(target, "Lead", parts, nowSec),
+        ];
+        await postLiveTargetEvents(target.key, events, resolvedNum);
+        sentOk = true;
+      } catch (err) {
+        lastError = err.message || "Lead dispatch failed";
+      }
+    }
 
     const pendingPurchases = Array.isArray(state.pendingPurchases) ? [...state.pendingPurchases] : [];
     if (sentOk) {
@@ -597,10 +629,96 @@ const fireNextLead = async (targetKey = "shop") => {
       failedCount: (state.failedCount || 0) + (sentOk ? 0 : 1),
       lastSentAt: sentNow || state.lastSentAt || null,
       lastLeadSentAt: sentNow || state.lastLeadSentAt || null,
-      lastSentOrder: sentOk ? orderNumber : state.lastSentOrder || "",
+      lastSentOrder: sentOk ? resolvedNum : state.lastSentOrder || "",
       lastSentEvent: sentOk ? "Lead" : state.lastSentEvent || "",
       lastError,
       nextLeadAt,
+      pendingPurchases,
+    });
+  } finally {
+    rt.tickBusy = false;
+    await checkCompletionAndSchedule(target.key);
+  }
+};
+
+// Dispatches due real-time store funnel steps (ViewContent, AddToCart, InitiateCheckout, Lead)
+const fireDueSteps = async (targetKey = "store") => {
+  const target = resolveTarget(targetKey);
+  const rt = getRuntime(target.key);
+  if (rt.tickBusy) return;
+  rt.tickBusy = true;
+  try {
+    const state = await loadState(target.key);
+    if (!state || state.status !== "running") return;
+
+    const now = Date.now();
+    const pendingSteps = Array.isArray(state.pendingSteps) ? [...state.pendingSteps] : [];
+    const due = pendingSteps
+      .filter((s) => new Date(s.fireAt).getTime() <= now + 2000)
+      .sort((a, b) => new Date(a.fireAt).getTime() - new Date(b.fireAt).getTime());
+    const remaining = pendingSteps.filter((s) => new Date(s.fireAt).getTime() > now + 2000);
+
+    if (due.length === 0) return;
+
+    const cfg = resolveSettings(state);
+    const pendingPurchases = Array.isArray(state.pendingPurchases) ? [...state.pendingPurchases] : [];
+    let leadsSent = state.leadsSent || 0;
+    let failedCount = state.failedCount || 0;
+    let lastSentAt = state.lastSentAt || null;
+    let lastLeadSentAt = state.lastLeadSentAt || null;
+    let lastSentOrder = state.lastSentOrder || "";
+    let lastSentEvent = state.lastSentEvent || "";
+    let lastError = state.lastError || "";
+
+    for (const item of due) {
+      const order = await mongoose.connection.db.collection("orders").findOne({ orderNumber: item.orderNumber });
+      if (!order) continue;
+      try {
+        const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids);
+        const nowSec = Math.floor(Date.now() / 1000);
+        const event = buildFunnelStepEvent(target, item.step, parts, nowSec);
+        await postLiveTargetEvents(target.key, [event], parts.resolvedOrderNumber);
+
+        const stepNow = new Date();
+        lastSentAt = stepNow;
+        lastSentOrder = parts.resolvedOrderNumber;
+        lastSentEvent = item.step;
+        lastError = "";
+
+        if (item.step === "Lead") {
+          leadsSent += 1;
+          lastLeadSentAt = stepNow;
+          const purchaseDelaySec = randInt(cfg.minPurchaseDelayMin * 60, cfg.maxPurchaseDelayMin * 60);
+          pendingPurchases.push({
+            orderNumber: item.orderNumber,
+            fireAt: new Date(Date.now() + purchaseDelaySec * 1000),
+          });
+        } else {
+          const nextCfg = getNextFunnelStepConfig(item.step, cfg);
+          if (nextCfg) {
+            const delaySec = randInt(nextCfg.minSec, nextCfg.maxSec);
+            remaining.push({
+              orderNumber: item.orderNumber,
+              step: nextCfg.nextStep,
+              fireAt: new Date(Date.now() + delaySec * 1000),
+            });
+          }
+        }
+      } catch (err) {
+        failedCount += 1;
+        lastError = err.message || `${item.step} dispatch failed`;
+      }
+    }
+
+    await saveState(target.key, {
+      leadsSent,
+      failedCount,
+      lastSentAt,
+      lastLeadSentAt,
+      lastSentOrder,
+      lastSentEvent,
+      lastError,
+      pendingSteps: remaining,
       pendingPurchases,
     });
   } finally {
@@ -678,7 +796,143 @@ const fireDuePurchases = async (targetKey = "shop") => {
   }
 };
 
-// Schedules the next Lead and Purchase timers or marks the target drip completed
+// Fires a single organic visitor PageView, ViewContent, or AddToCart event for PlexiviaStore
+const fireOrganicEvent = async (targetKey = "store") => {
+  const target = resolveTarget(targetKey);
+  if (target.key !== "store") return;
+  const rt = getRuntime(target.key);
+  if (rt.organicBusy) return;
+  rt.organicBusy = true;
+  try {
+    const state = await loadState(target.key);
+    if (!state || state.status !== "running" || !hasActiveBuyerWork(state)) return;
+
+    const [visitors, catalog] = await Promise.all([
+      loadOrganicVisitorPool(),
+      loadStoreCatalogProducts(),
+    ]);
+
+    const nowMs = Date.now();
+    const nowSec = Math.floor(nowMs / 1000);
+    const visitor = Array.isArray(visitors) && visitors.length
+      ? visitors[randInt(0, visitors.length - 1)]
+      : { country: [sha256("bd")], external_id: [sha256(`org_${nowMs}_${randInt(1000, 9999)}`)] };
+
+    const product = Array.isArray(catalog) && catalog.length
+      ? catalog[randInt(0, catalog.length - 1)]
+      : null;
+
+    const roll = randInt(1, 100);
+    const eventType = !product || roll <= 65 ? "PageView" : roll <= 90 ? "ViewContent" : "AddToCart";
+    const suffix = eventType === "PageView" ? "pv" : eventType === "ViewContent" ? "vc" : "atc";
+    const eventId = `${target.eventPrefix}_org_${suffix}_${nowMs}_${randInt(1000, 9999)}`;
+
+    let eventPayload;
+    if (eventType === "PageView") {
+      eventPayload = {
+        event_name: "PageView",
+        event_time: nowSec,
+        event_id: eventId,
+        action_source: "website",
+        event_source_url: pickOrganicLandingUrl(catalog) || `${target.baseUrl}/shop`,
+        user_data: visitor,
+      };
+    } else if (eventType === "ViewContent") {
+      eventPayload = {
+        event_name: "ViewContent",
+        event_time: nowSec,
+        event_id: eventId,
+        action_source: "website",
+        event_source_url: product.link || `${target.baseUrl}/product/${product.slug}`,
+        user_data: visitor,
+        custom_data: {
+          currency: "BDT",
+          value: product.price,
+          content_type: "product",
+          contents: [{ id: product.did, quantity: 1, item_price: product.price }],
+          content_ids: [product.did],
+        },
+      };
+    } else {
+      eventPayload = {
+        event_name: "AddToCart",
+        event_time: nowSec,
+        event_id: eventId,
+        action_source: "website",
+        event_source_url: product.link || `${target.baseUrl}/product/${product.slug}`,
+        user_data: visitor,
+        custom_data: {
+          currency: "BDT",
+          value: product.price,
+          content_type: "product",
+          contents: [{ id: product.did, quantity: 1, item_price: product.price }],
+          content_ids: [product.did],
+          num_items: 1,
+        },
+      };
+    }
+
+    let sentOk = false;
+    try {
+      await postLiveTargetEvents(target.key, [eventPayload], "organic");
+      sentOk = true;
+    } catch {
+      sentOk = false;
+    }
+
+    const latest = await loadState(target.key);
+    if (!latest || latest.status !== "running" || !hasActiveBuyerWork(latest)) return;
+
+    const cfg = resolveSettings(latest);
+    const nextOrganicAt = new Date(Date.now() + randInt(cfg.minOrganicGapSec, cfg.maxOrganicGapSec) * 1000);
+    const statField = eventType === "PageView"
+      ? "organicStats.pageViewsSent"
+      : eventType === "ViewContent"
+        ? "organicStats.viewContentsSent"
+        : "organicStats.addToCartsSent";
+
+    const updateDoc = {
+      $set: { nextOrganicAt, updatedAt: new Date() },
+      ...(sentOk ? { $inc: { [statField]: 1 } } : {}),
+    };
+    await getDripCollection().updateOne({ _id: target.stateId, status: "running" }, updateDoc);
+  } finally {
+    rt.organicBusy = false;
+    await scheduleOrganicTimer(target.key);
+  }
+};
+
+// Schedules the independent organic traffic timer while a store drip is actively running
+const scheduleOrganicTimer = async (targetKey = "store") => {
+  const target = resolveTarget(targetKey);
+  if (target.key !== "store") return;
+  const rt = getRuntime(target.key);
+  if (rt.organicTimer) {
+    clearTimeout(rt.organicTimer);
+    rt.organicTimer = null;
+  }
+  const state = await loadState(target.key);
+  if (!state || state.status !== "running" || !hasActiveBuyerWork(state)) return;
+
+  const cfg = resolveSettings(state);
+  const nowMs = Date.now();
+  const maxGapMs = cfg.maxOrganicGapSec * 1000;
+  let targetMs = state.nextOrganicAt ? new Date(state.nextOrganicAt).getTime() : 0;
+  if (!targetMs || targetMs - nowMs > maxGapMs) {
+    targetMs = nowMs + randInt(cfg.minOrganicGapSec, cfg.maxOrganicGapSec) * 1000;
+    await getDripCollection().updateOne(
+      { _id: target.stateId, status: "running" },
+      { $set: { nextOrganicAt: new Date(targetMs), updatedAt: new Date() } },
+    );
+  }
+
+  const delayMs = Math.max(1000, targetMs - nowMs);
+  rt.organicTimer = setTimeout(() => {
+    fireOrganicEvent(target.key).catch(() => null);
+  }, delayMs);
+};
+
+// Schedules Lead, Step, Purchase, and Organic timers or marks the target drip completed
 const checkCompletionAndSchedule = async (targetKey = "shop") => {
   const target = resolveTarget(targetKey);
   const rt = getRuntime(target.key);
@@ -691,10 +945,16 @@ const checkCompletionAndSchedule = async (targetKey = "shop") => {
   const maxLeadMs = cfg.maxLeadGapMin * 60 * 1000;
   const maxPurchaseMs = cfg.maxPurchaseDelayMin * 60 * 1000;
   const hasMoreLeads = (state.cursor || 0) < (state.queue?.length || 0);
+  const pendingSteps = Array.isArray(state.pendingSteps) ? state.pendingSteps : [];
   const pending = Array.isArray(state.pendingPurchases) ? state.pendingPurchases : [];
 
-  if (!hasMoreLeads && pending.length === 0) {
-    await saveState(target.key, { status: "completed", completedAt: new Date(), nextLeadAt: null });
+  if (!hasMoreLeads && pendingSteps.length === 0 && pending.length === 0) {
+    await saveState(target.key, {
+      status: "completed",
+      completedAt: new Date(),
+      nextLeadAt: null,
+      nextOrganicAt: null,
+    });
     return;
   }
 
@@ -705,7 +965,12 @@ const checkCompletionAndSchedule = async (targetKey = "shop") => {
     if (targetMs - nowMs > maxLeadMs) {
       targetMs = nowMs + randInt(cfg.minLeadGapMin * 60, cfg.maxLeadGapMin * 60) * 1000;
       await saveState(target.key, { nextLeadAt: new Date(targetMs) });
-    } else if (lastLeadMs > 0 && nowMs < lastLeadMs + minLeadMs && targetMs < lastLeadMs + minLeadMs) {
+    } else if (
+      target.key === "shop"
+      && lastLeadMs > 0
+      && nowMs < lastLeadMs + minLeadMs
+      && targetMs < lastLeadMs + minLeadMs
+    ) {
       targetMs = Math.max(nowMs + 5000, lastLeadMs + randInt(cfg.minLeadGapMin * 60, cfg.maxLeadGapMin * 60) * 1000);
       await saveState(target.key, { nextLeadAt: new Date(targetMs) });
     }
@@ -713,6 +978,31 @@ const checkCompletionAndSchedule = async (targetKey = "shop") => {
     rt.leadTimer = setTimeout(() => {
       fireNextLead(target.key).catch(() => null);
     }, delayMs);
+  }
+
+  if (pendingSteps.length > 0) {
+    const nowMs = Date.now();
+    let stepsChanged = false;
+    const normalizedSteps = pendingSteps.map((s) => {
+      const bounds = getStepDelayBoundsSec(s.step, cfg);
+      const fireMs = new Date(s.fireAt).getTime();
+      if (fireMs - nowMs > bounds.maxSec * 1000) {
+        stepsChanged = true;
+        return {
+          ...s,
+          fireAt: new Date(nowMs + randInt(bounds.minSec, bounds.maxSec) * 1000),
+        };
+      }
+      return s;
+    });
+    if (stepsChanged) {
+      await saveState(target.key, { pendingSteps: normalizedSteps });
+    }
+    const earliestStepMs = Math.min(...normalizedSteps.map((s) => new Date(s.fireAt).getTime()));
+    const stepDelayMs = Math.max(1000, earliestStepMs - nowMs);
+    rt.stepTimer = setTimeout(() => {
+      fireDueSteps(target.key).catch(() => null);
+    }, stepDelayMs);
   }
 
   if (pending.length > 0) {
@@ -738,9 +1028,13 @@ const checkCompletionAndSchedule = async (targetKey = "shop") => {
       fireDuePurchases(target.key).catch(() => null);
     }, delayMs);
   }
+
+  if (target.key === "store") {
+    await scheduleOrganicTimer(target.key);
+  }
 };
 
-// Returns live status, counts, gap settings, catalog products, and next fire timestamps
+// Returns live status, counts, gap settings, catalog products, organic stats, and next fire timestamps
 export const getOneTimeDripStatus = async (targetKey = "shop") => {
   const target = resolveTarget(targetKey);
   const [state, pixelCfg, catalogProducts] = await Promise.all([
@@ -791,6 +1085,8 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
       purchasesSent: 0,
       purchasesPending: 0,
       pendingPurchases: [],
+      pendingStepsCount: 0,
+      organicStats: normalizeOrganicStats(),
       failedCount: 0,
       lastSentAt: null,
       lastLeadSentAt: null,
@@ -799,6 +1095,7 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
       lastSentEvent: "",
       nextLeadAt: null,
       nextPurchaseAt: null,
+      nextOrganicAt: null,
       startedAt: null,
       completedAt: null,
       lastError: "",
@@ -811,6 +1108,7 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
     .map((p) => ({ orderNumber: p.orderNumber, fireAt: p.fireAt }))
     .sort((a, b) => new Date(a.fireAt).getTime() - new Date(b.fireAt).getTime());
   const nextPurchaseAt = pending.length ? new Date(pending[0].fireAt) : null;
+  const pendingStepsCount = Array.isArray(state.pendingSteps) ? state.pendingSteps.length : 0;
 
   return {
     target: target.key,
@@ -827,6 +1125,8 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
     purchasesSent: state.purchasesSent || 0,
     purchasesPending: pending.length,
     pendingPurchases: pending,
+    pendingStepsCount,
+    organicStats: normalizeOrganicStats(state.organicStats),
     failedCount: state.failedCount || 0,
     lastSentAt: state.lastSentAt || null,
     lastLeadSentAt: state.lastLeadSentAt || (state.lastSentEvent === "Lead" ? state.lastSentAt : null),
@@ -835,13 +1135,14 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
     lastSentEvent: state.lastSentEvent || "",
     nextLeadAt: state.nextLeadAt || null,
     nextPurchaseAt,
+    nextOrganicAt: state.nextOrganicAt || null,
     startedAt: state.startedAt || null,
     completedAt: state.completedAt || null,
     lastError: state.lastError || "",
   };
 };
 
-// Updates lead/purchase gap minute ranges and optional selected catalog products for a target
+// Updates drip timing ranges and optional selected catalog products for a target
 export const updateOneTimeDripSettings = async (input = {}, targetKey = "shop") => {
   const target = resolveTarget(targetKey || input.target);
   const state = await loadState(target.key);
@@ -857,16 +1158,26 @@ export const updateOneTimeDripSettings = async (input = {}, targetKey = "shop") 
   }
 
   if (state?.status === "running") {
+    const nowMs = Date.now();
     const hasMoreLeads = (state.cursor || 0) < (state.queue?.length || 0);
     if (hasMoreLeads) {
-      const nowMs = Date.now();
-      const baseMs = state.lastLeadSentAt ? new Date(state.lastLeadSentAt).getTime() : nowMs;
+      const baseMs = state.lastLeadSentAt && target.key === "shop"
+        ? new Date(state.lastLeadSentAt).getTime()
+        : nowMs;
       const currentNextMs = state.nextLeadAt ? new Date(state.nextLeadAt).getTime() : 0;
       const minNextMs = baseMs + settings.minLeadGapMin * 60 * 1000;
       const maxNextMs = baseMs + settings.maxLeadGapMin * 60 * 1000;
       if (!currentNextMs || currentNextMs < minNextMs || currentNextMs > maxNextMs) {
         const nextDelaySec = randInt(settings.minLeadGapMin * 60, settings.maxLeadGapMin * 60);
         patch.nextLeadAt = new Date(Math.max(nowMs + 5000, baseMs + nextDelaySec * 1000));
+      }
+    }
+    if (target.key === "store" && hasActiveBuyerWork(state)) {
+      const currentOrgMs = state.nextOrganicAt ? new Date(state.nextOrganicAt).getTime() : 0;
+      const minOrgMs = nowMs + settings.minOrganicGapSec * 1000;
+      const maxOrgMs = nowMs + settings.maxOrganicGapSec * 1000;
+      if (!currentOrgMs || currentOrgMs < minOrgMs || currentOrgMs > maxOrgMs) {
+        patch.nextOrganicAt = new Date(nowMs + randInt(settings.minOrganicGapSec, settings.maxOrganicGapSec) * 1000);
       }
     }
   }
@@ -902,8 +1213,9 @@ export const startOneTimeDrip = async ({
 
   if (existing?.status === "stopped") {
     const hasMoreLeads = (existing.cursor || 0) < (existing.queue?.length || 0);
+    const pendingSteps = Array.isArray(existing.pendingSteps) ? existing.pendingSteps : [];
     const pending = Array.isArray(existing.pendingPurchases) ? existing.pendingPurchases : [];
-    if (!hasMoreLeads && pending.length === 0) {
+    if (!hasMoreLeads && pendingSteps.length === 0 && pending.length === 0) {
       const err = new Error("One-time drip has no remaining leads or purchases to resume.");
       err.status = 409;
       throw err;
@@ -911,11 +1223,15 @@ export const startOneTimeDrip = async ({
     const nextLeadAt = hasMoreLeads
       ? new Date(Date.now() + randInt(resolvedSettings.minLeadGapMin * 60, resolvedSettings.maxLeadGapMin * 60) * 1000)
       : null;
+    const nextOrganicAt = target.key === "store"
+      ? new Date(Date.now() + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000)
+      : null;
     await saveState(target.key, {
       status: "running",
       settings: resolvedSettings,
       selectedProductDids: resolvedSelectedDids,
       nextLeadAt,
+      nextOrganicAt,
     });
     await checkCompletionAndSchedule(target.key);
     return getOneTimeDripStatus(target.key);
@@ -938,6 +1254,10 @@ export const startOneTimeDrip = async ({
   }
 
   const queue = orders.map((o) => String(o.orderNumber));
+  const nextOrganicAt = target.key === "store"
+    ? new Date(Date.now() + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000)
+    : null;
+
   await saveState(target.key, {
     status: "running",
     scope: normalizedScope,
@@ -948,7 +1268,9 @@ export const startOneTimeDrip = async ({
     leadsSent: 0,
     purchasesSent: 0,
     failedCount: 0,
+    pendingSteps: [],
     pendingPurchases: [],
+    organicStats: { pageViewsSent: 0, viewContentsSent: 0, addToCartsSent: 0 },
     lastSentAt: null,
     lastLeadSentAt: null,
     lastPurchaseSentAt: null,
@@ -956,6 +1278,7 @@ export const startOneTimeDrip = async ({
     lastSentEvent: "",
     lastError: "",
     nextLeadAt: new Date(),
+    nextOrganicAt,
     startedAt: new Date(),
     completedAt: null,
   });
@@ -963,6 +1286,9 @@ export const startOneTimeDrip = async ({
   setTimeout(() => {
     fireNextLead(target.key).catch(() => null);
   }, 500);
+  if (target.key === "store") {
+    await scheduleOrganicTimer(target.key);
+  }
 
   return getOneTimeDripStatus(target.key);
 };
@@ -975,7 +1301,8 @@ export const stopOneTimeDrip = async (targetKey = "shop") => {
   if (!state || state.status !== "running") {
     return getOneTimeDripStatus(target.key);
   }
-  await saveState(target.key, { status: "stopped", nextLeadAt: null });
+  await saveState(target.key, { status: "stopped", nextLeadAt: null, nextOrganicAt: null });
+  clearTimers(target.key);
   return getOneTimeDripStatus(target.key);
 };
 

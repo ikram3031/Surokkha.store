@@ -12,8 +12,7 @@ import {
 } from "../../common/services/metaOneTimeDrip.service.js";
 import { rangeOf } from "./ProductAnalyticsController.js";
 
-// The filters the page sends, read off the query string. The date range uses the same
-// ?preset= / ?from= / ?to= shape as the other analytics pages, so the date picker behaves the same.
+// Reads and normalizes analytics query filters and date range for CAPI event queries
 const readFilters = (query = {}) => {
   const range = rangeOf(query);
   return {
@@ -113,11 +112,15 @@ export const stopOneTimeDrip = async (req, res, next) => {
   }
 };
 
-// PATCH /api/v1/capi-events/one-time-drip/settings — updates lead/purchase gap ranges and selected catalog products
+// PATCH /api/v1/capi-events/one-time-drip/settings — updates all drip gap ranges and selected catalog products
 export const updateOneTimeDripSettings = async (req, res, next) => {
   try {
     const target = req.body?.target || req.query?.target || "shop";
-    const data = await saveOneTimeDripSettings(req.body || {}, target);
+    const body = req.body || {};
+    const payload = body.settings && typeof body.settings === "object"
+      ? { ...body, ...body.settings, target }
+      : { ...body, target };
+    const data = await saveOneTimeDripSettings(payload, target);
     return res.status(200).json({ status: "success", data });
   } catch (error) {
     if (error?.status) {
