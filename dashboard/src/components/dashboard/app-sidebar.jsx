@@ -84,7 +84,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-context"
 import { hasMenuAccess } from "@/lib/rbac"
-import { PRODUCT_COLLECTIONS, isProductCollectionActive } from "@/config/productCollections"
+import { useProductCollections, isProductCollectionActive } from "@/config/productCollections"
 import { useCourierProviders } from "@/hooks/use-couriers"
 
 const navItemClass = "relative h-10 gap-3 rounded-lg px-3 font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:font-medium data-active:text-primary data-active:[&>svg]:text-primary group-data-[collapsible=icon]:justify-center"
@@ -205,6 +205,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
   const pathname = location.pathname
   const { user, logout } = useAuth()
   const { state, setOpen, isMobile, setOpenMobile } = useSidebar()
+  const { collections: productCollections } = useProductCollections()
   const { features } = clientConfig
 
   const [openMenu, setOpenMenu] = React.useState(null)
@@ -476,7 +477,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
           {(showProducts || showItems || isAllowed("tools.meta-catalog")) && <NavLabel>{t("nav.group_catalog", "Catalog")}</NavLabel>}
           {(showProducts || showItems) && (
             <NavGroup id="products" icon={Package} label={t("nav.products", "Products")} active={activeGroup === "products"} open={openMenu === "products"} onToggle={toggleMenu}>
-              {PRODUCT_COLLECTIONS.filter((col) => isAllowed(col.menuKey)).map((col) => {
+              {productCollections.filter((col) => isAllowed(col.menuKey)).map((col) => {
                 const isActive = isProductCollectionActive(pathname, col)
                 return (
                   <SidebarMenuSubItem key={col.key} className="group/prodrow flex items-center gap-1">

@@ -22,10 +22,15 @@ const SECTIONS = [
   { key: 'safe-use', label: 'Safe use — "নিরাপদ ব্যবহারের তিনটি কথা"', hint: 'Behind the three safe-use tips section.' },
 ];
 
+import { useSitesData } from '@/pages/sites/useSitesData';
+
 const QUERY_KEY = (site) => ['cms-content', 'section-bg', 'home', site];
 
 // Dashboard editor for homepage section background images (CMSContent type "section-bg")
-const SectionBackgroundsPage = ({ site = 'store' }) => {
+const SectionBackgroundsPage = ({ site: siteProp = '' }) => {
+  const { sites } = useSitesData();
+  const activeSite = sites.find((s) => s.slug === siteProp) || sites[0];
+  const site = siteProp || activeSite?.slug || 'ssh';
   const queryClient = useQueryClient();
   const fileInputRefs = useRef({});
   const [docId, setDocId] = useState(null);
@@ -123,7 +128,7 @@ const SectionBackgroundsPage = ({ site = 'store' }) => {
         icon={<ImageIcon />}
         title="Section Backgrounds"
         badge={<><Badge variant="outline" className="text-xs font-semibold px-2.5 py-0.5 bg-muted">
-              {site === 'store' ? 'surokkhastore.shop' : 'Shop'}
+              {activeSite?.domain || activeSite?.name || site}
             </Badge></>}
         description="Set a background image for homepage sections. Sections without an image keep their plain colour."
         actions={

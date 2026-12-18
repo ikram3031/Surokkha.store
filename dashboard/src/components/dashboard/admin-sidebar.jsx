@@ -81,6 +81,7 @@ import {
 } from "@/components/ui/sidebar"
 import { useAuth } from "@/lib/auth-context"
 import { hasMenuAccess } from "@/lib/rbac"
+import { useSitesData } from "@/pages/sites/useSitesData"
 
 // Renders the standard TikTok musical note brand icon
 const TikTokIcon = ({ className = "h-3.5 w-3.5", ...props }) => (
@@ -103,6 +104,8 @@ export const AdminSidebar = ({ ...props }) => {
   const pathname = location.pathname
   const { user, logout } = useAuth()
   const { state, setOpen, isMobile, setOpenMobile, toggleSidebar } = useSidebar()
+  const { sites } = useSitesData()
+  const defaultSiteSlug = sites[0]?.slug || "ssh"
 
   // Profile photo and preferred name, matching the main sidebar's user card
   const displayName = user?.preferredName || user?.name || ""
@@ -466,20 +469,20 @@ export const AdminSidebar = ({ ...props }) => {
                   <SidebarMenuSubItem>
                     <SidebarMenuSubButton
                       isActive={pathname === "/admin/settings/cms-content"}
-                      render={<Link to="/admin/settings/cms-content/shop" />}
+                      render={<Link to={`/admin/settings/cms-content/${defaultSiteSlug}`} />}
                     >
                       <ImageIcon className="h-3.5 w-3.5" />
                       <span>{t("nav.cms_content", "CMS Content")}</span>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
-                  {["shop", "store"].map((site) => (
-                    <SidebarMenuSubItem key={`cms-${site}`}>
+                  {sites.map((site) => (
+                    <SidebarMenuSubItem key={`cms-${site.slug}`}>
                       <SidebarMenuSubButton
-                        isActive={pathname.startsWith(`/admin/settings/cms-content/${site}`)}
-                        render={<Link to={`/admin/settings/cms-content/${site}`} />}
+                        isActive={pathname.startsWith(`/admin/settings/cms-content/${site.slug}`)}
+                        render={<Link to={`/admin/settings/cms-content/${site.slug}`} />}
                         className="pl-8"
                       >
-                        <span>{site === "shop" ? t("nav.meta_pixel_shop", "Shop") : t("nav.meta_pixel_store", "Store")}</span>
+                        <span>{site.name || site.domain || site.slug}</span>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
                   ))}
@@ -487,7 +490,7 @@ export const AdminSidebar = ({ ...props }) => {
                   <SidebarMenuSubItem>
                     <SidebarMenuSubButton
                       isActive={pathname.startsWith("/admin/settings/cms-content/slider")}
-                      render={<Link to="/admin/settings/cms-content/slider/shop" />}
+                      render={<Link to={`/admin/settings/cms-content/slider/${defaultSiteSlug}`} />}
                     >
                       <GalleryHorizontal className="h-3.5 w-3.5" />
                       <span>{t("nav.hero_slider", "Hero Slider")}</span>
@@ -497,20 +500,20 @@ export const AdminSidebar = ({ ...props }) => {
                   <SidebarMenuSubItem>
                     <SidebarMenuSubButton
                       isActive={pathname === "/admin/settings/seo"}
-                      render={<Link to="/admin/settings/seo/shop" />}
+                      render={<Link to={`/admin/settings/seo/${defaultSiteSlug}`} />}
                     >
                       <Search className="h-3.5 w-3.5" />
                       <span>{t("nav.general_seo", "General & SEO")}</span>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
-                  {["shop", "store"].map((site) => (
-                    <SidebarMenuSubItem key={`seo-${site}`}>
+                  {sites.map((site) => (
+                    <SidebarMenuSubItem key={`seo-${site.slug}`}>
                       <SidebarMenuSubButton
-                        isActive={pathname.startsWith(`/admin/settings/seo/${site}`)}
-                        render={<Link to={`/admin/settings/seo/${site}`} />}
+                        isActive={pathname.startsWith(`/admin/settings/seo/${site.slug}`)}
+                        render={<Link to={`/admin/settings/seo/${site.slug}`} />}
                         className="pl-8"
                       >
-                        <span>{site === "shop" ? t("nav.meta_pixel_shop", "Shop") : t("nav.meta_pixel_store", "Store")}</span>
+                        <span>{site.name || site.domain || site.slug}</span>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
                   ))}
@@ -518,20 +521,20 @@ export const AdminSidebar = ({ ...props }) => {
                   <SidebarMenuSubItem>
                     <SidebarMenuSubButton
                       isActive={pathname === "/admin/settings/meta-pixel"}
-                      render={<Link to="/admin/settings/meta-pixel/shop" />}
+                      render={<Link to={`/admin/settings/meta-pixel/${defaultSiteSlug}`} />}
                     >
                       <Share2 className="h-3.5 w-3.5" />
                       <span>{t("nav.meta_pixel", "Meta Pixel")}</span>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
-                  {["shop", "store"].map((site) => (
-                    <SidebarMenuSubItem key={site}>
+                  {sites.map((site) => (
+                    <SidebarMenuSubItem key={site.slug}>
                       <SidebarMenuSubButton
-                        isActive={pathname.startsWith(`/admin/settings/meta-pixel/${site}`)}
-                        render={<Link to={`/admin/settings/meta-pixel/${site}`} />}
+                        isActive={pathname.startsWith(`/admin/settings/meta-pixel/${site.slug}`)}
+                        render={<Link to={`/admin/settings/meta-pixel/${site.slug}`} />}
                         className="pl-8"
                       >
-                        <span>{site === "shop" ? t("nav.meta_pixel_shop", "Shop") : t("nav.meta_pixel_store", "Store")}</span>
+                        <span>{site.name || site.domain || site.slug}</span>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
                   ))}

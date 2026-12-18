@@ -63,6 +63,7 @@ import {
   SelectedCustomerBanner,
 } from "@/components/orders/CustomerLookup";
 import { SendOrderInvoiceModal } from "@/components/dashboard/orders/SendOrderInvoiceModal";
+import { useSitesData } from "@/pages/sites/useSitesData";
 import { CartPriceInput, CustomItemCard } from "@/components/orders/CartLineEditors";
 import { shareInvoiceOnWhatsApp } from "@/utils/invoiceImage";
 import { PageHeader } from '@/components/ui/page-header';
@@ -320,11 +321,17 @@ const LEAD_REASONS = {
   bundle: "Bundle offer, add it manually",
 };
 
-// Which site's Meta pixel a checkout belongs to, read from the page it was started on
-const siteFromUrl = (url) => {
+// Resolves which storefront slug a checkout belongs to from the page URL it was started on
+const siteFromUrl = (url, sites = []) => {
   try {
-    const host = new URL(url).hostname.toLowerCase();
-    return host.includes("store") ? "store" : "shop";
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+    const match = sites.find((s) => {
+      const domain = String(s.domain || "").toLowerCase().replace(/^www\./, "");
+      return domain && (host === domain || host.endsWith(`.${domain}`));
+    });
+    if (match?.slug) return match.slug;
+    if (sites[0]?.slug) return sites[0].slug;
+    return "";
   } catch (_) {
     return "";
   }
@@ -489,6 +496,7 @@ const NewCustomOrderPage = () => {
   const [orderNotes, setOrderNotes] = useState("");
   const [reportToMeta, setReportToMeta] = useState(false);
   const [metaSite, setMetaSite] = useState("");
+  const { sites } = useSitesData();
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [paidAmount, setPaidAmount] = useState("");
   const [useCustomDelivery, setUseCustomDelivery] = useState(false);
@@ -554,7 +562,7 @@ const NewCustomOrderPage = () => {
 
         // Abandoned checkouts are reported to Meta by default, on the pixel of the site the customer checked out on
         setReportToMeta(true);
-        const leadSite = siteFromUrl(lead.sourceUrl);
+        const leadSite = siteFromUrl(lead.sourceUrl, sites);
         if (leadSite) setMetaSite(leadSite);
 
         if (lead.customer?.phone) {
@@ -804,7 +812,7 @@ const NewCustomOrderPage = () => {
       return;
     }
     if (reportToMeta && !metaSite) {
-      toast.error("Choose Store or Shop for the Meta report.");
+      toast.error("Choose a storefront for the Meta report.");
       return;
     }
     const outOfStockLines = cart.filter((c) => c.outOfStock);
@@ -1980,8 +1988,11 @@ const NewCustomOrderPage = () => {
                   className="w-full text-xs bg-background border border-input rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
                 >
                   <option value="">Select a site…</option>
-                  <option value="store">Store</option>
-                  <option value="shop">Shop</option>
+                  {sites.map((site) => (
+                    <option key={site._id || site.slug} value={site.slug}>
+                      {site.name || site.domain || site.slug}
+                    </option>
+                  ))}
                 </select>
               </div>
             )}

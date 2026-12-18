@@ -17,26 +17,28 @@ import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/ui/page-header';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
-
-const SITE_LABELS = {
-  shop: 'Surokkha Shop',
-  store: 'Plexivia Store',
-  both: 'Shop & Store',
-};
-
-const SITE_BASE_URL = {
-  shop: 'https://surokkha.shop',
-  store: 'https://surokkha.store',
-  both: 'https://surokkha.shop',
-};
+import { useSitesData } from '@/pages/sites/useSitesData';
 
 const EMPTY_TIER = { minAmount: '', discountPercent: '' };
 
 // Manages marketing landing page configurations and tiered discount thresholds
 const LandingPagesSettings = () => {
   const queryClient = useQueryClient();
+  const { sites } = useSitesData();
   const [selectedSlug, setSelectedSlug] = useState('offer');
   const [draft, setDraft] = useState(null);
+
+  const siteLabels = sites.reduce((acc, s) => {
+    if (s.slug) acc[s.slug] = s.name || s.domain || s.slug;
+    return acc;
+  }, { both: 'All Storefronts' });
+
+  const defaultBaseUrl = sites[0]?.domain ? `https://${sites[0].domain}` : 'https://surokkha.shop';
+
+  const siteBaseUrls = sites.reduce((acc, s) => {
+    if (s.slug && s.domain) acc[s.slug] = `https://${s.domain}`;
+    return acc;
+  }, { both: defaultBaseUrl });
 
   const { data: landingPages = [], isLoading } = useQuery({
     queryKey: ['settings-landing-pages'],
@@ -141,7 +143,7 @@ const LandingPagesSettings = () => {
           <div className="space-y-3 lg:col-span-4">
             {landingPages.map((page) => {
               const active = page.slug === draft?.slug;
-              const liveUrl = `${SITE_BASE_URL[page.site] || SITE_BASE_URL.shop}${page.path}`;
+              const liveUrl = `${siteBaseUrls[page.site] || defaultBaseUrl}${page.path}`;
               return (
                 <button
                   key={page.slug}
@@ -165,7 +167,7 @@ const LandingPagesSettings = () => {
 
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="text-[11px]">
-                      {SITE_LABELS[page.site] || page.site}
+                      {siteLabels[page.site] || page.site}
                     </Badge>
                     {page.hasTieredDiscount && page.discountTiers?.length > 0 && (
                       <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-[11px] text-emerald-700 dark:text-emerald-300">

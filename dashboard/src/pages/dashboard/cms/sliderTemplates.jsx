@@ -180,15 +180,20 @@ const PREVIEWS = {
   ),
 };
 
+import { useSitesData } from '@/pages/sites/useSitesData';
+
 // Dashboard gallery for picking which hero slider layout the storefront renders
 const SliderTemplatesPage = () => {
   const queryClient = useQueryClient();
-  const [site, setSite] = useState('shop');
+  const { sites } = useSitesData();
+  const [site, setSite] = useState('');
+  const activeSiteSlug = site || sites[0]?.slug || 'ssh';
+  const activeSiteObj = sites.find((s) => s.slug === activeSiteSlug) || sites[0];
 
   const { data: doc, isLoading } = useQuery({
-    queryKey: ['cms-content', 'slider', 'home', site],
+    queryKey: ['cms-content', 'slider', 'home', activeSiteSlug],
     queryFn: async () => {
-      const res = await apiClient.get('/api/v1/cms-content', { params: { type: 'slider', page: 'home', site } });
+      const res = await apiClient.get('/api/v1/cms-content', { params: { type: 'slider', page: 'home', site: activeSiteSlug } });
       return res.data?.data?.[0] || null;
     },
   });
@@ -200,7 +205,7 @@ const SliderTemplatesPage = () => {
       const body = {
         name: doc?.name || 'Home Hero Slider',
         page: 'home',
-        site,
+        site: activeSiteSlug,
         type: 'slider',
         isActive: doc?.isActive !== false,
         settings: { ...(doc?.settings || {}), template },
@@ -213,7 +218,7 @@ const SliderTemplatesPage = () => {
     },
     onSuccess: () => {
       toast.success('Template applied');
-      queryClient.invalidateQueries({ queryKey: ['cms-content', 'slider', 'home', site] });
+      queryClient.invalidateQueries({ queryKey: ['cms-content', 'slider', 'home', activeSiteSlug] });
     },
     onError: (err) => toast.error(err.response?.data?.message || 'Failed to apply template'),
   });
@@ -225,20 +230,20 @@ const SliderTemplatesPage = () => {
         title="Slider Templates"
         badge={
           <Badge variant="outline" className="text-xs font-semibold px-2.5 py-0.5 bg-muted">
-            {site === 'store' ? 'surokkhastore.shop' : 'Shop'}
+            {activeSiteObj?.domain || activeSiteObj?.name || activeSiteSlug}
           </Badge>
         }
         description="Five hero layouts. Pick one and the storefront renders your saved slides in that layout."
         actions={
           <div className="flex gap-1.5">
-            {['shop', 'store'].map((key) => (
+            {sites.map((s) => (
               <Button
-                key={key}
-                variant={site === key ? 'default' : 'outline'}
-                className="h-9 px-4 cursor-pointer capitalize"
-                onClick={() => setSite(key)}
+                key={s.slug}
+                variant={activeSiteSlug === s.slug ? 'default' : 'outline'}
+                className="h-9 px-4 cursor-pointer"
+                onClick={() => setSite(s.slug)}
               >
-                {key}
+                {s.name || s.domain || s.slug}
               </Button>
             ))}
           </div>

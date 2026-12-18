@@ -82,9 +82,14 @@ const Field = ({ label, hint, children, className = '' }) => (
   </div>
 );
 
-// Dashboard editor for the default shop hero slider (CMSContent type "slider")
+import { useSitesData } from '@/pages/sites/useSitesData';
+
+// Dashboard editor for the primary storefront hero slider (CMSContent type "slider")
 const HeroSliderPage = () => {
-  const site = 'shop';
+  const { sites } = useSitesData();
+  const primarySite = sites[0];
+  const site = primarySite?.slug || 'ssh';
+  const siteLabel = primarySite?.name || primarySite?.domain || 'Storefront';
   const queryClient = useQueryClient();
   const fileInputRefs = useRef({});
   const [docId, setDocId] = useState(null);
@@ -213,7 +218,7 @@ const HeroSliderPage = () => {
         icon={<GalleryHorizontal />}
         title="Hero Slider"
         badge={<><Badge variant="outline" className="text-xs font-semibold px-2.5 py-0.5 bg-muted">
-              Shop · {activeCount}/{slides.length} active
+              {siteLabel} · {activeCount}/{slides.length} active
             </Badge></>}
         description="Manage the homepage hero slides, their content and the autoplay speed. Changes go live as soon as you save."
         actions={

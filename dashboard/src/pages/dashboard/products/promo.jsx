@@ -10,6 +10,7 @@ import { MediaPickerModal } from '@/components/dashboard/media-picker-modal';
 import { apiClient, resolveImageUrl } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { PageHeader } from '@/components/ui/page-header';
+import { useSitesData } from '@/pages/sites/useSitesData';
 
 const MAX_HEADER_PROMOS = 10;
 const EMPTY_PROMO_LINE = { text: '', link: '' };
@@ -20,12 +21,16 @@ const EMPTY = {
   headerPromos: [{ ...EMPTY_PROMO_LINE }],
 };
 
-// Dashboard > Promotions > Promo: the promotional banner and preset offers for both storefronts
-export default function PromoPage() {
+// Dashboard > Promotions > Promo: the promotional banner and preset offers for configured storefronts
+const PromoPage = () => {
   const queryClient = useQueryClient();
+  const { sites } = useSitesData();
   const [form, setForm] = useState(EMPTY);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const storefrontNames = sites.length > 0
+    ? sites.map((s) => s.domain || s.name || s.slug).filter(Boolean).join(', ')
+    : 'all configured storefronts';
 
   const { data, isLoading } = useQuery({
     queryKey: ['promo-settings'],
@@ -92,7 +97,7 @@ export default function PromoPage() {
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <PageHeader
         title="Promo"
-        description="Promotional banner and preset offers for surokkha.shop and surokkhastore.shop."
+        description={`Promotional banner and preset offers for ${storefrontNames}.`}
         actions={
           <>
             <Button onClick={save} disabled={saving} className="shadow cursor-pointer">
@@ -182,7 +187,7 @@ export default function PromoPage() {
           <div>
             <h3 className="text-lg font-semibold">Header Promo</h3>
             <p className="text-sm text-muted-foreground">
-              Scrolling notices at the very top of surokkha.shop and surokkhastore.shop ({form.headerPromos.length}/{MAX_HEADER_PROMOS}).
+              Scrolling notices at the very top of {storefrontNames} ({form.headerPromos.length}/{MAX_HEADER_PROMOS}).
             </p>
           </div>
           <Button
@@ -237,4 +242,6 @@ export default function PromoPage() {
       />
     </div>
   );
-}
+};
+
+export default PromoPage;

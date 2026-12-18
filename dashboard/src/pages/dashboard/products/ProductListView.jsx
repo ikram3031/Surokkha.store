@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ProductsTable } from '@/components/dashboard/products-table';
 import { ItemsTable } from '@/components/dashboard/items-table';
 import { Input } from '@/components/ui/input';
-import { Search, Plus, Trash2, PackageX, X, Settings2 } from 'lucide-react';
+import { Search, Plus, Trash2, PackageX, X } from 'lucide-react';
 import { useCategories, useBrands } from '@/lib/category-cache';
 import {
   Select,
@@ -40,11 +40,11 @@ import { hasMenuAccess, isReadOnlyRole } from '@/lib/rbac';
 import { cn } from '@/lib/utils';
 import styles from '@/styles/styles.json';
 import { PageHeader } from '@/components/ui/page-header';
-import { PRODUCT_COLLECTIONS, getProductCollection } from '@/config/productCollections';
+import { useProductCollections, getProductCollection } from '@/config/productCollections';
 
 // Renders the unified reusable Product List page parameterized by storefront collection config or explicit API props
 const ProductListView = ({
-  collectionKey = 'shop',
+  collectionKey = 'ssh',
   collectionConfig = null,
   apiEndpoint: apiEndpointProp = null,
   queryKey: queryKeyProp = null,
@@ -56,11 +56,11 @@ const ProductListView = ({
   const { t } = useTranslation();
   const { user } = useAuth();
   const isReadOnly = isReadOnlyRole(user?.role);
-  const canOpenSites = hasMenuAccess(user, 'settings.business');
   const hasBrand = clientConfig?.features?.brand !== false && clientConfig?.features?.brands !== false;
   const [searchParams, setSearchParams] = useSearchParams();
+  const { collections } = useProductCollections();
 
-  const activeCollection = collectionConfig || getProductCollection(collectionKey);
+  const activeCollection = collectionConfig || getProductCollection(collectionKey, collections);
   const isItemsMode = activeCollection.collection === 'items' && !apiEndpointProp;
   const apiEndpoint = apiEndpointProp || activeCollection.apiEndpoint || '/api/v1/products';
   const queryKeyName = queryKeyProp || activeCollection.queryKey || 'products';
@@ -87,8 +87,6 @@ const ProductListView = ({
   const queryClient = useQueryClient();
   const { data: categories = [] } = useCategories();
   const { data: brands = [] } = useBrands();
-
-  const accessibleCollections = PRODUCT_COLLECTIONS.filter((col) => hasMenuAccess(user, col.menuKey));
 
   const updateParams = (updates) => {
     setSearchParams((prev) => {
@@ -219,6 +217,7 @@ const ProductListView = ({
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <PageHeader
+        className="flex-row items-center justify-between gap-3"
         title={resolvedTitle}
         badge={titleBadge}
         description={
@@ -227,143 +226,68 @@ const ProductListView = ({
           </span>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {accessibleCollections.length > 1 && (
-              <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
-                {accessibleCollections.map((col) => {
-                  const isCurrent = col.key === activeCollection.key;
-                  return (
-                    <Link
-                      key={col.key}
-                      to={col.route}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
-                        isCurrent
-                          ? 'bg-background text-foreground shadow-xs'
-                          : 'text-muted-foreground hover:text-foreground'
-                      )}
-                      title={`${col.siteName} (${col.domain})`}
-                    >
-                      <span
-                        className={cn(
-                          'rounded border px-1.5 py-0 font-mono text-[10px] font-bold',
-                          col.badgeClass
-                        )}
-                      >
-                        {col.prefix}
-                      </span>
-                      <span className="hidden sm:inline">{col.siteName}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-
-            {canOpenSites && activeCollection.settingsRoute && (
-              <Link
-                to={activeCollection.settingsRoute}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/60 hover:text-primary"
-                title={`Configure ${activeCollection.siteName} in Sites`}
-              >
-                <Settings2 className="h-3.5 w-3.5" />
-                <span>Site Settings</span>
-              </Link>
-            )}
-
-            {!isReadOnly && (
-              <Link
-                to={addNewTarget}
-                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
-              >
-                <Plus className="mr-1.5 h-4 w-4" />
-                {t('products.add_new_product')}
-              </Link>
-            )}
-          </div>
+          !isReadOnly && (
+            <Link
+              to={addNewTarget}
+              className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 sm:px-4"
+            >
+              <Plus className="mr-1.5 h-4 w-4" />
+              <span className="sm:hidden">New</span>
+              <span className="hidden sm:inline">{t('products.add_new_product')}</span>
+            </Link>
+          )
         }
       />
 
-      <div className="flex flex-col sm:flex-row items-center gap-4">
-        <div className="relative flex-1 w-full max-w-sm">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder={t('products.search_products')}
-            className="pl-8 pr-8 h-9 text-xs"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-          {searchInput && (
-            <button
-              type="button"
-              onClick={() => setSearchInput('')}
-              className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-2 w-full md:flex-1 md:max-w-xl">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder={t('products.search_products')}
+              className="pl-8 pr-8 h-9 text-xs"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => setSearchInput('')}
+                className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {selectedIds.length === 0 && (
+            <Select value={stockStatusFilter} onValueChange={handleStockStatus}>
+              <SelectTrigger className="w-[130px] sm:w-[160px] h-9 cursor-pointer text-xs shrink-0">
+                <span className="truncate">
+                  {stockStatusFilter === 'all'
+                    ? `${t('products.stock_status')}: ${t('common.all')}`
+                    : stockStatusFilter === 'instock'
+                      ? t('products.in_stock')
+                      : t('products.out_of_stock')}
+                </span>
+              </SelectTrigger>
+              <SelectContent className="bg-popover border shadow-md" side="bottom">
+                <SelectItem value="all">{`${t('products.stock_status')}: ${t('common.all')}`}</SelectItem>
+                <SelectItem value="instock">{t('products.in_stock')}</SelectItem>
+                <SelectItem value="outofstock">{t('products.out_of_stock')}</SelectItem>
+              </SelectContent>
+            </Select>
           )}
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto ml-auto justify-end flex-wrap">
+
+        <div className="flex items-center gap-2 w-full md:w-auto md:justify-end flex-wrap">
           {selectedIds.length === 0 && (
             <>
-              <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-md border text-xs font-medium shrink-0">
-                <span className="text-[11px] text-muted-foreground px-1.5 font-semibold">
-                  {t('products.stock_status')}:
-                </span>
-                {[
-                  { value: 'all', label: t('common.all'), width: 'w-[52px]' },
-                  { value: 'instock', label: t('products.in_stock'), width: 'w-[84px]' },
-                  { value: 'outofstock', label: t('products.out_of_stock'), width: 'w-[106px]' },
-                ].map((item) => (
-                  <label
-                    key={item.value}
-                    className={`flex items-center justify-center gap-1.5 px-2 py-1 rounded cursor-pointer transition-all select-none whitespace-nowrap ${item.width} ${
-                      stockStatusFilter === item.value
-                        ? 'bg-background text-foreground shadow-sm font-semibold'
-                        : 'text-muted-foreground hover:text-foreground font-normal'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`dashboardStockStatus-${activeCollection.key}`}
-                      value={item.value}
-                      checked={stockStatusFilter === item.value}
-                      onChange={() => handleStockStatus(item.value)}
-                      className="h-3 w-3 accent-primary cursor-pointer shrink-0"
-                    />
-                    <span>{item.label}</span>
-                  </label>
-                ))}
-              </div>
-
-              {fixedCategory ? (
-                <div className="flex items-center h-9 px-3 border rounded-md bg-muted/50 text-xs font-medium text-foreground shrink-0 select-none">
-                  <span>{t('products.category')}: {categoryFilter}</span>
-                </div>
-              ) : (
-                <Select value={categoryFilter} onValueChange={handleCategory}>
-                  <SelectTrigger className="w-[160px] h-9 cursor-pointer text-xs">
-                    <span>
-                      {categoryFilter === 'All'
-                        ? `${t('products.category')}: ${t('common.all')}`
-                        : `${t('products.category')}: ${categoryFilter}`}
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent className="bg-popover border shadow-md" side="bottom">
-                    <SelectItem value="All">{`${t('products.category')}: ${t('common.all')}`}</SelectItem>
-                    {categories.map((cat) => (
-                      <SelectItem key={cat.did || cat._id || cat.name} value={cat.name}>
-                        {cat.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-
               {hasBrand && (
                 <Select value={brandFilter} onValueChange={handleBrand}>
-                  <SelectTrigger className="w-[160px] h-9 cursor-pointer text-xs">
-                    <span>
+                  <SelectTrigger className="flex-1 md:w-[160px] md:flex-none h-9 cursor-pointer text-xs">
+                    <span className="truncate">
                       {brandFilter === 'All'
                         ? `${t('products.brand')}: ${t('common.all')}`
                         : `${t('products.brand')}: ${brandFilter}`}
@@ -374,6 +298,30 @@ const ProductListView = ({
                     {brands.map((brand) => (
                       <SelectItem key={brand.did || brand._id || brand.name} value={isItemsMode ? (brand.did || brand.name) : brand.name}>
                         {brand.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+
+              {fixedCategory ? (
+                <div className="flex flex-1 md:flex-none items-center h-9 px-3 border rounded-md bg-muted/50 text-xs font-medium text-foreground shrink-0 select-none">
+                  <span className="truncate">{t('products.category')}: {categoryFilter}</span>
+                </div>
+              ) : (
+                <Select value={categoryFilter} onValueChange={handleCategory}>
+                  <SelectTrigger className="flex-1 md:w-[160px] md:flex-none h-9 cursor-pointer text-xs">
+                    <span className="truncate">
+                      {categoryFilter === 'All'
+                        ? `${t('products.category')}: ${t('common.all')}`
+                        : `${t('products.category')}: ${categoryFilter}`}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover border shadow-md" side="bottom">
+                    <SelectItem value="All">{`${t('products.category')}: ${t('common.all')}`}</SelectItem>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.did || cat._id || cat.name} value={cat.name}>
+                        {cat.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

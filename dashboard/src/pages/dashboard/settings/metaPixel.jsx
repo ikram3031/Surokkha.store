@@ -17,14 +17,21 @@ import { Switch } from '@/components/ui/switch';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
+import { useSitesData } from '@/pages/sites/useSitesData';
 
-const DEFAULT_PIXEL_SITE = { domain: 'surokkha.shop', label: 'Shop', badge: 'SH', apiBase: '/api/v2/settings/meta-pixel' };
-
-// Manages the default shop Meta Pixel and Conversions API configuration and verification
+// Manages the default storefront Meta Pixel and Conversions API configuration and verification
 const MetaPixelPage = () => {
   const queryClient = useQueryClient();
-  const siteInfo = DEFAULT_PIXEL_SITE;
-  const queryKey = ['meta-pixel-settings', 'shop'];
+  const { sites } = useSitesData();
+  const primarySite = sites[0];
+  const siteInfo = {
+    slug: primarySite?.slug || 'ssh',
+    domain: primarySite?.domain || 'surokkha.shop',
+    label: primarySite?.name || 'Shop',
+    badge: primarySite?.orderPrefix || 'SH',
+    apiBase: '/api/v2/settings/meta-pixel',
+  };
+  const queryKey = ['meta-pixel-settings', siteInfo.slug];
 
   const [shopPixelId, setShopPixelId] = useState('');
   const [shopAccessToken, setShopAccessToken] = useState('');

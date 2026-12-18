@@ -9,14 +9,20 @@ import { Badge } from '@/components/ui/badge';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
+import { useSitesData } from '@/pages/sites/useSitesData';
 
-const DEFAULT_SEO_SITE = { domain: 'surokkha.shop', label: 'Shop', apiBase: '/api/v1/settings/seo' };
-
-// Manages Search Engine Optimization, OpenGraph metadata, and crawler indexing for the default shop
+// Manages Search Engine Optimization, OpenGraph metadata, and crawler indexing for the primary storefront
 const SEOSettingsPage = () => {
   const queryClient = useQueryClient();
-  const siteInfo = DEFAULT_SEO_SITE;
-  const queryKey = ['seo-settings', 'shop'];
+  const { sites } = useSitesData();
+  const primarySite = sites[0];
+  const siteInfo = {
+    slug: primarySite?.slug || 'ssh',
+    domain: primarySite?.domain || 'surokkha.shop',
+    label: primarySite?.name || 'Shop',
+    apiBase: '/api/v1/settings/seo',
+  };
+  const queryKey = ['seo-settings', siteInfo.slug];
 
   const [metaTitle, setMetaTitle] = useState('');
   const [metaDescription, setMetaDescription] = useState('');

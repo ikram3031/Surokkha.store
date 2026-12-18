@@ -64,6 +64,7 @@ import {
 } from "lucide-react";
 
 import { effectivePrice, formatBDT } from "@/utils/orderHelper";
+import { useSitesData } from "@/pages/sites/useSitesData";
 import {
   checkIsInStoreOrder,
   getInitialPaymentMethod,
@@ -291,6 +292,7 @@ const OrderDetailsPage = () => {
   const startInEditMode = searchParams.get("edit") === "true";
 
   const { user } = useAuth();
+  const { sites } = useSitesData();
   const { data: order, isLoading: orderLoading, isError: orderError } = useOrder(id);
 
   const [isEditMode, setIsEditMode] = useState(false);
@@ -1782,8 +1784,11 @@ const OrderDetailsPage = () => {
                           className="w-full text-xs bg-background border border-input rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
                         >
                           <option value="">Select a site…</option>
-                          <option value="store">Store</option>
-                          <option value="shop">Shop</option>
+                          {sites.map((site) => (
+                            <option key={site._id || site.slug} value={site.slug}>
+                              {site.name || site.domain || site.slug}
+                            </option>
+                          ))}
                         </select>
                       </div>
                     )}

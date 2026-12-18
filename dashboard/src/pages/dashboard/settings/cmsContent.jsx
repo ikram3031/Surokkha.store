@@ -88,6 +88,8 @@ const fetchAssetsList = async (site) => {
   return res.data?.data || [];
 };
 
+import { useSitesData } from '@/pages/sites/useSitesData';
+
 // Formats byte count to readable string
 const formatBytes = (bytes) => {
   if (!bytes) return '0 B';
@@ -97,9 +99,10 @@ const formatBytes = (bytes) => {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 };
 
-// Manages default shop CMS assets, banners, and brand logos with automated WebP compression
+// Manages default storefront CMS assets, banners, and brand logos with automated WebP compression
 const CMSContentPage = () => {
-  const site = 'shop';
+  const { sites } = useSitesData();
+  const site = sites[0]?.slug || 'ssh';
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const sliderPath = `${pathname.split('/cms-content')[0]}/cms-content/slider`;
