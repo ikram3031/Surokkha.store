@@ -3,6 +3,7 @@ import { isCourierDeliveredLocked } from '@/lib/order-lock';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
@@ -64,6 +65,34 @@ const formatTime = (value) => {
 
 // Stops a click inside a cell from also opening the row's quick view
 const stop = (e) => e.stopPropagation();
+
+// Formats stockAlertItems into a readable tooltip string
+const formatStockAlertTitle = (items = []) =>
+  items
+    .map((i) => `${i.shortName || i.name}: ${i.quantity} left${i.reorderLevel > 0 ? ` (reorder ≤ ${i.reorderLevel})` : ''}`)
+    .join('\n');
+
+// Renders a non-blocking out-of-stock or low-stock badge with item details in its tooltip
+const StockAlertBadge = ({ order }) => {
+  const { t } = useTranslation();
+  if (!order?.stockAlert) return null;
+  const isOut = order.stockAlert === 'outofstock';
+  const title = formatStockAlertTitle(order.stockAlertItems);
+  return (
+    <span
+      title={title}
+      className={cn(
+        'mt-1 inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-semibold ring-1 ring-inset',
+        isOut
+          ? 'bg-destructive/15 text-destructive ring-destructive/30'
+          : 'bg-amber-500/15 text-amber-700 ring-amber-500/30 dark:text-amber-400'
+      )}
+    >
+      <AlertTriangle className="size-2.5 shrink-0" />
+      {isOut ? t('orders.out_of_stock', 'Out of Stock') : t('orders.low_stock', 'Low Stock')}
+    </span>
+  );
+};
 
 function RowActions({ order, list }) {
   const { t } = useTranslation();
@@ -427,6 +456,7 @@ export function OrdersTableV2({ list }) {
 
                 <TableCell>
                   <StatusChip kind="order" status={list.orderType === 'lead' || order.isLead ? 'lead' : order.orderStatus} />
+                  <StockAlertBadge order={order} />
                 </TableCell>
 
                 <TableCell className="pr-4 text-right" onClick={stop}>

@@ -23,7 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, AlertCircle, Tag, Truck, Mail, Eye, Pencil, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
+import { MoreHorizontal, AlertCircle, AlertTriangle, Tag, Truck, Mail, Eye, Pencil, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { canReorder, reorderPath } from '@/utils/reorder';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -52,6 +52,30 @@ import { getApiErrorMessage } from '@/lib/error-handler';
 import { OrderAccordionDetail } from '@/components/dashboard/order-accordion-detail';
 import { formatDate } from '@/utils/dateHelper';
 import { getStatusOptionClass } from '@/utils/statusColors';
+
+// Formats stockAlertItems into a readable tooltip string
+const formatStockAlertTitle = (items = []) =>
+  items
+    .map((i) => `${i.shortName || i.name}: ${i.quantity} left${i.reorderLevel > 0 ? ` (reorder ≤ ${i.reorderLevel})` : ''}`)
+    .join('\n');
+
+// Renders a non-blocking out-of-stock or low-stock badge with item details in its tooltip
+const StockAlertBadge = ({ order, t }) => {
+  if (!order?.stockAlert) return null;
+  const isOut = order.stockAlert === 'outofstock';
+  const badgeCls = isOut
+    ? 'bg-destructive/15 text-destructive ring-destructive/30'
+    : 'bg-amber-500/15 text-amber-700 ring-amber-500/30 dark:text-amber-400';
+  return (
+    <span
+      title={formatStockAlertTitle(order.stockAlertItems)}
+      className={`mt-1 inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-semibold ring-1 ring-inset ${badgeCls}`}
+    >
+      <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
+      {isOut ? t('orders.out_of_stock', 'Out of Stock') : t('orders.low_stock', 'Low Stock')}
+    </span>
+  );
+};
 
 // Renders the orders table with expandable accordion rows, filtering, batch selection, and inline actions
 const PAGE_SIZE = 15;
@@ -429,7 +453,10 @@ export const OrdersTable = ({
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="w-[120px]">{getFulfillmentBadge(order.orderStatus)}</TableCell>
+                    <TableCell className="w-[120px]">
+                      {getFulfillmentBadge(order.orderStatus)}
+                      <StockAlertBadge order={order} t={t} />
+                    </TableCell>
                     <TableCell
                       className="text-right pr-3"
                       onClick={(e) => e.stopPropagation()}
