@@ -17,6 +17,8 @@ import { QuickViewDialog, VariantDialog } from '@offer/components/offer/ProductD
 import {
   READY_COMBOS_TITLE,
   DISCOUNT_TIERS,
+  FREE_DELIVERY_THRESHOLD,
+  qualifiesForFreeDelivery,
   nextTier,
   tierFor,
   MAX_QTY_PER_ORDER,
@@ -250,11 +252,15 @@ export function OfferHome() {
   const tier = tierFor(comboSubtotal, activeTiers)
   const next = nextTier(comboSubtotal, activeTiers)
   const discount = tier ? Math.round((comboSubtotal * tier.off) / 100) : 0
+  const discountedSubtotal = Math.max(0, subtotal - discount)
+  const isFreeDelivery = count > 0 && qualifiesForFreeDelivery(discountedSubtotal)
   const zone = deliveryZone(form.district, form.thana)
   const addressKnown = !!form.district
-  const shipping = count === 0 || !addressKnown ? 0 : DELIVERY[zone]
-  const total = subtotal - discount + shipping
+  const baseShipping = count === 0 || !addressKnown ? 0 : DELIVERY[zone]
+  const shipping = isFreeDelivery ? 0 : baseShipping
+  const total = discountedSubtotal + shipping
   const topTier = activeTiers[activeTiers.length - 1]
+  const freeThresholdLabel = bn(FREE_DELIVERY_THRESHOLD.toLocaleString('en-IN'))
 
   // Sends ViewContent once per product per session (Pixel + CAPI + dashboard view)
   const sendViewContent = (contentId: string, productKey: string, name: string, unitPrice: number): boolean => {
@@ -565,7 +571,7 @@ export function OfferHome() {
         orderNumber ? `অর্ডার নম্বর: ${orderNumber}` : '',
         ...itemSummary,
         discount > 0 ? `কম্বো ছাড়: -৳${discount}` : '',
-        `ডেলিভারি চার্জ: ৳${shipping}`,
+        isFreeDelivery ? 'ডেলিভারি চার্জ: ফ্রি' : `ডেলিভারি চার্জ: ৳${shipping}`,
         `সর্বমোট: ৳${total}`,
         `নাম: ${form.name.trim()}`,
         `ফোন: ${phone}`,
@@ -646,6 +652,30 @@ export function OfferHome() {
                 )
               })}
             </div>
+            <div
+              className={`mx-auto mt-3 inline-flex max-w-md items-center justify-center gap-2 rounded-xl border-2 px-4 py-2 text-xs font-bold transition sm:text-sm ${
+                isFreeDelivery
+                  ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                  : 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
+              }`}
+            >
+              {isFreeDelivery ? (
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <Truck className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              )}
+              <span>
+                {isFreeDelivery
+                  ? L(
+                      `Free delivery unlocked on orders over ${taka(FREE_DELIVERY_THRESHOLD)}!`,
+                      `${freeThresholdLabel} টাকার উপরে অর্ডারে ফ্রি ডেলিভারি আনলক হয়েছে!`,
+                    )
+                  : L(
+                      `Free delivery on orders over ${taka(FREE_DELIVERY_THRESHOLD)}`,
+                      `${freeThresholdLabel} টাকার উপরে অর্ডারে ফ্রি ডেলিভারি`,
+                    )}
+              </span>
+            </div>
           </div>
           {catalogLoading ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
@@ -688,7 +718,7 @@ export function OfferHome() {
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-3 px-4 py-8 sm:grid-cols-3">
             {[
               { icon: Lock, t: L('Secure packaging', 'নিরাপদ প্যাকেজিং'), d: L('Sealed so it arrives intact', 'সিল করা, অক্ষত অবস্থায় পৌঁছাবে') },
-              { icon: Truck, t: L('Nationwide delivery', 'সারা দেশে ডেলিভারি'), d: L(`${taka(DELIVERY.dhakaCity)} in Dhaka, ${taka(DELIVERY.outsideDhaka)} elsewhere`, `ঢাকায় ${taka(DELIVERY.dhakaCity)}, অন্যত্র ${taka(DELIVERY.outsideDhaka)}`) },
+              { icon: Truck, t: L('Nationwide delivery', 'সারা দেশে ডেলিভারি'), d: L(`${taka(DELIVERY.dhakaCity)} in Dhaka, ${taka(DELIVERY.outsideDhaka)} elsewhere · Free over ${taka(FREE_DELIVERY_THRESHOLD)}`, `ঢাকায় ${taka(DELIVERY.dhakaCity)}, অন্যত্র ${taka(DELIVERY.outsideDhaka)} · ${taka(FREE_DELIVERY_THRESHOLD)}+ অর্ডারে ফ্রি`) },
               { icon: Wallet, t: L('Cash on delivery', 'ক্যাশ অন ডেলিভারি'), d: L('Pay when you receive the product', 'পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন') },
             ].map(({ icon: Icon, t, d }) => (
               <div key={t} className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4">
@@ -930,8 +960,40 @@ export function OfferHome() {
                         {L('Delivery charge', 'ডেলিভারি চার্জ')}{' '}
                         {form.district && <span className="text-xs text-gray-400">({ZONE_LABEL[zone]})</span>}
                       </dt>
-                      <dd>{count ? (addressKnown ? taka(shipping) : <span className="text-gray-500">{L('Added after you choose your district', 'জেলা নির্বাচনের পর যোগ হবে')}</span>) : '—'}</dd>
+                      <dd>
+                        {!count ? (
+                          '—'
+                        ) : isFreeDelivery ? (
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-600">
+                            {addressKnown && baseShipping > 0 && (
+                              <s className="text-xs font-normal text-gray-400">{taka(baseShipping)}</s>
+                            )}
+                            <span>{L('FREE', 'ফ্রি')}</span>
+                          </span>
+                        ) : addressKnown ? (
+                          taka(shipping)
+                        ) : (
+                          <span className="text-gray-500">{L('Added after you choose your district', 'জেলা নির্বাচনের পর যোগ হবে')}</span>
+                        )}
+                      </dd>
                     </div>
+                    {count > 0 && (
+                      <div
+                        className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                          isFreeDelivery ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-50 text-gray-600'
+                        }`}
+                      >
+                        <Truck className="size-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                        <span>
+                          {isFreeDelivery
+                            ? L('Free delivery applied on this order!', 'এই অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য হয়েছে!')
+                            : L(
+                                `Free delivery on ${taka(FREE_DELIVERY_THRESHOLD)}+ after discount`,
+                                `ছাড়ের পর ${taka(FREE_DELIVERY_THRESHOLD)}+ অর্ডারে ফ্রি ডেলিভারি`,
+                              )}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex justify-between border-t border-gray-200 pt-3 text-base font-semibold">
                       <dt>{L('Grand total', 'সর্বমোট প্রদেয়')}</dt><dd className="text-[#b80f31]">{taka(total)}</dd>
                     </div>
@@ -992,12 +1054,18 @@ export function OfferHome() {
               </p>
               {/* Product price only (after the discount); delivery is shown separately and added in the checkout summary */}
               <p className="text-xl font-bold text-rose-600">
-                {taka(subtotal - discount)}
+                {taka(discountedSubtotal)}
                 {discount > 0 && <s className="ml-1.5 text-sm font-normal text-gray-600">{taka(subtotal)}</s>}
                 {count > 0 && (
-                  <span className="ml-2 hidden text-xs font-normal text-gray-600 sm:inline">
-                    {addressKnown ? `+ ${taka(shipping)} ${L('delivery', 'ডেলিভারি')}` : L('+ delivery (added at checkout)', '+ ডেলিভারি (চেকআউটে যোগ হবে)')}
-                  </span>
+                  isFreeDelivery ? (
+                    <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 align-middle text-xs font-semibold text-emerald-700">
+                      {L('Free delivery', 'ফ্রি ডেলিভারি')}
+                    </span>
+                  ) : (
+                    <span className="ml-2 hidden text-xs font-normal text-gray-600 sm:inline">
+                      {addressKnown ? `+ ${taka(shipping)} ${L('delivery', 'ডেলিভারি')}` : L('+ delivery (added at checkout)', '+ ডেলিভারি (চেকআউটে যোগ হবে)')}
+                    </span>
+                  )
                 )}
               </p>
             </div>
@@ -1015,6 +1083,8 @@ export function OfferHome() {
         discount={discount}
         discountPercent={tier?.off}
         shipping={shipping}
+        baseShipping={baseShipping}
+        isFreeDelivery={isFreeDelivery}
         addressKnown={addressKnown}
         total={total}
         onCheckout={goCheckout}

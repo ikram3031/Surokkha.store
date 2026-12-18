@@ -53,7 +53,7 @@ export interface DiscountTier {
   off: number
 }
 
-// Combo discount by subtotal (no free delivery here, delivery is always charged)
+// Combo discount tiers evaluated on pre-discount subtotal
 export const DISCOUNT_TIERS: DiscountTier[] = [
   { min: 400, off: 16 },
   { min: 800, off: 24 },
@@ -65,11 +65,17 @@ export const tierFor = (subtotal: number, tiers: DiscountTier[] = DISCOUNT_TIERS
 export const nextTier = (subtotal: number, tiers: DiscountTier[] = DISCOUNT_TIERS) =>
   tiers.find((t) => subtotal < t.min)
 
+// Minimum post-discount product total that unlocks free delivery on /offer
+export const FREE_DELIVERY_THRESHOLD = 1000
+
+// Checks whether the post-discount product total qualifies for free delivery
+export const qualifiesForFreeDelivery = (discountedSubtotal: number) =>
+  discountedSubtotal >= FREE_DELIVERY_THRESHOLD
+
 // Same caps the backend enforces on /orders/new-order
 export const MAX_QTY_PER_ORDER = 20
 
-// Delivery charge, same tiers as SurokkhaShop's checkout (no free-delivery threshold on this page).
-// Thana names are Pathao zones like "Bank Colony, Savar", so suburbs are matched by name fragment.
+// Delivery charge tiers matching SurokkhaShop checkout (waived when discounted total meets FREE_DELIVERY_THRESHOLD)
 export const DELIVERY = { dhakaCity: 70, dhakaSuburbs: 90, outsideDhaka: 120 }
 const DHAKA_SUBURB_THANAS = ['savar', 'ashulia', 'dhamrai', 'keraniganj', 'nawabganj', 'dohar']
 const SUBURB_DISTRICTS = ['gazipur', 'narayanganj']
