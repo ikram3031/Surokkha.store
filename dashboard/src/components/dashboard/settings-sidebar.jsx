@@ -2,16 +2,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Building2,
-  GalleryHorizontal,
   HardDrive,
-  Image as ImageIcon,
   LayoutTemplate,
   Link2,
   Mail,
-  Megaphone,
   Receipt,
-  Search,
-  Share2,
   ShieldAlert,
   Sparkles,
   Truck,
@@ -38,9 +33,6 @@ const useSettingsNav = () => {
   const showTemplates = clientConfig?.features?.templates !== false && can('settings.templates');
   const showUsers = can('users');
 
-  const isCmsActive = pathname === '/settings/cms-content' || pathname === '/settings/cms-content/shop';
-  const isSliderActive = pathname.startsWith('/settings/cms-content/slider');
-
   const businessItems =
     showSettings && can('settings.business')
       ? [
@@ -55,24 +47,6 @@ const useSettingsNav = () => {
 
   const contentItems = showSettings
     ? [
-        can('settings.cms-content') && {
-          to: '/settings/cms-content',
-          active: isCmsActive,
-          icon: ImageIcon,
-          label: t('nav.cms_content', 'CMS Content'),
-        },
-        can('settings.cms-content') && {
-          to: '/settings/cms-content/slider',
-          active: isSliderActive,
-          icon: GalleryHorizontal,
-          label: t('nav.hero_slider', 'Hero Slider'),
-        },
-        can('settings.seo') && {
-          to: '/settings/seo',
-          active: pathname.startsWith('/settings/seo'),
-          icon: Search,
-          label: t('nav.general_seo', 'General & SEO'),
-        },
         showTemplates && {
           to: '/settings/templates',
           active: pathname.startsWith('/settings/templates'),
@@ -90,19 +64,6 @@ const useSettingsNav = () => {
 
   const marketingItems = showSettings
     ? [
-        can('settings.meta-pixel') && {
-          to: '/settings/meta-pixel',
-          active: pathname.startsWith('/settings/meta-pixel'),
-          icon: Share2,
-          label: t('nav.meta_pixel', 'Meta Pixel'),
-        },
-        clientConfig?.features?.tiktokPixel !== false &&
-          can('settings.tiktok-pixel') && {
-            to: '/settings/tiktok-pixel',
-            active: pathname.startsWith('/settings/tiktok-pixel'),
-            icon: Megaphone,
-            label: t('nav.tiktok_pixel', 'TikTok Pixel'),
-          },
         can('settings.landing-pages') && {
           to: '/settings/landing-pages',
           active: pathname.startsWith('/settings/landing-pages'),

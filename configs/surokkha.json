@@ -67,7 +67,8 @@
     "inStoreOrder": false,
     "customOrders": true,
     "multiLanguage": true,
-    "brands": true
+    "brands": true,
+    "tiktokPixel": false
   },
   "stockManagement": {
     "simpleProduct": true,

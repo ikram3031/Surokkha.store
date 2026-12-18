@@ -222,7 +222,6 @@ export const SitesSidebar = ({ className = '' }) => {
 export const SitesMobileStrip = () => {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
-  const setAddSiteModalOpen = useDashboardStore((state) => state.setAddSiteModalOpen);
   const { sites } = useSitesData();
 
   const activeSlug = extractSiteSlug(pathname);
@@ -263,18 +262,7 @@ export const SitesMobileStrip = () => {
     })),
   ];
 
-  const addButton = (
-    <button
-      type="button"
-      onClick={() => setAddSiteModalOpen(true)}
-      className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-    >
-      <Plus className="h-3.5 w-3.5" />
-      <span>Add</span>
-    </button>
-  );
-
-  return <SecondaryMobileStrip items={items} action={addButton} />;
+  return <SecondaryMobileStrip items={items} />;
 };
 
 export default SitesSidebar;

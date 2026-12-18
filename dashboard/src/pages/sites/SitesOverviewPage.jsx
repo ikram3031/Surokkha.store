@@ -81,16 +81,16 @@ const SitesOverviewPage = () => {
         }
       />
 
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-4">
-        <Card className="rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
-          <CardContent className="p-3 sm:p-5 flex flex-col justify-between h-full">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-4">
+        <Card className="py-0 rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
+          <CardContent className="p-2.5 sm:p-5 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-1.5 sm:gap-2">
               <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">Configured Storefronts</span>
               <span className="h-6 w-6 sm:h-8 sm:w-8 shrink-0 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
                 <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <div className="mt-1.5 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
+            <div className="mt-1 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
               <span className="text-xl sm:text-3xl font-bold tabular-nums text-foreground">{sites.length}</span>
               <span className="text-[10px] sm:text-xs font-semibold text-success">
                 {metrics.activeCount} Active
@@ -102,15 +102,15 @@ const SitesOverviewPage = () => {
           </CardContent>
         </Card>
 
-        <Card className="rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
-          <CardContent className="p-3 sm:p-5 flex flex-col justify-between h-full">
+        <Card className="py-0 rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
+          <CardContent className="p-2.5 sm:p-5 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-1.5 sm:gap-2">
               <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">24h Live CAPI Events</span>
               <span className="h-6 w-6 sm:h-8 sm:w-8 shrink-0 rounded-lg bg-success/15 border border-success/30 flex items-center justify-center text-success">
                 <Zap className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <div className="mt-1.5 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
+            <div className="mt-1 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
               <span className="text-xl sm:text-3xl font-bold tabular-nums text-foreground">{metrics.totalSent}</span>
               <span
                 className={cn(
@@ -130,15 +130,15 @@ const SitesOverviewPage = () => {
           </CardContent>
         </Card>
 
-        <Card className="rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
-          <CardContent className="p-3 sm:p-5 flex flex-col justify-between h-full">
+        <Card className="py-0 rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
+          <CardContent className="p-2.5 sm:p-5 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-1.5 sm:gap-2">
               <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">Store Catalog Match</span>
               <span className="h-6 w-6 sm:h-8 sm:w-8 shrink-0 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
                 <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <div className="mt-1.5 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
+            <div className="mt-1 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
               <span className="text-xl sm:text-3xl font-bold tabular-nums text-foreground">97%</span>
               <span className="text-[10px] sm:text-xs font-medium text-primary">128 / 132 orders</span>
             </div>
@@ -148,8 +148,8 @@ const SitesOverviewPage = () => {
           </CardContent>
         </Card>
 
-        <Card className="rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
-          <CardContent className="p-3 sm:p-5 flex flex-col justify-between h-full">
+        <Card className="py-0 rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
+          <CardContent className="p-2.5 sm:p-5 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-1.5 sm:gap-2">
               <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">Production Pixel Mode</span>
               <span
@@ -167,7 +167,7 @@ const SitesOverviewPage = () => {
                 )}
               </span>
             </div>
-            <div className="mt-1.5 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
+            <div className="mt-1 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
               <span
                 className={cn(
                   'text-lg sm:text-2xl font-bold',

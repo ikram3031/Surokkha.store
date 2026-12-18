@@ -102,6 +102,8 @@ const siteConfigSchema = new Schema(
       title: { type: String, default: "", trim: true },
       keywords: { type: String, default: "", trim: true },
       description: { type: String, default: "", trim: true },
+      canonicalBaseUrl: { type: String, default: "", trim: true },
+      robotsDirective: { type: String, default: "index, follow", trim: true },
       ogTitle: { type: String, default: "", trim: true },
       ogDescription: { type: String, default: "", trim: true },
       ogImage: { type: String, default: "", trim: true },
