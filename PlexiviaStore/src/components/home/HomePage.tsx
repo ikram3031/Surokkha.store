@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Sparkles, ShieldCheck, Truck, RefreshCw } from 'lucide-react';
+import { ArrowRight, Sparkles, ShieldCheck, Truck, Headphones } from 'lucide-react';
 import { HeroSlider } from './HeroSlider';
 import { ProductGrid } from '../product/ProductGrid';
 import { ProductGridSkeleton } from '../common/Skeleton';
@@ -47,10 +47,10 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-3 p-3 rounded-xl bg-plexivia-surface/40 border border-plexivia-border/40">
-              <RefreshCw className="w-5 h-5 text-plexivia-cyan flex-shrink-0" />
+              <Headphones className="w-5 h-5 text-plexivia-cyan flex-shrink-0" />
               <div className="text-left">
-                <div className="text-xs font-bold text-plexivia-white">Easy Exchange</div>
-                <div className="text-[11px] text-plexivia-muted">7-day hassle-free policy</div>
+                <div className="text-xs font-bold text-plexivia-white">Best Customer Support</div>
+                <div className="text-[11px] text-plexivia-muted">Fast, friendly 24/7 assistance</div>
               </div>
             </div>
 
