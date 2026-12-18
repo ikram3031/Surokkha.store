@@ -8,7 +8,14 @@ import {
   Address,
   OrderRecord,
 } from '../types';
-import { getTrackingMeta, trackAddToCart, trackOrdered } from '../utils/analytics';
+import {
+  getCheckoutSessionId,
+  getTrackingMeta,
+  resetCheckoutSession,
+  trackAddToCart,
+  trackOrdered,
+} from '../utils/analytics';
+import { getDeliveryCharge } from '../utils/deliveryCharge';
 
 export interface CategoryInfo {
   id: ProductCategory;
@@ -111,13 +118,13 @@ export const mapApiItemToProduct = (p: any): Product => {
 };
 
 export interface CheckoutFormData {
-  firstName: string;
-  lastName: string;
-  email: string;
+  fullName: string;
+  email?: string;
   phone: string;
   address: string;
-  city: string;
-  postalCode: string;
+  district: string;
+  thana?: string;
+  postalCode?: string;
   paymentMethod: 'cod' | 'bkash' | 'card' | string;
   notes?: string;
   couponCode?: string;
@@ -391,7 +398,8 @@ export const useStore = create<StoreState>((set, get) => ({
   submitOrder: async (formData: CheckoutFormData) => {
     const { cart, getCartSubtotal } = get();
     const subtotal = getCartSubtotal();
-    const shippingCost = subtotal >= 2000 || subtotal === 0 ? 0 : 120;
+    const shippingCost =
+      subtotal >= 2000 || subtotal === 0 ? 0 : getDeliveryCharge(formData.district, formData.thana);
     const total = subtotal + shippingCost;
 
     const activeDomain = getBrowserTenantDomain();
@@ -403,13 +411,17 @@ export const useStore = create<StoreState>((set, get) => ({
       getFallbackSiteConfig(activeDomain).orderPrefix;
 
     const payload: CreateOrderPayload = {
+      setNewOrderAsLead: true,
+      checkoutSessionId: getCheckoutSessionId(),
       billingInfo: {
-        fullName: `${formData.firstName} ${formData.lastName}`.trim(),
+        fullName: formData.fullName.trim(),
         phone: formData.phone,
-        email: formData.email,
-        address: formData.address,
-        district: formData.city,
-        postalCode: formData.postalCode,
+        email: (formData.email || '').trim(),
+        address: formData.address.trim(),
+        district: formData.district,
+        thana: (formData.thana || '').trim(),
+        city: formData.district,
+        postalCode: (formData.postalCode || '').trim(),
       },
       items: cart.map((item) => ({
         itemId: item.product.id,
@@ -424,6 +436,8 @@ export const useStore = create<StoreState>((set, get) => ({
       paymentMethod: formData.paymentMethod,
       subtotal,
       shippingCost,
+      shippingFee: shippingCost,
+      shippingTotalAmount: shippingCost,
       total,
       notes: formData.notes,
       couponCode: formData.couponCode,
@@ -443,6 +457,7 @@ export const useStore = create<StoreState>((set, get) => ({
         `${activeOrderPrefix || 'ORD'}-${Math.floor(10000 + Math.random() * 90000)}`;
 
       trackOrdered(orderId, cart, total);
+      resetCheckoutSession();
 
       const todayLabel = new Date().toLocaleDateString('en-US', {
         month: 'short',
@@ -460,7 +475,7 @@ export const useStore = create<StoreState>((set, get) => ({
         subtotal,
         shippingCost,
         total,
-        shippingAddress: `${formData.address}, ${formData.city} ${formData.postalCode}`,
+        shippingAddress: `${formData.address}, ${formData.thana ? `${formData.thana}, ` : ''}${formData.district} ${formData.postalCode || ''}`.trim(),
         items: cart.map((item) => ({
           productId: item.product.id,
           name: item.product.name,

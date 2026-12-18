@@ -105,6 +105,55 @@ const createEventId = (prefix: string): string => {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
 };
 
+// Returns or creates a persistent checkout session ID shared by InitiateCheckout, CheckoutLead, and Order
+export const getCheckoutSessionId = (): string => {
+  let sid = safeStorageGet('_px_checkout_sid');
+  if (!sid) {
+    sid = `co_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    safeStorageSet('_px_checkout_sid', sid);
+  }
+  return sid;
+};
+
+// Clears the active checkout session ID after an order is submitted
+export const resetCheckoutSession = (): void => {
+  safeStorageSet('_px_checkout_sid', '');
+};
+
+// Posts abandoned checkout or checkout funnel milestones to the backend checkout-leads endpoint
+export const saveCheckoutLead = (data: {
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  district?: string;
+  thana?: string;
+  cartTotal?: number;
+  items?: Array<{ slug?: string; name: string; quantity: number; unitPrice: number }>;
+  initiateCheckout?: boolean;
+  clickedPurchase?: boolean;
+}): void => {
+  if (!isLiveDomain()) return;
+  try {
+    fetch(`${API_BASE_URL}/api/v1/checkout-leads`, {
+      method: 'POST',
+      headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        site: 'store',
+        sessionId: getCheckoutSessionId(),
+        fbp: getFbp(),
+        fbc: getFbc(),
+        externalId: getExternalId(),
+        eventSourceUrl: window.location.href,
+        ...data,
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    return;
+  }
+};
+
 // Resolves traffic source from UTM parameters, fbclid, or document referrer
 const resolveTrafficSource = (): string => {
   if (!isBrowser) return 'direct';
@@ -325,17 +374,24 @@ export const trackAddToCart = (product: Product, quantity = 1): void => {
   ]);
 };
 
-// Tracks checkout initiation in Meta Pixel, CAPI, and Dashboard Analytics
+// Tracks checkout initiation in Meta Pixel, CheckoutLead CAPI, and Dashboard Analytics
 export const trackInitiateCheckout = (items: CartItem[], total: number): void => {
   if (!items.length) return;
-  const eventId = createEventId('ic');
+  const sid = getCheckoutSessionId();
+  const eventId = `ic_${sid}`;
   const contentIds = items.map((item) => item.product.id);
+  const contents = items.map((item) => ({
+    id: item.product.id,
+    quantity: item.quantity,
+    item_price: item.product.price,
+  }));
   const numItems = items.reduce((sum, item) => sum + item.quantity, 0);
 
   fbqTrack(
     'InitiateCheckout',
     {
       content_ids: contentIds,
+      contents,
       content_type: 'product',
       value: total,
       currency: 'BDT',
@@ -344,12 +400,15 @@ export const trackInitiateCheckout = (items: CartItem[], total: number): void =>
     eventId
   );
 
-  sendCapiEvent('add-payment-info', {
-    eventId,
-    contentIds,
-    value: total,
-    currency: 'BDT',
-    numItems,
+  saveCheckoutLead({
+    initiateCheckout: true,
+    cartTotal: total,
+    items: items.map((item) => ({
+      slug: item.product.slug || item.product.id,
+      name: item.product.name,
+      quantity: item.quantity,
+      unitPrice: item.product.price,
+    })),
   });
 
   trackProductEvents(
@@ -361,6 +420,62 @@ export const trackInitiateCheckout = (items: CartItem[], total: number): void =>
       value: item.product.price * item.quantity,
     }))
   );
+};
+
+// Tracks AddPaymentInfo (Pixel + CAPI) and ClickedPurchase lead milestone when Place Order is clicked
+export const trackCheckoutClickedPurchase = (
+  items: CartItem[],
+  total: number,
+  customer: {
+    name?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    district?: string;
+    thana?: string;
+  } = {}
+): void => {
+  if (!items.length) return;
+  const sid = getCheckoutSessionId();
+  const eventId = `api_${sid}`;
+  const contents = items.map((item) => ({
+    id: item.product.id,
+    quantity: item.quantity,
+    item_price: item.product.price,
+  }));
+  const customData = {
+    content_ids: items.map((item) => item.product.id),
+    contents,
+    content_type: 'product',
+    value: total,
+    currency: 'BDT',
+    num_items: items.reduce((sum, item) => sum + item.quantity, 0),
+  };
+
+  fbqTrack('AddPaymentInfo', { ...customData, payment_type: 'Cash on Delivery' }, eventId);
+
+  sendCapiEvent('add-payment-info', {
+    customData,
+    paymentType: 'Cash on Delivery',
+    eventId,
+    user: {
+      phone: customer.phone || undefined,
+      email: customer.email || undefined,
+      firstName: customer.name || undefined,
+      city: customer.district || undefined,
+    },
+  });
+
+  saveCheckoutLead({
+    clickedPurchase: true,
+    cartTotal: total,
+    fullName: customer.name || '',
+    phone: customer.phone || '',
+    email: customer.email || '',
+    address: customer.address || '',
+    district: customer.district || '',
+    thana: customer.thana || '',
+  });
 };
 
 // Fires a browser Meta Pixel custom event

@@ -137,7 +137,7 @@ export const HeroSlider: React.FC = () => {
                 <div className="absolute -bottom-24 right-10 w-96 h-96 bg-[var(--color-plexivia-green)]/10 rounded-full blur-3xl pointer-events-none" />
               </div>
 
-              <div className="relative h-full max-w-[1240px] mx-auto px-6 sm:px-10 lg:px-12 flex flex-col items-center justify-center">
+              <div className="relative h-full max-w-[1240px] mx-auto px-12 sm:px-16 lg:px-12 flex flex-col items-center justify-center">
                 <div className="max-w-2xl mx-auto text-center flex flex-col items-center">
                   {slide.badge && (
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--color-plexivia-card)]/80 border border-[var(--color-plexivia-cyan)]/30 text-[var(--color-plexivia-cyan)] text-[11px] font-bold tracking-widest uppercase mb-4 sm:mb-6 backdrop-blur-sm">
@@ -179,18 +179,18 @@ export const HeroSlider: React.FC = () => {
           <>
             <button
               onClick={handlePrev}
-              className="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[var(--color-plexivia-surface)]/80 hover:bg-[var(--color-plexivia-cyan)] border border-[var(--color-plexivia-border)] hover:border-[var(--color-plexivia-cyan)] text-[var(--color-plexivia-white)] hover:text-[var(--color-plexivia-dark)] flex items-center justify-center transition-all duration-300 backdrop-blur-sm group"
+              className="absolute left-2 sm:left-8 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-[var(--color-plexivia-surface)]/80 hover:bg-[var(--color-plexivia-cyan)] border border-[var(--color-plexivia-border)] hover:border-[var(--color-plexivia-cyan)] text-[var(--color-plexivia-white)] hover:text-[var(--color-plexivia-dark)] flex items-center justify-center transition-all duration-300 backdrop-blur-sm group"
               aria-label="Previous Slide"
             >
-              <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:-translate-x-0.5" />
+              <ChevronLeft className="w-4 h-4 sm:w-6 sm:h-6 transition-transform group-hover:-translate-x-0.5" />
             </button>
 
             <button
               onClick={handleNext}
-              className="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[var(--color-plexivia-surface)]/80 hover:bg-[var(--color-plexivia-cyan)] border border-[var(--color-plexivia-border)] hover:border-[var(--color-plexivia-cyan)] text-[var(--color-plexivia-white)] hover:text-[var(--color-plexivia-dark)] flex items-center justify-center transition-all duration-300 backdrop-blur-sm group"
+              className="absolute right-2 sm:right-8 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-[var(--color-plexivia-surface)]/80 hover:bg-[var(--color-plexivia-cyan)] border border-[var(--color-plexivia-border)] hover:border-[var(--color-plexivia-cyan)] text-[var(--color-plexivia-white)] hover:text-[var(--color-plexivia-dark)] flex items-center justify-center transition-all duration-300 backdrop-blur-sm group"
               aria-label="Next Slide"
             >
-              <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:translate-x-0.5" />
+              <ChevronRight className="w-4 h-4 sm:w-6 sm:h-6 transition-transform group-hover:translate-x-0.5" />
             </button>
 
             <div className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5">

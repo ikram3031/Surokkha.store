@@ -85,7 +85,7 @@ export const ContactPage: React.FC = () => {
                     <span>Phone Call</span>
                   </div>
                   <p className="text-xs text-[var(--color-plexivia-muted)]">
-                    Speak with us directly Saturday–Thursday, 10:00 AM – 8:00 PM.
+                    Reach out to us for order updates and product support.
                   </p>
                   <div className="pt-1">
                     <a

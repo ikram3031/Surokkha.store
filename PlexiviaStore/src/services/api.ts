@@ -64,21 +64,27 @@ export interface CreateOrderPayload {
   billingInfo: {
     fullName: string;
     phone: string;
-    email: string;
+    email?: string;
     address: string;
     district: string;
+    thana?: string;
+    city?: string;
     postalCode?: string;
   };
   items: OrderItemPayload[];
   paymentMethod: 'cod' | 'bkash' | 'card' | string;
   subtotal: number;
   shippingCost: number;
+  shippingFee?: number;
+  shippingTotalAmount?: number;
   total: number;
   notes?: string;
   couponCode?: string;
   orderPrefix?: string;
   clientDomain?: string;
   siteKey?: string;
+  setNewOrderAsLead?: boolean;
+  checkoutSessionId?: string;
   fbp?: string;
   fbc?: string | null;
   externalId?: string;

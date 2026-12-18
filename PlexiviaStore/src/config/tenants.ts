@@ -454,8 +454,8 @@ export const mergeSiteConfig = (
         base.contact.whatsappDefaultMessage
       ),
       address: pickStr(remote.contact?.address, base.contact.address),
-      facebookUrl: pickStr(remote.contact?.facebookUrl, base.contact.facebookUrl),
-      instagramUrl: pickStr(remote.contact?.instagramUrl, base.contact.instagramUrl),
+      facebookUrl: typeof remote.contact?.facebookUrl === 'string' ? remote.contact.facebookUrl.trim() : base.contact.facebookUrl,
+      instagramUrl: typeof remote.contact?.instagramUrl === 'string' ? remote.contact.instagramUrl.trim() : base.contact.instagramUrl,
     },
     theme: {
       colors: {

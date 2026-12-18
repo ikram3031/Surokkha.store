@@ -39,7 +39,7 @@ export const SearchModal: React.FC = () => {
           <Search className="w-5 h-5 text-plexivia-cyan" />
           <input
             type="text"
-            placeholder="Search products (e.g., Tote Bag, Wallet, Kuromi, Tshirt)..."
+            placeholder="Search products by name or category..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus

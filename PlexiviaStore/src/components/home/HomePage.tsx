@@ -57,8 +57,8 @@ export const HomePage: React.FC = () => {
             <div className="flex items-center gap-3 p-3 rounded-xl bg-plexivia-surface/40 border border-plexivia-border/40">
               <Sparkles className="w-5 h-5 text-plexivia-green flex-shrink-0" />
               <div className="text-left">
-                <div className="text-xs font-bold text-plexivia-white">Digital Commerce</div>
-                <div className="text-[11px] text-plexivia-muted">High-speed performance</div>
+                <div className="text-xs font-bold text-plexivia-white">Cash on Delivery</div>
+                <div className="text-[11px] text-plexivia-muted">Pay safely at your doorstep</div>
               </div>
             </div>
           </div>
