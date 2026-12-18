@@ -1087,8 +1087,8 @@ const guardedLazyPage = (menuKey, loader) => ({
 // Inventory workspace: unit-level stock items, their history, purchases and vendors
 const inventoryRoutes = [
   { index: true, ...lazyPage(() => import('./pages/inventory/stockItems')) },
-  { path: 'products', ...lazyPage(() => import('./pages/inventory/inventoryProducts')) },
-  { path: 'items', ...lazyPage(() => import('./pages/inventory/inventoryItems')) },
+  { path: 'products', element: <Navigate to="/inventory" replace /> },
+  { path: 'items', element: <Navigate to="/inventory" replace /> },
   { path: 'movements', ...lazyPage(() => import('./pages/inventory/movements')) },
   { path: 'receipts', ...lazyPage(() => import('./pages/inventory/receipts')) },
   { path: 'purchases', ...guardedLazyPage('inventory.purchases', () => import('./pages/inventory/purchases')) },

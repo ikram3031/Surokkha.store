@@ -1,4 +1,6 @@
 const SANDBOX_SITES_KEY = 'sandbox_storefronts_v3';
+const SANDBOX_STOCK_ITEMS_KEY = 'sandbox_stock_items_v1';
+const SANDBOX_PRODUCTS_KEY = 'sandbox_products_v1';
 
 const SANDBOX_USER_DEFAULT = {
   id: 'sandbox-owner-01',
@@ -81,6 +83,73 @@ export const resetSandboxSites = () => {
   const seeded = INITIAL_SANDBOX_SITES.map((s) => structuredClone(s));
   writeSandboxSites(seeded);
   return seeded;
+};
+
+// Reads persisted sandbox stock items from localStorage
+const readSandboxStockItems = () => {
+  try {
+    const raw = localStorage.getItem(SANDBOX_STOCK_ITEMS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    return [];
+  }
+  return [];
+};
+
+// Persists sandbox stock items to localStorage
+const writeSandboxStockItems = (items) => {
+  try {
+    localStorage.setItem(SANDBOX_STOCK_ITEMS_KEY, JSON.stringify(items));
+  } catch {
+    return items;
+  }
+  return items;
+};
+
+// Reads persisted sandbox products from localStorage
+const readSandboxProducts = () => {
+  try {
+    const raw = localStorage.getItem(SANDBOX_PRODUCTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    return [];
+  }
+  return [];
+};
+
+// Persists sandbox products to localStorage
+const writeSandboxProducts = (items) => {
+  try {
+    localStorage.setItem(SANDBOX_PRODUCTS_KEY, JSON.stringify(items));
+  } catch {
+    return items;
+  }
+  return items;
+};
+
+// Normalizes a sandbox stock item into the dashboard view shape
+const toSandboxStockView = (item) => {
+  const quantity = Number(item.quantity) || 0;
+  const reorderLevel = Number(item.reorderLevel) || 0;
+  const avgCost = Number(item.avgCost) || 0;
+  return {
+    ...item,
+    quantity,
+    reorderLevel,
+    avgCost,
+    stockValue: Math.round(Math.max(0, quantity) * avgCost * 100) / 100,
+    isActive: item.isActive !== false,
+    isLow: reorderLevel > 0 && quantity <= reorderLevel,
+    fromPurchases: 0,
+    byHand: quantity,
+    linkedCount: Number(item.linkedCount) || 0,
+  };
 };
 
 // Wraps a JSON payload into an Axios-compatible response object
@@ -329,6 +398,16 @@ export const handleSandboxApiRequest = async (config) => {
     return okResponse(config, { status: 'success', url: dataUrl, data: target });
   }
 
+  if (pathname === '/images/upload' && method === 'post') {
+    const file = config.data instanceof FormData ? config.data.get('image') || config.data.get('file') : null;
+    const dataUrl = await fileToDataUrl(file);
+    return okResponse(config, {
+      status: 'success',
+      imageUrl: dataUrl,
+      data: { imageUrl: dataUrl, thumbnailUrl: dataUrl },
+    });
+  }
+
   const statusMatch = pathname.match(/^\/(?:site-configs|storefronts)\/([^/]+)\/status$/);
   if (statusMatch && method === 'patch') {
     const id = statusMatch[1];
@@ -451,14 +530,148 @@ export const handleSandboxApiRequest = async (config) => {
     });
   }
 
-  if (pathname === '/stock-items' && method === 'get') {
+  if (pathname === '/products' && method === 'get') {
+    const all = readSandboxProducts();
     return okResponse(config, {
       status: 'success',
-      data: [],
-      items: [],
-      summary: { items: 0, units: 0, value: 0, low: 0 },
-      pagination: { total: 0, page: 1, limit: 20, totalPages: 1 },
+      data: all,
+      products: all,
+      pagination: { total: all.length, page: 1, limit: 50, totalPages: 1 },
     });
+  }
+
+  if (pathname === '/products' && method === 'post') {
+    const body = parseBody(config.data);
+    const now = new Date().toISOString();
+    const created = {
+      ...body,
+      _id: `sbx-prod-${Date.now()}`,
+      id: `sbx-prod-${Date.now()}`,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const items = readSandboxProducts();
+    items.unshift(created);
+    writeSandboxProducts(items);
+    return okResponse(config, { status: 'success', data: created }, 201);
+  }
+
+  if (pathname.startsWith('/products/') && method === 'get') {
+    const id = pathname.slice('/products/'.length);
+    const found = readSandboxProducts().find((p) => p.id === id || p._id === id);
+    if (!found) return errorResponse(config, 404, 'Product not found.');
+    return okResponse(config, { status: 'success', data: found });
+  }
+
+  if (pathname.startsWith('/products/') && method === 'put') {
+    const id = pathname.slice('/products/'.length);
+    const body = parseBody(config.data);
+    const items = readSandboxProducts();
+    const idx = items.findIndex((p) => p.id === id || p._id === id);
+    if (idx === -1) return errorResponse(config, 404, 'Product not found.');
+    items[idx] = { ...items[idx], ...body, updatedAt: new Date().toISOString() };
+    writeSandboxProducts(items);
+    return okResponse(config, { status: 'success', data: items[idx] });
+  }
+
+  if (pathname.startsWith('/products/') && method === 'delete') {
+    const id = pathname.slice('/products/'.length);
+    const items = readSandboxProducts().filter((p) => p.id !== id && p._id !== id);
+    writeSandboxProducts(items);
+    return okResponse(config, { status: 'success', message: 'Deleted' });
+  }
+
+  if (pathname === '/stock-items' && method === 'get') {
+    const params = config.params || {};
+    const search = String(params.search || '').trim().toLowerCase();
+    const status = String(params.status || 'active');
+    const allRows = readSandboxStockItems().map(toSandboxStockView);
+    let rows = allRows.filter((r) => {
+      if (status === 'active' && !r.isActive) return false;
+      if (status === 'inactive' && r.isActive) return false;
+      if (status === 'low' && !(r.isActive && r.isLow)) return false;
+      if (search && !`${r.shortName} ${r.name}`.toLowerCase().includes(search)) return false;
+      return true;
+    });
+    rows = rows.sort((a, b) => String(a.shortName || '').localeCompare(String(b.shortName || '')));
+    const active = allRows.filter((r) => r.isActive);
+    const summary = {
+      items: active.length,
+      units: active.reduce((s, r) => s + r.quantity, 0),
+      value: Math.round(active.reduce((s, r) => s + r.stockValue, 0) * 100) / 100,
+      low: active.filter((r) => r.isLow).length,
+    };
+    return okResponse(config, {
+      status: 'success',
+      data: rows,
+      items: rows,
+      summary,
+      pagination: { total: rows.length, page: 1, limit: 50, totalPages: 1 },
+    });
+  }
+
+  if (pathname === '/stock-items' && method === 'post') {
+    const body = parseBody(config.data);
+    const shortName = String(body.shortName || '').trim().toUpperCase();
+    if (!shortName) return errorResponse(config, 400, 'Short name is required.');
+    const items = readSandboxStockItems();
+    if (items.some((i) => String(i.shortName || '').toUpperCase() === shortName)) {
+      return errorResponse(config, 409, `Short name ${shortName} already exists.`);
+    }
+    const now = new Date().toISOString();
+    const created = {
+      id: `sbx-stock-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      shortName,
+      name: String(body.name || '').trim(),
+      unit: String(body.unit || 'pcs').trim() || 'pcs',
+      packs: Array.isArray(body.packs) ? body.packs : [],
+      quantity: Math.round(Number(body.openingQuantity) || 0),
+      avgCost: Number(body.openingCost) || 0,
+      lastCost: Number(body.openingCost) || 0,
+      reorderLevel: Number(body.reorderLevel) || 0,
+      notes: String(body.notes || ''),
+      isActive: body.isActive !== false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    items.push(created);
+    writeSandboxStockItems(items);
+    return okResponse(config, { status: 'success', data: toSandboxStockView(created) }, 201);
+  }
+
+  if (pathname.startsWith('/stock-items/') && pathname.endsWith('/adjust') && method === 'post') {
+    const id = pathname.slice('/stock-items/'.length, -'/adjust'.length);
+    const body = parseBody(config.data);
+    const items = readSandboxStockItems();
+    const idx = items.findIndex((i) => i.id === id);
+    if (idx === -1) return errorResponse(config, 404, 'Stock item not found.');
+    const nextQty = Math.round(Number(body.quantity) ?? items[idx].quantity);
+    items[idx] = { ...items[idx], quantity: nextQty, updatedAt: new Date().toISOString() };
+    writeSandboxStockItems(items);
+    return okResponse(config, { status: 'success', data: toSandboxStockView(items[idx]) });
+  }
+
+  if (pathname.startsWith('/stock-items/') && method === 'put') {
+    const id = pathname.slice('/stock-items/'.length);
+    const body = parseBody(config.data);
+    const items = readSandboxStockItems();
+    const idx = items.findIndex((i) => i.id === id);
+    if (idx === -1) return errorResponse(config, 404, 'Stock item not found.');
+    items[idx] = {
+      ...items[idx],
+      ...body,
+      shortName: body.shortName ? String(body.shortName).trim().toUpperCase() : items[idx].shortName,
+      updatedAt: new Date().toISOString(),
+    };
+    writeSandboxStockItems(items);
+    return okResponse(config, { status: 'success', data: toSandboxStockView(items[idx]) });
+  }
+
+  if (pathname.startsWith('/stock-items/') && method === 'delete') {
+    const id = pathname.slice('/stock-items/'.length);
+    const items = readSandboxStockItems().filter((i) => i.id !== id);
+    writeSandboxStockItems(items);
+    return okResponse(config, { status: 'success', message: 'Deleted' });
   }
 
   if (pathname === '/accounts/balance') {

@@ -394,7 +394,15 @@ const StockItemsPage = () => {
               {rows.map((r) => (
                 <TableRow key={r.id} className={r.isActive ? '' : 'opacity-60'}>
                   <TableCell>
-                    <div className="font-semibold">{r.shortName}</div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold">{r.shortName}</span>
+                      <Badge
+                        variant="outline"
+                        className={r.linkedCount > 0 ? 'text-[11px] font-normal text-muted-foreground' : 'border-dashed text-[11px] font-normal text-muted-foreground/70'}
+                      >
+                        {r.linkedCount > 0 ? `Linked: ${r.linkedCount}` : 'Unlinked'}
+                      </Badge>
+                    </div>
                     {r.name && <div className="text-xs text-muted-foreground">{r.name}</div>}
                   </TableCell>
                   <TableCell className="text-right">

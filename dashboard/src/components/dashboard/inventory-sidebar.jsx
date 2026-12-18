@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Boxes, History, Layers, Package, ShoppingCart, Store, Truck } from 'lucide-react';
+import { Boxes, History, ShoppingCart, Store, Truck } from 'lucide-react';
 
 import { useAuth } from '@/lib/auth-context';
 import { hasMenuAccess } from '@/lib/rbac';
@@ -24,21 +24,6 @@ const useInventoryNav = () => {
       active: pathname === '/inventory' || pathname === '/inventory/',
       icon: Boxes,
       label: t('inventory.items', 'Stock Items'),
-    },
-  ];
-
-  const catalogItems = [
-    {
-      to: '/inventory/products',
-      active: pathname.startsWith('/inventory/products'),
-      icon: Package,
-      label: t('inventory.products', 'Products'),
-    },
-    {
-      to: '/inventory/items',
-      active: pathname.startsWith('/inventory/items'),
-      icon: Layers,
-      label: t('inventory.catalog_items', 'Items'),
     },
   ];
 
@@ -79,16 +64,15 @@ const useInventoryNav = () => {
   return {
     t,
     stockItems,
-    catalogItems,
     historyItems,
     purchaseItems,
-    mobileItems: [...stockItems, ...catalogItems, ...historyItems, ...purchaseItems],
+    mobileItems: [...stockItems, ...historyItems, ...purchaseItems],
   };
 };
 
 // Renders the contextual secondary sidebar for the /inventory Warehouse workspace
 export const InventorySidebar = ({ className = '' } = {}) => {
-  const { t, stockItems, catalogItems, historyItems, purchaseItems } = useInventoryNav();
+  const { t, stockItems, historyItems, purchaseItems } = useInventoryNav();
 
   return (
     <SecondarySidebarShell
@@ -99,11 +83,6 @@ export const InventorySidebar = ({ className = '' } = {}) => {
     >
       <SecondaryNavGroupLabel>{t('inventory.group_stock', 'Stock')}</SecondaryNavGroupLabel>
       {stockItems.map((item) => (
-        <SecondaryNavLink key={item.to} {...item} />
-      ))}
-
-      <SecondaryNavGroupLabel>{t('inventory.group_catalog', 'Catalog links')}</SecondaryNavGroupLabel>
-      {catalogItems.map((item) => (
         <SecondaryNavLink key={item.to} {...item} />
       ))}
 

@@ -1,8 +1,7 @@
 import { useStockItems } from '@/hooks/use-stock-items';
-import { useEffect, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // API/form extra links -> [{ stockItem: id, stockQty }], rows without an inventory item dropped
 export const toExtraStockForm = (list) =>
@@ -18,21 +17,122 @@ const NONE = 'none';
 // Picks the inventory piece a product/variant sells; "No link" means no stock is tracked for it
 export const StockItemPicker = ({ value, onChange, className = 'w-full', disabled = false, noneLabel = 'No inventory link' }) => {
   const { data } = useStockItems({ status: 'active' });
-  const items = data?.data || [];
-  const options = [
-    { value: NONE, label: noneLabel },
-    ...items.map((s) => ({ value: s.id, label: `${s.shortName}${s.name ? ` · ${s.name}` : ''} (${Number(s.quantity || 0)} ${s.unit || 'pcs'})` })),
-  ];
-  // Keep showing a linked item even if it was made inactive
-  if (value && !items.some((s) => s.id === value)) options.push({ value, label: 'Linked item (inactive)' });
+  const items = useMemo(() => data?.data || [], [data]);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const containerRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const options = useMemo(() => {
+    const base = [
+      { value: NONE, label: noneLabel, searchText: noneLabel.toLowerCase() },
+      ...items.map((s) => {
+        const label = `${s.shortName}${s.name ? ` · ${s.name}` : ''} (${Number(s.quantity || 0)} ${s.unit || 'pcs'})`;
+        return { value: s.id, label, searchText: `${s.shortName || ''} ${s.name || ''}`.toLowerCase() };
+      }),
+    ];
+    if (value && !items.some((s) => s.id === value)) {
+      base.push({ value, label: 'Linked item (inactive)', searchText: 'linked item inactive' });
+    }
+    return base;
+  }, [items, noneLabel, value]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((o) => o.value === NONE || o.searchText.includes(q));
+  }, [options, query]);
+
+  const selected = options.find((o) => o.value === (value || NONE)) || options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => inputRef.current?.focus(), 0);
+    } else {
+      setQuery('');
+    }
+  }, [open]);
+
+  // Selects an option and notifies the parent callback
+  const handleSelect = (optValue) => {
+    setOpen(false);
+    onChange(optValue === NONE ? null : optValue, items.find((s) => s.id === optValue) || null);
+  };
 
   return (
-    <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? null : v, items.find((s) => s.id === v) || null)} items={options} disabled={disabled}>
-      <SelectTrigger className={className}><SelectValue /></SelectTrigger>
-      <SelectContent>
-        {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-      </SelectContent>
-    </Select>
+    <div ref={containerRef} className={`relative ${className}`}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-xs transition-colors hover:bg-accent/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+      >
+        <span className={`truncate text-left ${!value ? 'text-muted-foreground' : 'text-foreground'}`}>
+          {selected?.label || noneLabel}
+        </span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 z-50 mt-1 w-full min-w-[260px] rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+          <div className="flex items-center gap-2 border-b border-border px-2.5 py-2">
+            <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search stock item..."
+              className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="text-destructive hover:text-destructive/80 cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+          <div className="max-h-60 overflow-y-auto p-1">
+            {filtered.length === 0 ? (
+              <div className="px-2.5 py-3 text-center text-xs text-muted-foreground">
+                No matching inventory items
+              </div>
+            ) : (
+              filtered.map((o) => {
+                const isSelected = o.value === (value || NONE);
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    onClick={() => handleSelect(o.value)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground cursor-pointer ${
+                      isSelected ? 'bg-accent/60 font-medium text-foreground' : 'text-foreground'
+                    }`}
+                  >
+                    <span className="truncate">{o.label}</span>
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -108,7 +208,7 @@ export const ExtraStockRows = ({ value = [], onChange, disabled = false, qtyOnCo
               title="Remove"
               disabled={disabled}
               onClick={() => removeRow(i)}
-              className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+              className="shrink-0 cursor-pointer rounded-md bg-destructive/10 p-1.5 text-destructive hover:bg-destructive/20 disabled:opacity-50"
             >
               <X className="h-4 w-4" />
             </button>
