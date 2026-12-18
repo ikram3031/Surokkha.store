@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PageHeader } from '@/components/ui/page-header';
 import { useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -64,17 +65,10 @@ const SitesOverviewPage = () => {
 
   return (
     <div className="page-container space-y-6 pb-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-border">
-        <div className="space-y-1 min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            Storefronts &amp; White-Label Registry
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage isolated storefront instances, custom domains, Meta CAPI pipelines, and branding from one registry.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+      <PageHeader
+        title="Storefronts & White-Label Registry"
+        description="Manage isolated storefront instances, custom domains, Meta CAPI pipelines, and branding from one registry."
+        actions={
           <Button
             type="button"
             size="sm"
@@ -84,50 +78,50 @@ const SitesOverviewPage = () => {
             <Plus className="h-4 w-4 stroke-[2.5]" />
             <span>Add Storefront</span>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Card className="rounded-2xl border-border/70 bg-card shadow-xs">
-          <CardContent className="p-5 flex flex-col justify-between h-full">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">Configured Storefronts</span>
-              <span className="h-8 w-8 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
-                <Building2 className="h-4 w-4" />
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-4">
+        <Card className="rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
+          <CardContent className="p-3 sm:p-5 flex flex-col justify-between h-full">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+              <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">Configured Storefronts</span>
+              <span className="h-6 w-6 sm:h-8 sm:w-8 shrink-0 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
+                <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2.5">
-              <span className="text-3xl font-bold tabular-nums text-foreground">{sites.length}</span>
-              <span className="text-xs font-semibold text-success">
-                {metrics.activeCount} Active {metrics.activeCount === 1 ? 'Instance' : 'Instances'}
+            <div className="mt-1.5 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
+              <span className="text-xl sm:text-3xl font-bold tabular-nums text-foreground">{sites.length}</span>
+              <span className="text-[10px] sm:text-xs font-semibold text-success">
+                {metrics.activeCount} Active
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2">
+            <p className="hidden sm:block text-[11px] text-muted-foreground mt-2">
               Database-per-Site isolated architecture
             </p>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border/70 bg-card shadow-xs">
-          <CardContent className="p-5 flex flex-col justify-between h-full">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">24h Live CAPI Events</span>
-              <span className="h-8 w-8 rounded-lg bg-success/15 border border-success/30 flex items-center justify-center text-success">
-                <Zap className="h-4 w-4" />
+        <Card className="rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
+          <CardContent className="p-3 sm:p-5 flex flex-col justify-between h-full">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+              <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">24h Live CAPI Events</span>
+              <span className="h-6 w-6 sm:h-8 sm:w-8 shrink-0 rounded-lg bg-success/15 border border-success/30 flex items-center justify-center text-success">
+                <Zap className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2.5">
-              <span className="text-3xl font-bold tabular-nums text-foreground">{metrics.totalSent}</span>
+            <div className="mt-1.5 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
+              <span className="text-xl sm:text-3xl font-bold tabular-nums text-foreground">{metrics.totalSent}</span>
               <span
                 className={cn(
-                  'text-xs font-mono font-medium',
+                  'text-[10px] sm:text-xs font-mono font-medium',
                   metrics.totalFailed > 0 ? 'text-destructive' : 'text-success'
                 )}
               >
                 {metrics.totalFailed} failed ({metrics.successRate}%)
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2 truncate">
+            <p className="hidden sm:block text-[11px] text-muted-foreground mt-2 truncate">
               {sites
                 .slice(0, 2)
                 .map((s) => `${s.name.split(' ')[0]}: ${s.telemetry?.capi24hSent ?? 0}`)
@@ -136,59 +130,59 @@ const SitesOverviewPage = () => {
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border/70 bg-card shadow-xs">
-          <CardContent className="p-5 flex flex-col justify-between h-full">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">Store Catalog Match</span>
-              <span className="h-8 w-8 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
-                <CheckCircle2 className="h-4 w-4" />
+        <Card className="rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
+          <CardContent className="p-3 sm:p-5 flex flex-col justify-between h-full">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+              <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">Store Catalog Match</span>
+              <span className="h-6 w-6 sm:h-8 sm:w-8 shrink-0 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
+                <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2.5">
-              <span className="text-3xl font-bold tabular-nums text-foreground">97%</span>
-              <span className="text-xs font-medium text-primary">128 / 132 orders</span>
+            <div className="mt-1.5 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
+              <span className="text-xl sm:text-3xl font-bold tabular-nums text-foreground">97%</span>
+              <span className="text-[10px] sm:text-xs font-medium text-primary">128 / 132 orders</span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2">
+            <p className="hidden sm:block text-[11px] text-muted-foreground mt-2">
               High-value orders ≥ 800 BDT matched
             </p>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border/70 bg-card shadow-xs">
-          <CardContent className="p-5 flex flex-col justify-between h-full">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">Production Pixel Mode</span>
+        <Card className="rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
+          <CardContent className="p-3 sm:p-5 flex flex-col justify-between h-full">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+              <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">Production Pixel Mode</span>
               <span
                 className={cn(
-                  'h-8 w-8 rounded-lg border flex items-center justify-center',
+                  'h-6 w-6 sm:h-8 sm:w-8 shrink-0 rounded-lg border flex items-center justify-center',
                   metrics.sitesWithTestCode.length > 0
                     ? 'bg-warning/15 border-warning/35 text-warning'
                     : 'bg-success/15 border-success/30 text-success'
                 )}
               >
                 {metrics.sitesWithTestCode.length > 0 ? (
-                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 ) : (
-                  <ShieldCheck className="h-4 w-4" />
+                  <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 )}
               </span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2.5 flex-wrap">
+            <div className="mt-1.5 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
               <span
                 className={cn(
-                  'text-2xl font-bold',
+                  'text-lg sm:text-2xl font-bold',
                   metrics.sitesWithTestCode.length > 0 ? 'text-warning' : 'text-success'
                 )}
               >
                 {metrics.sitesWithTestCode.length > 0 ? 'Test Mode' : 'Clean'}
               </span>
-              <span className="text-xs font-mono text-muted-foreground">
+              <span className="text-[10px] sm:text-xs font-mono text-muted-foreground">
                 {metrics.sitesWithTestCode.length > 0
-                  ? `${metrics.sitesWithTestCode.length} site has test code`
+                  ? `${metrics.sitesWithTestCode.length} test code`
                   : 'testEventCode cleared'}
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2">
+            <p className="hidden sm:block text-[11px] text-muted-foreground mt-2">
               IP + User-Agent enrichment active (100%)
             </p>
           </CardContent>

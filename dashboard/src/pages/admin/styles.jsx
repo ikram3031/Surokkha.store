@@ -3,6 +3,7 @@ import { apiClient } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/ui/page-header';
 
 const AdminStyles = () => {
   const [stylesList, setStylesList] = useState([]);
@@ -42,8 +43,10 @@ const AdminStyles = () => {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Styles Management</h1>
-      <p>Configure styles and themes for Admin and Dashboard views.</p>
+      <PageHeader
+        title="Styles Management"
+        description="Configure styles and themes for Admin and Dashboard views."
+      />
 
       <div className="space-y-8">
         {stylesList.map((styleDoc) => {

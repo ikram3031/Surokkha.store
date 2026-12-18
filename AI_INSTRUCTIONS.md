@@ -117,3 +117,4 @@ Every git commit must strictly adhere to the format:
 - **Meta-safe condom copy**: in ads, blogs and banners never use Dotted / pleasure / sensation words; say "MO Multi-Texture".
 - **Commits**: only when the user asks; format in section 2 (`<LogID>(<type>): desc` + `Category/Why/Purpose` body).
 - **Delegated work**: when Claude Code hands you a task, stay inside the files it names, do not commit or push, and report exactly which files you changed.
+- **Error, Cancel, Close & Back UI Color**: All error states/messages, cancel buttons, cross/close (`×` / `X`) buttons, and back buttons must always be danger/red colored.

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { PageHeader } from '@/components/ui/page-header';
 import {
   AlertTriangle,
-  ArrowLeft,
   Check,
   CheckCircle2,
   Eye,
@@ -332,83 +332,74 @@ const SiteDetailPage = () => {
     <div className="flex flex-col -m-2 sm:-m-6">
       <div className="sticky top-0 z-20 bg-card/95 backdrop-blur-md border-b border-border/70">
         <div className="page-container px-4 sm:px-6 pt-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={() => navigate('/sites')}
-                title="Back to Sites"
-                className="h-9 w-9 rounded-lg shrink-0 cursor-pointer"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground truncate">
-                    {form.name || currentSite.name}
-                  </h1>
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      'text-xs font-semibold',
-                      isLive
-                        ? 'bg-success/10 text-success border-success/30'
-                        : 'bg-warning/10 text-warning border-warning/35'
-                    )}
-                  >
-                    {isLive ? 'Active' : 'Draft'}
-                  </Badge>
-                  <a
-                    href={`https://${form.domain || currentSite.domain}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted/35 border border-border/70 text-xs font-mono text-primary hover:border-primary/60 transition-colors"
-                  >
-                    <span>{form.domain || currentSite.domain}</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-                <p className="text-xs font-mono text-muted-foreground mt-0.5 truncate">
-                  <span className="text-foreground font-sans font-medium">{activeSection.label}</span>
-                  {form.instance.dbName ? (
-                    <>
-                      {' · Instance DB: '}
-                      <span className="text-primary">{form.instance.dbName}</span>
-                    </>
-                  ) : null}
-                </p>
+          <PageHeader
+            back="/sites"
+            title={form.name || currentSite.name}
+            className="border-b-0 pb-4"
+            badge={
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'text-xs font-semibold',
+                    isLive
+                      ? 'bg-success/10 text-success border-success/30'
+                      : 'bg-warning/10 text-warning border-warning/35'
+                  )}
+                >
+                  {isLive ? 'Active' : 'Draft'}
+                </Badge>
+                <a
+                  href={`https://${form.domain || currentSite.domain}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted/35 border border-border/70 text-xs font-mono text-primary hover:border-primary/60 transition-colors"
+                >
+                  <span>{form.domain || currentSite.domain}</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
               </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleDiscard}
-                disabled={!dirty || updateMutation.isPending}
-                className="h-9 text-xs font-medium border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground hover:border-destructive disabled:border-border disabled:bg-transparent disabled:text-muted-foreground transition-colors cursor-pointer"
-              >
-                Discard
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleSave}
-                disabled={updateMutation.isPending}
-                className="h-9 gap-1.5 px-4 text-xs sm:text-sm font-semibold cursor-pointer"
-              >
-                {updateMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Check className="h-4 w-4" />
-                )}
-                <span>Save Changes</span>
-              </Button>
-            </div>
-          </div>
+            }
+            description={
+              <span className="font-mono text-xs">
+                <span className="text-foreground font-sans font-medium">{activeSection.label}</span>
+                {form.instance.dbName ? (
+                  <>
+                    {' · Instance DB: '}
+                    <span className="text-primary">{form.instance.dbName}</span>
+                  </>
+                ) : null}
+              </span>
+            }
+            actions={
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDiscard}
+                  disabled={!dirty || updateMutation.isPending}
+                  className="h-9 text-xs font-medium border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground hover:border-destructive disabled:border-border disabled:bg-transparent disabled:text-muted-foreground transition-colors cursor-pointer"
+                >
+                  Discard
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleSave}
+                  disabled={updateMutation.isPending}
+                  className="h-9 gap-1.5 px-4 text-xs sm:text-sm font-semibold cursor-pointer"
+                >
+                  {updateMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                  <span>Save Changes</span>
+                </Button>
+              </>
+            }
+          />
         </div>
       </div>
 
