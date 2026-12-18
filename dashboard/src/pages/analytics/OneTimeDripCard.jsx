@@ -1,7 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
-import { Play, Square, Timer, Send, Clock3, Layers, CheckCircle2, AlertCircle, Save, SlidersHorizontal } from 'lucide-react';
+import {
+  Play,
+  Square,
+  Timer,
+  Send,
+  Clock3,
+  Layers,
+  CheckCircle2,
+  AlertCircle,
+  Save,
+  SlidersHorizontal,
+  Package,
+  Search,
+} from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,6 +27,26 @@ const DEFAULT_FORM = {
   maxLeadGapMin: '120',
   minPurchaseDelayMin: '40',
   maxPurchaseDelayMin: '150',
+};
+
+const TARGET_META = {
+  shop: {
+    title: 'One-Time Mid-Range Drip (Shop Pixel)',
+    defaultScope: 'unsent_43',
+    scopes: [
+      { id: 'unsent_43', label: 'Unsent', fallback: 43 },
+      { id: 'all_75', label: 'All 500–799', fallback: 75 },
+    ],
+  },
+  store: {
+    title: 'PlexiviaStore One-Time Drip (plexivia.online)',
+    defaultScope: 'mixed_gte500',
+    scopes: [
+      { id: 'mixed_gte500', label: 'Mixed ≥500', fallback: 209 },
+      { id: 'high_gte800', label: 'High ≥800', fallback: 132 },
+      { id: 'high_gt1000', label: 'High >1000', fallback: 106 },
+    ],
+  },
 };
 
 // Formats a past timestamp as relative minutes, hours-minutes, or days ago without full date/time
@@ -66,19 +99,34 @@ const toSettingsPayload = (form) => ({
   maxPurchaseDelayMin: Number(form.maxPurchaseDelayMin),
 });
 
-// Displays live one-time mid-range CAPI drip counters, controls, purchase queue, and gap settings
-const OneTimeDripCard = ({ showSettings = false }) => {
+// Displays live one-time CAPI drip counters, controls, purchase queue, catalog product tweak, and gap settings
+const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
+  const normalizedTarget = target === 'store' ? 'store' : 'shop';
+  const meta = TARGET_META[normalizedTarget];
   const queryClient = useQueryClient();
-  const [scope, setScope] = useState('unsent_43');
+  const [scope, setScope] = useState(meta.defaultScope);
   const [activeTab, setActiveTab] = useState('overview');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [form, setForm] = useState(DEFAULT_FORM);
+  const [selectedDids, setSelectedDids] = useState([]);
+  const [productSearch, setProductSearch] = useState('');
   const [dirty, setDirty] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
+  const queryKey = ['capi-one-time-drip', normalizedTarget];
+
+  useEffect(() => {
+    setScope(meta.defaultScope);
+    setActiveTab('overview');
+    setDirty(false);
+    setSavedNotice(false);
+    setProductSearch('');
+  }, [normalizedTarget, meta.defaultScope]);
+
   const statusQuery = useQuery({
-    queryKey: ['capi-one-time-drip'],
-    queryFn: async () => (await apiClient.get('/api/v1/capi-events/one-time-drip/status')).data?.data,
+    queryKey,
+    queryFn: async () =>
+      (await apiClient.get(`/api/v1/capi-events/one-time-drip/status?target=${normalizedTarget}`)).data?.data,
     refetchInterval: 15 * 1000,
   });
 
@@ -89,15 +137,17 @@ const OneTimeDripCard = ({ showSettings = false }) => {
     minPurchaseDelayMin: 40,
     maxPurchaseDelayMin: 150,
   };
+  const catalogProducts = Array.isArray(data?.catalogProducts) ? data.catalogProducts : [];
   const isRunning = data?.status === 'running';
   const isStopped = data?.status === 'stopped';
   const isIdle = !data || data.status === 'idle';
 
   useEffect(() => {
-    if (!dirty && data?.settings) {
-      setForm(toFormValues(data.settings));
+    if (!dirty && data) {
+      if (data.settings) setForm(toFormValues(data.settings));
+      if (Array.isArray(data.selectedProductDids)) setSelectedDids(data.selectedProductDids);
     }
-  }, [data?.settings, dirty]);
+  }, [data, dirty]);
 
   useEffect(() => {
     if (!isRunning) return undefined;
@@ -105,34 +155,52 @@ const OneTimeDripCard = ({ showSettings = false }) => {
     return () => clearInterval(id);
   }, [isRunning]);
 
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return catalogProducts;
+    return catalogProducts.filter(
+      (p) => p.name.toLowerCase().includes(q) || p.did.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q),
+    );
+  }, [catalogProducts, productSearch]);
+
   const startMutation = useMutation({
     mutationFn: async () =>
       (
         await apiClient.post('/api/v1/capi-events/one-time-drip/start', {
+          target: normalizedTarget,
           scope,
           settings: toSettingsPayload(form),
+          ...(normalizedTarget === 'store' ? { selectedProductDids: selectedDids } : {}),
         })
       ).data?.data,
     onSuccess: (next) => {
-      queryClient.setQueryData(['capi-one-time-drip'], next);
+      queryClient.setQueryData(queryKey, next);
       queryClient.invalidateQueries({ queryKey: ['capi-report'] });
       setDirty(false);
     },
   });
 
   const stopMutation = useMutation({
-    mutationFn: async () => (await apiClient.post('/api/v1/capi-events/one-time-drip/stop')).data?.data,
+    mutationFn: async () =>
+      (await apiClient.post('/api/v1/capi-events/one-time-drip/stop', { target: normalizedTarget })).data?.data,
     onSuccess: (next) => {
-      queryClient.setQueryData(['capi-one-time-drip'], next);
+      queryClient.setQueryData(queryKey, next);
     },
   });
 
   const saveSettingsMutation = useMutation({
     mutationFn: async () =>
-      (await apiClient.patch('/api/v1/capi-events/one-time-drip/settings', toSettingsPayload(form))).data?.data,
+      (
+        await apiClient.patch('/api/v1/capi-events/one-time-drip/settings', {
+          target: normalizedTarget,
+          ...toSettingsPayload(form),
+          ...(normalizedTarget === 'store' ? { selectedProductDids: selectedDids } : {}),
+        })
+      ).data?.data,
     onSuccess: (next) => {
-      queryClient.setQueryData(['capi-one-time-drip'], next);
+      queryClient.setQueryData(queryKey, next);
       setForm(toFormValues(next?.settings));
+      if (Array.isArray(next?.selectedProductDids)) setSelectedDids(next.selectedProductDids);
       setDirty(false);
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 3000);
@@ -146,7 +214,14 @@ const OneTimeDripCard = ({ showSettings = false }) => {
     setSavedNotice(false);
   };
 
-  // Submits updated lead and purchase gap minute inputs to the backend
+  // Toggles a catalog product DID inside the selected tweak list
+  const toggleProductDid = (did) => {
+    setSelectedDids((prev) => (prev.includes(did) ? prev.filter((id) => id !== did) : [...prev, did]));
+    setDirty(true);
+    setSavedNotice(false);
+  };
+
+  // Submits updated lead/purchase gap settings and catalog product selection to the backend
   const handleSaveSettings = (event) => {
     event.preventDefault();
     saveSettingsMutation.mutate();
@@ -174,14 +249,26 @@ const OneTimeDripCard = ({ showSettings = false }) => {
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <CardTitle className="text-base">One-Time Mid-Range Drip (Shop Pixel)</CardTitle>
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-base">{meta.title}</CardTitle>
                 <Badge variant="outline" className={`text-[11px] uppercase tracking-wider ${statusBadgeStyle(data?.status)}`}>
                   {data?.status || 'idle'}
                 </Badge>
+                {data?.pixelId && (
+                  <Badge variant="outline" className="font-mono text-[11px] text-muted-foreground">
+                    Pixel {data.pixelId}
+                  </Badge>
+                )}
               </div>
               <CardDescription>
-                Fires each mid-range Lead at a random {settings.minLeadGapMin}–{settings.maxLeadGapMin} min gap, followed by its Purchase {settings.minPurchaseDelayMin}–{settings.maxPurchaseDelayMin} min later.
+                Fires each Lead at a random {settings.minLeadGapMin}–{settings.maxLeadGapMin} min gap, followed by its Purchase {settings.minPurchaseDelayMin}–{settings.maxPurchaseDelayMin} min later.
+                {normalizedTarget === 'store' && (
+                  <span className="ml-1 text-foreground/80">
+                    {selectedDids.length > 0
+                      ? `Mapped to ${selectedDids.length} selected catalog product(s).`
+                      : `Auto-matched across ${catalogProducts.length} active catalog products.`}
+                  </span>
+                )}
               </CardDescription>
             </div>
 
@@ -209,24 +296,18 @@ const OneTimeDripCard = ({ showSettings = false }) => {
 
               {isIdle && (
                 <div className="flex rounded-md border bg-muted/30 p-0.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setScope('unsent_43')}
-                    className={`rounded px-2.5 py-1 font-medium transition ${
-                      scope === 'unsent_43' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    Unsent ({data?.availableCounts?.unsent_43 ?? 43})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setScope('all_75')}
-                    className={`rounded px-2.5 py-1 font-medium transition ${
-                      scope === 'all_75' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    All 500–799 ({data?.availableCounts?.all_75 ?? 75})
-                  </button>
+                  {meta.scopes.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setScope(opt.id)}
+                      className={`rounded px-2.5 py-1 font-medium transition ${
+                        scope === opt.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {opt.label} ({data?.availableCounts?.[opt.id] ?? opt.fallback})
+                    </button>
+                  ))}
                 </div>
               )}
 
@@ -388,7 +469,7 @@ const OneTimeDripCard = ({ showSettings = false }) => {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-base">Drip Timing Settings</CardTitle>
+                  <CardTitle className="text-base">Drip Timing &amp; Catalog Settings</CardTitle>
                 </div>
                 <CardDescription>
                   Random gap ranges in minutes. Saving while running updates the next scheduled Lead immediately if outside the new range.
@@ -412,9 +493,9 @@ const OneTimeDripCard = ({ showSettings = false }) => {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="minLeadGapMin" className="text-xs">Min (min)</Label>
+                      <Label htmlFor={`minLeadGapMin-${normalizedTarget}`} className="text-xs">Min (min)</Label>
                       <Input
-                        id="minLeadGapMin"
+                        id={`minLeadGapMin-${normalizedTarget}`}
                         type="number"
                         min={1}
                         max={1440}
@@ -424,9 +505,9 @@ const OneTimeDripCard = ({ showSettings = false }) => {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="maxLeadGapMin" className="text-xs">Max (min)</Label>
+                      <Label htmlFor={`maxLeadGapMin-${normalizedTarget}`} className="text-xs">Max (min)</Label>
                       <Input
-                        id="maxLeadGapMin"
+                        id={`maxLeadGapMin-${normalizedTarget}`}
                         type="number"
                         min={1}
                         max={1440}
@@ -445,9 +526,9 @@ const OneTimeDripCard = ({ showSettings = false }) => {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="minPurchaseDelayMin" className="text-xs">Min (min)</Label>
+                      <Label htmlFor={`minPurchaseDelayMin-${normalizedTarget}`} className="text-xs">Min (min)</Label>
                       <Input
-                        id="minPurchaseDelayMin"
+                        id={`minPurchaseDelayMin-${normalizedTarget}`}
                         type="number"
                         min={1}
                         max={1440}
@@ -457,9 +538,9 @@ const OneTimeDripCard = ({ showSettings = false }) => {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="maxPurchaseDelayMin" className="text-xs">Max (min)</Label>
+                      <Label htmlFor={`maxPurchaseDelayMin-${normalizedTarget}`} className="text-xs">Max (min)</Label>
                       <Input
-                        id="maxPurchaseDelayMin"
+                        id={`maxPurchaseDelayMin-${normalizedTarget}`}
                         type="number"
                         min={1}
                         max={1440}
@@ -471,6 +552,71 @@ const OneTimeDripCard = ({ showSettings = false }) => {
                   </div>
                 </div>
               </div>
+
+              {normalizedTarget === 'store' && (
+                <div className="rounded-lg border bg-muted/15 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5 text-sm font-semibold">
+                        <Package className="h-4 w-4 text-primary" />
+                        <span>Catalog Product Mapping (plexi_products)</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Leave empty to auto-match across all active products, or select specific products to tweak content_ids &amp; URLs onto.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-xs">
+                        {selectedDids.length > 0 ? `${selectedDids.length} selected` : 'Auto-match all'}
+                      </Badge>
+                      {selectedDids.length > 0 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setSelectedDids([]);
+                            setDirty(true);
+                          }}
+                        >
+                          Clear
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input
+                      value={productSearch}
+                      onChange={(e) => setProductSearch(e.target.value)}
+                      placeholder="Filter plexi_products by name or DID..."
+                      className="h-8 pl-8 text-xs"
+                    />
+                  </div>
+
+                  <div className="grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                    {filteredProducts.map((p) => {
+                      const active = selectedDids.includes(p.did);
+                      return (
+                        <button
+                          key={p.did}
+                          type="button"
+                          onClick={() => toggleProductDid(p.did)}
+                          className={`flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs transition ${
+                            active
+                              ? 'border-primary bg-primary/15 text-foreground'
+                              : 'border-border/60 bg-background/60 text-muted-foreground hover:border-border hover:text-foreground'
+                          }`}
+                        >
+                          <span className="truncate font-medium">{p.name}</span>
+                          <span className="shrink-0 font-mono text-[11px] opacity-80">৳{p.price}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-muted-foreground">
