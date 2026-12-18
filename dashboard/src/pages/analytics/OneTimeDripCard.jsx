@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import {
@@ -10,23 +10,28 @@ import {
   Layers,
   CheckCircle2,
   AlertCircle,
-  Save,
-  SlidersHorizontal,
-  Package,
-  Search,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { fullTime } from './capiShared';
+import DripSettingsPanel from './DripSettingsPanel';
 
 const DEFAULT_FORM = {
   minLeadGapMin: '30',
   maxLeadGapMin: '120',
   minPurchaseDelayMin: '40',
   maxPurchaseDelayMin: '150',
+  minOrganicGapSec: '45',
+  maxOrganicGapSec: '180',
+  minPvToVcSec: '60',
+  maxPvToVcSec: '90',
+  minVcToAtcSec: '30',
+  maxVcToAtcSec: '90',
+  minAtcToIcSec: '30',
+  maxAtcToIcSec: '90',
+  minIcToLeadSec: '20',
+  maxIcToLeadSec: '60',
 };
 
 const TARGET_META = {
@@ -89,6 +94,16 @@ const toFormValues = (settings) => ({
   maxLeadGapMin: String(settings?.maxLeadGapMin ?? 120),
   minPurchaseDelayMin: String(settings?.minPurchaseDelayMin ?? 40),
   maxPurchaseDelayMin: String(settings?.maxPurchaseDelayMin ?? 150),
+  minOrganicGapSec: String(settings?.minOrganicGapSec ?? 45),
+  maxOrganicGapSec: String(settings?.maxOrganicGapSec ?? 180),
+  minPvToVcSec: String(settings?.minPvToVcSec ?? 60),
+  maxPvToVcSec: String(settings?.maxPvToVcSec ?? 90),
+  minVcToAtcSec: String(settings?.minVcToAtcSec ?? 30),
+  maxVcToAtcSec: String(settings?.maxVcToAtcSec ?? 90),
+  minAtcToIcSec: String(settings?.minAtcToIcSec ?? 30),
+  maxAtcToIcSec: String(settings?.maxAtcToIcSec ?? 90),
+  minIcToLeadSec: String(settings?.minIcToLeadSec ?? 20),
+  maxIcToLeadSec: String(settings?.maxIcToLeadSec ?? 60),
 });
 
 // Converts controlled string form inputs into numeric API settings payload
@@ -97,6 +112,16 @@ const toSettingsPayload = (form) => ({
   maxLeadGapMin: Number(form.maxLeadGapMin),
   minPurchaseDelayMin: Number(form.minPurchaseDelayMin),
   maxPurchaseDelayMin: Number(form.maxPurchaseDelayMin),
+  minOrganicGapSec: Number(form.minOrganicGapSec),
+  maxOrganicGapSec: Number(form.maxOrganicGapSec),
+  minPvToVcSec: Number(form.minPvToVcSec),
+  maxPvToVcSec: Number(form.maxPvToVcSec),
+  minVcToAtcSec: Number(form.minVcToAtcSec),
+  maxVcToAtcSec: Number(form.maxVcToAtcSec),
+  minAtcToIcSec: Number(form.minAtcToIcSec),
+  maxAtcToIcSec: Number(form.maxAtcToIcSec),
+  minIcToLeadSec: Number(form.minIcToLeadSec),
+  maxIcToLeadSec: Number(form.maxIcToLeadSec),
 });
 
 // Displays live one-time CAPI drip counters, controls, purchase queue, catalog product tweak, and gap settings
@@ -109,7 +134,6 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [form, setForm] = useState(DEFAULT_FORM);
   const [selectedDids, setSelectedDids] = useState([]);
-  const [productSearch, setProductSearch] = useState('');
   const [dirty, setDirty] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -120,7 +144,6 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
     setActiveTab('overview');
     setDirty(false);
     setSavedNotice(false);
-    setProductSearch('');
   }, [normalizedTarget, meta.defaultScope]);
 
   const statusQuery = useQuery({
@@ -136,6 +159,16 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
     maxLeadGapMin: 120,
     minPurchaseDelayMin: 40,
     maxPurchaseDelayMin: 150,
+    minOrganicGapSec: 45,
+    maxOrganicGapSec: 180,
+    minPvToVcSec: 60,
+    maxPvToVcSec: 90,
+    minVcToAtcSec: 30,
+    maxVcToAtcSec: 90,
+    minAtcToIcSec: 30,
+    maxAtcToIcSec: 90,
+    minIcToLeadSec: 20,
+    maxIcToLeadSec: 60,
   };
   const catalogProducts = Array.isArray(data?.catalogProducts) ? data.catalogProducts : [];
   const isRunning = data?.status === 'running';
@@ -154,14 +187,6 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
     const id = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(id);
   }, [isRunning]);
-
-  const filteredProducts = useMemo(() => {
-    const q = productSearch.trim().toLowerCase();
-    if (!q) return catalogProducts;
-    return catalogProducts.filter(
-      (p) => p.name.toLowerCase().includes(q) || p.did.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q),
-    );
-  }, [catalogProducts, productSearch]);
 
   const startMutation = useMutation({
     mutationFn: async () =>
@@ -450,6 +475,44 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
                   </div>
                 </div>
               </div>
+
+              {normalizedTarget === 'store' && (
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-lg border border-violet-500/20 bg-violet-500/[0.04] px-3.5 py-2 text-xs">
+                  <span className="font-semibold text-violet-400">Organic Traffic</span>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+                    <span>
+                      PageViews:{' '}
+                      <span className="font-mono font-semibold text-foreground">
+                        {data?.organicStats?.pageViewsSent ?? 0}
+                      </span>
+                    </span>
+                    <span>
+                      ViewContent:{' '}
+                      <span className="font-mono font-semibold text-foreground">
+                        {data?.organicStats?.viewContentsSent ?? 0}
+                      </span>
+                    </span>
+                    <span>
+                      Organic ATC:{' '}
+                      <span className="font-mono font-semibold text-foreground">
+                        {data?.organicStats?.addToCartsSent ?? 0}
+                      </span>
+                    </span>
+                    <span>
+                      In-Flight Funnel Steps:{' '}
+                      <span className="font-mono font-semibold text-foreground">
+                        {data?.pendingStepsCount ?? 0}
+                      </span>
+                    </span>
+                    <span>
+                      Next Organic in:{' '}
+                      <span className="font-mono font-semibold text-violet-400">
+                        {formatCountdown(data?.nextOrganicAt, nowMs)}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              )}
             </>
           )}
 
@@ -463,173 +526,22 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
       </Card>
 
       {showSettings && (
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-base">Drip Timing &amp; Catalog Settings</CardTitle>
-                </div>
-                <CardDescription>
-                  Random gap ranges in minutes. Saving while running updates the next scheduled Lead immediately if outside the new range.
-                </CardDescription>
-              </div>
-              {savedNotice && (
-                <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/15 text-emerald-400">
-                  Saved
-                </Badge>
-              )}
-            </div>
-          </CardHeader>
-
-          <CardContent>
-            <form onSubmit={handleSaveSettings} className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.03] p-4 space-y-3">
-                  <div>
-                    <p className="text-sm font-semibold text-emerald-400">Lead Gap (Minutes)</p>
-                    <p className="text-xs text-muted-foreground">Random interval between consecutive Lead fires.</p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`minLeadGapMin-${normalizedTarget}`} className="text-xs">Min (min)</Label>
-                      <Input
-                        id={`minLeadGapMin-${normalizedTarget}`}
-                        type="number"
-                        min={1}
-                        max={1440}
-                        required
-                        value={form.minLeadGapMin}
-                        onChange={(e) => handleFieldChange('minLeadGapMin', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`maxLeadGapMin-${normalizedTarget}`} className="text-xs">Max (min)</Label>
-                      <Input
-                        id={`maxLeadGapMin-${normalizedTarget}`}
-                        type="number"
-                        min={1}
-                        max={1440}
-                        required
-                        value={form.maxLeadGapMin}
-                        onChange={(e) => handleFieldChange('maxLeadGapMin', e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-lg border border-sky-500/20 bg-sky-500/[0.03] p-4 space-y-3">
-                  <div>
-                    <p className="text-sm font-semibold text-sky-400">Purchase Gap After Lead (Minutes)</p>
-                    <p className="text-xs text-muted-foreground">Random delay after each Lead before firing its Purchase.</p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`minPurchaseDelayMin-${normalizedTarget}`} className="text-xs">Min (min)</Label>
-                      <Input
-                        id={`minPurchaseDelayMin-${normalizedTarget}`}
-                        type="number"
-                        min={1}
-                        max={1440}
-                        required
-                        value={form.minPurchaseDelayMin}
-                        onChange={(e) => handleFieldChange('minPurchaseDelayMin', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`maxPurchaseDelayMin-${normalizedTarget}`} className="text-xs">Max (min)</Label>
-                      <Input
-                        id={`maxPurchaseDelayMin-${normalizedTarget}`}
-                        type="number"
-                        min={1}
-                        max={1440}
-                        required
-                        value={form.maxPurchaseDelayMin}
-                        onChange={(e) => handleFieldChange('maxPurchaseDelayMin', e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {normalizedTarget === 'store' && (
-                <div className="rounded-lg border bg-muted/15 p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5 text-sm font-semibold">
-                        <Package className="h-4 w-4 text-primary" />
-                        <span>Catalog Product Mapping (plexi_products)</span>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Leave empty to auto-match across all active products, or select specific products to tweak content_ids &amp; URLs onto.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-xs">
-                        {selectedDids.length > 0 ? `${selectedDids.length} selected` : 'Auto-match all'}
-                      </Badge>
-                      {selectedDids.length > 0 && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setSelectedDids([]);
-                            setDirty(true);
-                          }}
-                        >
-                          Clear
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                    <Input
-                      value={productSearch}
-                      onChange={(e) => setProductSearch(e.target.value)}
-                      placeholder="Filter plexi_products by name or DID..."
-                      className="h-8 pl-8 text-xs"
-                    />
-                  </div>
-
-                  <div className="grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
-                    {filteredProducts.map((p) => {
-                      const active = selectedDids.includes(p.did);
-                      return (
-                        <button
-                          key={p.did}
-                          type="button"
-                          onClick={() => toggleProductDid(p.did)}
-                          className={`flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs transition ${
-                            active
-                              ? 'border-primary bg-primary/15 text-foreground'
-                              : 'border-border/60 bg-background/60 text-muted-foreground hover:border-border hover:text-foreground'
-                          }`}
-                        >
-                          <span className="truncate font-medium">{p.name}</span>
-                          <span className="shrink-0 font-mono text-[11px] opacity-80">৳{p.price}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-muted-foreground">
-                  Active defaults: Lead {settings.minLeadGapMin}–{settings.maxLeadGapMin}m · Purchase {settings.minPurchaseDelayMin}–{settings.maxPurchaseDelayMin}m
-                </p>
-                <Button type="submit" size="sm" disabled={saveSettingsMutation.isPending}>
-                  <Save className="mr-1.5 h-3.5 w-3.5" />
-                  {saveSettingsMutation.isPending ? 'Saving...' : 'Save Settings'}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+        <DripSettingsPanel
+          target={normalizedTarget}
+          form={form}
+          settings={settings}
+          onFieldChange={handleFieldChange}
+          onSubmit={handleSaveSettings}
+          isSaving={saveSettingsMutation.isPending}
+          savedNotice={savedNotice}
+          catalogProducts={catalogProducts}
+          selectedDids={selectedDids}
+          onToggleProductDid={toggleProductDid}
+          onClearSelectedDids={() => {
+            setSelectedDids([]);
+            setDirty(true);
+          }}
+        />
       )}
     </div>
   );
