@@ -73,20 +73,26 @@ export const getCapiEvent = async (req, res, next) => {
   }
 };
 
-// GET /api/v1/capi-events/one-time-drip/status — live progress for the one-time mid-range CAPI drip
-export const getOneTimeDripStatus = async (_req, res, next) => {
+// GET /api/v1/capi-events/one-time-drip/status — live progress for the one-time CAPI drip (shop or store)
+export const getOneTimeDripStatus = async (req, res, next) => {
   try {
-    const data = await readOneTimeDripStatus();
+    const target = req.query?.target || "shop";
+    const data = await readOneTimeDripStatus(target);
     return res.status(200).json({ status: "success", data });
   } catch (error) {
     next(error);
   }
 };
 
-// POST /api/v1/capi-events/one-time-drip/start — starts or resumes the one-time mid-range CAPI drip
+// POST /api/v1/capi-events/one-time-drip/start — starts or resumes the one-time CAPI drip
 export const startOneTimeDrip = async (req, res, next) => {
   try {
-    const data = await triggerOneTimeDrip({ scope: req.body?.scope, settings: req.body?.settings });
+    const data = await triggerOneTimeDrip({
+      target: req.body?.target || req.query?.target || "shop",
+      scope: req.body?.scope,
+      settings: req.body?.settings,
+      selectedProductDids: req.body?.selectedProductDids,
+    });
     return res.status(200).json({ status: "success", data });
   } catch (error) {
     if (error?.status) {
@@ -96,20 +102,22 @@ export const startOneTimeDrip = async (req, res, next) => {
   }
 };
 
-// POST /api/v1/capi-events/one-time-drip/stop — stops an active one-time mid-range CAPI drip
-export const stopOneTimeDrip = async (_req, res, next) => {
+// POST /api/v1/capi-events/one-time-drip/stop — stops an active one-time CAPI drip
+export const stopOneTimeDrip = async (req, res, next) => {
   try {
-    const data = await haltOneTimeDrip();
+    const target = req.body?.target || req.query?.target || "shop";
+    const data = await haltOneTimeDrip(target);
     return res.status(200).json({ status: "success", data });
   } catch (error) {
     next(error);
   }
 };
 
-// PATCH /api/v1/capi-events/one-time-drip/settings — updates lead and purchase gap minute ranges
+// PATCH /api/v1/capi-events/one-time-drip/settings — updates lead/purchase gap ranges and selected catalog products
 export const updateOneTimeDripSettings = async (req, res, next) => {
   try {
-    const data = await saveOneTimeDripSettings(req.body || {});
+    const target = req.body?.target || req.query?.target || "shop";
+    const data = await saveOneTimeDripSettings(req.body || {}, target);
     return res.status(200).json({ status: "success", data });
   } catch (error) {
     if (error?.status) {
