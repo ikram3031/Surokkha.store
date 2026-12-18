@@ -123,8 +123,8 @@ export const deleteCustomerController = async (req, res, next) => {
  */
 export const searchCustomersController = async (req, res, next) => {
   try {
-    const { q = "", limit = 10 } = req.query;
-    const results = await searchCustomers({ query: q, limit: Number(limit) || 10 });
+    const { q = "", limit = 10, site = "", siteKey = "" } = req.query;
+    const results = await searchCustomers({ query: q, limit: Number(limit) || 10, siteKey: siteKey || site });
 
     return res.json({
       status: "success",
@@ -141,7 +141,7 @@ export const searchCustomersController = async (req, res, next) => {
  */
 export const lookupCustomerController = async (req, res, next) => {
   try {
-    const { phone = "", email = "" } = req.query;
+    const { phone = "", email = "", site = "", siteKey = "" } = req.query;
     if (!phone && !email) {
       return res.status(400).json({
         status: "error",
@@ -149,7 +149,7 @@ export const lookupCustomerController = async (req, res, next) => {
       });
     }
 
-    const customer = await findCustomerByPhoneOrEmail({ phone, email });
+    const customer = await findCustomerByPhoneOrEmail({ phone, email, siteKey: siteKey || site });
     if (!customer) {
       return res.json({
         status: "success",

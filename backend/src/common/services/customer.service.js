@@ -242,10 +242,8 @@ export const upsertCustomerFromOrder = async ({ order, payload = {}, updatedBy =
   }
 };
 
-/**
- * Search customers by query string (phone, email, name, address)
- */
-export const searchCustomers = async ({ query = "", limit = 10 }) => {
+// Searches active customers by phone, email, name, or address with optional siteKey filter
+export const searchCustomers = async ({ query = "", limit = 10, siteKey = "" }) => {
   const cleanQ = (query || "").trim();
   if (!cleanQ) return [];
 
@@ -269,10 +267,15 @@ export const searchCustomers = async ({ query = "", limit = 10 }) => {
   searchConditions.push({ address: regex });
   searchConditions.push({ did: regex });
 
-  const customers = await CustomerModel.find({
+  const filter = {
     isActive: true,
     $or: searchConditions,
-  })
+  };
+  if (siteKey) {
+    filter.$and = [buildSiteKeyFilter(siteKey)];
+  }
+
+  const customers = await CustomerModel.find(filter)
     .sort({ lastOrderAt: -1, updatedAt: -1 })
     .limit(Number(limit) || 10)
     .lean();
@@ -310,7 +313,11 @@ export const recomputeCustomerStats = async (customer, { relink = true } = {}) =
     orConditions.push({ "billingInfo.phone": { $regex: `${phoneSuffix}$` } });
     orConditions.push({ "shippingInfo.phone": { $regex: `${phoneSuffix}$` } });
   }
-  const orders = await OrderModel.find({ $or: orConditions })
+  const orderFilter = { $or: orConditions };
+  if (customer.siteKey) {
+    orderFilter.$and = [buildSiteKeyFilter(customer.siteKey)];
+  }
+  const orders = await OrderModel.find(orderFilter)
     .select("orderNumber orderType status active totals createdAt customer")
     .lean();
   const live = orders.filter(isLiveOrder).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
