@@ -2,6 +2,8 @@ import { Types } from "mongoose";
 import { StockItemModel } from "../../common/models/stockItem.model.js";
 import { StockReceiptModel } from "../../common/models/stockReceipt.model.js";
 import { StockMovementModel } from "../../common/models/stockMovement.model.js";
+import { ProductModel } from "../../common/models/product.model.js";
+import { ItemModel } from "../../common/models/item.model.js";
 import { logStockMovement } from "../../common/services/stock.service.js";
 import { applyStockItemDelta } from "../services/stockReceipt.service.js";
 
@@ -66,8 +68,51 @@ const purchasedUnits = async (ids) => {
   return new Map(rows.map((r) => [String(r._id), Number(r.units) || 0]));
 };
 
+// Collects distinct stock item IDs referenced on a catalog product or item document
+const collectDocStockRefs = (doc, idSet) => {
+  const seen = new Set();
+  const addRef = (ref) => {
+    if (!ref) return;
+    const key = String(ref);
+    if (idSet.has(key)) seen.add(key);
+  };
+  addRef(doc.stockItem);
+  for (const e of doc.extraStock || []) addRef(e?.stockItem);
+  for (const v of doc.variants || []) {
+    addRef(v?.stockItem);
+    for (const e of v?.extraStock || []) addRef(e?.stockItem);
+  }
+  return seen;
+};
+
+// Counts how many catalog products and items are linked to each stock item
+const linkedCatalogCounts = async (ids) => {
+  if (!ids.length) return new Map();
+  const filter = {
+    $or: [
+      { stockItem: { $in: ids } },
+      { "extraStock.stockItem": { $in: ids } },
+      { "variants.stockItem": { $in: ids } },
+      { "variants.extraStock.stockItem": { $in: ids } },
+    ],
+  };
+  const projection = "stockItem extraStock.stockItem variants.stockItem variants.extraStock.stockItem";
+  const [products, items] = await Promise.all([
+    ProductModel.find(filter).select(projection).lean(),
+    ItemModel.find(filter).select(projection).lean(),
+  ]);
+  const idSet = new Set(ids.map((id) => String(id)));
+  const counts = new Map();
+  for (const doc of [...products, ...items]) {
+    for (const key of collectDocStockRefs(doc, idSet)) {
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+  }
+  return counts;
+};
+
 // Stock item as shown in the dashboard and sent to Plexivia; fromPurchases splits the count into purchased and added here
-export const toStockItemView = (d, fromPurchases) => {
+export const toStockItemView = (d, fromPurchases, linkedCount = 0) => {
   const quantity = Number(d.quantity) || 0;
   const reorderLevel = Number(d.reorderLevel) || 0;
   const split = fromPurchases === undefined ? {} : { fromPurchases, byHand: quantity - fromPurchases };
@@ -84,9 +129,9 @@ export const toStockItemView = (d, fromPurchases) => {
     stockValue: round2(Math.max(0, quantity) * (Number(d.avgCost) || 0)),
     reorderLevel,
     isOut: quantity <= 0,
-    // Out of stock always counts as low; otherwise only when a reorder level is set
     isLow: quantity <= 0 || (reorderLevel > 0 && quantity <= reorderLevel),
     isActive: d.isActive !== false,
+    linkedCount: Number(linkedCount) || 0,
     notes: d.notes || "",
     updatedAt: d.updatedAt,
     createdAt: d.createdAt,
@@ -106,8 +151,9 @@ export const listStockItems = async (req, res, next) => {
       filter.$or = [{ shortName: rx }, { name: rx }];
     }
     const docs = await StockItemModel.find(filter).sort({ shortName: 1 }).lean();
-    const bought = await purchasedUnits(docs.map((d) => d._id));
-    let rows = docs.map((d) => toStockItemView(d, bought.get(String(d._id)) || 0));
+    const ids = docs.map((d) => d._id);
+    const [bought, linked] = await Promise.all([purchasedUnits(ids), linkedCatalogCounts(ids)]);
+    let rows = docs.map((d) => toStockItemView(d, bought.get(String(d._id)) || 0, linked.get(String(d._id)) || 0));
     if (status === "low") rows = rows.filter((r) => r.isActive && r.isLow);
     const active = rows.filter((r) => r.isActive);
     const summary = {

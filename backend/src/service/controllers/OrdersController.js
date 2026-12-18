@@ -35,7 +35,7 @@ import { buildOrderInvoiceEmailHtml } from '../../common/templates/orderInvoiceE
 import { sendTikTokServerPurchaseEvent } from '../../common/services/tiktokEventsApi.service.js';
 import { upsertCustomerFromOrder, reconcileCustomerForOrder, isLiveOrder } from '../../common/services/customer.service.js';
 import { syncCourierBill } from '../services/pathaoBill.service.js';
-import { syncOrderStock, releaseStockForDeletedOrder } from '../../common/services/stock.service.js';
+import { syncOrderStock, releaseStockForDeletedOrder, annotateOrderStockAlerts } from '../../common/services/stock.service.js';
 
 const CONFIRMED_PURCHASE_STATUSES = ['processing', 'shipped', 'completed'];
 
@@ -494,9 +494,11 @@ export const listOrders = async (req, res, next) => {
       };
     });
 
+    const annotatedData = await annotateOrderStockAlerts(data);
+
     return res.json({
       status: 'success',
-      data,
+      data: annotatedData,
       meta: {
         total,
         page,
@@ -536,7 +538,9 @@ export const getOrderById = async (req, res, next) => {
       paymentDetails: payment || null,
     };
 
-    return res.json({ status: 'success', data: orderWithCustomer });
+    const [annotatedOrder] = await annotateOrderStockAlerts([orderWithCustomer]);
+
+    return res.json({ status: 'success', data: annotatedOrder });
   } catch (error) {
     next(error);
   }
@@ -554,6 +558,7 @@ export const isCourierDeliveredLocked = (order) => {
 const customerInfoChanged = (before = {}, after = {}) =>
   ['fullName', 'phone', 'email', 'address', 'thana', 'district', 'zip'].some((k) => String(before?.[k] || '') !== String(after?.[k] || ''));
 
+// Updates an existing order, syncs Meta tracking, stock, and courier archive state
 export const updateOrder = async (req, res, next) => {
   try {
     const { orderId } = req.params;
@@ -614,8 +619,12 @@ export const updateOrder = async (req, res, next) => {
         allowedUpdates.setNewOrderAsLead = true;
       }
     }
-    if (payload.metaSite === 'store' || payload.metaSite === 'shop') {
-      allowedUpdates['tracking.siteKey'] = payload.metaSite;
+    if (typeof payload.metaSite === 'string' && payload.metaSite.trim()) {
+      const normalizedMetaSite = payload.metaSite.trim().toLowerCase();
+      allowedUpdates.metaSite = normalizedMetaSite;
+      allowedUpdates['tracking.siteKey'] = normalizedMetaSite;
+    } else if (payload.metaSite === null) {
+      allowedUpdates.metaSite = null;
     }
 
     const order = await OrderModel.findOneAndUpdate(query, allowedUpdates, {

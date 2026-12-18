@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { ProductModel } from "../models/product.model.js";
 import { ItemModel } from "../models/item.model.js";
 import { OrderModel } from "../models/order.model.js";
+import { StockItemModel } from "../models/stockItem.model.js";
 import { StockMovementModel } from "../models/stockMovement.model.js";
 import { config } from "../config/index.js";
 import { comboStockPieces } from "../utils/combo.js";
@@ -203,7 +204,7 @@ const restoreLedger = async (order, type, actor, note = "") => {
  * - in-store orders: quantities are taken out of stock right away (the goods leave over the counter)
  * - online / custom orders: taken out only once dispatched (shipped, completed); pending, processing and hold keep stock
  * - cancelled / fake / return: whatever the order took is put back
- * - Store (siteKey store) orders never move stock: the Store catalog only tracks in stock / out of stock
+ * - only products/variants linked to a StockItem move stock; unlinked products are left alone
  * Orders with no stockStage (made before tracking, or by a checkout that doesn't init) are picked up at the
  * dispatch moment (status "shipped"); otherwise they are left alone unless `init` is set.
  */
@@ -214,7 +215,6 @@ export const syncOrderStock = async (orderRef, options = {}) => {
   try {
     const order = await OrderModel.findById(orderRef._id || orderRef).lean();
     if (!order) return;
-    if (order.siteKey === "store") return;
 
     let stage = order.stockStage;
     // A completed order with no stage left the warehouse before tracking, so only "shipped" takes it out
@@ -257,4 +257,184 @@ export const syncOrderStock = async (orderRef, options = {}) => {
 export const releaseStockForDeletedOrder = async (order, actor = "system") => {
   if (!order || SHIPPED_STATUSES.includes(order.status)) return;
   await syncOrderStock(order, { forceRelease: true, actor });
+};
+
+// Collects valid StockItem string IDs from a product/item document or its matching size variant
+const extractStockIdsFromDoc = (doc, size = "") => {
+  if (!doc) return [];
+  const normSize = String(size || "").toLowerCase();
+  const src = doc.type === "variant"
+    ? (doc.variants || []).find((v) => v.size === size) || (doc.variants || []).find((v) => String(v.size || "").toLowerCase() === normSize)
+    : doc;
+  if (!src) return [];
+  const ids = [];
+  if (src.stockItem) ids.push(String(src.stockItem));
+  for (const extra of src.extraStock || []) {
+    if (extra?.stockItem) ids.push(String(extra.stockItem));
+  }
+  return ids;
+};
+
+// Collects all StockItem string IDs referenced anywhere on a catalog document (including all variants)
+const collectAllDocStockIds = (doc, targetSet) => {
+  if (!doc) return;
+  if (doc.stockItem) targetSet.add(String(doc.stockItem));
+  for (const extra of doc.extraStock || []) {
+    if (extra?.stockItem) targetSet.add(String(extra.stockItem));
+  }
+  for (const variant of doc.variants || []) {
+    if (variant?.stockItem) targetSet.add(String(variant.stockItem));
+    for (const extra of variant?.extraStock || []) {
+      if (extra?.stockItem) targetSet.add(String(extra.stockItem));
+    }
+  }
+};
+
+// Batch-fetches catalog documents matching ObjectId or did sets
+const fetchCatalogDocs = async (Model, ids, dids) => {
+  const or = [];
+  if (ids.size > 0) or.push({ _id: { $in: [...ids] } });
+  if (dids.size > 0) or.push({ did: { $in: [...dids] } });
+  if (or.length === 0) return [];
+  return Model.find({ $or: or })
+    .select("did name type stockItem extraStock variants.size variants.stockItem variants.extraStock combo")
+    .lean();
+};
+
+// Attaches non-blocking stockAlert and stockAlertItems to each order based on linked StockItem levels
+export const annotateOrderStockAlerts = async (orders = []) => {
+  if (!Array.isArray(orders) || orders.length === 0) return orders;
+  try {
+    const productIds = new Set();
+    const productDids = new Set();
+    const itemIds = new Set();
+    const itemDids = new Set();
+    const stockIds = new Set();
+
+    for (const order of orders) {
+      for (const line of Array.isArray(order?.items) ? order.items : []) {
+        if (line.itemType === "custom") {
+          for (const piece of line.pieces || []) {
+            const refId = piece?.refId ? String(piece.refId) : "";
+            if (!mongoose.Types.ObjectId.isValid(refId)) continue;
+            if (piece.entity === "stockItem") stockIds.add(refId);
+            else if (piece.entity === "item") itemIds.add(refId);
+            else productIds.add(refId);
+          }
+          continue;
+        }
+        const isItem = line.itemType === "item";
+        const id = isItem ? line.itemId : line.productId;
+        if (id && mongoose.Types.ObjectId.isValid(String(id))) {
+          (isItem ? itemIds : productIds).add(String(id));
+        } else if (line.productDid) {
+          (isItem ? itemDids : productDids).add(String(line.productDid));
+        }
+      }
+    }
+
+    const [products, items] = await Promise.all([
+      fetchCatalogDocs(ProductModel, productIds, productDids),
+      fetchCatalogDocs(ItemModel, itemIds, itemDids),
+    ]);
+
+    const productById = new Map(products.map((d) => [String(d._id), d]));
+    const productByDid = new Map(products.filter((d) => d.did).map((d) => [String(d.did), d]));
+    const itemById = new Map(items.map((d) => [String(d._id), d]));
+    const itemByDid = new Map(items.filter((d) => d.did).map((d) => [String(d.did), d]));
+
+    const extraProductIds = new Set();
+    const extraItemIds = new Set();
+    for (const doc of items) {
+      if (doc.type !== "combo") continue;
+      for (const piece of comboStockPieces(doc, 1)) {
+        const refId = String(piece.refId);
+        if (piece.entity === "stockItem") stockIds.add(refId);
+        else if (piece.entity === "item" && !itemById.has(refId)) extraItemIds.add(refId);
+        else if (piece.entity === "product" && !productById.has(refId)) extraProductIds.add(refId);
+      }
+    }
+
+    if (extraProductIds.size > 0 || extraItemIds.size > 0) {
+      const [extraProducts, extraItems] = await Promise.all([
+        fetchCatalogDocs(ProductModel, extraProductIds, new Set()),
+        fetchCatalogDocs(ItemModel, extraItemIds, new Set()),
+      ]);
+      for (const d of extraProducts) productById.set(String(d._id), d);
+      for (const d of extraItems) itemById.set(String(d._id), d);
+    }
+
+    for (const d of productById.values()) collectAllDocStockIds(d, stockIds);
+    for (const d of itemById.values()) collectAllDocStockIds(d, stockIds);
+
+    const stockDocs = stockIds.size > 0
+      ? await StockItemModel.find({ _id: { $in: [...stockIds] } })
+          .select("name shortName quantity reorderLevel")
+          .lean()
+      : [];
+    const stockMap = new Map(stockDocs.map((s) => [String(s._id), s]));
+
+    return orders.map((order) => {
+      const alertMap = new Map();
+      const recordStockId = (sid) => {
+        const s = stockMap.get(String(sid));
+        if (!s) return;
+        const quantity = Number(s.quantity) || 0;
+        const reorderLevel = Number(s.reorderLevel) || 0;
+        const status = quantity <= 0 ? "outofstock" : reorderLevel > 0 && quantity <= reorderLevel ? "lowstock" : null;
+        if (!status) return;
+        alertMap.set(String(s._id), {
+          name: s.name || s.shortName || "",
+          shortName: s.shortName || "",
+          quantity,
+          reorderLevel,
+          status,
+        });
+      };
+
+      for (const line of Array.isArray(order?.items) ? order.items : []) {
+        if (line.itemType === "custom") {
+          for (const piece of line.pieces || []) {
+            if (!piece?.refId) continue;
+            if (piece.entity === "stockItem") {
+              recordStockId(piece.refId);
+              continue;
+            }
+            const refDoc = piece.entity === "item" ? itemById.get(String(piece.refId)) : productById.get(String(piece.refId));
+            for (const sid of extractStockIdsFromDoc(refDoc, "")) recordStockId(sid);
+          }
+          continue;
+        }
+        const isItem = line.itemType === "item";
+        const id = isItem ? line.itemId : line.productId;
+        const doc = isItem
+          ? (id ? itemById.get(String(id)) : null) || (line.productDid ? itemByDid.get(String(line.productDid)) : null)
+          : (id ? productById.get(String(id)) : null) || (line.productDid ? productByDid.get(String(line.productDid)) : null);
+        if (!doc) continue;
+        if (isItem && doc.type === "combo") {
+          for (const piece of comboStockPieces(doc, 1)) {
+            if (piece.entity === "stockItem") {
+              recordStockId(piece.refId);
+              continue;
+            }
+            const pieceDoc = piece.entity === "item" ? itemById.get(String(piece.refId)) : productById.get(String(piece.refId));
+            for (const sid of extractStockIdsFromDoc(pieceDoc, piece.size || "")) recordStockId(sid);
+          }
+          continue;
+        }
+        for (const sid of extractStockIdsFromDoc(doc, line.size || "")) recordStockId(sid);
+      }
+
+      const stockAlertItems = [...alertMap.values()];
+      const stockAlert = stockAlertItems.some((i) => i.status === "outofstock")
+        ? "outofstock"
+        : stockAlertItems.length > 0
+          ? "lowstock"
+          : null;
+      return { ...order, stockAlert, stockAlertItems };
+    });
+  } catch (error) {
+    console.error("Order stock alert annotation failed:", error);
+    return orders.map((order) => ({ ...order, stockAlert: null, stockAlertItems: [] }));
+  }
 };

@@ -18,6 +18,7 @@ import { config } from '../../common/config/index.js';
 import { sendOrderEmailsAsynchronously } from '../../common/utils/orderDelivery.js';
 import { sendOrderWhatsAppAlert } from '../../common/services/whatsappAlert.service.js';
 import { offerMemberBonus } from '../../common/services/memberBonus.service.js';
+import { syncOrderStock } from '../../common/services/stock.service.js';
 import { sendServerOrderPlacedEvent, sendServerPurchaseEvent } from '../../common/services/facebookCapi.service.js';
 import { sendTikTokServerPurchaseEvent } from '../../common/services/tiktokEventsApi.service.js';
 import { LogModel } from '../../common/models/log.model.js';
@@ -142,9 +143,12 @@ export const createOrder = async (req, res, next) => {
         let isTrustedCustomer = false;
         if (corePhone) {
           const { CustomerModel } = await import('../../common/models/customer.model.js');
+          const { resolveStorefrontSiteKey, buildSiteKeyFilter } = await import('../../common/utils/storefrontPublicPayload.js');
+          const siteKey = await resolveStorefrontSiteKey(req);
           const verifiedCustomer = await CustomerModel.findOne({
             phone: { $regex: corePhone },
             isActive: true,
+            ...buildSiteKeyFilter(siteKey),
           }).lean();
           if (verifiedCustomer && verifiedCustomer.totalOrders > 1) {
             isTrustedCustomer = true;
@@ -169,14 +173,24 @@ export const createOrder = async (req, res, next) => {
       });
     }
 
-    if (!payload.orderPrefix && payload.orderType !== 'instore' && payload.orderType !== 'custom') {
-      payload.orderPrefix = 'ST';
+    if (payload.orderType !== 'instore' && payload.orderType !== 'custom') {
+      const { resolveActiveStorefrontRecord } = await import('../../common/utils/storefrontPublicPayload.js');
+      const activeStorefront = await resolveActiveStorefrontRecord(req, payload.siteKey);
+      if (!payload.siteKey && activeStorefront?.slug) {
+        payload.siteKey = activeStorefront.slug;
+      }
+      if (!payload.orderPrefix) {
+        payload.orderPrefix = activeStorefront?.orderPrefix || 'ST';
+      }
     }
     const orderData = await buildOrderDocument(payload, req);
     // Keep the customer's IP so marking the order fake later blocks the customer, not the admin
     orderData.ipAddress = clientIp;
     orderData.tracking = buildOrderTracking(req, payload);
     const createdOrder = await OrderModel.create(orderData);
+    if (!createdOrder.isLead) {
+      await syncOrderStock(createdOrder, { init: true, actor: "storefront_checkout" });
+    }
 
     await syncPaymentDocument(createdOrder, payload);
     await upsertCustomerFromOrder({
@@ -411,9 +425,12 @@ export const checkPhoneStatus = async (req, res, next) => {
     // Exemption check for trusted existing customer
     if (corePhone) {
       const { CustomerModel } = await import('../../common/models/customer.model.js');
+      const { resolveStorefrontSiteKey, buildSiteKeyFilter } = await import('../../common/utils/storefrontPublicPayload.js');
+      const siteKey = await resolveStorefrontSiteKey(req);
       const verifiedCustomer = await CustomerModel.findOne({
         phone: { $regex: corePhone },
         isActive: true,
+        ...buildSiteKeyFilter(siteKey),
       }).lean();
       if (verifiedCustomer && verifiedCustomer.totalOrders > 1) {
         return res.json({ status: 'success', isFake: false, isTrustedCustomer: true });
