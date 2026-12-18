@@ -16,6 +16,7 @@ import {
   trackOrdered,
 } from '../utils/analytics';
 import { getDeliveryCharge } from '../utils/deliveryCharge';
+import { buildRouteUrl, parseRouteFromLocation } from '../utils/router';
 
 export interface CategoryInfo {
   id: ProductCategory;
@@ -132,6 +133,25 @@ export interface CheckoutFormData {
 
 const PRODUCTS_PAGE_SIZE = 12;
 
+const RECENTLY_VIEWED_STORAGE_KEY = 'plexivia_recently_viewed';
+const MAX_RECENTLY_VIEWED = 12;
+
+// Reads recently viewed product IDs from localStorage with safe fallback
+const readRecentlyViewedIds = (): string[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(RECENTLY_VIEWED_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((id): id is string => typeof id === 'string' && id.length > 0)
+      .slice(0, MAX_RECENTLY_VIEWED);
+  } catch {
+    return [];
+  }
+};
+
 const INITIAL_ADDRESSES: Address[] = [];
 
 const INITIAL_ORDERS: OrderRecord[] = [];
@@ -142,6 +162,7 @@ interface StoreState {
   selectedCategory: string;
   searchQuery: string;
   navigateTo: (page: PageView, productId?: string, category?: string) => void;
+  syncRouteFromLocation: () => void;
 
   products: Product[];
   featuredProducts: Product[];
@@ -194,6 +215,10 @@ interface StoreState {
   toggleWishlist: (productId: string) => void;
   isInWishlist: (productId: string) => boolean;
 
+  // Recently Viewed State
+  recentlyViewedIds: string[];
+  recordRecentlyViewed: (productId: string) => void;
+
   // User Profile & Addresses State
   user: UserProfile | null;
   isLoggedIn: boolean;
@@ -224,17 +249,44 @@ interface StoreState {
   showNotification: (msg: string) => void;
 }
 
+const initialRoute = parseRouteFromLocation();
+
 export const useStore = create<StoreState>((set, get) => ({
-  activePage: 'home',
-  selectedProductId: null,
-  selectedCategory: 'All',
+  activePage: initialRoute.page,
+  selectedProductId: initialRoute.productId,
+  selectedCategory: initialRoute.category ?? 'All',
   searchQuery: '',
   navigateTo: (page, productId, category) => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const nextCategory = category !== undefined ? category : get().selectedCategory;
+    const matchedProduct =
+      page === 'product-details' && productId
+        ? get().products.find((p) => p.id === productId || p.slug === productId) ||
+          get().featuredProducts.find((p) => p.id === productId || p.slug === productId)
+        : undefined;
+    const urlIdentifier = matchedProduct?.slug || productId;
+    const nextUrl = buildRouteUrl(page, urlIdentifier, nextCategory);
+
+    if (typeof window !== 'undefined') {
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (currentUrl !== nextUrl) {
+        window.history.pushState({ page, productId: productId || null, category: nextCategory }, '', nextUrl);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     set({
       activePage: page,
       selectedProductId: productId || null,
-      selectedCategory: category !== undefined ? category : get().selectedCategory,
+      selectedCategory: nextCategory,
+      isMobileMenuOpen: false,
+    });
+  },
+  syncRouteFromLocation: () => {
+    const parsed = parseRouteFromLocation();
+    set({
+      activePage: parsed.page,
+      selectedProductId: parsed.productId,
+      selectedCategory: parsed.category !== undefined ? parsed.category : get().selectedCategory,
       isMobileMenuOpen: false,
     });
   },
@@ -258,6 +310,7 @@ export const useStore = create<StoreState>((set, get) => ({
       ]);
       const rawList = res?.data || (Array.isArray(res) ? res : []);
       const mapped: Product[] = Array.isArray(rawList) ? rawList.map(mapApiItemToProduct) : [];
+      const inStockMapped = mapped.filter((p) => p.inStock);
       const total = Number(res?.pagination?.total ?? mapped.length);
 
       const rawFeatured = utilsRes?.data?.featured || utilsRes?.featured || [];
@@ -268,13 +321,13 @@ export const useStore = create<StoreState>((set, get) => ({
         : [];
 
       const byId = new Map<string, Product>();
-      mapped.forEach((p) => byId.set(String(p.id), p));
+      inStockMapped.forEach((p) => byId.set(String(p.id), p));
       const resolvedFeatured = featuredIds
         .map((id) => byId.get(id))
         .filter((p): p is Product => Boolean(p));
 
       set({
-        products: mapped,
+        products: inStockMapped,
         featuredProducts: resolvedFeatured,
         productsTotal: total,
         productsSkip: mapped.length,
@@ -306,10 +359,11 @@ export const useStore = create<StoreState>((set, get) => ({
       );
       const rawList = res?.data || (Array.isArray(res) ? res : []);
       const mapped: Product[] = Array.isArray(rawList) ? rawList.map(mapApiItemToProduct) : [];
+      const inStockMapped = mapped.filter((p) => p.inStock);
       const existingIds = new Set(state.products.map((p) => String(p.id)));
       const merged = [
         ...state.products,
-        ...mapped.filter((p) => !existingIds.has(String(p.id))),
+        ...inStockMapped.filter((p) => !existingIds.has(String(p.id))),
       ];
       const nextSkip = state.productsSkip + mapped.length;
       const total = Number(res?.pagination?.total ?? merged.length);
@@ -569,6 +623,23 @@ export const useStore = create<StoreState>((set, get) => ({
   },
   isInWishlist: (productId) => {
     return get().wishlist.includes(productId);
+  },
+
+  // Recently Viewed
+  recentlyViewedIds: readRecentlyViewedIds(),
+  recordRecentlyViewed: (productId) => {
+    if (!productId) return;
+    const next = [
+      productId,
+      ...get().recentlyViewedIds.filter((id) => id !== productId),
+    ].slice(0, MAX_RECENTLY_VIEWED);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(RECENTLY_VIEWED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+      }
+    }
+    set({ recentlyViewedIds: next });
   },
 
   // User Profile & Addresses
