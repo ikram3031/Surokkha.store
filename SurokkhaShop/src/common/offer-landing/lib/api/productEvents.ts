@@ -1,5 +1,6 @@
 import { getExternalId } from '@offer/lib/pixel'
 import { api } from '@offer/lib/api/client'
+import { SITE_CONFIG } from '@common/config/siteConfig'
 
 export type ProductEventType = 'view' | 'add_to_cart' | 'checkout' | 'purchase'
 
@@ -29,22 +30,21 @@ function resolveTrafficSource(): string {
   return 'direct'
 }
 
-/** POST /store/v1/product-events — first-party product funnel for the dashboard. Fire-and-forget. */
-export function trackProductEvents(events: ProductEvent[]) {
+// Posts first-party product funnel events with the active storefront slug
+export const trackProductEvents = (events: ProductEvent[]) => {
   if (typeof window === 'undefined' || events.length === 0) return
   const visitorId = getExternalId()
   const source = resolveTrafficSource()
   const referrer = document.referrer || ''
   const pageUrl = window.location.href
+  const site = SITE_CONFIG.siteKey
   api
     .post<void>(
       '/product-events',
-      { events: events.map((e) => ({ visitorId, source, referrer, pageUrl, ...e })) },
+      { site, events: events.map((e) => ({ site, visitorId, source, referrer, pageUrl, ...e })) },
       { keepalive: true },
     )
-    .catch(() => {
-      /* analytics should never block or surface errors to the user */
-    })
+    .catch(() => {})
 }
 
 /** The key the dashboard groups a product by (same as the shop: slug, else id). */
@@ -65,15 +65,14 @@ export function trackProductView(productKey: string, productName: string) {
 
 const SKIPPED_PAGE_TYPES = ['product', 'checkout']
 
-/** POST /store/v1/page-views — first-party page view for the dashboard Pages report (not sent to Meta). Product and checkout pages are skipped: the product funnel counts them. */
-export function trackPageView(pageType: string) {
+// Posts a first-party page view for the dashboard Pages report
+export const trackPageView = (pageType: string) => {
   if (typeof window === 'undefined' || SKIPPED_PAGE_TYPES.includes(pageType)) return
   let landing = false
   try {
     landing = !sessionStorage.getItem('_sk_landed')
     sessionStorage.setItem('_sk_landed', '1')
   } catch {
-    /* storage blocked: not marked as a landing */
   }
   const path = window.location.pathname
   const referrer = document.referrer || ''
@@ -81,9 +80,7 @@ export function trackPageView(pageType: string) {
   const visitorId = getExternalId()
   window.setTimeout(() => {
     api
-      .post<void>('/page-views', { path, pageType, title: document.title, landing, source, referrer, visitorId }, { keepalive: true })
-      .catch(() => {
-        /* analytics should never block or surface errors to the user */
-      })
+      .post<void>('/page-views', { site: SITE_CONFIG.siteKey, path, pageType, title: document.title, landing, source, referrer, visitorId }, { keepalive: true })
+      .catch(() => {})
   }, 800)
 }

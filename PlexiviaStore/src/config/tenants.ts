@@ -108,7 +108,7 @@ export interface SiteConfig {
 export const PLEXIVIA_CONFIG: SiteConfig = {
   name: 'Plexivia.online',
   domain: 'plexivia.online',
-  slug: 'plexivia',
+  slug: 'plx',
   status: 'active',
   orderPrefix: '',
   catalogCollection: 'plexi_products',
@@ -168,7 +168,7 @@ export const PLEXIVIA_CONFIG: SiteConfig = {
 export const SUROKKHA_CONFIG: SiteConfig = {
   name: 'SurokkhaShop.store',
   domain: 'surokkhashop.store',
-  slug: 'surokkhashop',
+  slug: 'sst',
   status: 'active',
   orderPrefix: '',
   catalogCollection: 'products',
@@ -227,16 +227,40 @@ export const SUROKKHA_CONFIG: SiteConfig = {
   },
 };
 
+export const SUROKKHA_SHOP_CONFIG: SiteConfig = {
+  ...SUROKKHA_CONFIG,
+  name: 'Surokkha Shop',
+  domain: 'surokkha.shop',
+  slug: 'ssh',
+  orderPrefix: 'SH',
+  contact: {
+    ...SUROKKHA_CONFIG.contact,
+    email: 'support@surokkha.shop',
+    facebookUrl: 'https://www.facebook.com/surokkha.shop',
+    instagramUrl: 'https://www.instagram.com/surokkha.shop',
+  },
+  cms: {
+    ...SUROKKHA_CONFIG.cms,
+    copyright: '© 2026 Surokkha Shop. All rights reserved.',
+  },
+  seo: {
+    ...SUROKKHA_CONFIG.seo,
+    title: 'Surokkha Shop',
+    ogTitle: 'Surokkha Shop',
+  },
+};
+
 export const DEFAULT_FALLBACK_CONFIG: SiteConfig = PLEXIVIA_CONFIG;
 
 export const TENANT_PRESETS: Record<string, SiteConfig> = {
   'plexivia.online': PLEXIVIA_CONFIG,
   'surokkhashop.store': SUROKKHA_CONFIG,
+  'surokkha.shop': SUROKKHA_SHOP_CONFIG,
 };
 
 const LOCAL_SUBDOMAIN_MAP: Record<string, string> = {
   'surokkhashop.localhost': 'surokkhashop.store',
-  'surokkha.localhost': 'surokkhashop.store',
+  'surokkha.localhost': 'surokkha.shop',
   'plexivia.localhost': 'plexivia.online',
 };
 

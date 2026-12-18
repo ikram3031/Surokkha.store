@@ -435,7 +435,8 @@ export const trackProductEvents = (events = []) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        events: valid.map((e) => ({ visitorId, source, referrer, pageUrl, ...e }))
+        site: SITE_CONFIG.siteKey,
+        events: valid.map((e) => ({ site: SITE_CONFIG.siteKey, visitorId, source, referrer, pageUrl, ...e }))
       }),
       keepalive: true
     }).catch(() => {});
@@ -452,6 +453,7 @@ export const sendCapiEvent = (path, payload = {}) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        site: SITE_CONFIG.siteKey,
         fbp: getFbp(),
         fbc: getFbc(),
         fb_login_id: getFbLoginId() || undefined,
@@ -563,7 +565,7 @@ export const trackSitePage = (pageType = 'home') => {
     fetch(`${API_BASE_URL}/api/v1/page-views`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path, pageType, title: document.title, landing, source, referrer, visitorId }),
+      body: JSON.stringify({ site: SITE_CONFIG.siteKey, path, pageType, title: document.title, landing, source, referrer, visitorId }),
       keepalive: true
     }).catch(() => {});
   }, 800);
@@ -624,6 +626,7 @@ export const trackViewContent = (product) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        site: SITE_CONFIG.siteKey,
         productDid: catalogId,
         productName: contentName,
         price: value,
@@ -709,6 +712,7 @@ export const trackAddToCart = (product, quantity = 1) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        site: SITE_CONFIG.siteKey,
         productDid: catalogId,
         productName: contentName,
         price: unitPrice,
@@ -778,6 +782,7 @@ export const trackAddComboToCart = (products = {}, productKeys = [], price = 800
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        site: SITE_CONFIG.siteKey,
         productDid: comboCatalogId,
         productName: 'MO Ultimate 3-in-1 Wellness Pack (30 Pcs Combo)',
         price: price,
@@ -1191,6 +1196,7 @@ export const saveCheckoutLead = (details = {}, keepalive = false) => {
       headers: { 'Content-Type': 'application/json' },
       keepalive,
       body: JSON.stringify({
+        site: SITE_CONFIG.siteKey,
         sessionId: getCheckoutSessionId(),
         ...details,
         customData: getLastInitiateCheckoutData(),

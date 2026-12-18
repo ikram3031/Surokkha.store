@@ -1,4 +1,5 @@
 import { api } from '@offer/lib/api/client'
+import { SITE_CONFIG } from '@common/config/siteConfig'
 
 const SESSION_KEY = '_sk_checkout_sid'
 
@@ -46,7 +47,7 @@ export const saveCheckoutLead = (payload: CheckoutLeadPayload, keepalive = false
   return api
     .post<void>(
       '/checkout-leads',
-      { sessionId: getCheckoutSessionId(), ...payload, sourceUrl: window.location.href },
+      { site: SITE_CONFIG.siteKey, sessionId: getCheckoutSessionId(), ...payload, sourceUrl: window.location.href },
       { keepalive },
     )
     .catch(() => {

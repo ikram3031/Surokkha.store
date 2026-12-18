@@ -3,6 +3,7 @@ import { createOrder, type NewOrderPayload, type OrderAddress, type OrderItemInp
 import { getCheckoutSessionId, resetCheckoutSession } from '@flashSale/lib/api/checkoutLeads'
 import { getFbIdentifiers } from '@flashSale/lib/pixel'
 import { normalizePhone } from '@flashSale/lib/checkout'
+import { SITE_CONFIG } from '@common/config/siteConfig'
 import { collectClientSignals, minDelay } from './botGuard'
 import { ORDER_PREFIX, PAYMENT_METHOD } from './config'
 import { trackOrderPlaced, type TrackLine } from './tracking'
@@ -79,7 +80,7 @@ export const placeOrder = async (input: PlaceOrderInput): Promise<PlaceOrderResu
     fbp,
     fbc,
     externalId,
-    siteKey: 'shop',
+    siteKey: SITE_CONFIG.siteKey,
     clientDomain: typeof window !== 'undefined' ? window.location.hostname : '',
     clientSignals: collectClientSignals(input.honeypot),
     ...(input.isLead ? { isLead: true } : {}),

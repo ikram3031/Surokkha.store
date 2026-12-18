@@ -1,11 +1,19 @@
 import { API_BASE_URL, getTenantHeaders } from '../services/api';
-import { isLiveHost } from '../config/tenants';
+import { getBrowserTenantDomain, getFallbackSiteConfig, isLiveHost } from '../config/tenants';
 import { CartItem, PageView, Product } from '../types';
 
 const isBrowser = typeof window !== 'undefined';
 const FBC_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const VIEW_REPEAT_WINDOW_MS = 30 * 60 * 1000;
 let hasTrackedLandingPage = false;
+
+// Resolves the active storefront slug from runtime site config or tenant fallback
+const getActiveSiteSlug = (): string => {
+  if (isBrowser && window.__SITE_CONFIG__?.slug) {
+    return window.__SITE_CONFIG__.slug;
+  }
+  return getFallbackSiteConfig(getBrowserTenantDomain()).slug;
+};
 
 // Returns true only on live non-localhost domains so local dev never fires pixel or analytics
 const isLiveDomain = (): boolean => {
@@ -139,7 +147,7 @@ export const saveCheckoutLead = (data: {
       method: 'POST',
       headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
-        site: 'store',
+        site: getActiveSiteSlug(),
         sessionId: getCheckoutSessionId(),
         fbp: getFbp(),
         fbc: getFbc(),
@@ -210,8 +218,8 @@ export const trackProductEvents = (
       method: 'POST',
       headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
-        site: 'store',
-        events: events.map((e) => ({ site: 'store', visitorId, source, referrer, pageUrl, ...e })),
+        site: getActiveSiteSlug(),
+        events: events.map((e) => ({ site: getActiveSiteSlug(), visitorId, source, referrer, pageUrl, ...e })),
       }),
       keepalive: true,
     }).catch(() => {});
@@ -231,7 +239,7 @@ const sendCapiEvent = (
       method: 'POST',
       headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
-        site: 'store',
+        site: getActiveSiteSlug(),
         fbp: getFbp(),
         fbc: getFbc(),
         externalId: getExternalId(),
@@ -270,7 +278,7 @@ export const trackPageView = (page?: PageView): void => {
       method: 'POST',
       headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
-        site: 'store',
+        site: getActiveSiteSlug(),
         path,
         pageType,
         title: document.title || window.__SITE_CONFIG__?.name || 'Storefront',

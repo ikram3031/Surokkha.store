@@ -1,7 +1,27 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { SITE_CONFIG, updateSiteConfig } from '../common/config/siteConfig'
 
 const currentPath = typeof window !== 'undefined' ? window.location.pathname.replace(/\/$/, '') : ''
+
+// Synchronizes runtime siteConfig and Meta Pixel with backend StorefrontModel without blocking render
+const syncRuntimeSiteConfig = () => {
+  if (typeof window === 'undefined' || !SITE_CONFIG.apiBaseUrl) return
+  const base = SITE_CONFIG.apiBaseUrl.replace(/\/$/, '')
+  const previousPixelId = SITE_CONFIG.pixelId
+  fetch(`${base}/api/v1/site-config?domain=${encodeURIComponent(SITE_CONFIG.domain)}`, {
+    headers: { Accept: 'application/json' },
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((payload) => {
+      if (!payload?.data) return
+      const updated = updateSiteConfig(payload.data)
+      if (updated.pixelId && updated.pixelId !== previousPixelId && typeof window.fbq === 'function') {
+        window.fbq('init', updated.pixelId)
+      }
+    })
+    .catch(() => {})
+}
 
 // Global guard preventing resource error events from bubbling
 if (typeof window !== 'undefined') {
@@ -18,6 +38,7 @@ const LANDING_ONLY_MODE = false
 
 // Boots the shop application with the main store active and the flash-sale landing page on /flash-sale and /offer
 const boot = async () => {
+  syncRuntimeSiteConfig()
   if (LANDING_ONLY_MODE && typeof window !== 'undefined' && currentPath !== '' && currentPath !== '/offer') {
     window.history.replaceState(null, '', `/${window.location.search}${window.location.hash}`)
   }

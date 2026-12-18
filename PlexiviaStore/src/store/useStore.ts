@@ -463,6 +463,9 @@ export const useStore = create<StoreState>((set, get) => ({
     const activeOrderPrefix =
       (typeof window !== 'undefined' && window.__SITE_CONFIG__?.orderPrefix) ||
       getFallbackSiteConfig(activeDomain).orderPrefix;
+    const activeSiteSlug =
+      (typeof window !== 'undefined' && window.__SITE_CONFIG__?.slug) ||
+      getFallbackSiteConfig(activeDomain).slug;
 
     const payload: CreateOrderPayload = {
       setNewOrderAsLead: true,
@@ -497,7 +500,7 @@ export const useStore = create<StoreState>((set, get) => ({
       couponCode: formData.couponCode,
       clientDomain: activeDomain,
       ...(activeOrderPrefix ? { orderPrefix: activeOrderPrefix } : {}),
-      siteKey: 'store',
+      siteKey: activeSiteSlug,
       ...getTrackingMeta(),
     };
 

@@ -1,12 +1,12 @@
 // Resolves site configuration for Surokkha Shop with health and wellness defaults
 export const getSiteConfig = () => {
-  const siteKey = 'shop';
+  const siteKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SITE_KEY) || 'ssh';
 
   const domain = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SITE_DOMAIN) || 'surokkha.shop';
 
   const brandName = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BRAND_NAME) || 'Surokkha Shop';
 
-  const orderPrefix = 'SH';
+  const orderPrefix = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ORDER_PREFIX) || 'SH';
 
   const pixelId = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_META_PIXEL_ID) || '';
 
@@ -71,10 +71,76 @@ export const getSiteConfig = () => {
     categories,
     categoriesBn,
     meta,
-    isShop: true,
-    isStore: false,
+    branding: {
+      primaryLogo: '',
+      darkLogo: '',
+      favicon: '',
+    },
   };
 };
 
 export const SITE_CONFIG = getSiteConfig();
+
+// Merges runtime storefront configuration from the backend into the active SITE_CONFIG object
+export const updateSiteConfig = (remote) => {
+  if (!remote || typeof remote !== 'object') return SITE_CONFIG;
+  if (typeof remote.slug === 'string' && remote.slug.trim()) {
+    SITE_CONFIG.siteKey = remote.slug.trim();
+  }
+  if (typeof remote.domain === 'string' && remote.domain.trim()) {
+    SITE_CONFIG.domain = remote.domain.trim();
+  }
+  if (typeof remote.name === 'string' && remote.name.trim()) {
+    SITE_CONFIG.brandName = remote.name.trim();
+  }
+  if (typeof remote.orderPrefix === 'string' && remote.orderPrefix.trim()) {
+    SITE_CONFIG.orderPrefix = remote.orderPrefix.trim();
+  }
+  const remotePixelId = remote.pixel?.pixelId || remote.trackingConfig?.meta?.pixelId;
+  if (typeof remotePixelId === 'string' && remotePixelId.trim()) {
+    SITE_CONFIG.pixelId = remotePixelId.trim();
+  }
+  if (remote.contact && typeof remote.contact === 'object') {
+    if (typeof remote.contact.email === 'string' && remote.contact.email.trim()) {
+      SITE_CONFIG.supportEmail = remote.contact.email.trim();
+    }
+    if (typeof remote.contact.phone === 'string' && remote.contact.phone.trim()) {
+      SITE_CONFIG.supportPhone = remote.contact.phone.trim();
+    }
+    if (typeof remote.contact.whatsappNumber === 'string' && remote.contact.whatsappNumber.trim()) {
+      SITE_CONFIG.whatsappNumber = remote.contact.whatsappNumber.trim();
+    }
+    if (typeof remote.contact.facebookUrl === 'string' && remote.contact.facebookUrl.trim()) {
+      SITE_CONFIG.facebookUrl = remote.contact.facebookUrl.trim();
+    }
+    if (typeof remote.contact.instagramUrl === 'string' && remote.contact.instagramUrl.trim()) {
+      SITE_CONFIG.instagramUrl = remote.contact.instagramUrl.trim();
+    }
+  }
+  if (remote.seo && typeof remote.seo === 'object') {
+    if (typeof remote.seo.title === 'string' && remote.seo.title.trim()) {
+      SITE_CONFIG.siteTitle = remote.seo.title.trim();
+      SITE_CONFIG.meta.title = remote.seo.title.trim();
+    }
+    if (typeof remote.seo.description === 'string' && remote.seo.description.trim()) {
+      SITE_CONFIG.siteDescription = remote.seo.description.trim();
+      SITE_CONFIG.meta.description = remote.seo.description.trim();
+    }
+    if (typeof remote.seo.keywords === 'string' && remote.seo.keywords.trim()) {
+      SITE_CONFIG.meta.keywords = remote.seo.keywords.trim();
+    }
+    if (typeof remote.seo.ogImage === 'string' && remote.seo.ogImage.trim()) {
+      SITE_CONFIG.meta.ogImage = remote.seo.ogImage.trim();
+    }
+  }
+  if (remote.branding && typeof remote.branding === 'object') {
+    SITE_CONFIG.branding = {
+      primaryLogo: typeof remote.branding.primaryLogo === 'string' ? remote.branding.primaryLogo.trim() : SITE_CONFIG.branding.primaryLogo,
+      darkLogo: typeof remote.branding.darkLogo === 'string' ? remote.branding.darkLogo.trim() : SITE_CONFIG.branding.darkLogo,
+      favicon: typeof remote.branding.favicon === 'string' ? remote.branding.favicon.trim() : SITE_CONFIG.branding.favicon,
+    };
+  }
+  return SITE_CONFIG;
+};
+
 export default SITE_CONFIG;

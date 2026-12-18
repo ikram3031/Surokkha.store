@@ -1,8 +1,9 @@
 import { api } from '@offer/lib/api/client'
 import { getFbIdentifiers } from '@offer/lib/pixel'
+import { SITE_CONFIG } from '@common/config/siteConfig'
 
 // Browser pixel and server CAPI send the same event_id, so Meta counts each view / add-to-cart once
-export function newEventId(prefix: string) {
+export const newEventId = (prefix: string) => {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
 }
 
@@ -14,26 +15,25 @@ interface ServerEvent {
   eventId: string
 }
 
-function post(path: string, payload: Record<string, unknown>) {
+// Posts a server-side tracking event with site slug and Meta identifiers
+const post = (path: string, payload: Record<string, unknown>) => {
   return api
-    .post<void>(path, { ...payload, ...getFbIdentifiers(), eventSourceUrl: window.location.href }, { keepalive: true })
-    .catch(() => {
-      /* analytics events should never block or surface errors to the user */
-    })
+    .post<void>(path, { site: SITE_CONFIG.siteKey, ...payload, ...getFbIdentifiers(), eventSourceUrl: window.location.href }, { keepalive: true })
+    .catch(() => {})
 }
 
-/** POST /store/v1/events/add-to-cart — server-side AddToCart (Meta CAPI + TikTok). Fire-and-forget. */
-export function trackAddToCart(payload: ServerEvent & { qty?: number }) {
+// Sends server-side AddToCart event to Meta CAPI and TikTok
+export const trackAddToCart = (payload: ServerEvent & { qty?: number }) => {
   const { qty, ...rest } = payload
   return post('/events/add-to-cart', { ...rest, quantity: qty ?? 1 })
 }
 
-/** POST /store/v1/events/view-content — server-side ViewContent (Meta CAPI). Fire-and-forget. */
-export function trackViewContent(payload: ServerEvent) {
+// Sends server-side ViewContent event to Meta CAPI
+export const trackViewContent = (payload: ServerEvent) => {
   return post('/events/view-content', { ...payload })
 }
 
-/** POST /store/v1/events/add-payment-info — server-side AddPaymentInfo (Meta CAPI). Fire-and-forget. */
-export function trackAddPaymentInfo(payload: { customData: Record<string, unknown>; paymentType?: string; eventId: string; user?: Record<string, unknown> }) {
+// Sends server-side AddPaymentInfo event to Meta CAPI
+export const trackAddPaymentInfo = (payload: { customData: Record<string, unknown>; paymentType?: string; eventId: string; user?: Record<string, unknown> }) => {
   return post('/events/add-payment-info', { ...payload, paymentType: payload.paymentType ?? 'Cash on Delivery' })
 }
