@@ -97,7 +97,7 @@ export const CartDrawer: React.FC = () => {
                 </div>
                 <h3 className="text-base font-bold text-plexivia-white mb-1">Your cart is empty</h3>
                 <p className="text-xs text-plexivia-muted max-w-xs mb-6">
-                  Explore our curated bags, wallets, keychains, and apparel to add items.
+                  Browse our products and add your favorites to the cart.
                 </p>
                 <button
                   onClick={() => {
@@ -197,7 +197,7 @@ export const CartDrawer: React.FC = () => {
                 <div className="flex items-center justify-between text-plexivia-muted">
                   <span>Shipping</span>
                   <span className="text-plexivia-green font-semibold">
-                    {subtotal >= 2000 ? 'Free Shipping' : '৳ 120'}
+                    {subtotal >= 2000 ? 'Free Shipping' : 'Calculated at checkout'}
                   </span>
                 </div>
               </div>
@@ -219,7 +219,7 @@ export const CartDrawer: React.FC = () => {
                     Clear Cart
                   </button>
                   <span className="text-[11px] text-plexivia-muted">
-                    Secure Checkout • Plexivia
+                    Secure Checkout • {CONFIG.brand.name}
                   </span>
                 </div>
               </div>

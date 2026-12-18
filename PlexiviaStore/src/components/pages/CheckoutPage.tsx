@@ -1,24 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, ShieldCheck, Smartphone, Truck, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ShieldCheck, Truck, Loader2 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { CONFIG } from '../../config';
+import { DISTRICTS } from '../../data/districts';
+import { getDeliveryCharge } from '../../utils/deliveryCharge';
+import { LocationSelect, useThanas } from '../checkout/LocationSelect';
 import { PageHeader } from '../common/PageHeader';
-import { trackInitiateCheckout } from '../../utils/analytics';
-import { OrderVerifyModal } from '../checkout/OrderVerifyModal';
+import {
+  saveCheckoutLead,
+  trackCheckoutClickedPurchase,
+  trackInitiateCheckout,
+} from '../../utils/analytics';
 
-const BD_DISTRICTS = [
-  'Bagerhat', 'Bandarban', 'Barguna', 'Barishal', 'Bhola', 'Bogura', 'Brahmanbaria',
-  'Chandpur', 'Chapainawabganj', 'Chattogram', 'Chuadanga', 'Comilla', "Cox's Bazar",
-  'Dhaka', 'Dinajpur', 'Faridpur', 'Feni', 'Gaibandha', 'Gazipur', 'Gopalganj',
-  'Habiganj', 'Jamalpur', 'Jashore', 'Jhalokati', 'Jhenaidah', 'Joypurhat',
-  'Khagrachhari', 'Khulna', 'Kishoreganj', 'Kurigram', 'Kushtia', 'Lakshmipur',
-  'Lalmonirhat', 'Madaripur', 'Magura', 'Manikganj', 'Meherpur', 'Moulvibazar',
-  'Munshiganj', 'Mymensingh', 'Naogaon', 'Narail', 'Narayanganj', 'Narsingdi',
-  'Natore', 'Netrokona', 'Nilphamari', 'Noakhali', 'Pabna', 'Panchagarh',
-  'Patuakhali', 'Pirojpur', 'Rajbari', 'Rajshahi', 'Rangamati', 'Rangpur',
-  'Satkhira', 'Shariatpur', 'Sherpur', 'Sirajganj', 'Sunamganj', 'Sylhet',
-  'Tangail', 'Thakurgaon',
-];
+const DISTRICT_NAMES = DISTRICTS.map((d) => d.name).sort((a, b) => a.localeCompare(b));
 
 // Normalizes Bangla digits and +880 prefix into an 11-digit BD mobile number
 const normalizeBdPhone = (raw: string): string => {
@@ -38,7 +33,7 @@ const isValidBdPhone = (raw: string): boolean => {
   return true;
 };
 
-// Checkout page with BD validation, spam protection, Order Summary before Place Order, and verification modal
+// Checkout page matching SurokkhaShop lead-first flow with District/Thana delivery pricing
 export const CheckoutPage: React.FC = () => {
   const {
     cart,
@@ -48,43 +43,78 @@ export const CheckoutPage: React.FC = () => {
     isPlacingOrder,
     user,
     addresses,
-    isLoggedIn,
   } = useStore();
+  const { siteConfig } = useSiteConfig();
 
   const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0];
-  const nameParts = (user?.name || '').split(' ');
+  const initialDistrict =
+    defaultAddr?.city && DISTRICT_NAMES.includes(defaultAddr.city) ? defaultAddr.city : 'Dhaka';
 
   const [isOrdered, setIsOrdered] = useState(false);
   const [orderNumber, setOrderNumber] = useState('');
   const [confirmedTotal, setConfirmedTotal] = useState(0);
   const [orderError, setOrderError] = useState<string | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'bkash' | 'rocket'>('cod');
-  const [verifyModalOpen, setVerifyModalOpen] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const lastSubmitRef = useRef<number>(0);
 
   const [formData, setFormData] = useState({
-    firstName: nameParts[0] || '',
-    lastName: nameParts.slice(1).join(' ') || '',
+    fullName: user?.name || defaultAddr?.fullName || '',
     email: user?.email || '',
     phone: defaultAddr?.phone || user?.phone || '',
     address: defaultAddr?.street || '',
-    district: defaultAddr?.city && BD_DISTRICTS.includes(defaultAddr.city) ? defaultAddr.city : 'Dhaka',
+    district: initialDistrict,
+    thana: '',
     postalCode: defaultAddr?.postalCode || '',
   });
 
+  const thanas = useThanas(formData.district);
   const subtotal = getCartSubtotal();
-  const shipping = subtotal >= 2000 || subtotal === 0 ? 0 : 120;
+  const rawDeliveryFee = getDeliveryCharge(formData.district, formData.thana);
+  const shipping = subtotal >= 2000 || subtotal === 0 ? 0 : rawDeliveryFee;
   const total = subtotal + shipping;
 
   useEffect(() => {
     if (cart.length > 0) {
-      trackInitiateCheckout(cart, total);
+      trackInitiateCheckout(cart, subtotal);
     }
   }, []);
 
-  // Validates form, checks spam/phone rules, and opens order verification modal
-  const handleProceedToVerify = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (cart.length === 0) return;
+    const digits = normalizeBdPhone(formData.phone);
+    const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim());
+    if (digits.length < 10 && !hasEmail) return;
+    const timer = window.setTimeout(() => {
+      saveCheckoutLead({
+        fullName: formData.fullName.trim(),
+        phone: digits,
+        email: formData.email.trim(),
+        address: formData.address.trim(),
+        district: formData.district,
+        thana: formData.thana,
+        cartTotal: total,
+        items: cart.map((item) => ({
+          slug: item.product.slug || item.product.id,
+          name: item.product.name,
+          quantity: item.quantity,
+          unitPrice: item.product.price,
+        })),
+      });
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [
+    formData.fullName,
+    formData.phone,
+    formData.email,
+    formData.address,
+    formData.district,
+    formData.thana,
+    total,
+    cart,
+  ]);
+
+  // Validates inputs, fires AddPaymentInfo + ClickedPurchase, and submits order as Lead
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setOrderError(null);
 
@@ -105,23 +135,24 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
-    if (!formData.firstName.trim() || !formData.lastName.trim()) {
-      setOrderError('Please enter your first and last name.');
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      setOrderError('Please enter a valid email address.');
+    if (!formData.fullName.trim()) {
+      setOrderError('Please enter your full name.');
       return;
     }
 
     if (!isValidBdPhone(formData.phone)) {
-      setOrderError('Please enter a valid 11-digit Bangladeshi phone number (e.g., 017XXXXXXXX).');
+      setOrderError('Please enter a valid 11-digit Bangladeshi phone number (e.g., 01516347411).');
       return;
     }
 
-    if (formData.address.trim().length < 5) {
-      setOrderError('Please enter your full street address.');
+    const trimmedEmail = formData.email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setOrderError('Please enter a valid email address or leave it empty.');
+      return;
+    }
+
+    if (formData.address.trim().length < 3) {
+      setOrderError('Please enter your street address.');
       return;
     }
 
@@ -130,26 +161,28 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
-    setVerifyModalOpen(true);
-  };
-
-  // Submits the verified order to the backend and preserves the final total
-  const handleVerifiedOrderSubmit = async (verifiedEmail: string) => {
-    setVerifyModalOpen(false);
-    setOrderError(null);
-    const finalTotal = total;
     const cleanPhone = normalizeBdPhone(formData.phone);
+    const finalTotal = total;
+
+    trackCheckoutClickedPurchase(cart, subtotal, {
+      name: formData.fullName.trim(),
+      phone: cleanPhone,
+      email: trimmedEmail,
+      address: formData.address.trim(),
+      district: formData.district,
+      thana: formData.thana,
+    });
 
     try {
       const res = await submitOrder({
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        email: verifiedEmail || formData.email.trim(),
+        fullName: formData.fullName.trim(),
+        email: trimmedEmail,
         phone: cleanPhone,
         address: formData.address.trim(),
-        city: formData.district,
+        district: formData.district,
+        thana: formData.thana,
         postalCode: formData.postalCode.trim(),
-        paymentMethod,
+        paymentMethod: 'cod',
       });
       if (res.orderId) {
         setOrderNumber(res.orderId);
@@ -182,44 +215,50 @@ export const CheckoutPage: React.FC = () => {
             <CheckCircle2 className="w-10 h-10" />
           </div>
           <span className="text-xs uppercase font-bold tracking-widest text-plexivia-cyan">
-            Order Confirmed
+            Order Received
           </span>
           <h2 className="text-3xl font-black text-plexivia-white mt-2 mb-4 font-['Space_Grotesk']">
             Thank You for Your Order!
           </h2>
           <p className="text-sm text-plexivia-muted leading-relaxed mb-6">
-            Thank you for shopping with Plexivia, <strong className="text-plexivia-white">{formData.firstName} {formData.lastName}</strong>. Your order is now being prepared and you can follow live delivery updates from your profile.
+            Thank you for ordering from {siteConfig.name},{' '}
+            <strong className="text-plexivia-white">{formData.fullName}</strong>. Our team will confirm your order shortly.
           </p>
 
           <div className="p-5 rounded-2xl bg-plexivia-surface border border-plexivia-border text-left text-xs text-plexivia-muted space-y-2 mb-8">
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span>Order Number:</span>
               <span className="text-plexivia-white font-mono">{orderNumber}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Delivery Address:</span>
-              <span className="text-plexivia-white">{formData.address}, {formData.district}</span>
+            <div className="flex justify-between gap-2">
+              <span>Phone:</span>
+              <span className="text-plexivia-white font-mono">{normalizeBdPhone(formData.phone)}</span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
+              <span>Delivery Address:</span>
+              <span className="text-plexivia-white text-right">
+                {formData.address}
+                {formData.thana ? `, ${formData.thana}` : ''}, {formData.district}
+              </span>
+            </div>
+            <div className="flex justify-between gap-2">
               <span>Payment:</span>
-              <span className="text-plexivia-cyan uppercase font-semibold">{paymentMethod}</span>
+              <span className="text-plexivia-cyan uppercase font-semibold">Cash on Delivery</span>
             </div>
             <div className="flex justify-between border-t border-plexivia-border pt-2 text-sm font-bold text-plexivia-white">
               <span>Total Due:</span>
-              <span className="text-plexivia-green">{CONFIG.currencySymbol}{confirmedTotal.toLocaleString()}</span>
+              <span className="text-plexivia-green">
+                {CONFIG.currencySymbol}
+                {confirmedTotal.toLocaleString()}
+              </span>
             </div>
           </div>
 
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <button
-              onClick={() => navigateTo('profile')}
-              className="px-6 py-3 rounded-xl bg-plexivia-green hover:bg-plexivia-cyan text-plexivia-dark font-bold text-sm transition-colors cursor-pointer"
-            >
-              Track Order in Profile
-            </button>
-            <button
+              type="button"
               onClick={() => navigateTo('shop')}
-              className="px-6 py-3 rounded-xl bg-plexivia-card border border-plexivia-border text-plexivia-white hover:border-plexivia-cyan text-sm font-semibold transition-colors cursor-pointer"
+              className="px-6 py-3 rounded-xl bg-plexivia-green hover:bg-plexivia-cyan text-plexivia-dark font-bold text-sm transition-colors cursor-pointer"
             >
               Continue Shopping
             </button>
@@ -244,6 +283,7 @@ export const CheckoutPage: React.FC = () => {
 
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         <button
+          type="button"
           onClick={() => navigateTo('shop')}
           className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-plexivia-cyan hover:text-plexivia-green mb-8 transition-colors cursor-pointer"
         >
@@ -251,7 +291,7 @@ export const CheckoutPage: React.FC = () => {
           <span>Back to Shopping</span>
         </button>
 
-        <form onSubmit={handleProceedToVerify} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <input
             type="text"
             name="companyWebsite"
@@ -266,83 +306,66 @@ export const CheckoutPage: React.FC = () => {
           <div className="lg:col-span-7 space-y-6">
             <div className="bg-plexivia-surface border border-plexivia-border rounded-2xl p-6 space-y-4">
               <h2 className="text-sm uppercase font-bold tracking-wider text-plexivia-cyan">
-                1. Customer & Shipping Address
+                1. Customer &amp; Shipping Address
               </h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
-                    First Name <span className="text-red-400">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.firstName}
-                    onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
-                    Last Name <span className="text-red-400">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.lastName}
-                    onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
-                  />
-                </div>
+              <div>
+                <label htmlFor="checkout-full-name" className="block text-xs font-semibold text-plexivia-muted mb-1.5">
+                  Full Name <span className="text-red-400">*</span>
+                </label>
+                <input
+                  id="checkout-full-name"
+                  type="text"
+                  required
+                  value={formData.fullName}
+                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  placeholder="Enter your full name"
+                  className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
-                    Email Address <span className="text-red-400">*</span>
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="you@example.com"
-                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
-                  />
-                  {!isLoggedIn && (
-                    <p className="mt-1.5 text-[11px] text-plexivia-muted">
-                      New here?{' '}
-                      <button
-                        type="button"
-                        onClick={() => navigateTo('profile')}
-                        className="text-plexivia-cyan hover:text-plexivia-green underline font-semibold cursor-pointer"
-                      >
-                        Register an account
-                      </button>{' '}
-                      to track orders & faster checkout.
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
+                  <label htmlFor="checkout-phone" className="block text-xs font-semibold text-plexivia-muted mb-1.5">
                     Phone Number <span className="text-red-400">*</span>
                   </label>
+                  <div className="flex items-stretch rounded-xl overflow-hidden border border-plexivia-border-light focus-within:border-plexivia-cyan bg-plexivia-card">
+                    <span className="px-3 flex items-center text-xs font-mono text-plexivia-muted border-r border-plexivia-border select-none">
+                      +880
+                    </span>
+                    <input
+                      id="checkout-phone"
+                      type="tel"
+                      required
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      placeholder="015XXXXXXXX"
+                      className="w-full bg-transparent px-3 py-2.5 text-sm text-plexivia-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-email" className="block text-xs font-semibold text-plexivia-muted mb-1.5">
+                    Email Address
+                  </label>
                   <input
-                    type="tel"
-                    required
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="017XXXXXXXX"
+                    id="checkout-email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="email@example.com"
                     className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-plexivia-muted mb-1">
+                <label htmlFor="checkout-address" className="block text-xs font-semibold text-plexivia-muted mb-1.5">
                   Street Address <span className="text-red-400">*</span>
                 </label>
                 <input
+                  id="checkout-address"
                   type="text"
                   required
                   value={formData.address}
@@ -354,79 +377,53 @@ export const CheckoutPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
-                    District <span className="text-red-400">*</span>
+                  <label className="block text-xs font-semibold text-plexivia-muted mb-1.5">
+                    District / City <span className="text-red-400">*</span>
                   </label>
-                  <select
-                    required
+                  <LocationSelect
+                    id="checkout-district"
                     value={formData.district}
-                    onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
-                  >
-                    <option value="" disabled>
-                      Select District
-                    </option>
-                    {BD_DISTRICTS.map((dist) => (
-                      <option key={dist} value={dist}>
-                        {dist}
-                      </option>
-                    ))}
-                  </select>
+                    options={DISTRICT_NAMES}
+                    placeholder="Select District"
+                    iconType="district"
+                    onSelect={(district) => setFormData({ ...formData, district, thana: '' })}
+                  />
                 </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-plexivia-muted mb-1">
-                    Postal Code
+                  <label className="block text-xs font-semibold text-plexivia-muted mb-1.5">
+                    Thana
                   </label>
-                  <input
-                    type="text"
-                    value={formData.postalCode}
-                    onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
-                    placeholder="e.g. 1207"
-                    className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
+                  <LocationSelect
+                    id="checkout-thana"
+                    value={formData.thana}
+                    options={thanas.options}
+                    disabled={!formData.district}
+                    placeholder={
+                      thanas.loading
+                        ? 'Loading...'
+                        : !formData.district
+                        ? 'Select district first'
+                        : 'Select Thana'
+                    }
+                    iconType="thana"
+                    onSelect={(thana) => setFormData({ ...formData, thana })}
                   />
                 </div>
               </div>
-            </div>
 
-            <div className="hidden bg-plexivia-surface border border-plexivia-border rounded-2xl p-6 space-y-4">
-              <h2 className="text-sm uppercase font-bold tracking-wider text-plexivia-cyan">
-                2. Payment Method
-              </h2>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('cod')}
-                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                    paymentMethod === 'cod'
-                      ? 'bg-plexivia-card border-plexivia-green text-plexivia-white'
-                      : 'bg-plexivia-card border-plexivia-border text-plexivia-muted'
-                  }`}
-                >
-                  <Truck className="w-5 h-5 mb-2 text-plexivia-green" />
-                  <div className="text-xs font-bold">Cash on Delivery</div>
-                  <div className="text-[10px] text-plexivia-muted">Pay at doorstep</div>
-                </button>
-
-                <button
-                  type="button"
-                  disabled
-                  className="p-3.5 rounded-xl border text-left bg-plexivia-card/50 border-plexivia-border text-plexivia-muted/50 cursor-not-allowed opacity-60"
-                >
-                  <Smartphone className="w-5 h-5 mb-2 text-plexivia-cyan" />
-                  <div className="text-xs font-bold">bKash</div>
-                  <div className="text-[10px]">Coming soon (QR)</div>
-                </button>
-
-                <button
-                  type="button"
-                  disabled
-                  className="p-3.5 rounded-xl border text-left bg-plexivia-card/50 border-plexivia-border text-plexivia-muted/50 cursor-not-allowed opacity-60"
-                >
-                  <Smartphone className="w-5 h-5 mb-2 text-plexivia-cyan" />
-                  <div className="text-xs font-bold">Rocket</div>
-                  <div className="text-[10px]">Coming soon</div>
-                </button>
+              <div className="sm:w-1/2 sm:pr-2">
+                <label htmlFor="checkout-postal" className="block text-xs font-semibold text-plexivia-muted mb-1.5">
+                  Postal Code / Zip
+                </label>
+                <input
+                  id="checkout-postal"
+                  type="text"
+                  value={formData.postalCode}
+                  onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
+                  placeholder="Zip Code"
+                  className="w-full bg-plexivia-card border border-plexivia-border-light focus:border-plexivia-cyan focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-plexivia-white"
+                />
               </div>
             </div>
           </div>
@@ -449,7 +446,8 @@ export const CheckoutPage: React.FC = () => {
                     <div className="text-[11px] text-plexivia-muted">Qty: {quantity}</div>
                   </div>
                   <div className="text-xs font-bold text-plexivia-green">
-                    {CONFIG.currencySymbol}{(product.price * quantity).toLocaleString()}
+                    {CONFIG.currencySymbol}
+                    {(product.price * quantity).toLocaleString()}
                   </div>
                 </div>
               ))}
@@ -458,19 +456,30 @@ export const CheckoutPage: React.FC = () => {
             <div className="space-y-2 pt-2 text-xs text-plexivia-muted">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span className="text-plexivia-white">{CONFIG.currencySymbol}{subtotal.toLocaleString()}</span>
+                <span className="text-plexivia-white">
+                  {CONFIG.currencySymbol}
+                  {subtotal.toLocaleString()}
+                </span>
               </div>
               <div className="flex justify-between">
-                <span>Shipping</span>
-                <span className="text-plexivia-green">{shipping === 0 ? 'Free' : `${CONFIG.currencySymbol}${shipping}`}</span>
+                <span>Shipping ({formData.district || 'Select District'})</span>
+                <span className="text-plexivia-green">
+                  {shipping === 0 ? 'Free' : `${CONFIG.currencySymbol}${shipping}`}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span>Payment</span>
-                <span className="text-plexivia-white">Cash on Delivery</span>
+                <span className="text-plexivia-white inline-flex items-center gap-1.5">
+                  <Truck className="w-3.5 h-3.5 text-plexivia-cyan" />
+                  Cash on Delivery
+                </span>
               </div>
               <div className="flex justify-between text-base font-black text-plexivia-white pt-3 border-t border-plexivia-border">
                 <span>Total Due</span>
-                <span className="text-plexivia-green">{CONFIG.currencySymbol}{total.toLocaleString()}</span>
+                <span className="text-plexivia-green">
+                  {CONFIG.currencySymbol}
+                  {total.toLocaleString()}
+                </span>
               </div>
             </div>
 
@@ -491,7 +500,10 @@ export const CheckoutPage: React.FC = () => {
                   <span>Placing Order...</span>
                 </>
               ) : (
-                <span>Place Order ({CONFIG.currencySymbol}{total.toLocaleString()})</span>
+                <span>
+                  Place Order ({CONFIG.currencySymbol}
+                  {total.toLocaleString()})
+                </span>
               )}
             </button>
 
@@ -502,22 +514,6 @@ export const CheckoutPage: React.FC = () => {
           </div>
         </form>
       </div>
-
-      <OrderVerifyModal
-        open={verifyModalOpen}
-        customer={{
-          fullName: `${formData.firstName} ${formData.lastName}`.trim(),
-          phone: normalizeBdPhone(formData.phone),
-          email: formData.email.trim(),
-          address: formData.address.trim(),
-          district: formData.district,
-          postalCode: formData.postalCode.trim(),
-        }}
-        cart={cart}
-        total={total}
-        onClose={() => setVerifyModalOpen(false)}
-        onEmailVerified={handleVerifiedOrderSubmit}
-      />
     </div>
   );
 };
