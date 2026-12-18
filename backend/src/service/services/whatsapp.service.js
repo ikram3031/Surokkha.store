@@ -1,7 +1,12 @@
+import fs from "fs/promises";
+import path from "path";
+import crypto from "crypto";
 import makeWASocket, {
   Browsers,
   BufferJSON,
   DisconnectReason,
+  WAMessageStatus,
+  downloadMediaMessage,
   fetchLatestBaileysVersion,
   initAuthCreds,
 } from "@whiskeysockets/baileys";
@@ -14,6 +19,14 @@ import { WhatsAppChatModel, WhatsAppMessageModel } from "../../common/models/wha
 
 const CREDS_KEY = "creds";
 const RECONNECT_DELAYS_MS = [5_000, 15_000, 30_000, 60_000, 300_000];
+const STATUS_RANK = { pending: 0, sent: 1, delivered: 2, read: 3 };
+const MIME_TO_EXT = {
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
 const baileysLogger = pino({ level: "silent" });
 
 let sock = null;
@@ -198,6 +211,32 @@ const useMongoAuthState = async () => {
   };
 };
 
+// Maps Baileys numeric receipt status to inbox delivery status
+const mapWaStatus = (code) => {
+  if (code === WAMessageStatus.READ || code === WAMessageStatus.PLAYED) return "read";
+  if (code === WAMessageStatus.DELIVERY_ACK) return "delivered";
+  if (code === WAMessageStatus.SERVER_ACK) return "sent";
+  return "pending";
+};
+
+// Saves an inbox image buffer under uploads/inbox/<YY><MM> and returns its public URL
+const saveInboxImageBuffer = async (buffer, mimeType = "image/jpeg") => {
+  const now = new Date();
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const folder = `${yy}${mm}`;
+  const cleanMime = String(mimeType || "image/jpeg").split(";")[0].trim().toLowerCase();
+  const ext = MIME_TO_EXT[cleanMime] || "jpg";
+  const dirPath = path.join(process.cwd(), "uploads", "inbox", folder);
+  await fs.mkdir(dirPath, { recursive: true });
+  const filename = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${ext}`;
+  await fs.writeFile(path.join(dirPath, filename), buffer);
+  return {
+    mediaUrl: `/uploads/inbox/${folder}/${filename}`,
+    mediaMime: cleanMime,
+  };
+};
+
 // Persists incoming or outgoing WhatsApp messages and notifies dashboard
 const persistMessage = async ({
   jid,
@@ -208,6 +247,9 @@ const persistMessage = async ({
   senderName,
   timestamp,
   messageType = "text",
+  mediaUrl = "",
+  mediaMime = "",
+  status = "sent",
   quotedBody = "",
   quotedSender = "",
 }) => {
@@ -225,6 +267,9 @@ const persistMessage = async ({
           body,
           senderName: senderName || "",
           messageType,
+          mediaUrl,
+          mediaMime,
+          status,
           quotedBody,
           quotedSender,
           timestamp: ts,
@@ -241,6 +286,7 @@ const persistMessage = async ({
       phone,
       lastMessage: body,
       lastDirection: direction,
+      lastStatus: status,
       lastMessageAt: ts,
       ...(pushName ? { pushName } : {}),
     },
@@ -263,6 +309,9 @@ const persistMessage = async ({
       body,
       senderName: senderName || "",
       messageType,
+      mediaUrl,
+      mediaMime,
+      status,
       quotedBody,
       quotedSender,
       timestamp: ts.toISOString(),
@@ -439,17 +488,79 @@ export const startWhatsAppSession = async ({ resetRetries = false, fresh = false
         if (!body) continue;
         const direction = msg.key.fromMe ? "out" : "in";
         const tsMs = Number(msg.messageTimestamp || 0) * 1000 || Date.now();
+        const messageId = msg.key.id || `${tsMs}-${Math.random().toString(36).slice(2, 8)}`;
+        const alreadyExists = msg.key?.id
+          ? await WhatsAppMessageModel.exists({ jid, messageId })
+          : null;
+        if (alreadyExists) continue;
+
+        let messageType = "text";
+        let mediaUrl = "";
+        let mediaMime = "";
+        if (msg.message?.imageMessage) {
+          messageType = "image";
+          try {
+            const buffer = await downloadMediaMessage(
+              msg,
+              "buffer",
+              {},
+              { logger: baileysLogger, reuploadRequest: sock.updateMediaMessage }
+            );
+            if (Buffer.isBuffer(buffer) && buffer.length > 0) {
+              const saved = await saveInboxImageBuffer(buffer, msg.message.imageMessage.mimetype);
+              mediaUrl = saved.mediaUrl;
+              mediaMime = saved.mediaMime;
+            }
+          } catch (err) {
+            logger.warn({ err: err.message, messageId }, "Failed to download WhatsApp image media");
+          }
+        }
+
+        const status = direction === "out" ? mapWaStatus(msg.status ?? WAMessageStatus.SERVER_ACK) : "read";
         const { quotedBody, quotedSender } = extractQuotedInfo(msg);
         await persistMessage({
           jid,
-          messageId: msg.key.id || `${tsMs}-${Math.random().toString(36).slice(2, 8)}`,
+          messageId,
           direction,
           body,
           pushName: direction === "in" ? msg.pushName || "" : "",
           senderName: direction === "in" ? msg.pushName || "" : "You",
           timestamp: tsMs,
+          messageType,
+          mediaUrl,
+          mediaMime,
+          status,
           quotedBody,
           quotedSender,
+        });
+      }
+    });
+
+    sock.ev.on("messages.update", async (updates) => {
+      if (myGen !== sessionGeneration) return;
+      for (const item of updates || []) {
+        const rawStatus = item?.update?.status;
+        const messageId = item?.key?.id;
+        if (rawStatus === undefined || !messageId) continue;
+        const nextStatus = mapWaStatus(rawStatus);
+        const existing = await WhatsAppMessageModel.findOne({ messageId, direction: "out" }).lean();
+        if (!existing) continue;
+        const currentRank = STATUS_RANK[existing.status] ?? 0;
+        const nextRank = STATUS_RANK[nextStatus] ?? 0;
+        if (nextRank <= currentRank) continue;
+
+        await WhatsAppMessageModel.updateOne(
+          { _id: existing._id },
+          { $set: { status: nextStatus } }
+        );
+        await WhatsAppChatModel.updateOne(
+          { jid: existing.jid, lastDirection: "out" },
+          { $set: { lastStatus: nextStatus } }
+        );
+        broadcastEvent("WHATSAPP_MESSAGE_STATUS", {
+          jid: existing.jid,
+          messageId,
+          status: nextStatus,
         });
       }
     });
@@ -592,10 +703,63 @@ export const sendWhatsAppText = async ({
     body: text,
     pushName,
     senderName: senderName || "Staff",
+    status: "sent",
     quotedBody,
     quotedSender,
     timestamp: Date.now(),
   });
 
   return { jid, messageId };
+};
+
+// Sends an image WhatsApp message, stores it in uploads/inbox/<YY><MM>, and persists it
+export const sendWhatsAppImage = async ({
+  jidOrPhone,
+  buffer,
+  mimeType = "image/jpeg",
+  caption = "",
+  senderName,
+  pushName = "",
+  quotedBody = "",
+  quotedSender = "",
+}) => {
+  if (!sock || connectionStatus !== "connected") {
+    const err = new Error("WhatsApp is not connected. Pair a session first.");
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const jid = normalizeWhatsAppJid(jidOrPhone);
+  if (!jid) {
+    const err = new Error("Invalid recipient phone number or JID.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const saved = await saveInboxImageBuffer(buffer, mimeType);
+  const cleanCaption = String(caption || "").trim();
+  const sent = await sock.sendMessage(jid, {
+    image: buffer,
+    mimetype: saved.mediaMime,
+    ...(cleanCaption ? { caption: cleanCaption } : {}),
+  });
+  const messageId = sent?.key?.id || `out-img-${Date.now()}`;
+
+  await persistMessage({
+    jid,
+    messageId,
+    direction: "out",
+    body: cleanCaption || "[Image]",
+    pushName,
+    senderName: senderName || "Staff",
+    messageType: "image",
+    mediaUrl: saved.mediaUrl,
+    mediaMime: saved.mediaMime,
+    status: "sent",
+    quotedBody,
+    quotedSender,
+    timestamp: Date.now(),
+  });
+
+  return { jid, messageId, mediaUrl: saved.mediaUrl };
 };

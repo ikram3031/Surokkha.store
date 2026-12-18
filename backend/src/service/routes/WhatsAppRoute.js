@@ -1,4 +1,5 @@
 import { Router } from "express";
+import multer from "multer";
 import rateLimit from "express-rate-limit";
 import { authenticateToken, authorizeRoles, ADMINS, MANAGERS } from "../../common/middlewares/auth.middleware.js";
 import {
@@ -8,11 +9,26 @@ import {
   getStatus,
   listChats,
   searchContacts,
+  sendImage,
   sendMessage,
   updateChatTags,
 } from "../controllers/WhatsAppController.js";
 
 const router = Router();
+
+const ALLOWED_IMAGE_MIMES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"]);
+
+const inboxImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_IMAGE_MIMES.has(String(file.mimetype || "").toLowerCase())) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only JPEG, PNG, WEBP, or GIF images are allowed."));
+    }
+  },
+});
 
 const connectLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -43,5 +59,6 @@ router.get("/contacts", authorizeRoles(MANAGERS), searchContacts);
 router.get("/chats/:jid/messages", authorizeRoles(MANAGERS), getChatMessages);
 router.patch("/chats/:jid/tags", authorizeRoles(MANAGERS), updateChatTags);
 router.post("/send", authorizeRoles(MANAGERS), sendLimiter, sendMessage);
+router.post("/send-image", authorizeRoles(MANAGERS), sendLimiter, inboxImageUpload.single("image"), sendImage);
 
 export default router;

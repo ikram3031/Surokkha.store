@@ -32,6 +32,11 @@ const whatsappChatSchema = new Schema(
       enum: ["in", "out"],
       default: "in",
     },
+    lastStatus: {
+      type: String,
+      enum: ["pending", "sent", "delivered", "read"],
+      default: "sent",
+    },
     lastMessageAt: {
       type: Date,
       default: Date.now,
@@ -89,8 +94,23 @@ const whatsappMessageSchema = new Schema(
     },
     messageType: {
       type: String,
-      enum: ["text", "call"],
+      enum: ["text", "image", "call"],
       default: "text",
+    },
+    mediaUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    mediaMime: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    status: {
+      type: String,
+      enum: ["pending", "sent", "delivered", "read"],
+      default: "sent",
     },
     quotedBody: {
       type: String,

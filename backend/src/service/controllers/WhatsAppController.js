@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CustomerModel } from "../../common/models/customer.model.js";
+import { OrderModel } from "../../common/models/order.model.js";
 import { WhatsAppChatModel, WhatsAppMessageModel } from "../../common/models/whatsappMessage.model.js";
 import { broadcastEvent } from "../../common/websocket.js";
 import {
@@ -7,11 +8,84 @@ import {
   fetchWhatsAppAvatar,
   getWhatsAppStatus,
   normalizeWhatsAppJid,
+  sendWhatsAppImage,
   sendWhatsAppText,
   startWhatsAppSession,
 } from "../services/whatsapp.service.js";
 
 const DEFAULT_TAGS = ["New Customer", "New Order", "Paid", "Follow Up"];
+
+// Builds common Bangladeshi phone format variants for reliable customer and order matching
+const buildPhoneVariants = (raw) => {
+  const digits = String(raw || "").split("@")[0].split(":")[0].replace(/\D/g, "");
+  if (!digits) return [];
+  const local = digits.startsWith("880") ? digits.slice(2) : digits;
+  const intl = local.startsWith("0") ? `88${local}` : digits;
+  return Array.from(new Set([digits, local, intl, `+${intl}`].filter(Boolean)));
+};
+
+// Resolves matched customer profile, order count, and storefront domains for a phone number
+const resolveCustomerContext = async (jidOrPhone) => {
+  const variants = buildPhoneVariants(jidOrPhone);
+  if (variants.length === 0) return null;
+
+  const [customer, orders] = await Promise.all([
+    CustomerModel.findOne({ phone: { $in: variants } })
+      .select("firstName lastName phone totalOrders totalSpent")
+      .lean(),
+    OrderModel.find({
+      active: { $ne: false },
+      $or: [
+        { "billingInfo.phone": { $in: variants } },
+        { "shippingInfo.phone": { $in: variants } },
+      ],
+    })
+      .select("orderNumber status totals.total siteKey clientDomain createdAt")
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .lean(),
+  ]);
+
+  if (!customer && orders.length === 0) {
+    return {
+      isCustomer: false,
+      customerName: "",
+      totalOrders: 0,
+      sites: [],
+      latestOrder: null,
+    };
+  }
+
+  const siteMap = new Map();
+  for (const ord of orders) {
+    const domain = String(ord.clientDomain || "").trim();
+    const key = String(ord.siteKey || "").trim();
+    const label = domain || key;
+    if (label && !siteMap.has(label.toLowerCase())) {
+      siteMap.set(label.toLowerCase(), { siteKey: key, clientDomain: domain || key });
+    }
+  }
+
+  const latest = orders[0] || null;
+  const fullName = customer ? `${customer.firstName || ""} ${customer.lastName || ""}`.trim() : "";
+
+  return {
+    isCustomer: true,
+    customerName: fullName,
+    totalOrders: Math.max(Number(customer?.totalOrders || 0), orders.length),
+    sites: Array.from(siteMap.values()),
+    latestOrder: latest
+      ? {
+          orderNumber: latest.orderNumber,
+          status: latest.status,
+          total: latest.totals?.total || 0,
+          siteKey: latest.siteKey || "",
+          clientDomain: latest.clientDomain || "",
+          createdAt: latest.createdAt,
+        }
+      : null,
+  };
+};
 
 const sendMessageSchema = z.object({
   jidOrPhone: z.string().trim().min(7).max(80),
@@ -216,13 +290,14 @@ export const getChatMessages = async (req, res, next) => {
 
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit || "100", 10), 1), 200);
 
-    const [messages, chat] = await Promise.all([
+    const [messages, chat, customerContext] = await Promise.all([
       WhatsAppMessageModel.find({ jid }).sort({ timestamp: -1 }).limit(limit).lean(),
       WhatsAppChatModel.findOneAndUpdate(
         { jid },
         { $set: { unreadCount: 0 } },
         { new: true }
       ).lean(),
+      resolveCustomerContext(jid),
     ]);
 
     if (chat && !chat.avatarUrl) {
@@ -234,6 +309,7 @@ export const getChatMessages = async (req, res, next) => {
       data: {
         jid,
         chat,
+        customerContext,
         messages: messages.reverse(),
       },
     });
@@ -272,6 +348,49 @@ export const sendMessage = async (req, res, next) => {
       pushName: customerName,
       quotedBody: parsed.data.quotedBody || "",
       quotedSender: parsed.data.quotedSender || "",
+    });
+
+    return res.json({ status: "success", data: result });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ status: "error", message: err.message });
+    }
+    return next(err);
+  }
+};
+
+// Validates and sends an image attachment with optional caption to a customer
+export const sendImage = async (req, res, next) => {
+  try {
+    const jidOrPhone = String(req.body?.jidOrPhone || "").trim();
+    const caption = String(req.body?.caption || "").trim().slice(0, 1024);
+    if (!jidOrPhone || !req.file?.buffer) {
+      return res.status(400).json({
+        status: "error",
+        message: "Recipient and image file are required.",
+      });
+    }
+
+    const senderName = req.user?.name || req.user?.email || "Staff";
+    const variants = buildPhoneVariants(jidOrPhone);
+    const customer = variants.length
+      ? await CustomerModel.findOne({ phone: { $in: variants } })
+          .select("firstName lastName")
+          .lean()
+      : null;
+    const customerName = customer
+      ? `${customer.firstName || ""} ${customer.lastName || ""}`.trim()
+      : "";
+
+    const result = await sendWhatsAppImage({
+      jidOrPhone,
+      buffer: req.file.buffer,
+      mimeType: req.file.mimetype || "image/jpeg",
+      caption,
+      senderName,
+      pushName: customerName,
+      quotedBody: String(req.body?.quotedBody || "").trim().slice(0, 500),
+      quotedSender: String(req.body?.quotedSender || "").trim().slice(0, 120),
     });
 
     return res.json({ status: "success", data: result });

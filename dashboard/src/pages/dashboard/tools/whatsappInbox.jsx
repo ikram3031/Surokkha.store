@@ -10,6 +10,7 @@ import {
   Phone,
   Plus,
   ArrowLeft,
+  Check,
   CheckCheck,
   Tag,
   X,
@@ -17,11 +18,14 @@ import {
   PhoneIncoming,
   QrCode,
   UserPlus,
+  ImagePlus,
+  Globe,
+  ShoppingBag,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { apiClient } from '@/lib/api-client';
+import { apiClient, getApiBaseUrl } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { toast } from 'sonner';
 
@@ -88,6 +92,31 @@ const toWhatsAppJid = (input) => {
   return digits.length >= 10 ? `${digits}@s.whatsapp.net` : '';
 };
 
+// Resolves a relative backend upload path to a full image URL
+const resolveMediaUrl = (url) => {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('data:')) return raw;
+  const base = getApiBaseUrl().replace(/\/$/, '');
+  return `${base}${raw.startsWith('/') ? raw : `/${raw}`}`;
+};
+
+// Renders WhatsApp-accurate delivery ticks (1 grey sent, 2 grey delivered, 2 blue read)
+const MessageStatusTick = ({ status = 'sent' }) => {
+  if (status === 'read') {
+    return <CheckCheck className="h-3.5 w-3.5 text-[#53bdeb] shrink-0" title="Seen" />;
+  }
+  if (status === 'delivered') {
+    return <CheckCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" title="Delivered" />;
+  }
+  return (
+    <Check
+      className={`h-3.5 w-3.5 text-muted-foreground shrink-0 ${status === 'pending' ? 'opacity-50' : ''}`}
+      title={status === 'pending' ? 'Sending' : 'Sent'}
+    />
+  );
+};
+
 // Renders a circular contact avatar with profile image fallback to initials
 const ContactAvatar = ({ avatarUrl, name, phone, sizeClass = 'h-10 w-10' }) => (
   <div
@@ -132,6 +161,10 @@ const WhatsappInbox = () => {
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [tagMenuOpen, setTagMenuOpen] = useState(false);
   const [customTag, setCustomTag] = useState('');
+  const [customerContext, setCustomerContext] = useState(null);
+  const [pendingImage, setPendingImage] = useState(null);
+  const [lightboxUrl, setLightboxUrl] = useState('');
+  const fileInputRef = useRef(null);
   const messagesEndRef = useRef(null);
 
   // Fetches current WhatsApp connection status from the service backend
@@ -193,6 +226,7 @@ const WhatsappInbox = () => {
       if (res.data?.data?.chat) {
         setActiveChatMeta(res.data.data.chat);
       }
+      setCustomerContext(res.data?.data?.customerContext || null);
       setChats((prev) => prev.map((c) => (c.jid === jid ? { ...c, unreadCount: 0 } : c)));
     } catch {
       toast.error('Failed to load messages');
@@ -230,13 +264,42 @@ const WhatsappInbox = () => {
     return () => clearTimeout(timer);
   }, [newChatOpen, contactQuery, fetchContacts]);
 
+  // Clears any staged image attachment and revokes its preview object URL
+  const clearPendingImage = useCallback(() => {
+    setPendingImage((prev) => {
+      if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+      return null;
+    });
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }, []);
+
+  // Handles selecting an image file to attach to the next outgoing message
+  const handleImagePick = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Image must be under 10 MB');
+      return;
+    }
+    setPendingImage((prev) => {
+      if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+      return { file, previewUrl: URL.createObjectURL(file) };
+    });
+  };
+
   useEffect(() => {
     if (selectedJid) {
       setTagMenuOpen(false);
       setReplyTo(null);
+      setCustomerContext(null);
+      clearPendingImage();
       void fetchMessages(selectedJid);
     }
-  }, [selectedJid, fetchMessages]);
+  }, [selectedJid, fetchMessages, clearPendingImage]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -294,13 +357,31 @@ const WhatsappInbox = () => {
       }
     };
 
+    // Handles real-time delivery and read receipt status updates for outgoing messages
+    const onMessageStatus = (e) => {
+      const { jid, messageId, status } = e.detail || {};
+      if (!messageId || !status) return;
+      if (selectedJid === jid) {
+        setMessages((prev) =>
+          prev.map((m) => (m.messageId === messageId ? { ...m, status } : m))
+        );
+      }
+      if (jid) {
+        setChats((prev) =>
+          prev.map((c) => (c.jid === jid && c.lastDirection === 'out' ? { ...c, lastStatus: status } : c))
+        );
+      }
+    };
+
     window.addEventListener('whatsapp:status', onStatus);
     window.addEventListener('whatsapp:message', onMessage);
     window.addEventListener('whatsapp:chat_updated', onChatUpdated);
+    window.addEventListener('whatsapp:message_status', onMessageStatus);
     return () => {
       window.removeEventListener('whatsapp:status', onStatus);
       window.removeEventListener('whatsapp:message', onMessage);
       window.removeEventListener('whatsapp:chat_updated', onChatUpdated);
+      window.removeEventListener('whatsapp:message_status', onMessageStatus);
     };
   }, [selectedJid]);
 
@@ -375,24 +456,39 @@ const WhatsappInbox = () => {
     }
   };
 
-  // Sends a plain-text reply to the active chat
+  // Sends a plain-text or image message to the active chat
   const handleSend = async (e) => {
     e.preventDefault();
     const text = draft.trim();
-    if (!selectedJid || !text || sending) return;
+    if (!selectedJid || (!text && !pendingImage) || sending) return;
 
     setSending(true);
     try {
-      await apiClient.post('/api/v2/whatsapp/send', {
-        jidOrPhone: selectedJid,
-        text,
-        ...(replyTo
-          ? {
-              quotedBody: replyTo.body,
-              quotedSender: replyTo.direction === 'out' ? 'You' : activeName,
-            }
-          : {}),
-      });
+      if (pendingImage?.file) {
+        const formData = new FormData();
+        formData.append('jidOrPhone', selectedJid);
+        formData.append('image', pendingImage.file);
+        if (text) formData.append('caption', text);
+        if (replyTo) {
+          formData.append('quotedBody', replyTo.body || '');
+          formData.append('quotedSender', replyTo.direction === 'out' ? 'You' : activeName);
+        }
+        await apiClient.post('/api/v2/whatsapp/send-image', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        clearPendingImage();
+      } else {
+        await apiClient.post('/api/v2/whatsapp/send', {
+          jidOrPhone: selectedJid,
+          text,
+          ...(replyTo
+            ? {
+                quotedBody: replyTo.body,
+                quotedSender: replyTo.direction === 'out' ? 'You' : activeName,
+              }
+            : {}),
+        });
+      }
       setDraft('');
       setReplyTo(null);
     } catch (err) {
@@ -716,7 +812,7 @@ const WhatsappInbox = () => {
                           <div className="flex items-center justify-between gap-2 mt-0.5">
                             <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
                               {chat.lastDirection === 'out' && (
-                                <CheckCheck className="h-3.5 w-3.5 text-[#53bdeb] shrink-0" />
+                                <MessageStatusTick status={chat.lastStatus || 'sent'} />
                               )}
                               <span className="truncate">{chat.lastMessage}</span>
                             </p>
@@ -832,6 +928,37 @@ const WhatsappInbox = () => {
                 </div>
               </div>
 
+              {customerContext && (
+                <div className="px-3 sm:px-4 py-1.5 border-b bg-muted/15 flex flex-wrap items-center gap-2 text-[11px]">
+                  {customerContext.isCustomer ? (
+                    <>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 px-2 py-0.5 font-medium">
+                        <ShoppingBag className="h-3 w-3" />
+                        Customer ({customerContext.totalOrders} {customerContext.totalOrders === 1 ? 'order' : 'orders'})
+                      </span>
+                      {customerContext.sites?.map((site) => (
+                        <span
+                          key={site.clientDomain || site.siteKey}
+                          className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2 py-0.5 font-medium"
+                        >
+                          <Globe className="h-3 w-3" />
+                          {site.clientDomain || site.siteKey}
+                        </span>
+                      ))}
+                      {customerContext.latestOrder && (
+                        <span className="text-muted-foreground">
+                          Latest: <span className="font-medium text-foreground">#{customerContext.latestOrder.orderNumber}</span> ({customerContext.latestOrder.status})
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted text-muted-foreground border px-2 py-0.5">
+                      Not an existing customer
+                    </span>
+                  )}
+                </div>
+              )}
+
               {tagMenuOpen && (
                 <div className="px-4 py-2.5 border-b bg-muted/30 flex flex-wrap items-center gap-2">
                   <span className="text-xs text-muted-foreground font-medium">Tags:</span>
@@ -933,10 +1060,30 @@ const WhatsappInbox = () => {
                               <p className="truncate">{msg.quotedBody}</p>
                             </div>
                           )}
-                          <p className="whitespace-pre-wrap wrap-break-word leading-relaxed">{msg.body}</p>
+                          {msg.mediaUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setLightboxUrl(resolveMediaUrl(msg.mediaUrl))}
+                              className="block mb-1.5 overflow-hidden rounded-lg border border-black/10 dark:border-white/10"
+                            >
+                              <img
+                                src={resolveMediaUrl(msg.mediaUrl)}
+                                alt={msg.body || 'WhatsApp image'}
+                                loading="lazy"
+                                className="max-h-64 max-w-full rounded-lg object-cover"
+                              />
+                            </button>
+                          )}
+                          {(!msg.mediaUrl || (msg.body && msg.body !== '[Image]')) && (
+                            <p className="whitespace-pre-wrap wrap-break-word leading-relaxed">
+                              {msg.mediaUrl && msg.body.startsWith('[Image] ')
+                                ? msg.body.slice(8)
+                                : msg.body}
+                            </p>
+                          )}
                           <div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
                             <span>{formatTime(msg.timestamp)}</span>
-                            {isOut && <CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" />}
+                            {isOut && <MessageStatusTick status={msg.status || 'sent'} />}
                           </div>
                         </div>
                         {!isOut && (
@@ -976,13 +1123,58 @@ const WhatsappInbox = () => {
                 </div>
               )}
 
+              {pendingImage && (
+                <div className="px-4 py-2 border-t bg-muted/40 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={pendingImage.previewUrl}
+                      alt="Attachment preview"
+                      className="h-12 w-12 rounded-md object-cover border shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium truncate">{pendingImage.file.name}</p>
+                      <p className="text-[11px] text-muted-foreground">Add an optional caption below and send</p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7 shrink-0"
+                    onClick={clearPendingImage}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
+
               <form onSubmit={handleSend} className="p-2.5 sm:p-3 border-t bg-muted/20 flex gap-2 items-center">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  onChange={handleImagePick}
+                />
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  disabled={sending || waStatus.status !== 'connected'}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="h-10 w-10 rounded-full text-muted-foreground hover:text-[#00a884] shrink-0"
+                  title="Attach image"
+                >
+                  <ImagePlus className="h-5 w-5" />
+                </Button>
                 <Input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
                     waStatus.status === 'connected'
-                      ? 'Type a message...'
+                      ? pendingImage
+                        ? 'Add a caption (optional)...'
+                        : 'Type a message...'
                       : 'Connect WhatsApp QR to send messages'
                   }
                   disabled={sending || waStatus.status !== 'connected'}
@@ -991,7 +1183,7 @@ const WhatsappInbox = () => {
                 <Button
                   type="submit"
                   size="icon"
-                  disabled={sending || !draft.trim() || waStatus.status !== 'connected'}
+                  disabled={sending || (!draft.trim() && !pendingImage) || waStatus.status !== 'connected'}
                   className="h-10 w-10 rounded-full bg-[#00a884] hover:bg-[#008f72] text-white shrink-0"
                 >
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
@@ -1001,6 +1193,28 @@ const WhatsappInbox = () => {
           )}
         </div>
       </div>
+
+      {lightboxUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          onClick={() => setLightboxUrl('')}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl('')}
+            className="absolute top-4 right-4 h-9 w-9 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
+            aria-label="Close image preview"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="Full size preview"
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 };
