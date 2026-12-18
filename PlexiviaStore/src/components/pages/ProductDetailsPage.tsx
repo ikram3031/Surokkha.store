@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Minus, Plus, ShoppingBag, Heart, Check, Share2 } from 'lucide-react';
 import { useStore, mapApiItemToProduct, getActiveCatalogCollection } from '../../store/useStore';
-import { PageHeader } from '../common/PageHeader';
 import { ProductDetailsSkeleton } from '../common/Skeleton';
+import { ProductRecommendations } from '../product/ProductRecommendations';
 import { trackViewContent } from '../../utils/analytics';
 import { apiGetItemById } from '../../services/api';
+import { sanitizeRichHtml } from '../../utils/sanitizeHtml';
 import { Product } from '../../types';
 
 // Displays comprehensive product specifications, media preview, quantity selector, and cart actions
@@ -18,6 +19,7 @@ export const ProductDetailsPage: React.FC = () => {
     showNotification,
     products,
     featuredProducts,
+    recordRecentlyViewed,
   } = useStore();
 
   const [quantity, setQuantity] = useState(1);
@@ -25,10 +27,13 @@ export const ProductDetailsPage: React.FC = () => {
   const [fetchedProduct, setFetchedProduct] = useState<Product | null>(null);
 
   const storeProduct =
-    products.find((p) => p.id === selectedProductId) ||
-    featuredProducts.find((p) => p.id === selectedProductId) ||
+    products.find((p) => p.id === selectedProductId || p.slug === selectedProductId) ||
+    featuredProducts.find((p) => p.id === selectedProductId || p.slug === selectedProductId) ||
     products[0];
-  const product = fetchedProduct && fetchedProduct.id === selectedProductId ? fetchedProduct : storeProduct;
+  const product =
+    fetchedProduct && (fetchedProduct.id === selectedProductId || fetchedProduct.slug === selectedProductId)
+      ? fetchedProduct
+      : storeProduct;
 
   useEffect(() => {
     setSelectedThumb(0);
@@ -56,6 +61,7 @@ export const ProductDetailsPage: React.FC = () => {
   useEffect(() => {
     if (product?.id) {
       trackViewContent(product);
+      recordRecentlyViewed(product.id);
     }
   }, [product?.id]);
 
@@ -91,23 +97,12 @@ export const ProductDetailsPage: React.FC = () => {
   const thumbnails = [product.image].filter(Boolean);
 
   return (
-    <div className="w-full bg-plexivia-surface pb-16">
-      <PageHeader
-        kicker={product.category}
-        title={product.name}
-        breadcrumbs={[
-          { label: 'Home', page: 'home' },
-          { label: 'Shop', page: 'shop', category: 'All' },
-          { label: product.category, page: 'shop', category: product.category },
-          { label: product.name },
-        ]}
-      />
-
+    <div className="w-full pb-16">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
         {/* Back to Shop Link */}
         <button
           onClick={() => navigateTo('shop')}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-plexivia-cyan hover:text-plexivia-green mb-6 sm:mb-8 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-red-500 hover:text-red-400 mb-6 sm:mb-8 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Shop</span>
@@ -245,9 +240,10 @@ export const ProductDetailsPage: React.FC = () => {
               <h3 className="text-xs uppercase font-bold tracking-wider text-plexivia-white">
                 Product Details
               </h3>
-              <p className="text-sm text-plexivia-muted leading-relaxed">
-                {product.description}
-              </p>
+              <div
+                className="text-sm text-plexivia-muted leading-relaxed space-y-2 [&_h1]:text-base [&_h1]:font-bold [&_h1]:text-plexivia-white [&_h2]:text-sm [&_h2]:font-bold [&_h2]:text-plexivia-white [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-plexivia-white [&_strong]:text-plexivia-white [&_b]:text-plexivia-white [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-plexivia-cyan [&_a]:underline [&_p:empty]:hidden"
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(product.description) }}
+              />
 
               {product.features && product.features.length > 0 && (
                 <div className="pt-2 border-t border-plexivia-border/60 space-y-2">
@@ -280,6 +276,8 @@ export const ProductDetailsPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        <ProductRecommendations currentProduct={product} />
       </div>
     </div>
   );
