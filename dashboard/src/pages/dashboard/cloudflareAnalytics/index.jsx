@@ -36,6 +36,7 @@ import { toast } from 'sonner';
 import { clientConfig } from '@/clientConfig';
 import { apiClient } from '@/lib/api-client';
 import { PageHeader } from '@/components/ui/page-header';
+import { useSitesData } from '@/pages/sites/useSitesData';
 
 const CF_BLUE = '#0051C3';
 const CF_ACCENT_BLUE = '#1E88E5';
@@ -93,34 +94,41 @@ const GlobeVisualizer = () => {
 const CloudflareTrafficOverviewPage = () => {
   const { theme, systemTheme } = useTheme();
   const isDark = (theme === 'system' ? systemTheme : theme) === 'dark';
+  const { sites, isLoading: sitesLoading } = useSitesData();
 
   const cfConfig = clientConfig?.cloudFlareAnalytics;
   const isAccessAllowed = Boolean(cfConfig?.active || clientConfig?.features?.cloudflareAnalytics !== false);
 
-  const availableSites = useMemo(() => {
-    if (clientConfig?.sites && typeof clientConfig.sites === 'object') {
-      return Object.entries(clientConfig.sites).map(([key, site]) => ({
-        key,
-        name: site.name || 'Surokkha Shop',
-        domain: site.domain || 'surokkha.shop',
-        url: site.url || site.storefrontUrl || `https://${site.domain || 'surokkha.shop'}`,
-        orderPrefix: site.orderPrefix || 'SH',
-      }));
-    }
-    return [
-      { key: 'shop', name: 'Surokkha Shop', domain: 'surokkha.shop', url: 'https://surokkha.shop', orderPrefix: 'SH' },
-    ];
-  }, []);
+  const availableSites = useMemo(
+    () =>
+      sites.map((site) => ({
+        key: site.slug,
+        slug: site.slug,
+        name: site.name || site.slug,
+        domain: site.domain || '',
+        url: site.domain ? `https://${site.domain.replace(/^https?:\/\//, '')}` : '',
+        orderPrefix: site.orderPrefix || site.slug?.toUpperCase() || '',
+        status: site.status,
+      })),
+    [sites]
+  );
 
-  const [activeSiteKey, setActiveSiteKey] = useState('shop');
+  const [activeSiteKey, setActiveSiteKey] = useState('');
   const [range, setRange] = useState('24h');
   const [loading, setLoading] = useState(true);
   const [isLiveActive, setIsLiveActive] = useState(true);
   const [isPurging, setIsPurging] = useState(false);
   const [data, setData] = useState(null);
 
+  useEffect(() => {
+    if (availableSites.length > 0 && (!activeSiteKey || !availableSites.some((s) => s.key === activeSiteKey))) {
+      const firstActive = availableSites.find((s) => s.status !== 'inactive') || availableSites[0];
+      setActiveSiteKey(firstActive.key);
+    }
+  }, [availableSites, activeSiteKey]);
+
   const currentSite = useMemo(() => {
-    return availableSites.find((s) => s.key === activeSiteKey) || availableSites[0];
+    return availableSites.find((s) => s.key === activeSiteKey) || availableSites[0] || null;
   }, [availableSites, activeSiteKey]);
 
   // Fetches live Cloudflare analytics data for the selected domain and range
@@ -129,8 +137,12 @@ const CloudflareTrafficOverviewPage = () => {
       setLoading(false);
       return;
     }
+    if (!currentSite) {
+      if (!sitesLoading) setLoading(false);
+      return;
+    }
     try {
-      const siteParam = activeSiteKey ? `&site=${activeSiteKey}&domain=${currentSite?.domain || ''}` : '';
+      const siteParam = `&site=${currentSite.slug}&domain=${currentSite.domain || ''}`;
       const res = await apiClient.get(`/api/v1/system/cloudflare-analytics?range=${range}${siteParam}`);
       if (res.data?.status === 'success' && res.data?.data) {
         setData(res.data.data);
@@ -140,7 +152,7 @@ const CloudflareTrafficOverviewPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [range, isAccessAllowed, activeSiteKey, currentSite]);
+  }, [range, isAccessAllowed, currentSite, sitesLoading]);
 
   useEffect(() => {
     fetchOverview();
@@ -159,8 +171,8 @@ const CloudflareTrafficOverviewPage = () => {
     setIsPurging(true);
     try {
       const res = await apiClient.post('/api/v1/system/purge-cache', {
-        domain: currentSite?.domain || 'surokkha.shop',
-        site: activeSiteKey,
+        domain: currentSite?.domain || '',
+        site: currentSite?.slug || activeSiteKey,
       });
       if (res.data?.status === 'success') {
         toast.success(`Cloudflare edge cache purged successfully for ${currentSite?.domain || 'all domains'}.`);

@@ -11,13 +11,42 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from './shared';
-import { CapiEventsTableCard, EVENT_ORDER, dayLabel, fullTime, timeAgo } from './capiShared';
+import { CapiEventsTableCard, EVENT_ORDER, SiteBadge, dayLabel, fullTime, timeAgo } from './capiShared';
+import { useSitesData } from '@/pages/sites/useSitesData';
 
 const TODAY_QUERY = 'preset=today';
 
-// Today's Meta Conversions API overview: today's totals, last reached Meta (Shop vs Store), today's breakdown, and 20/page today's events
+const GROUP_PALETTE = [
+  {
+    panelCls: 'border-emerald-500/25 bg-emerald-500/[0.06]',
+    cardCls: 'border-emerald-400/20 bg-white/[0.06]',
+    badgeCls: 'border-emerald-500/40 bg-emerald-500/20 text-emerald-300',
+    dotCls: 'bg-emerald-400',
+  },
+  {
+    panelCls: 'border-sky-500/25 bg-sky-500/[0.06]',
+    cardCls: 'border-sky-400/20 bg-white/[0.06]',
+    badgeCls: 'border-sky-500/40 bg-sky-500/20 text-sky-300',
+    dotCls: 'bg-sky-400',
+  },
+  {
+    panelCls: 'border-violet-500/25 bg-violet-500/[0.06]',
+    cardCls: 'border-violet-400/20 bg-white/[0.06]',
+    badgeCls: 'border-violet-500/40 bg-violet-500/20 text-violet-300',
+    dotCls: 'bg-violet-400',
+  },
+  {
+    panelCls: 'border-amber-500/25 bg-amber-500/[0.06]',
+    cardCls: 'border-amber-400/20 bg-white/[0.06]',
+    badgeCls: 'border-amber-500/40 bg-amber-500/20 text-amber-300',
+    dotCls: 'bg-amber-400',
+  },
+];
+
+// Today's Meta Conversions API overview: today's totals, last reached Meta per storefront, today's breakdown, and 20/page today's events
 const AnalyticsCapiEvents = () => {
   const { t } = useTranslation();
+  const { sites } = useSitesData();
   const [totals, setTotals] = useState({});
 
   const report = useQuery({
@@ -47,6 +76,45 @@ const AnalyticsCapiEvents = () => {
     () => [...(report.data?.lastSent || [])].sort((a, b) => EVENT_ORDER.indexOf(a.eventName) - EVENT_ORDER.indexOf(b.eventName)),
     [report.data],
   );
+
+  const siteGroups = useMemo(() => {
+    const groups = sites.map((s, idx) => {
+      const palette = GROUP_PALETTE[idx % GROUP_PALETTE.length];
+      const slugLower = String(s.slug || '').toLowerCase();
+      const prefixLower = String(s.orderPrefix || '').toLowerCase();
+      const domainLower = String(s.domain || '').toLowerCase();
+      const items = lastSentSorted.filter((e) => {
+        const siteVal = String(e.site || '').toLowerCase();
+        return siteVal === slugLower || (prefixLower && siteVal === prefixLower) || (domainLower && siteVal === domainLower);
+      });
+      return {
+        key: s.slug || s._id || String(idx),
+        label: s.domain ? `${s.name || s.slug} (${s.domain})` : (s.name || s.slug),
+        items,
+        ...palette,
+      };
+    });
+    const matchedEvents = new Set(groups.flatMap((g) => g.items));
+    const unmatched = lastSentSorted.filter((e) => !matchedEvents.has(e));
+    if (unmatched.length > 0) {
+      const byUnmatchedSite = new Map();
+      unmatched.forEach((e) => {
+        const key = String(e.site || 'other');
+        if (!byUnmatchedSite.has(key)) byUnmatchedSite.set(key, []);
+        byUnmatchedSite.get(key).push(e);
+      });
+      byUnmatchedSite.forEach((items, key) => {
+        const palette = GROUP_PALETTE[groups.length % GROUP_PALETTE.length];
+        groups.push({
+          key,
+          label: key.toUpperCase(),
+          items,
+          ...palette,
+        });
+      });
+    }
+    return groups;
+  }, [sites, lastSentSorted]);
 
   return (
     <div className="space-y-4">
@@ -92,26 +160,7 @@ const AnalyticsCapiEvents = () => {
             </p>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
-              {[
-                {
-                  key: 'shop',
-                  label: 'Shop',
-                  items: lastSentSorted.filter((e) => String(e.site || '').toLowerCase() === 'shop'),
-                  panelCls: 'border-emerald-500/25 bg-emerald-500/[0.06]',
-                  cardCls: 'border-emerald-400/20 bg-white/[0.06]',
-                  badgeCls: 'border-emerald-500/40 bg-emerald-500/20 text-emerald-300',
-                  dotCls: 'bg-emerald-400',
-                },
-                {
-                  key: 'store',
-                  label: 'Store',
-                  items: lastSentSorted.filter((e) => String(e.site || '').toLowerCase() !== 'shop'),
-                  panelCls: 'border-sky-500/25 bg-sky-500/[0.06]',
-                  cardCls: 'border-sky-400/20 bg-white/[0.06]',
-                  badgeCls: 'border-sky-500/40 bg-sky-500/20 text-sky-300',
-                  dotCls: 'bg-sky-400',
-                },
-              ].map((group) => (
+              {siteGroups.map((group) => (
                 <div key={group.key} className={`rounded-xl border p-4 ${group.panelCls}`}>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -130,9 +179,7 @@ const AnalyticsCapiEvents = () => {
                         <div key={`${e.eventName}-${e.site}`} className={`rounded-lg border p-3 ${group.cardCls}`}>
                           <div className="flex items-center justify-between gap-2">
                             <span className="truncate text-sm font-semibold">{e.eventName}</span>
-                            <Badge variant="outline" className={`shrink-0 text-[10px] font-semibold ${group.badgeCls}`}>
-                              {e.site}
-                            </Badge>
+                            <SiteBadge site={e.site} sites={sites} />
                           </div>
                           <p className="mt-1 text-sm text-foreground/80" title={fullTime(e.sentAt)}>{timeAgo(e.sentAt)}</p>
                           <p className="text-xs text-muted-foreground">{e.total} sent in total</p>

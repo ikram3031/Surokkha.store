@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/lib/api-client';
@@ -11,6 +11,7 @@ import { EVENT_LABELS, formatTime, tooltipStyle } from './shared';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { VisitorJourney } from '@/components/dashboard/analytics/VisitorJourney';
 import { PageHeader } from '@/components/ui/page-header';
+import { useSitesData } from '@/pages/sites/useSitesData';
 
 // Side panel with one visitor's full history
 const VisitorSheet = ({ visitorId, onClose }) => {
@@ -66,7 +67,7 @@ const LIVE_EVENT_LABELS = {
 const formatPagePath = (rawUrl) => {
   if (!rawUrl) return '—';
   try {
-    const parsed = /^https?:\/\//i.test(rawUrl) ? new URL(rawUrl) : new URL(rawUrl, 'https://surokkha.shop');
+    const parsed = /^https?:\/\//i.test(rawUrl) ? new URL(rawUrl) : new URL(rawUrl, 'https://localhost');
     return parsed.pathname || '/';
   } catch {
     return String(rawUrl).split('?')[0] || '—';
@@ -86,9 +87,12 @@ const shortPlatform = (source) => {
   return s.replace(/^www\./, '').slice(0, 14);
 };
 
+const LIVE_SITE_COLORS = ['bg-emerald-600', 'bg-blue-600', 'bg-violet-600', 'bg-amber-600'];
+
 // Real-time view of today: refreshes every 15 seconds
-export default function AnalyticsLive() {
+const AnalyticsLive = () => {
   const { t } = useTranslation();
+  const { sites } = useSitesData();
   const [tab, setTab] = useState('all');
   const { data } = useQuery({
     queryKey: ['analytics-live', tab],
@@ -96,6 +100,21 @@ export default function AnalyticsLive() {
     placeholderData: (prev) => prev,
     refetchInterval: 15000,
   });
+
+  const siteMetaMap = useMemo(() => {
+    const map = new Map();
+    sites.forEach((s, idx) => {
+      const entry = {
+        label: s.slug ? s.slug.toUpperCase() : (s.orderPrefix || '—'),
+        title: s.domain || s.name || s.slug || '',
+        colorCls: LIVE_SITE_COLORS[idx % LIVE_SITE_COLORS.length],
+      };
+      if (s.slug) map.set(String(s.slug).toLowerCase(), entry);
+      if (s.orderPrefix) map.set(String(s.orderPrefix).toLowerCase(), entry);
+      if (s.domain) map.set(String(s.domain).toLowerCase(), entry);
+    });
+    return map;
+  }, [sites]);
 
   const [openVisitor, setOpenVisitor] = useState(null);
   const flags = data?.visitors || {};
@@ -202,16 +221,18 @@ export default function AnalyticsLive() {
                   const productLabel = e.productName || e.productKey || '—';
                   const isReturning = todayStart && flags[e.visitorId]?.firstSeen && new Date(flags[e.visitorId].firstSeen) < todayStart;
                   const orderCount = flags[e.visitorId]?.orders || 0;
+                  const siteMeta = siteMetaMap.get(String(e.site || '').toLowerCase());
+                  const siteLabel = siteMeta?.label || (e.site ? String(e.site).toUpperCase() : '—');
+                  const siteTitle = siteMeta?.title || e.site || '';
+                  const siteColorCls = siteMeta?.colorCls || 'bg-blue-600';
                   return (
                     <TableRow key={e._id} className="text-xs">
                       <TableCell>
                         <span
-                          className={`inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold leading-none text-white ${
-                            e.site === 'store' ? 'bg-green-600' : 'bg-blue-600'
-                          }`}
-                          title={e.site === 'store' ? 'plexivia.online' : 'surokkha.shop'}
+                          className={`inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold leading-none text-white ${siteColorCls}`}
+                          title={siteTitle}
                         >
-                          {e.site === 'store' ? 'ST' : 'SH'}
+                          {siteLabel}
                         </span>
                       </TableCell>
                       <TableCell className="whitespace-nowrap">
@@ -279,4 +300,6 @@ export default function AnalyticsLive() {
       <VisitorSheet visitorId={openVisitor} onClose={() => setOpenVisitor(null)} />
     </div>
   );
-}
+};
+
+export default AnalyticsLive;

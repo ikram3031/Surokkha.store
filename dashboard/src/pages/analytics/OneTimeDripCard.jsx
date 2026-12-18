@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+import { useSitesData } from '@/pages/sites/useSitesData';
 import {
   Play,
   Square,
@@ -34,24 +35,14 @@ const DEFAULT_FORM = {
   maxIcToLeadSec: '60',
 };
 
-const TARGET_META = {
-  shop: {
-    title: 'One-Time Mid-Range Drip (Shop Pixel)',
-    defaultScope: 'unsent_43',
-    scopes: [
-      { id: 'unsent_43', label: 'Unsent', fallback: 43 },
-      { id: 'all_75', label: 'All 500–799', fallback: 75 },
-    ],
-  },
-  store: {
-    title: 'PlexiviaStore One-Time Drip (plexivia.online)',
-    defaultScope: 'mixed_gte500',
-    scopes: [
-      { id: 'mixed_gte500', label: 'Mixed ≥500', fallback: 209 },
-      { id: 'high_gte800', label: 'High ≥800', fallback: 132 },
-      { id: 'high_gt1000', label: 'High >1000', fallback: 106 },
-    ],
-  },
+// Formats a scope key from the drip status payload into a readable button label
+const formatScopeLabel = (key) => {
+  if (!key) return '';
+  return String(key)
+    .replace(/_/g, ' ')
+    .replace(/\bgte(\d+)/gi, '≥$1')
+    .replace(/\bgt(\d+)/gi, '>$1')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
 // Formats a past timestamp as relative minutes, hours-minutes, or days ago without full date/time
@@ -125,11 +116,18 @@ const toSettingsPayload = (form) => ({
 });
 
 // Displays live one-time CAPI drip counters, controls, purchase queue, catalog product tweak, and gap settings
-const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
-  const normalizedTarget = target === 'store' ? 'store' : 'shop';
-  const meta = TARGET_META[normalizedTarget];
+const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => {
+  const { sites } = useSitesData();
+  const activeSite = useMemo(
+    () => site || sites.find((s) => s.slug === target) || sites[0] || null,
+    [site, sites, target]
+  );
+  const normalizedTarget = target || activeSite?.slug || '';
+  const cardTitle = activeSite
+    ? `${activeSite.name || activeSite.slug} One-Time Drip${activeSite.domain ? ` (${activeSite.domain})` : ''}`
+    : 'One-Time Drip';
   const queryClient = useQueryClient();
-  const [scope, setScope] = useState(meta.defaultScope);
+  const [scope, setScope] = useState('');
   const [activeTab, setActiveTab] = useState('overview');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [form, setForm] = useState(DEFAULT_FORM);
@@ -140,20 +138,36 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
   const queryKey = ['capi-one-time-drip', normalizedTarget];
 
   useEffect(() => {
-    setScope(meta.defaultScope);
+    setScope('');
     setActiveTab('overview');
     setDirty(false);
     setSavedNotice(false);
-  }, [normalizedTarget, meta.defaultScope]);
+  }, [normalizedTarget]);
 
   const statusQuery = useQuery({
     queryKey,
+    enabled: Boolean(normalizedTarget),
     queryFn: async () =>
       (await apiClient.get(`/api/v1/capi-events/one-time-drip/status?target=${normalizedTarget}`)).data?.data,
     refetchInterval: 15 * 1000,
   });
 
   const data = statusQuery.data;
+  const scopeOptions = useMemo(() => {
+    if (Array.isArray(data?.scopes) && data.scopes.length > 0) return data.scopes;
+    const entries = Object.entries(data?.availableCounts || {});
+    return entries.map(([id, count]) => ({
+      id,
+      label: formatScopeLabel(id),
+      count,
+    }));
+  }, [data?.scopes, data?.availableCounts]);
+
+  useEffect(() => {
+    if (scopeOptions.length > 0 && (!scope || !scopeOptions.some((opt) => opt.id === scope))) {
+      setScope(data?.defaultScope || scopeOptions[0].id);
+    }
+  }, [scopeOptions, scope, data?.defaultScope]);
   const settings = data?.settings || {
     minLeadGapMin: 30,
     maxLeadGapMin: 120,
@@ -195,7 +209,7 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
           target: normalizedTarget,
           scope,
           settings: toSettingsPayload(form),
-          ...(normalizedTarget === 'store' ? { selectedProductDids: selectedDids } : {}),
+          ...(catalogProducts.length > 0 || selectedDids.length > 0 ? { selectedProductDids: selectedDids } : {}),
         })
       ).data?.data,
     onSuccess: (next) => {
@@ -219,7 +233,7 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
         await apiClient.patch('/api/v1/capi-events/one-time-drip/settings', {
           target: normalizedTarget,
           ...toSettingsPayload(form),
-          ...(normalizedTarget === 'store' ? { selectedProductDids: selectedDids } : {}),
+          ...(catalogProducts.length > 0 || selectedDids.length > 0 ? { selectedProductDids: selectedDids } : {}),
         })
       ).data?.data,
     onSuccess: (next) => {
@@ -275,7 +289,7 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="text-base">{meta.title}</CardTitle>
+                <CardTitle className="text-base">{cardTitle}</CardTitle>
                 <Badge variant="outline" className={`text-[11px] uppercase tracking-wider ${statusBadgeStyle(data?.status)}`}>
                   {data?.status || 'idle'}
                 </Badge>
@@ -287,7 +301,7 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
               </div>
               <CardDescription>
                 Fires each Lead at a random {settings.minLeadGapMin}–{settings.maxLeadGapMin} min gap, followed by its Purchase {settings.minPurchaseDelayMin}–{settings.maxPurchaseDelayMin} min later.
-                {normalizedTarget === 'store' && (
+                {catalogProducts.length > 0 && (
                   <span className="ml-1 text-foreground/80">
                     {selectedDids.length > 0
                       ? `Mapped to ${selectedDids.length} selected catalog product(s).`
@@ -319,9 +333,9 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
                 </button>
               </div>
 
-              {isIdle && (
+              {isIdle && scopeOptions.length > 0 && (
                 <div className="flex rounded-md border bg-muted/30 p-0.5 text-xs">
-                  {meta.scopes.map((opt) => (
+                  {scopeOptions.map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
@@ -330,7 +344,7 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
                         scope === opt.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
-                      {opt.label} ({data?.availableCounts?.[opt.id] ?? opt.fallback})
+                      {opt.label} ({data?.availableCounts?.[opt.id] ?? opt.count ?? 0})
                     </button>
                   ))}
                 </div>
@@ -476,7 +490,7 @@ const OneTimeDripCard = ({ target = 'shop', showSettings = false }) => {
                 </div>
               </div>
 
-              {normalizedTarget === 'store' && (
+              {Boolean(data?.organicStats) && (
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-lg border border-violet-500/20 bg-violet-500/[0.04] px-3.5 py-2 text-xs">
                   <span className="font-semibold text-violet-400">Organic Traffic</span>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">

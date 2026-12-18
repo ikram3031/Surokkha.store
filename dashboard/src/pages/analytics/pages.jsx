@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/lib/api-client';
@@ -10,14 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { RangeBar, StatCard, useAnalyticsRange, tooltipStyle } from './shared';
 import { PageHeader } from '@/components/ui/page-header';
+import { useSitesData } from '@/pages/sites/useSitesData';
 
 const VIEW_COLOR = '#2563eb';
-
-const SITES = [
-  { id: 'all', label: 'Both sites' },
-  { id: 'store', label: 'plexivia.online' },
-  { id: 'shop', label: 'surokkha.shop' },
-];
 
 const PAGE_TYPE_LABELS = {
   home: 'Home',
@@ -49,10 +44,22 @@ const pageLabel = (row) => {
 };
 
 // Page views report: which pages people open and which pages they enter the site on
-export default function AnalyticsPages() {
+const AnalyticsPages = () => {
   const { t } = useTranslation();
+  const { sites } = useSitesData();
   const range = useAnalyticsRange('today');
   const [site, setSite] = useState('all');
+
+  const siteOptions = useMemo(
+    () => [
+      { id: 'all', label: 'All sites' },
+      ...sites.map((s) => ({
+        id: s.slug,
+        label: s.domain || s.name || s.slug,
+      })),
+    ],
+    [sites]
+  );
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['analytics-pages', range.query, site],
@@ -80,7 +87,7 @@ export default function AnalyticsPages() {
           <>
             <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1">
-            {SITES.map((s) => (
+            {siteOptions.map((s) => (
               <Button key={s.id} size="sm" variant={site === s.id ? 'default' : 'outline'} onClick={() => setSite(s.id)}>
                 {s.label}
               </Button>
@@ -231,4 +238,6 @@ export default function AnalyticsPages() {
       )}
     </div>
   );
-}
+};
+
+export default AnalyticsPages;

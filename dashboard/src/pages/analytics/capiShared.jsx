@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/lib/api-client';
+import { useSitesData } from '@/pages/sites/useSitesData';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -42,10 +43,11 @@ export const STATUSES = [
   { id: 'pending', label: 'Pending' },
 ];
 
-export const SITES = [
-  { id: 'all', label: 'Both sites' },
-  { id: 'shop', label: 'Shop' },
-  { id: 'store', label: 'Store' },
+const SITE_BADGE_STYLES = [
+  'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+  'border-sky-500/40 bg-sky-500/15 text-sky-300',
+  'border-violet-500/40 bg-violet-500/15 text-violet-300',
+  'border-amber-500/40 bg-amber-500/15 text-amber-300',
 ];
 
 export const EVENT_ORDER = ['ViewContent', 'AddToCart', 'InitiateCheckout', 'AddPaymentInfo', 'Lead', 'Purchase'];
@@ -61,7 +63,7 @@ const STATUS_STYLE = {
 const formatEventPage = (rawUrl) => {
   if (!rawUrl) return '—';
   try {
-    const parsed = /^https?:\/\//i.test(rawUrl) ? new URL(rawUrl) : new URL(rawUrl, 'https://surokkha.shop');
+    const parsed = /^https?:\/\//i.test(rawUrl) ? new URL(rawUrl) : new URL(rawUrl, 'https://localhost');
     return parsed.pathname || '/';
   } catch {
     return String(rawUrl).split('?')[0] || '—';
@@ -73,15 +75,27 @@ export const StatusBadge = ({ status }) => (
   <Badge variant="outline" className={`capitalize ${STATUS_STYLE[status] || ''}`}>{status}</Badge>
 );
 
-// Renders a color-coded badge distinguishing shop vs store sites
-export const SiteBadge = ({ site }) => {
-  const isShop = String(site || '').toLowerCase() === 'shop';
-  const cls = isShop
-    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-    : 'border-sky-500/40 bg-sky-500/15 text-sky-300';
+// Renders a color-coded storefront badge using dynamic storefront metadata
+export const SiteBadge = ({ site, sites = [] }) => {
+  const normalized = String(site || '').toLowerCase();
+  const matchIdx = sites.findIndex(
+    (s) =>
+      String(s.slug || '').toLowerCase() === normalized ||
+      String(s.orderPrefix || '').toLowerCase() === normalized ||
+      String(s.domain || '').toLowerCase() === normalized
+  );
+  const matched = matchIdx >= 0 ? sites[matchIdx] : null;
+  const colorIdx = matchIdx >= 0 ? matchIdx % SITE_BADGE_STYLES.length : 0;
+  const label = matched?.slug
+    ? matched.slug.toUpperCase()
+    : matched?.orderPrefix || (site ? String(site).toUpperCase() : '—');
   return (
-    <Badge variant="outline" className={`text-[10px] font-semibold ${cls}`}>
-      {site || '—'}
+    <Badge
+      variant="outline"
+      title={matched?.name || matched?.domain || site || ''}
+      className={`text-[10px] font-semibold ${SITE_BADGE_STYLES[colorIdx]}`}
+    >
+      {label}
     </Badge>
   );
 };
@@ -304,6 +318,7 @@ export const CapiEventsTableCard = ({
   standalone = false,
 }) => {
   const { t } = useTranslation();
+  const { sites } = useSitesData();
   const [status, setStatus] = useState('all');
   const [site, setSite] = useState('all');
   const [eventName, setEventName] = useState('all');
@@ -312,6 +327,17 @@ export const CapiEventsTableCard = ({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(limit);
   const [openId, setOpenId] = useState(null);
+
+  const siteOptions = useMemo(
+    () => [
+      { id: 'all', label: 'All sites' },
+      ...sites.map((s) => ({
+        id: s.slug,
+        label: `${s.name || s.slug}${s.domain ? ` (${s.domain})` : ''}`,
+      })),
+    ],
+    [sites]
+  );
 
   const filterQuery = useMemo(() => {
     const params = new URLSearchParams(baseQuery);
@@ -367,7 +393,7 @@ export const CapiEventsTableCard = ({
       <div className="flex flex-col gap-1">
         <label className="text-xs font-medium text-muted-foreground">Site</label>
         <select value={site} onChange={(e) => pick(setSite)(e.target.value)} className={selectCls}>
-          {SITES.map((s) => (
+          {siteOptions.map((s) => (
             <option key={s.id} value={s.id}>{s.label}</option>
           ))}
         </select>
@@ -420,7 +446,7 @@ export const CapiEventsTableCard = ({
               const pagePath = formatEventPage(row.eventSourceUrl);
               return (
                 <TableRow key={row._id} className="cursor-pointer" onClick={() => setOpenId(row._id)}>
-                  <TableCell><SiteBadge site={row.site} /></TableCell>
+                  <TableCell><SiteBadge site={row.site} sites={sites} /></TableCell>
                   <TableCell className="max-w-[170px] font-mono text-xs text-muted-foreground" title={row.eventSourceUrl || pagePath}>
                     <div className="truncate">{pagePath}</div>
                   </TableCell>

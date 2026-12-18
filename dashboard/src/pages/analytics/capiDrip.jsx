@@ -1,21 +1,38 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Globe, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
+import { useSitesData } from '@/pages/sites/useSitesData';
 import OneTimeDripCard from './OneTimeDripCard';
 
-// Dedicated Meta Events sub-page for independent Shop and PlexiviaStore one-time CAPI drips
+// Dedicated Meta Events sub-page for independent storefront one-time CAPI drips
 const AnalyticsCapiDrip = () => {
   const { t } = useTranslation();
-  const [activeTarget, setActiveTarget] = useState('store');
+  const { sites } = useSitesData();
+  const activeSites = useMemo(() => {
+    const enabled = sites.filter((s) => s.status !== 'inactive');
+    return enabled.length > 0 ? enabled : sites;
+  }, [sites]);
+  const [activeTarget, setActiveTarget] = useState('');
+
+  useEffect(() => {
+    if (activeSites.length > 0 && !activeSites.some((s) => s.slug === activeTarget)) {
+      setActiveTarget(activeSites[0].slug);
+    }
+  }, [activeSites, activeTarget]);
+
+  const activeSite = useMemo(
+    () => activeSites.find((s) => s.slug === activeTarget) || activeSites[0] || null,
+    [activeSites, activeTarget]
+  );
 
   return (
     <div className="space-y-4">
       <PageHeader
         title={t('analytics.capi_drip', 'One-Time Drip')}
-        description={t('analytics.capi_drip_desc', 'Configure random Lead and Purchase gaps, tweak catalog product mapping, and control Shop or PlexiviaStore drips.')}
+        description={t('analytics.capi_drip_desc', 'Configure random Lead and Purchase gaps, tweak catalog product mapping, and control storefront drips.')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild size="sm" variant="outline">
@@ -34,30 +51,29 @@ const AnalyticsCapiDrip = () => {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/25 p-1 w-fit">
-        <button
-          type="button"
-          onClick={() => setActiveTarget('shop')}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-            activeTarget === 'shop' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Store className="h-3.5 w-3.5 text-emerald-400" />
-          <span>Shop (surokkha.shop)</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTarget('store')}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-            activeTarget === 'store' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Globe className="h-3.5 w-3.5 text-sky-400" />
-          <span>PlexiviaStore (plexivia.online)</span>
-        </button>
-      </div>
+      {activeSites.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/25 p-1 w-fit">
+          {activeSites.map((s, idx) => {
+            const Icon = idx === 0 ? Store : Globe;
+            const iconColor = idx === 0 ? 'text-emerald-400' : 'text-sky-400';
+            return (
+              <button
+                key={s._id || s.slug}
+                type="button"
+                onClick={() => setActiveTarget(s.slug)}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  activeTarget === s.slug ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Icon className={`h-3.5 w-3.5 ${iconColor}`} />
+                <span>{s.name || s.slug}{s.domain ? ` (${s.domain})` : ''}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-      <OneTimeDripCard target={activeTarget} showSettings />
+      {activeTarget && <OneTimeDripCard target={activeTarget} site={activeSite} showSettings />}
     </div>
   );
 };

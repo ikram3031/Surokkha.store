@@ -42,6 +42,7 @@ import {
   generateCsvString as serializeCsv,
 } from '@/lib/excel-export';
 import { PageHeader } from '@/components/ui/page-header';
+import { useSitesData } from '@/pages/sites/useSitesData';
 
 const META_CSV_COLUMNS = [
   'id',
@@ -200,6 +201,7 @@ const getSavedSettings = () => {
 // Main Meta Catalog Feed Generator and CSV Builder component
 const MetaCatalogGenerator = () => {
   const { data: dbCategories = [] } = useCategories();
+  const { sites } = useSitesData();
 
   // Products & Infinite Scroll State
   const [products, setProducts] = useState([]);
@@ -223,68 +225,44 @@ const MetaCatalogGenerator = () => {
   const [customLabel0, setCustomLabel0] = useState(initialSettings.customLabel0);
   const [includeVariants, setIncludeVariants] = useState(initialSettings.includeVariants);
 
-  // Multi-site configuration detection (Store: surokkhastore.shop, Shop: surokkha.shop)
-  const configuredSites = useMemo(() => {
-    if (clientConfig?.sites && typeof clientConfig.sites === 'object') {
-      return Object.entries(clientConfig.sites).map(([key, site]) => ({
-        key,
-        name: site.name || (key === 'store' ? 'Surokkha Store' : key === 'shop' ? 'Surokkha Shop' : key),
-        domain: site.domain || (key === 'store' ? 'surokkhastore.shop' : 'surokkha.shop'),
-        url: (site.url || site.storefrontUrl || (site.domain ? `https://${site.domain}` : '')).replace(/\/$/, ''),
+  const configuredSites = useMemo(
+    () =>
+      sites.map((site) => ({
+        key: site.slug,
+        slug: site.slug,
+        name: site.name || site.slug,
+        domain: site.domain || '',
+        url: site.domain ? `https://${site.domain.replace(/^https?:\/\//, '')}` : '',
         pixelId: site.metaPixel?.pixelId || '',
-      }));
-    }
-    return [
-      {
-        key: 'store',
-        name: 'Plexivia Online',
-        domain: 'surokkhastore.shop',
-        url: 'https://surokkhastore.shop',
-        pixelId: '',
-      },
-      {
-        key: 'shop',
-        name: 'Surokkha Shop',
-        domain: 'surokkha.shop',
-        url: 'https://surokkha.shop',
-        pixelId: '',
-      },
-    ];
-  }, []);
+        catalogCollection: site.catalogCollection || 'products',
+        status: site.status,
+      })),
+    [sites]
+  );
 
-  const [activeSiteKey, setActiveSiteKey] = useState(() => {
-    return configuredSites.length > 0 ? configuredSites[0].key : 'store';
-  });
+  const [activeSiteKey, setActiveSiteKey] = useState('');
+
+  useEffect(() => {
+    if (configuredSites.length > 0 && (!activeSiteKey || !configuredSites.some((s) => s.key === activeSiteKey))) {
+      const firstActive = configuredSites.find((s) => s.status !== 'inactive') || configuredSites[0];
+      setActiveSiteKey(firstActive.key);
+    }
+  }, [configuredSites, activeSiteKey]);
 
   const activeSite = useMemo(() => {
-    return configuredSites.find((s) => s.key === activeSiteKey) || configuredSites[0] || {
-      key: 'store',
-      name: clientConfig?.brandName || 'Store',
-      domain: clientConfig?.domain || 'surokkhastore.shop',
-      url: siteUrl || 'https://surokkhastore.shop',
-      pixelId: '',
-    };
+    return (
+      configuredSites.find((s) => s.key === activeSiteKey) ||
+      configuredSites[0] || {
+        key: '',
+        slug: '',
+        name: clientConfig?.brandName || 'Storefront',
+        domain: '',
+        url: siteUrl || '',
+        pixelId: '',
+        catalogCollection: 'products',
+      }
+    );
   }, [configuredSites, activeSiteKey, siteUrl]);
-
-  const storeSite = useMemo(() => {
-    return configuredSites.find((s) => s.key === 'store') || {
-      key: 'store',
-      name: 'Plexivia Online',
-      domain: 'surokkhastore.shop',
-      url: 'https://surokkhastore.shop',
-      pixelId: '',
-    };
-  }, [configuredSites]);
-
-  const shopSite = useMemo(() => {
-    return configuredSites.find((s) => s.key === 'shop') || {
-      key: 'shop',
-      name: 'Surokkha Shop',
-      domain: 'surokkha.shop',
-      url: 'https://surokkha.shop',
-      pixelId: '',
-    };
-  }, [configuredSites]);
 
   // Staged Catalog State (with LocalStorage restore scoped per client)
   const [stagedMap, setStagedMap] = useState(() => {
@@ -540,6 +518,9 @@ const MetaCatalogGenerator = () => {
       }
 
       params.filter = { excludeFromMetaCatalog: { $ne: true } };
+      if (activeSite?.catalogCollection) {
+        params.catalogCollection = activeSite.catalogCollection;
+      }
       const response = await apiClient.post('/api/v1/products/search', params);
 
       // Ignore response if another fetch was dispatched
@@ -889,20 +870,22 @@ const MetaCatalogGenerator = () => {
     const site = targetSite || activeSite;
     const rows = generateRowsForSite(site.url);
     const dateStr = new Date().toISOString().slice(0, 10);
-    const filename = `meta_catalog_${site.key}_${dateStr}.xlsx`;
-    const sheetName = site.key === 'shop' ? 'ShopCatalog' : 'StoreCatalog';
+    const filename = `meta_catalog_${site.slug || site.key}_${dateStr}.xlsx`;
+    const sheetName = `${site.slug || site.name || 'Site'}Catalog`;
     await exportToXlsx(filename, sheetName, META_CSV_COLUMNS, rows);
     toast.success(`${site.name} Excel (${rows.length} rows) downloaded! (Pixel: ${site.pixelId})`);
   };
 
-  // Downloads both Store and Shop catalogs bundled in a single ZIP file
+  // Downloads the first two configured storefront catalogs bundled in a single ZIP file
   const handleDownloadDualZip = async (format = 'csv') => {
     if (catalogRows.length === 0) {
       toast.error('No products added to catalog feed.');
       return;
     }
-    const storeRows = generateRowsForSite(storeSite.url);
-    const shopRows = generateRowsForSite(shopSite.url);
+    const primarySite = configuredSites[0] || activeSite;
+    const secondarySite = configuredSites[1] || activeSite;
+    const storeRows = generateRowsForSite(primarySite.url);
+    const shopRows = generateRowsForSite(secondarySite.url);
     const dateStr = new Date().toISOString().slice(0, 10);
     await downloadDualSiteZip({
       zipFilename: `meta_catalogs_dual_${format}_${dateStr}.zip`,
@@ -910,8 +893,8 @@ const MetaCatalogGenerator = () => {
       shopRows,
       columns: META_CSV_COLUMNS,
       format,
-      storeName: 'store',
-      shopName: 'shop',
+      storeName: primarySite.slug || 'site1',
+      shopName: secondarySite.slug || 'site2',
       dateStr,
     });
     toast.success(`Dual Meta Catalog ZIP (${format.toUpperCase()}) downloaded successfully!`);
@@ -941,7 +924,7 @@ const MetaCatalogGenerator = () => {
         badge={<><Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
               Selected in Feed: {stagedMap.size} Items
             </Badge></>}
-        description="Generate and export Meta Pixel & Commerce Manager compliant product catalogs for Surokkha Store and Shop."
+        description="Generate and export Meta Pixel & Commerce Manager compliant product catalogs for your storefronts."
         actions={
           <>
             <div className="flex items-center gap-2 flex-wrap">
@@ -964,38 +947,25 @@ const MetaCatalogGenerator = () => {
             title={`Copy ${activeSite.name} CSV`}
           >
             <Copy className="h-3.5 w-3.5 mr-1.5" />
-            Copy {activeSite.key === 'shop' ? 'Shop' : 'Store'} CSV
+            Copy {activeSite.name} CSV
           </Button>
 
-          
-          <Button
-            size="sm"
-            onClick={() => handleDownloadSiteCsv(storeSite)}
-            disabled={catalogRows.length === 0}
-            className="shadow-xs text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground"
-          >
-            <Download className="h-3.5 w-3.5 mr-1.5" />
-            Download Store CSV
-            <span className="ml-1.5 px-1 py-0.2 bg-emerald-800/60 rounded text-[10px] font-mono">
-              .store
-            </span>
-          </Button>
+          {configuredSites.map((s, idx) => (
+            <Button
+              key={s.key}
+              size="sm"
+              onClick={() => handleDownloadSiteCsv(s)}
+              disabled={catalogRows.length === 0}
+              className="shadow-xs text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground"
+            >
+              <Download className="h-3.5 w-3.5 mr-1.5" />
+              Download {s.name} CSV
+              <span className={`ml-1.5 px-1 py-0.2 rounded text-[10px] font-mono ${idx === 0 ? 'bg-emerald-800/60' : 'bg-amber-800/60'}`}>
+                .{s.slug}
+              </span>
+            </Button>
+          ))}
 
-          
-          <Button
-            size="sm"
-            onClick={() => handleDownloadSiteCsv(shopSite)}
-            disabled={catalogRows.length === 0}
-            className="shadow-xs text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground"
-          >
-            <Download className="h-3.5 w-3.5 mr-1.5" />
-            Download Shop CSV
-            <span className="ml-1.5 px-1 py-0.2 bg-amber-800/60 rounded text-[10px] font-mono">
-              .shop
-            </span>
-          </Button>
-
-          
           <div className="relative group">
             <Button
               variant="outline"
@@ -1008,39 +978,38 @@ const MetaCatalogGenerator = () => {
               <ChevronDown className="h-3.5 w-3.5 ml-1 opacity-70" />
             </Button>
             <div className="absolute right-0 top-full mt-1 hidden group-hover:block z-50 min-w-[210px] rounded-lg border bg-popover p-1 text-xs shadow-lg space-y-0.5">
-              <button
-                type="button"
-                onClick={() => handleDownloadSiteXlsx(storeSite)}
-                className="flex items-center w-full px-2.5 py-1.5 rounded text-left hover:bg-muted text-foreground transition-colors cursor-pointer"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5 mr-2 text-primary" />
-                Store Excel (.xlsx)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDownloadSiteXlsx(shopSite)}
-                className="flex items-center w-full px-2.5 py-1.5 rounded text-left hover:bg-muted text-foreground transition-colors cursor-pointer"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5 mr-2 text-primary" />
-                Shop Excel (.xlsx)
-              </button>
-              <div className="border-t my-1" />
-              <button
-                type="button"
-                onClick={() => handleDownloadDualZip('csv')}
-                className="flex items-center w-full px-2.5 py-1.5 rounded text-left hover:bg-muted text-foreground transition-colors cursor-pointer"
-              >
-                <Archive className="h-3.5 w-3.5 mr-2 text-primary" />
-                Download Both Sites (CSV ZIP)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDownloadDualZip('xlsx')}
-                className="flex items-center w-full px-2.5 py-1.5 rounded text-left hover:bg-muted text-foreground transition-colors cursor-pointer"
-              >
-                <Archive className="h-3.5 w-3.5 mr-2 text-primary" />
-                Download Both Sites (Excel ZIP)
-              </button>
+              {configuredSites.map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  onClick={() => handleDownloadSiteXlsx(s)}
+                  className="flex items-center w-full px-2.5 py-1.5 rounded text-left hover:bg-muted text-foreground transition-colors cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 mr-2 text-primary" />
+                  {s.name} Excel (.xlsx)
+                </button>
+              ))}
+              {configuredSites.length >= 2 && (
+                <>
+                  <div className="border-t my-1" />
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadDualZip('csv')}
+                    className="flex items-center w-full px-2.5 py-1.5 rounded text-left hover:bg-muted text-foreground transition-colors cursor-pointer"
+                  >
+                    <Archive className="h-3.5 w-3.5 mr-2 text-primary" />
+                    Download Both Sites (CSV ZIP)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadDualZip('xlsx')}
+                    className="flex items-center w-full px-2.5 py-1.5 rounded text-left hover:bg-muted text-foreground transition-colors cursor-pointer"
+                  >
+                    <Archive className="h-3.5 w-3.5 mr-2 text-primary" />
+                    Download Both Sites (Excel ZIP)
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -1623,24 +1592,18 @@ const MetaCatalogGenerator = () => {
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <Button
-                size="sm"
-                onClick={() => handleDownloadSiteCsv(storeSite)}
-                disabled={catalogRows.length === 0}
-                className="h-8 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5 mr-1" />
-                Store CSV ({catalogRows.length})
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => handleDownloadSiteCsv(shopSite)}
-                disabled={catalogRows.length === 0}
-                className="h-8 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5 mr-1" />
-                Shop CSV ({catalogRows.length})
-              </Button>
+              {configuredSites.map((s) => (
+                <Button
+                  key={s.key}
+                  size="sm"
+                  onClick={() => handleDownloadSiteCsv(s)}
+                  disabled={catalogRows.length === 0}
+                  className="h-8 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 mr-1" />
+                  {s.name} CSV ({catalogRows.length})
+                </Button>
+              ))}
               <Button
                 variant="outline"
                 size="sm"
@@ -1649,7 +1612,7 @@ const MetaCatalogGenerator = () => {
                 className="h-8 text-xs cursor-pointer"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5 mr-1 text-primary" />
-                {activeSite.key === 'shop' ? 'Shop' : 'Store'} Excel (.xlsx)
+                {activeSite.name} Excel (.xlsx)
               </Button>
             </div>
           </div>
@@ -1742,63 +1705,39 @@ const MetaCatalogGenerator = () => {
                 </Badge>
               </div>
 
-              {/* Store Live Feed */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                    <span>1. Surokkha Store Feed (plexivia.online)</span>
-                  </span>
-                  <span className="text-[10px] text-muted-foreground font-mono">Pixel: {storeSite.pixelId || 'not set'}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Input
-                    readOnly
-                    value={`${imageBaseUrl.replace(/\/$/, '')}/api/v1/products/feed/meta-catalog.csv?site=store`}
-                    className="h-7 text-[11px] font-mono bg-background"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-7 text-[11px] px-2.5 shrink-0 cursor-pointer"
-                    onClick={() => {
-                      navigator.clipboard.writeText(`${imageBaseUrl.replace(/\/$/, '')}/api/v1/products/feed/meta-catalog.csv?site=store`);
-                      toast.success('Store Feed URL copied to clipboard!');
-                    }}
-                  >
-                    <Copy className="h-3 w-3 mr-1" /> Copy
-                  </Button>
-                </div>
-              </div>
-
-              {/* Shop Live Feed */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-amber-700 dark:text-amber-400 flex items-center gap-1">
-                    <span>2. Surokkha Shop Feed (surokkha.shop)</span>
-                  </span>
-                  <span className="text-[10px] text-muted-foreground font-mono">Pixel: {shopSite.pixelId || 'not set'}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Input
-                    readOnly
-                    value={`${imageBaseUrl.replace(/\/$/, '')}/api/v1/products/feed/meta-catalog.csv?site=shop`}
-                    className="h-7 text-[11px] font-mono bg-background"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-7 text-[11px] px-2.5 shrink-0 cursor-pointer"
-                    onClick={() => {
-                      navigator.clipboard.writeText(`${imageBaseUrl.replace(/\/$/, '')}/api/v1/products/feed/meta-catalog.csv?site=shop`);
-                      toast.success('Shop Feed URL copied to clipboard!');
-                    }}
-                  >
-                    <Copy className="h-3 w-3 mr-1" /> Copy
-                  </Button>
-                </div>
-              </div>
+              {configuredSites.map((s, idx) => {
+                const feedUrl = `${imageBaseUrl.replace(/\/$/, '')}/api/v1/products/feed/meta-catalog.csv?site=${s.slug}`;
+                const titleColorCls = idx === 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400';
+                return (
+                  <div key={s.key} className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className={`font-semibold flex items-center gap-1 ${titleColorCls}`}>
+                        <span>{idx + 1}. {s.name} Feed{s.domain ? ` (${s.domain})` : ''}</span>
+                      </span>
+                      <span className="text-[10px] text-muted-foreground font-mono">Pixel: {s.pixelId || 'not set'}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        readOnly
+                        value={feedUrl}
+                        className="h-7 text-[11px] font-mono bg-background"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-[11px] px-2.5 shrink-0 cursor-pointer"
+                        onClick={() => {
+                          navigator.clipboard.writeText(feedUrl);
+                          toast.success(`${s.name} Feed URL copied to clipboard!`);
+                        }}
+                      >
+                        <Copy className="h-3 w-3 mr-1" /> Copy
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
 
               <p className="text-[10px] text-muted-foreground italic">
                 Tip: In Meta Commerce Manager &gt; Data Sources &gt; Data Feeds &gt; Scheduled Feed, paste the respective URL to sync products automatically.
