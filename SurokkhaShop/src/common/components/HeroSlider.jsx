@@ -15,8 +15,8 @@ const HeroSlider = () => {
   const products = useStore((state) => state.products);
   const { t, isBn, formatPrice, formatNumber } = useTranslation();
 
-  const HERO_COMBO_SLUG = 'all-in-one-special';
-  const HERO_COMBO_ID = '6b075281a2c614dfac4fc573';
+  const HERO_COMBO_SLUG = 'ultimate-30';
+  const HERO_COMBO_ID = '6ab8a664721c81cc89218856';
   const comboProd = products[HERO_COMBO_SLUG] || Object.values(products).find((p) => String(p?._id || p?.id) === HERO_COMBO_ID) || null;
 
   const comboKey = comboProd?.slug || HERO_COMBO_SLUG;
@@ -90,7 +90,7 @@ const HeroSlider = () => {
           </h1>
 
           <p className="text-lg sm:text-xl md:text-2xl max-w-2xl mx-auto leading-relaxed mt-6 mb-2 sm:mb-3 text-white font-semibold drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
-            {isBn ? '৬টি ভ্যারিয়েন্টের ৩০ পিস কম্বো প্যাক নিন' : 'Get the 30-piece combo pack of 6 variants'}
+            {isBn ? '৩-ইন-১ ৩০ পিস কম্বো প্যাক নিন' : 'Get the 3-in-1 30-piece combo pack'}
           </p>
 
           {comboPrice && (
@@ -113,10 +113,10 @@ const HeroSlider = () => {
             <button
               type="button"
               onClick={handleComboCta}
-              aria-label={isBn ? '🔥 ৬ ভ্যারিয়েন্ট কম্বো' : '🔥 6-Variant Combo'}
+              aria-label={isBn ? '🔥 ৩-ইন-১ কম্বো' : '🔥 3-in-1 Combo'}
               className="flex-1 sm:flex-none sm:w-64 md:w-72 bg-gradient-to-r from-[#F43F5E] via-[#E11D48] to-[#BE123C] hover:from-[#FB7185] hover:to-[#9F1239] text-white font-bold text-sm sm:text-base px-3 sm:px-6 py-3.5 sm:py-4 rounded-2xl shadow-2xl hover:shadow-rose-600/50 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 border border-rose-400/50 text-center animate-whatsapp-vibrate ring-2 ring-rose-500/40"
             >
-              <span>{isBn ? '🔥 ৬ ভ্যারিয়েন্ট কম্বো' : '🔥 6-Variant Combo'}</span>
+              <span>{isBn ? '🔥 ৩-ইন-১ কম্বো' : '🔥 3-in-1 Combo'}</span>
             </button>
 
             <button
