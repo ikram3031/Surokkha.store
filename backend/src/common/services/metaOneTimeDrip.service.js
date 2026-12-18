@@ -240,10 +240,33 @@ const queryStoreOrders = async (scope = "mixed_gte500") => {
     .toArray();
 };
 
+// Generates a unique PX26 + 3-digit uppercase hex order ID map for every queued store order
+const buildStoreOrderIdMap = (queue = []) => {
+  const used = new Set();
+  const map = {};
+  queue.forEach((orig) => {
+    let candidate = "";
+    do {
+      candidate = `PX26${crypto.randomBytes(2).toString("hex").slice(0, 3).toUpperCase()}`;
+    } while (used.has(candidate));
+    used.add(candidate);
+    map[orig] = candidate;
+  });
+  return map;
+};
+
+// Resolves the outbound Meta order_id for a target (unique PX26 + 3-hex for store, original for shop)
+const resolveOutboundOrderId = (rawOrderNumber, targetKey, orderIdMap = null) => {
+  const orig = String(rawOrderNumber || "");
+  if (resolveTarget(targetKey).key !== "store") return orig;
+  if (orderIdMap && orderIdMap[orig]) return orderIdMap[orig];
+  return `PX26${sha256(`px26:${orig}`).slice(0, 3).toUpperCase()}`;
+};
+
 // Builds normalized Meta CAPI user_data, custom_data, and product URL for an order and target
-const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDids = []) => {
+const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDids = [], orderIdMap = null) => {
   const target = resolveTarget(targetKey);
-  const resolvedOrderNumber = String(order.orderNumber || order._id);
+  const resolvedOrderNumber = resolveOutboundOrderId(order.orderNumber || order._id, target.key, orderIdMap);
   const customer = order.billingInfo || order.shippingInfo || {};
   const nameParts = String(customer.fullName || "").trim().split(/\s+/);
   const firstName = nameParts[0] || "";
@@ -557,7 +580,7 @@ const fireNextLead = async (targetKey = "shop") => {
     if (target.key === "store") {
       if (order) {
         try {
-          const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids);
+          const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids, state.orderIdMap);
           resolvedNum = parts.resolvedOrderNumber;
           const pvEvent = buildFunnelStepEvent(target, "PageView", parts, nowSec);
           await postLiveTargetEvents(target.key, [pvEvent], resolvedNum);
@@ -595,7 +618,7 @@ const fireNextLead = async (targetKey = "shop") => {
 
     if (order) {
       try {
-        const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids);
+        const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids, state.orderIdMap);
         resolvedNum = parts.resolvedOrderNumber;
         const icOffset = randInt(25, 75);
         const atcOffset = icOffset + randInt(35, 110);
@@ -674,7 +697,7 @@ const fireDueSteps = async (targetKey = "store") => {
       const order = await mongoose.connection.db.collection("orders").findOne({ orderNumber: item.orderNumber });
       if (!order) continue;
       try {
-        const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids);
+        const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids, state.orderIdMap);
         const nowSec = Math.floor(Date.now() / 1000);
         const event = buildFunnelStepEvent(target, item.step, parts, nowSec);
         await postLiveTargetEvents(target.key, [event], parts.resolvedOrderNumber);
@@ -756,7 +779,7 @@ const fireDuePurchases = async (targetKey = "shop") => {
       const order = await mongoose.connection.db.collection("orders").findOne({ orderNumber: item.orderNumber });
       if (!order) continue;
       try {
-        const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids);
+        const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids, state.orderIdMap);
         const nowSec = Math.floor(Date.now() / 1000);
         const purchaseEvent = {
           event_name: "Purchase",
@@ -1254,6 +1277,7 @@ export const startOneTimeDrip = async ({
   }
 
   const queue = orders.map((o) => String(o.orderNumber));
+  const orderIdMap = target.key === "store" ? buildStoreOrderIdMap(queue) : null;
   const nextOrganicAt = target.key === "store"
     ? new Date(Date.now() + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000)
     : null;
@@ -1264,6 +1288,7 @@ export const startOneTimeDrip = async ({
     settings: resolvedSettings,
     selectedProductDids: resolvedSelectedDids,
     queue,
+    ...(orderIdMap ? { orderIdMap } : {}),
     cursor: 0,
     leadsSent: 0,
     purchasesSent: 0,
