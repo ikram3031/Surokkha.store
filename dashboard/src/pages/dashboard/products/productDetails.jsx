@@ -13,6 +13,7 @@ import { RichTextEditor } from "@/components/dashboard/rich-text-editor";
 import {
   ProductDetailsCard,
   ProductDataCard,
+  LinkToInventoryCard,
   SEOOverviewCard,
   SidebarCards,
   BanglaContentCard,
@@ -839,6 +840,19 @@ const EditProductPage = ({
               onSelectVariantMedia={handleSelectExistingVariantImage}
               getFullPreviewUrl={getFullPreviewUrl}
               clientConfig={clientConfig}
+            />
+
+            <LinkToInventoryCard
+              productType={productType}
+              stockItem={stockItem}
+              setStockItem={setStockItem}
+              stockQty={stockQty}
+              setStockQty={setStockQty}
+              extraStock={extraStock}
+              setExtraStock={setExtraStock}
+              onPickStockItem={(piece) => { if (!name.trim()) handleNameChange(piece.name || piece.shortName); }}
+              variants={variants}
+              updateVariant={updateVariant}
             />
 
             {/* Long Description Card */}

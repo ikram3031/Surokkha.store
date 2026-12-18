@@ -76,6 +76,7 @@ export const SidebarCards = ({
   clientConfig,
   getFullPreviewUrl,
   productSlug,
+  splitMobileOrder = false,
 }) => {
   // Normalize Category & Brand Multi-select state
   const selectedCategorySlugs = useMemo(() => {
@@ -375,9 +376,9 @@ export const SidebarCards = ({
   }, [brands, parentBrands, childBrands, brandSearch]);
 
   return (
-    <div className="space-y-6">
+    <div className={splitMobileOrder ? "contents lg:block lg:space-y-6" : "space-y-6"}>
       {/* 1. Status Card (Boolean isActive Switch) */}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-3">
+      <div className={`rounded-xl border border-border bg-card p-5 shadow-sm space-y-3 ${splitMobileOrder ? "order-1 lg:order-none" : ""}`}>
         <h3 className="text-sm font-bold border-b pb-2 text-foreground">
           Status
         </h3>
@@ -400,7 +401,7 @@ export const SidebarCards = ({
       </div>
 
       {/* 2. Featured Image Card */}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-3">
+      <div className={`rounded-xl border border-border bg-card p-5 shadow-sm space-y-3 ${splitMobileOrder ? "order-3 lg:order-none" : ""}`}>
         <div className="flex items-center justify-between border-b pb-2">
           <h3 className="text-sm font-bold text-foreground">
             Featured Image *
@@ -518,7 +519,7 @@ export const SidebarCards = ({
       </div>
 
       {/* 3. Gallery Images Card */}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-3">
+      <div className={`rounded-xl border border-border bg-card p-5 shadow-sm space-y-3 ${splitMobileOrder ? "order-3 lg:order-none" : ""}`}>
         <div className="flex items-center justify-between border-b pb-2">
           <h3 className="text-sm font-bold text-foreground">
             Product Gallery ({galleryImages.length}/5)
@@ -599,7 +600,7 @@ export const SidebarCards = ({
 
       {/* 4. Categories Card (Multi-Select + Search) */}
       {clientConfig?.features?.category !== false && clientConfig?.features?.categories !== false && (
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-3.5">
+        <div className={`rounded-xl border border-border bg-card p-5 shadow-sm space-y-3.5 ${splitMobileOrder ? "order-7 lg:order-none" : ""}`}>
           <div className="flex items-center justify-between border-b pb-2">
             <div className="flex items-center gap-1.5">
               <Layers className="h-4 w-4 text-muted-foreground" />
@@ -705,7 +706,7 @@ export const SidebarCards = ({
 
       {/* 5. Brands Card (Multi-Select + Search) */}
       {clientConfig?.features?.brand !== false && (
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-3.5">
+        <div className={`rounded-xl border border-border bg-card p-5 shadow-sm space-y-3.5 ${splitMobileOrder ? "order-7 lg:order-none" : ""}`}>
           <div className="flex items-center justify-between border-b pb-2">
             <div className="flex items-center gap-1.5">
               <Tag className="h-4 w-4 text-muted-foreground" />
@@ -811,7 +812,7 @@ export const SidebarCards = ({
 
       {/* 6. Season Card (Multi-Select) */}
       {clientConfig?.features?.season !== false && (
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-3.5">
+        <div className={`rounded-xl border border-border bg-card p-5 shadow-sm space-y-3.5 ${splitMobileOrder ? "order-7 lg:order-none" : ""}`}>
           <div className="flex items-center justify-between border-b pb-2">
             <h3 className="text-sm font-bold text-foreground">Season</h3>
             <span className="text-[10px] font-semibold text-muted-foreground">
@@ -876,7 +877,7 @@ export const SidebarCards = ({
       )}
 
       {/* 7. Tags Card (Chip UI + Search & Add Dropdown) */}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-3.5">
+      <div className={`rounded-xl border border-border bg-card p-5 shadow-sm space-y-3.5 ${splitMobileOrder ? "order-7 lg:order-none" : ""}`}>
         <div className="flex items-center justify-between border-b pb-2">
           <div className="flex items-center gap-1.5">
             <Tag className="h-4 w-4 text-muted-foreground" />

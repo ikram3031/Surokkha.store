@@ -14,10 +14,10 @@ import { useDashboardStore } from "@/store/use-dashboard-store";
 import {
   ProductDetailsCard,
   ProductDataCard,
+  LinkToInventoryCard,
   SEOOverviewCard,
   SidebarCards,
   ImportJsonDialog,
-  BanglaContentCard,
   bnFormFromProduct,
   bnPayloadFromForm,
   ProductContentCard,
@@ -849,54 +849,73 @@ const AddNewProduct = ({
         {/* Content Layout Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
           {/* Left Column: Form Details */}
-          <div className="space-y-6">
-            <ProductDetailsCard
-              name={name}
-              handleNameChange={handleNameChange}
-              slug={slug}
-              setSlug={setSlug}
-              slugManual={slugManual}
-              setSlugManual={setSlugManual}
-              sku={sku}
-              setSku={setSku}
-              description={description}
-              setDescription={setDescription}
-            />
+          <div className="contents lg:block lg:space-y-6">
+            <div className="order-2">
+              <ProductDetailsCard
+                name={name}
+                handleNameChange={handleNameChange}
+                slug={slug}
+                setSlug={setSlug}
+                slugManual={slugManual}
+                setSlugManual={setSlugManual}
+                sku={sku}
+                setSku={setSku}
+                description={description}
+                setDescription={setDescription}
+              />
+            </div>
 
-            <ProductDataCard
-              productType={productType}
-              setProductType={setProductType}
-              price={price}
-              setPrice={setPrice}
-              offerPrice={offerPrice}
-              setOfferPrice={setOfferPrice}
-              chargeTax={chargeTax}
-              setChargeTax={setChargeTax}
-              taxRate={taxRate}
-              setTaxRate={setTaxRate}
-              stockItem={stockItem}
-              setStockItem={setStockItem}
-              stockQty={stockQty}
-              setStockQty={setStockQty}
-              extraStock={extraStock}
-              setExtraStock={setExtraStock}
-              onPickStockItem={(piece) => { if (!name.trim()) handleNameChange(piece.name || piece.shortName); }}
-              variants={variants}
-              attributeGroups={attributeGroups}
-              selectedAttributeGroup={selectedAttributeGroup}
-              setSelectedAttributeGroup={setSelectedAttributeGroup}
-              addAllPresets={addAllPresets}
-              addVariant={addVariant}
-              removeVariant={removeVariant}
-              updateVariant={updateVariant}
-              handleVariantImageSelect={handleVariantImageSelect}
-              onSelectVariantMedia={handleSelectExistingVariantImage}
-              getFullPreviewUrl={getFullPreviewUrl}
-              clientConfig={clientConfig}
-            />
+            <div className="order-4">
+              <ProductDataCard
+                productType={productType}
+                setProductType={setProductType}
+                price={price}
+                setPrice={setPrice}
+                offerPrice={offerPrice}
+                setOfferPrice={setOfferPrice}
+                chargeTax={chargeTax}
+                setChargeTax={setChargeTax}
+                taxRate={taxRate}
+                setTaxRate={setTaxRate}
+                stockItem={stockItem}
+                setStockItem={setStockItem}
+                stockQty={stockQty}
+                setStockQty={setStockQty}
+                extraStock={extraStock}
+                setExtraStock={setExtraStock}
+                onPickStockItem={(piece) => { if (!name.trim()) handleNameChange(piece.name || piece.shortName); }}
+                variants={variants}
+                attributeGroups={attributeGroups}
+                selectedAttributeGroup={selectedAttributeGroup}
+                setSelectedAttributeGroup={setSelectedAttributeGroup}
+                addAllPresets={addAllPresets}
+                addVariant={addVariant}
+                removeVariant={removeVariant}
+                updateVariant={updateVariant}
+                handleVariantImageSelect={handleVariantImageSelect}
+                onSelectVariantMedia={handleSelectExistingVariantImage}
+                getFullPreviewUrl={getFullPreviewUrl}
+                clientConfig={clientConfig}
+              />
+            </div>
+
+            <div className="order-5">
+              <LinkToInventoryCard
+                productType={productType}
+                stockItem={stockItem}
+                setStockItem={setStockItem}
+                stockQty={stockQty}
+                setStockQty={setStockQty}
+                extraStock={extraStock}
+                setExtraStock={setExtraStock}
+                onPickStockItem={(piece) => { if (!name.trim()) handleNameChange(piece.name || piece.shortName); }}
+                variants={variants}
+                updateVariant={updateVariant}
+              />
+            </div>
 
             {/* Long Description Card */}
-            <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
+            <div className="order-6 rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
               <div className="space-y-2.5">
                 <label className="text-xs font-semibold text-foreground block">
                   Long Description (Optional)
@@ -909,19 +928,20 @@ const AddNewProduct = ({
               </div>
             </div>
 
-            <ProductContentCard
-              benefits={benefits}
-              setBenefits={setBenefits}
-              sections={sections}
-              setSections={setSections}
-            />
-
-            <BanglaContentCard bn={bnContent} setBn={setBnContent} />
+            <div className="order-8">
+              <ProductContentCard
+                benefits={benefits}
+                setBenefits={setBenefits}
+                sections={sections}
+                setSections={setSections}
+              />
+            </div>
           </div>
 
           {/* Right Column: Sidebar Cards & SEO */}
-          <div className="space-y-6">
+          <div className="contents lg:block lg:space-y-6">
             <SidebarCards
+              splitMobileOrder
               productSlug={slug}
               isActive={isActive}
               setIsActive={setIsActive}
@@ -952,12 +972,14 @@ const AddNewProduct = ({
               getFullPreviewUrl={getFullPreviewUrl}
             />
 
-            <SEOOverviewCard
-              metaTitle={metaTitle}
-              setMetaTitle={setMetaTitle}
-              metaDescription={metaDescription}
-              setMetaDescription={setMetaDescription}
-            />
+            <div className="order-9 lg:order-none">
+              <SEOOverviewCard
+                metaTitle={metaTitle}
+                setMetaTitle={setMetaTitle}
+                metaDescription={metaDescription}
+                setMetaDescription={setMetaDescription}
+              />
+            </div>
           </div>
         </div>
       </form>

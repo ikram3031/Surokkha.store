@@ -9,9 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, UploadCloud, X, Layers, Lock, Package, Image as ImageIcon } from "lucide-react";
+import { Plus, UploadCloud, X, Layers, Lock, Image as ImageIcon } from "lucide-react";
 import { MediaPickerModal } from "@/components/dashboard/media-picker-modal";
-import { ExtraStockRows, StockItemPicker, StockQtyInput } from "@/components/dashboard/inventory/StockItemPicker";
 
 export const ProductDataCard = ({
   productType,
@@ -48,9 +47,6 @@ export const ProductDataCard = ({
   const [applySamePrice, setApplySamePrice] = useState(false);
   const [samePrice, setSamePrice] = useState("");
   const [sameOfferPrice, setSameOfferPrice] = useState("");
-  // Simple products: "inventory" links a stock item, "custom" tracks no stock
-  const [simpleSource, setSimpleSource] = useState(null);
-  const source = simpleSource ?? "inventory";
 
   const handleApplySamePriceToggle = (checked) => {
     setApplySamePrice(checked);
@@ -201,59 +197,6 @@ export const ProductDataCard = ({
                   onChange={(e) => setTaxRate(e.target.value)}
                 />
               </div>
-            )}
-          </div>
-
-          {/* Inventory link: an inventory product tracks stock, a custom one doesn't */}
-          <div className="space-y-3 pt-4 border-t border-border">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Package className="h-4 w-4 text-primary" />
-                <h4 className="text-xs font-bold text-foreground">Inventory</h4>
-              </div>
-              <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs font-medium">
-                {[["inventory", "From inventory"], ["custom", "Custom"]].map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      setSimpleSource(key);
-                      if (key === "custom") {
-                        setStockItem?.(null);
-                        setExtraStock?.([]);
-                      }
-                    }}
-                    className={`rounded-md px-3 py-1 transition-colors cursor-pointer ${
-                      source === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {source === "inventory" ? (
-              <div className="space-y-1.5">
-                <StockItemPicker
-                  className="h-9 w-full bg-background sm:w-96"
-                  value={stockItem || null}
-                  noneLabel="Select inventory item"
-                  onChange={(id, piece) => {
-                    setStockItem?.(id);
-                    if (piece) onPickStockItem?.(piece);
-                  }}
-                />
-                <StockQtyInput stockItemId={stockItem} value={stockQty} onChange={(n) => setStockQty?.(n)} />
-                {(stockItem || extraStock.length > 0) && (
-                  <div className="pt-1">
-                    <ExtraStockRows value={extraStock} onChange={(list) => setExtraStock?.(list)} />
-                  </div>
-                )}
-              </div>
-            ) : (
-              <p className="text-[11px] text-muted-foreground">
-                Custom product: stock is not tracked.
-              </p>
             )}
           </div>
         </div>
@@ -469,25 +412,6 @@ export const ProductDataCard = ({
                       }`}
                     />
                   </div>
-                </div>
-
-                {/* Row 3: Inventory link — orders take this variation's pieces from the linked item */}
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-muted-foreground block">
-                    Inventory item
-                  </label>
-                  <StockItemPicker
-                    className="h-9 w-full bg-background sm:w-96"
-                    value={v.stockItem || null}
-                    onChange={(id) => updateVariant(i, "stockItem", id)}
-                    noneLabel="Custom (stock not tracked)"
-                  />
-                  <StockQtyInput stockItemId={v.stockItem || null} value={v.stockQty || 1} onChange={(n) => updateVariant(i, "stockQty", n)} />
-                  {(v.stockItem || (v.extraStock || []).length > 0) && (
-                    <div className="pt-1">
-                      <ExtraStockRows value={v.extraStock || []} onChange={(list) => updateVariant(i, "extraStock", list)} />
-                    </div>
-                  )}
                 </div>
 
                 {/* Row 4: Image Thumbnail (Conditional on clientConfig) */}

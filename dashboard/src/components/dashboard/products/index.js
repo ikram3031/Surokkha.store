@@ -1,5 +1,6 @@
 export { ProductDetailsCard } from "./ProductDetailsCard";
 export { ProductDataCard } from "./ProductDataCard";
+export { LinkToInventoryCard } from "./LinkToInventoryCard";
 export { SEOOverviewCard } from "./SEOOverviewCard";
 export { SidebarCards } from "./SidebarCards";
 export { ImportJsonDialog } from "./ImportJsonDialog";
