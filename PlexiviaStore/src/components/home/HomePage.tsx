@@ -10,6 +10,7 @@ import { useStore } from '../../store/useStore';
 export const HomePage: React.FC = () => {
   const navigateTo = useStore((state) => state.navigateTo);
   const products = useStore((state) => state.products);
+  const categories = useStore((state) => state.categories);
   const dashboardFeatured = useStore((state) => state.featuredProducts);
   const isLoadingProducts = useStore((state) => state.isLoadingProducts);
 
@@ -18,8 +19,19 @@ export const HomePage: React.FC = () => {
     dashboardFeatured.length > 0
       ? dashboardFeatured
       : (explicitFeatured.length > 0 ? explicitFeatured : products).slice(0, 4);
-  const featuredIds = new Set(featuredProducts.map((p) => p.id));
-  const newArrivals = products.filter((p) => !featuredIds.has(p.id)).slice(0, 4);
+
+  const categorySections = categories
+    .map((cat) => {
+      const allowedNames = new Set([
+        cat.name.toLowerCase(),
+        ...(cat.subcategories || []).map((s) => s.name.toLowerCase()),
+      ]);
+      const catProducts = products
+        .filter((p) => p.inStock && allowedNames.has((p.category || '').toLowerCase()))
+        .slice(0, 4);
+      return { cat, products: catProducts };
+    })
+    .filter((section) => section.products.length > 0);
 
   return (
     <div className="w-full">
@@ -94,23 +106,23 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {(isLoadingProducts || newArrivals.length > 0) && (
-        <section className="w-full py-12 sm:py-16 bg-plexivia-surface">
+      {categorySections.map(({ cat, products: catProducts }) => (
+        <section key={cat.id} className="w-full py-12 sm:py-16 bg-plexivia-surface border-t border-plexivia-border/40">
           <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-end justify-between mb-8">
               <div className="text-left">
                 <span className="text-xs font-bold uppercase tracking-wider text-plexivia-green">
-                  Fresh Releases
+                  Category
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-black text-plexivia-white tracking-tight mt-1 font-['Space_Grotesk']">
-                  New Arrivals
+                  {cat.name}
                 </h2>
               </div>
               <button
-                onClick={() => navigateTo('shop')}
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-plexivia-cyan hover:text-plexivia-green transition-colors"
+                onClick={() => navigateTo('shop', undefined, cat.name)}
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-plexivia-cyan hover:text-plexivia-green transition-colors cursor-pointer"
               >
-                <span>Explore More</span>
+                <span>See More</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -118,11 +130,11 @@ export const HomePage: React.FC = () => {
             {isLoadingProducts ? (
               <ProductGridSkeleton count={4} />
             ) : (
-              <ProductGrid products={newArrivals} />
+              <ProductGrid products={catProducts} />
             )}
           </div>
         </section>
-      )}
+      ))}
 
       <DemoCTA variant="whatsapp-focus" />
 

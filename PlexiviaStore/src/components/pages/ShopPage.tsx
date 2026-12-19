@@ -28,7 +28,11 @@ export const ShopPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<SortOption>('featured');
 
   const categories = useMemo(() => {
-    const names = storeCategories.map((c) => c.name);
+    const names: string[] = [];
+    storeCategories.forEach((c) => {
+      names.push(c.name);
+      (c.subcategories || []).forEach((s) => names.push(s.name));
+    });
     return ['All', ...Array.from(new Set(names))];
   }, [storeCategories]);
 
@@ -38,11 +42,24 @@ export const ShopPage: React.FC = () => {
     }
   }, [selectedCategory]);
 
+  const activeCategoryNames = useMemo(() => {
+    if (activeFilter === 'All') return null;
+    const lower = activeFilter.toLowerCase();
+    const matchedParent = storeCategories.find((c) => c.name.toLowerCase() === lower);
+    if (matchedParent) {
+      return new Set([
+        matchedParent.name.toLowerCase(),
+        ...(matchedParent.subcategories || []).map((s) => s.name.toLowerCase()),
+      ]);
+    }
+    return new Set([lower]);
+  }, [activeFilter, storeCategories]);
+
   const filteredProducts = useMemo(() => {
     const filtered = products.filter((product) => {
       const matchCat =
-        activeFilter === 'All' ||
-        product.category?.toLowerCase() === activeFilter.toLowerCase();
+        !activeCategoryNames ||
+        activeCategoryNames.has((product.category || '').toLowerCase());
 
       const matchSearch =
         localSearch.trim() === '' ||
@@ -73,7 +90,7 @@ export const ShopPage: React.FC = () => {
     }
 
     return sorted;
-  }, [products, activeFilter, localSearch, priceRange, sortBy]);
+  }, [products, activeCategoryNames, localSearch, priceRange, sortBy]);
 
   const breadcrumbs =
     activeFilter !== 'All'

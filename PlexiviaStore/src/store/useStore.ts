@@ -383,14 +383,31 @@ export const useStore = create<StoreState>((set, get) => ({
     try {
       const res = await apiGetCategories(0, 24);
       const rawList = res?.data || (Array.isArray(res) ? res : []);
-      const mapped: CategoryInfo[] = Array.isArray(rawList)
-        ? rawList.map((c: any) => ({
-            id: (c.name || c.id) as any,
-            name: c.name || 'Category',
-            itemCount: Number(c.productCount || c.itemCount || 0),
-            image: resolveMediaUrl(c.imageUrl || c.image || ''),
-          }))
-        : [];
+      const list = Array.isArray(rawList) ? rawList : [];
+      const childrenByParent = new Map<string, Array<{ id: string; name: string }>>();
+      list.forEach((c: any) => {
+        const parentId = typeof c.parent === 'object' ? c.parent?._id || c.parent?.id : c.parent;
+        if (parentId) {
+          const key = String(parentId);
+          const group = childrenByParent.get(key) || [];
+          group.push({ id: String(c._id || c.id || c.name), name: c.name || 'Category' });
+          childrenByParent.set(key, group);
+        }
+      });
+      const parents = list.filter((c: any) => {
+        const parentId = typeof c.parent === 'object' ? c.parent?._id || c.parent?.id : c.parent;
+        return !parentId;
+      });
+      const mapped: CategoryInfo[] = parents.map((c: any) => {
+        const rawId = String(c._id || c.id || c.name);
+        return {
+          id: (c.name || rawId) as any,
+          name: c.name || 'Category',
+          itemCount: Number(c.productCount || c.itemCount || 0),
+          image: resolveMediaUrl(c.imageUrl || c.image || ''),
+          subcategories: childrenByParent.get(rawId) || [],
+        };
+      });
       set({ categories: mapped, isLoadingCategories: false });
     } catch {
       set({ categories: [], isLoadingCategories: false });
