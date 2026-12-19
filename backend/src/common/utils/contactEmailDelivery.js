@@ -1,8 +1,9 @@
 import { config } from "../config/index.js";
 import { resolveAlertRecipients } from "./notificationRecipients.js";
 import { getSmtpTransport, getWebmailAddress, copyToWebmailInbox } from "../services/smtpConfig.service.js";
+import { resolveStorefrontForEmail } from "../templates/surokkhaBrand.js";
 
-const lightThemeHtml = (title, body) => `
+const lightThemeHtml = (title, body, brandName) => `
 <!DOCTYPE html>
 <html>
 <head>
@@ -24,7 +25,7 @@ const lightThemeHtml = (title, body) => `
       ${body}
     </div>
     <div class="footer">
-      &copy; ${new Date().getFullYear()} ${config.brandName || "Our Store"}. All rights reserved.
+      &copy; ${new Date().getFullYear()} ${brandName || config.brandName || "Our Store"}. All rights reserved.
     </div>
   </div>
 </body>
@@ -32,7 +33,7 @@ const lightThemeHtml = (title, body) => `
 `;
 
 // Sends acknowledgment email to the customer who submitted the contact form
-export const sendContactAcknowledgment = async ({ name, email, message }) => {
+export const sendContactAcknowledgment = async ({ name, email, message, siteKey, clientDomain }) => {
   try {
     if (!email) return;
 
@@ -42,8 +43,13 @@ export const sendContactAcknowledgment = async ({ name, email, message }) => {
     ]);
     if (!smtpConfig.isConfigured || !transport) return;
 
-    const fromName = smtpConfig.fromName || config.brandName || "Store Contact";
-    const fromAddress = smtpConfig.fromAddress;
+    const site = (siteKey || clientDomain)
+      ? await resolveStorefrontForEmail({ siteKey, clientDomain })
+      : null;
+    const fromName = site?.name || smtpConfig.fromName || config.brandName || "Store Contact";
+    const smtpEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config.domain || "plexivia.online"}`;
+    const fromAddress = { name: fromName, address: smtpEmail };
+    const replyEmail = site?.email || webmailAddress;
 
     const customerHtml = lightThemeHtml(
       "Thank you for contacting us!",
@@ -53,13 +59,14 @@ export const sendContactAcknowledgment = async ({ name, email, message }) => {
        <div style="background: #f1f5f9; padding: 15px; border-radius: 6px; color: #475569; border-left: 4px solid #0284c7;">
          ${(message || "").replace(/\n/g, "<br>")}
        </div>
-       <p style="margin-top: 20px;">Best regards,<br>The ${fromName} Team</p>`
+       <p style="margin-top: 20px;">Best regards,<br>The ${fromName} Team</p>`,
+      fromName
     );
 
     await transport.sendMail({
       from: fromAddress,
       to: email,
-      replyTo: webmailAddress ? { name: fromName, address: webmailAddress } : fromAddress,
+      replyTo: replyEmail ? { name: fromName, address: replyEmail } : fromAddress,
       subject: `Thank you for contacting ${fromName}`,
       html: customerHtml,
     });
@@ -77,6 +84,8 @@ export const sendContactReplyEmail = async ({
   originalMessage,
   replyMessage,
   adminName,
+  siteKey,
+  clientDomain,
 }) => {
   try {
     if (!toEmail) {
@@ -91,9 +100,14 @@ export const sendContactReplyEmail = async ({
       throw new Error("SMTP credentials missing or unconfigured");
     }
 
-    const fromName = smtpConfig.fromName || config.brandName || "Customer Support";
-    const fromAddress = smtpConfig.fromAddress;
-    const replyToAddress = webmailAddress ? { name: fromName, address: webmailAddress } : fromAddress;
+    const site = (siteKey || clientDomain)
+      ? await resolveStorefrontForEmail({ siteKey, clientDomain })
+      : null;
+    const fromName = site?.name || smtpConfig.fromName || config.brandName || "Customer Support";
+    const smtpEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config.domain || "plexivia.online"}`;
+    const fromAddress = { name: fromName, address: smtpEmail };
+    const replyEmail = site?.email || webmailAddress;
+    const replyToAddress = replyEmail ? { name: fromName, address: replyEmail } : fromAddress;
     const replySubject = `Re: Your inquiry on ${fromName}`;
 
     const replyHtml = lightThemeHtml(
@@ -107,7 +121,8 @@ export const sendContactReplyEmail = async ({
        <p style="font-size: 12px; color: #94a3b8; margin-bottom: 5px;"><strong>Your Original Message:</strong></p>
        <blockquote style="font-size: 13px; color: #64748b; margin: 0; padding: 10px 15px; background: #f8fafc; border-left: 3px solid #cbd5e1; border-radius: 4px;">
          ${(originalMessage || "").replace(/\n/g, "<br>")}
-       </blockquote>`
+       </blockquote>`,
+      fromName
     );
 
     const info = await transport.sendMail({

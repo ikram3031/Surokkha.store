@@ -2,6 +2,7 @@ import { resolveAlertRecipients } from "./notificationRecipients.js";
 import { StoreSettingsModel } from "../models/storeSettings.model.js";
 import { buildOrderInvoiceEmailHtml } from "../templates/orderInvoiceEmailTemplate.js";
 import { buildAdminOrderEmailHtml } from "../templates/adminOrderEmailTemplate.js";
+import { resolveStorefrontForEmail } from "../templates/surokkhaBrand.js";
 import { env } from "../config/env.js";
 import { config } from "../config/index.js";
 import { getSmtpTransport, getWebmailAddress, copyToWebmailInbox } from "../services/smtpConfig.service.js";
@@ -35,14 +36,19 @@ export const sendOrderEmailsAsynchronously = (order, { actorName = "" } = {}) =>
         console.warn(`[Email Notification] SMTP credentials not fully configured (host: ${smtpConfig.host}, user: ${smtpConfig.user || 'none'}). Skipping SMTP dispatch.`);
       }
 
+      const orderId = order.orderNumber || order.did || order._id?.toString()?.slice(-6) || "N/A";
+      const site = await resolveStorefrontForEmail({
+        siteKey: order.siteKey,
+        clientDomain: order.clientDomain,
+        orderId,
+      });
       const activeClientKey = (order.client || config.clientKey || process.env.CLIENT_NAME || env.CLIENT_NAME || "surokkha").toLowerCase().trim();
-      const brandDisplayName = smtpConfig.fromName || config.brandName || "Surokkha";
+      const brandDisplayName = site.name || smtpConfig.fromName || config.brandName || "Surokkha";
       const fromEmail = smtpConfig.fromEmail || smtpConfig.user || webmailAddress || `no-reply@${config.domain || 'plexivia.online'}`;
       const fromAddress = { name: brandDisplayName, address: fromEmail };
-      const customerReplyTo = webmailAddress ? { name: brandDisplayName, address: webmailAddress } : fromAddress;
-      console.log(`[Email Notification] Preparing order emails via SMTP (${smtpConfig.host}:${smtpConfig.port}, user: ${fromEmail})...`);
-
-      const orderId = order.orderNumber || order.did || order._id?.toString()?.slice(-6) || "N/A";
+      const replyAddress = site.email || webmailAddress;
+      const customerReplyTo = replyAddress ? { name: brandDisplayName, address: replyAddress } : fromAddress;
+      console.log(`[Email Notification] Preparing order emails for ${brandDisplayName} via SMTP (${smtpConfig.host}:${smtpConfig.port}, user: ${fromEmail})...`);
       const isInstoreOrder =
         order.orderType === "instore" ||
         order.orderType === "in-store" ||
@@ -133,6 +139,8 @@ export const sendOrderEmailsAsynchronously = (order, { actorName = "" } = {}) =>
       const formattedOrderData = {
         addedBy,
         orderId,
+        siteKey: order.siteKey || site.key,
+        clientDomain: order.clientDomain || site.domain,
         status: order.status || "processing",
         orderType: order.orderType || "online",
         createdAt,
@@ -150,11 +158,13 @@ export const sendOrderEmailsAsynchronously = (order, { actorName = "" } = {}) =>
         paymentMethod
       };
 
-      const emailLogoUrl = (config.logoUrl && config.logoUrl.startsWith("http"))
-        ? config.logoUrl
-        : (activeClientKey === "surokkha"
-            ? "https://admin.plexivia.online/surokkha_logo.png"
-            : (config.domain ? `https://${config.domain}${config.logoUrl || '/uploads/assets/logo.webp'}` : "https://admin.plexivia.online/surokkha_logo.png"));
+      const emailLogoUrl = site.logo || (
+        (config.logoUrl && config.logoUrl.startsWith("http"))
+          ? config.logoUrl
+          : (activeClientKey === "surokkha"
+              ? "https://admin.plexivia.online/surokkha_logo.png"
+              : (config.domain ? `https://${config.domain}${config.logoUrl || '/uploads/assets/logo.webp'}` : "https://admin.plexivia.online/surokkha_logo.png"))
+      );
 
       let templateConfig = null;
       try {
@@ -168,6 +178,7 @@ export const sendOrderEmailsAsynchronously = (order, { actorName = "" } = {}) =>
         order: formattedOrderData,
         client: activeClientKey,
         logoUrl: emailLogoUrl,
+        site,
         templateConfig,
       });
 
@@ -204,6 +215,7 @@ export const sendOrderEmailsAsynchronously = (order, { actorName = "" } = {}) =>
       const adminEmailHtml = buildAdminOrderEmailHtml({
         order: formattedOrderData,
         logoUrl: emailLogoUrl,
+        site,
       }) || invoiceHtml;
 
       if (smtpConfig.isConfigured && activeTransport && adminRecipients.length > 0) {

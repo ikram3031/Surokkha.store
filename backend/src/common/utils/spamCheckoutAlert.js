@@ -1,6 +1,7 @@
 import { recordNotification, sendSystemMail, buildNotificationHtml, rowsToText, formatWhen } from "../services/notification.service.js";
 import { SpamListModel } from "../models/spamList.model.js";
 import { config } from "../config/index.js";
+import { resolveStorefrontForEmail } from "../templates/surokkhaBrand.js";
 
 const matchedOn = (entry, { phone, email }) => {
   const parts = [];
@@ -17,7 +18,10 @@ const matchedOn = (entry, { phone, email }) => {
  */
 export const notifySpamCheckout = async ({ entry, stage = "checkout", info = {} }) => {
   try {
-    const brand = config.brandName || "Surokkha";
+    const site = (info.siteKey || info.clientDomain || info.sourceUrl)
+      ? await resolveStorefrontForEmail({ siteKey: info.siteKey, clientDomain: info.clientDomain || info.sourceUrl })
+      : null;
+    const brand = site?.name || config.brandName || "Surokkha";
     const who = info.name || info.phone || info.email || "Unknown";
     const label = stage === "order" ? "Blocked order attempt" : "Spam list customer at checkout";
     const items = (info.items || [])
@@ -47,6 +51,7 @@ export const notifySpamCheckout = async ({ entry, stage = "checkout", info = {} 
     await sendSystemMail({
       to: [],
       inbox: true,
+      site,
       subject: `⚠️ ${brand}: ${label} – ${who}`,
       html: buildNotificationHtml({ heading: label, subheading: `${brand} · Spam list alert`, rows, accent: "#dc2626" }),
       text: rowsToText(rows),

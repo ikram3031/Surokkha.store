@@ -8,6 +8,8 @@ import { config } from "../../common/config/index.js";
 import { logger } from "../../common/config/logger.js";
 import { buildTwoFactorQrEmailHtml } from "../../common/templates/twoFactorEmailTemplate.js";
 import { getSmtpTransport } from "../../common/services/smtpConfig.service.js";
+import { resolveStorefrontForEmail } from "../../common/templates/surokkhaBrand.js";
+import { resolveStorefrontSiteKey } from "../../common/utils/storefrontPublicPayload.js";
 
 // Generates/retrieves TOTP secret and emails QR Code to user
 export const sendQrCodeEmail = async (req, res, next) => {
@@ -36,7 +38,12 @@ export const sendQrCodeEmail = async (req, res, next) => {
       await user.save();
     }
 
-    const brandName = config.brandName || "Surokkha";
+    const siteKey = (await resolveStorefrontSiteKey(req)) || "";
+    const site = await resolveStorefrontForEmail({
+      siteKey,
+      clientDomain: req.headers?.origin || req.headers?.referer,
+    });
+    const brandName = site.name || config.brandName || "Surokkha";
     const otpauth = authenticator.keyuri(user.email, brandName, secret);
 
     const qrCodeBuffer = await QRCode.toBuffer(otpauth, { width: 220, margin: 2 });
@@ -45,15 +52,16 @@ export const sendQrCodeEmail = async (req, res, next) => {
     if (!smtpConfig.isConfigured || !transport) {
       return res.status(500).json({ status: "error", message: "SMTP service is not configured" });
     }
-    const fromName = smtpConfig.fromName || config.brandName || "Surokkha";
+    const fromName = brandName;
     const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `noreply@${config.domain || "plexivia.online"}`;
-    const fromAddress = `"${fromName}" <${fromEmail}>`;
+    const fromAddress = { name: fromName, address: fromEmail };
 
-    const htmlContent = buildTwoFactorQrEmailHtml({ name: user.name, secret });
+    const htmlContent = buildTwoFactorQrEmailHtml({ name: user.name, secret, siteKey, logoUrl: site.logo });
 
     await transport.sendMail({
       from: fromAddress,
       to: user.email,
+      ...(site.email ? { replyTo: { name: fromName, address: site.email } } : {}),
       subject: `Set Up Two-Factor Authentication — ${fromName}`,
       text: `Hello ${user.name},\n\nScan the QR code in your Google Authenticator app to set up 2FA.\nCan't scan? Enter this key manually: ${secret}\n\nIf you did not request this, change your password immediately.`,
       html: htmlContent,

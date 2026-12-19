@@ -32,6 +32,7 @@ import { sendServerPurchaseEvent, sendServerOrderPlacedEvent, sendServerConfirme
 import { CheckoutLeadModel } from '../../common/models/checkoutLead.model.js';
 import { getSmtpTransport, getWebmailAddress } from '../../common/services/smtpConfig.service.js';
 import { buildOrderInvoiceEmailHtml } from '../../common/templates/orderInvoiceEmailTemplate.js';
+import { resolveStorefrontForEmail } from '../../common/templates/surokkhaBrand.js';
 import { sendTikTokServerPurchaseEvent } from '../../common/services/tiktokEventsApi.service.js';
 import { upsertCustomerFromOrder, reconcileCustomerForOrder, isLiveOrder } from '../../common/services/customer.service.js';
 import { syncCourierBill } from '../services/pathaoBill.service.js';
@@ -1211,16 +1212,26 @@ export const sendOrderInvoiceEmail = async (req, res, next) => {
       });
     }
 
-    const brandDisplayName = smtpConfig.fromName || config.brandName || "Surokkha";
+    const site = await resolveStorefrontForEmail({
+      siteKey: order.siteKey,
+      clientDomain: order.clientDomain,
+      orderId: formattedOrderId,
+    });
+    const brandDisplayName = site.name || smtpConfig.fromName || config.brandName || "Surokkha";
     const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || 'plexivia.online'}`;
-    const fromAddress = `"${brandDisplayName}" <${fromEmail}>`;
+    const fromAddress = { name: brandDisplayName, address: fromEmail };
+    const replyEmail = site.email || webmailAddress;
 
-    const htmlContent = buildOrderInvoiceEmailHtml({ order: formattedOrderData });
+    const htmlContent = buildOrderInvoiceEmailHtml({
+      order: { ...formattedOrderData, siteKey: order.siteKey || site.key, clientDomain: order.clientDomain || site.domain },
+      logoUrl: site.logo,
+      site,
+    });
 
     await transport.sendMail({
       from: fromAddress,
       to: targetEmail,
-      replyTo: webmailAddress ? { name: brandDisplayName, address: webmailAddress } : fromAddress,
+      replyTo: replyEmail ? { name: brandDisplayName, address: replyEmail } : fromAddress,
       subject: `${brandDisplayName}: Order Invoice & Details - #${formattedOrderId}`,
       html: htmlContent,
     });

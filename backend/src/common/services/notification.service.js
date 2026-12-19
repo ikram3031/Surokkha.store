@@ -4,6 +4,7 @@ import { getSmtpTransport, getWebmailAddress, copyToWebmailInbox } from "./smtpC
 import { broadcastLiveNotification } from "../websocket.js";
 import { config } from "../config/index.js";
 import { logger } from "../config/logger.js";
+import { resolveStorefrontForEmail } from "../templates/surokkhaBrand.js";
 
 // Single place for system notifications: dashboard bell + SMTP email + Webmail inbox copy.
 // SMTP/IMAP settings always come from the database (Settings), never from .env.
@@ -63,15 +64,17 @@ export const recordNotification = async ({ type, typeDid, description, createdBy
  * to: array/string (SMTP recipients). inboxTo: address shown on the inbox copy (defaults to `to` or the webmail address).
  * Returns { sent, copied }.
  */
-export const sendSystemMail = async ({ to = [], subject, html, text, replyTo, fromName, headers, inbox = true, smtpFallbackToWebmail = false }) => {
+export const sendSystemMail = async ({ to = [], subject, html, text, replyTo, fromName, headers, inbox = true, smtpFallbackToWebmail = false, siteKey, clientDomain, storefront, site: providedSite }) => {
   const result = { sent: false, copied: false };
   try {
     const [{ transport, config: smtp }, webmailAddress] = await Promise.all([getSmtpTransport(), getWebmailAddress()]);
-    const brand = smtp.fromName || config.brandName || "Surokkha";
+    const resolvedSite = providedSite || ((siteKey || clientDomain || storefront) ? await resolveStorefrontForEmail({ siteKey, clientDomain, storefront }) : null);
+    const brand = resolvedSite?.name || smtp.fromName || config.brandName || "Surokkha";
     const fromEmail = smtp.fromEmail || smtp.user || webmailAddress || `no-reply@${config.domain || "plexivia.online"}`;
     const from = { name: fromName || brand, address: fromEmail };
+    const effectiveReplyTo = replyTo || (resolvedSite?.email ? { name: resolvedSite.name, address: resolvedSite.email } : undefined);
     const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
-    const mail = { from, subject, html, text, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) };
+    const mail = { from, subject, html, text, ...(effectiveReplyTo ? { replyTo: effectiveReplyTo } : {}), ...(headers ? { headers } : {}) };
 
     if (inbox) {
       result.copied = await copyToWebmailInbox({

@@ -57,7 +57,13 @@ export const submitContact = async (req, res, next) => {
       logger.error({ logErr }, "Failed to create activity log for contact submission");
     }
 
-    sendContactAcknowledgementEmail(doc);
+    sendContactAcknowledgementEmail({
+      name: doc.name,
+      email: doc.email,
+      message: doc.message,
+      siteKey: req.body?.siteKey || doc.siteKey,
+      clientDomain: req.headers?.origin || req.headers?.referer || doc.clientDomain,
+    });
 
     return res.status(201).json({
       status: "success",

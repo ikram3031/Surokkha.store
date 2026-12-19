@@ -2,6 +2,7 @@ import { config } from "../config/index.js";
 import { PaymentModel } from "../models/payment.model.js";
 import { getSmtpTransport, getWebmailAddress } from "../services/smtpConfig.service.js";
 import { buildOrderStatusEmail, STATUS_EMAILS } from "../templates/orderStatusEmailTemplate.js";
+import { resolveStorefrontForEmail } from "../templates/surokkhaBrand.js";
 
 const isRealEmail = (email) => {
   const e = String(email || "").trim().toLowerCase();
@@ -27,6 +28,7 @@ const formatOrder = async (order) => {
 
   return {
     orderId: order.orderNumber || order.did || String(order._id || "").slice(-6),
+    siteKey: order.siteKey,
     clientDomain: order.clientDomain,
     createdAt: order.createdAt,
     customerName: order.billingInfo?.fullName || "Valued Customer",
@@ -78,20 +80,27 @@ export const notifyOrderStatusChange = (order, previousStatus) => {
     try {
       const { transport, config: smtp } = await getSmtpTransport();
       if (!smtp.isConfigured || !transport) return;
-      const email = buildOrderStatusEmail({ status, order: await formatOrder(raw) });
+      const formatted = await formatOrder(raw);
+      const site = await resolveStorefrontForEmail({
+        siteKey: raw.siteKey,
+        clientDomain: raw.clientDomain,
+        orderId: formatted.orderId,
+      });
+      const email = buildOrderStatusEmail({ status, order: formatted, site });
       if (!email) return;
-      const brand = smtp.fromName || config.brandName || "Surokkha";
+      const brand = site.name || smtp.fromName || config.brandName || "Surokkha";
       const fromEmail = smtp.fromEmail || smtp.user || `no-reply@${config.domain || "plexivia.online"}`;
       const fromAddress = { name: brand, address: fromEmail };
       const webmailAddress = await getWebmailAddress();
+      const replyEmail = site.email || webmailAddress;
       await transport.sendMail({
         from: fromAddress,
         to,
-        replyTo: webmailAddress ? { name: brand, address: webmailAddress } : fromAddress,
+        replyTo: replyEmail ? { name: brand, address: replyEmail } : fromAddress,
         subject: email.subject,
         html: email.html,
       });
-      console.log(`[Status Email] ${status} email sent for #${raw.orderNumber} to ${to}`);
+      console.log(`[Status Email] ${status} email sent for #${raw.orderNumber} (${brand}) to ${to}`);
     } catch (err) {
       console.error(`[Status Email] Failed for #${raw?.orderNumber}:`, err.message);
     }

@@ -154,16 +154,20 @@ const helpBox = (site) => `<tr><td style="padding:10px 32px 32px;">
 </td></tr></table></td></tr>`;
 
 const footer = (site, trackHref) => {
-  const sep = `<span style="color:#B76A84;">&nbsp;&nbsp;·&nbsp;&nbsp;</span>`;
+  const b = site?.brand || {};
+  const maroon = b.maroon || C.maroon;
+  const mutedText = site?.isSurokkha === false ? "#cbd5e1" : "#D9A3B4";
+  const topLabel = site?.isSurokkha === false ? esc(site.domain || site.name).toUpperCase() : "SAFE TODAY &nbsp;&#9679;&nbsp; TOMORROW";
+  const sep = `<span style="color:${mutedText};">&nbsp;&nbsp;·&nbsp;&nbsp;</span>`;
   const links = [
     site.url && [site.url, "Shop"],
     trackHref && [trackHref, "View order"],
     site.helpline && [waLink(site.helpline), "WhatsApp"],
   ].filter(Boolean).map(([h, t]) => `<a href="${esc(h)}" style="color:#ffffff;text-decoration:none;font-weight:600;">${t}</a>`).join(sep);
-  return `<tr><td align="center" bgcolor="${C.maroon}" style="background:${C.maroon};padding:30px 32px 32px;">
-<p style="margin:0;font-family:${SANS};font-size:11px;font-weight:700;letter-spacing:4px;color:#F7C9D6;">SAFE TODAY &nbsp;&#9679;&nbsp; TOMORROW</p>
+  return `<tr><td align="center" bgcolor="${maroon}" style="background:${maroon};padding:30px 32px 32px;">
+<p style="margin:0;font-family:${SANS};font-size:11px;font-weight:700;letter-spacing:4px;color:#F8FAFC;">${topLabel}</p>
 ${links ? `<p style="margin:18px 0 0;font-family:${SANS};font-size:13px;line-height:20px;">${links}</p>` : ""}
-<p style="margin:20px 0 0;font-family:${SANS};font-size:12px;line-height:18px;color:#D9A3B4;">${esc(site.name)} · Dhaka, Bangladesh<br>You're receiving this email because you placed an order with us.</p>
+<p style="margin:20px 0 0;font-family:${SANS};font-size:12px;line-height:18px;color:${mutedText};">${esc(site.name)} · Dhaka, Bangladesh<br>You're receiving this email because you placed an order with us.</p>
 </td></tr>`;
 };
 
@@ -171,11 +175,16 @@ ${links ? `<p style="margin:18px 0 0;font-family:${SANS};font-size:13px;line-hei
  * order: formatted order (same shape as the invoice email) plus optional `courier`.
  * Returns { subject, html } or null for statuses that don't email the customer.
  */
-export const buildOrderStatusEmail = ({ status, order = {}, logoUrl } = {}) => {
+export const buildOrderStatusEmail = ({ status, order = {}, logoUrl, site: providedSite } = {}) => {
   const meta = STATUS_EMAILS[status];
   if (!meta) return null;
 
-  const site = resolveSite({ orderId: order.orderId, clientDomain: order.clientDomain });
+  const site = providedSite || resolveSite({ orderId: order.orderId, clientDomain: order.clientDomain, siteKey: order.siteKey, storefront: order.storefront });
+  const b = site.brand || C;
+  const brandMaroon = b.maroon || C.maroon;
+  const brandCrimson = b.crimson || C.crimson;
+  const brandBg = b.page || C.bg;
+  const brandLine = b.line || C.line;
   const logo = resolveLogo(logoUrl, site);
   const deliverTo = order.shippingAddress && Object.keys(order.shippingAddress).length ? order.shippingAddress : order.billingAddress || {};
   const recipient = deliverTo.fullName || deliverTo.name || order.customerName || "Valued Customer";
@@ -216,21 +225,21 @@ export const buildOrderStatusEmail = ({ status, order = {}, logoUrl } = {}) => {
       + (trackHref ? `<tr><td align="center" style="padding:0 32px 14px;">${pill(trackHref, "View my order", meta.color)}</td></tr>` : "")
       + note(`The delivery person will call <strong style="color:${C.ink};">${esc(fmtPhone(o.phone))}</strong> before arriving.${due > 0 ? `<br>Please keep <strong style="color:${C.ink};">${money(due)}</strong> ready for Cash on Delivery.` : ""}`);
   } else if (status === "completed") {
-    middle = (site.url ? `<tr><td align="center" style="padding:0 32px 14px;">${pill(site.url, "Shop again", C.maroon)}</td></tr>` : "")
+    middle = (site.url ? `<tr><td align="center" style="padding:0 32px 14px;">${pill(site.url, "Shop again", brandMaroon)}</td></tr>` : "")
       + note("Something not right? Just reply to this email and we'll sort it out.");
   } else if (status === "cancelled") {
     middle = infoBox("Cancellation details", [
       ["Cancelled on", esc(fmtDate())],
-      ["Paid in advance", paidAmount > 0 ? `<span style="color:${C.maroon};">${money(paidAmount)}</span>` : ""],
+      ["Paid in advance", paidAmount > 0 ? `<span style="color:${brandMaroon};">${money(paidAmount)}</span>` : ""],
     ], meta, true)
-      + (site.url ? `<tr><td align="center" style="padding:0 32px 14px;">${pill(site.url, "Continue shopping", C.maroon)}</td></tr>` : "")
-      + note(`Didn't ask to cancel this order? <a href="${esc(helpHref)}" style="color:${C.crimson};font-weight:600;text-decoration:none;">Contact us right away</a> and we'll sort it out.`);
+      + (site.url ? `<tr><td align="center" style="padding:0 32px 14px;">${pill(site.url, "Continue shopping", brandMaroon)}</td></tr>` : "")
+      + note(`Didn't ask to cancel this order? <a href="${esc(helpHref)}" style="color:${brandCrimson};font-weight:600;text-decoration:none;">Contact us right away</a> and we'll sort it out.`);
   } else if (status === "hold") {
     middle = infoBox("What happens next", [["Order", `#${esc(o.orderId)}`], ["Status", `<span style="color:${meta.color};">Waiting for confirmation</span>`]], meta, true)
       + (helpHref ? `<tr><td align="center" style="padding:0 32px 14px;">${pill(helpHref, site.helpline ? "Message us on WhatsApp" : "Contact us", meta.color)}</td></tr>` : "")
       + note("Once everything is confirmed, we'll continue with your order right away.");
   } else if (status === "return") {
-    middle = (helpHref ? `<tr><td align="center" style="padding:0 32px 14px;">${pill(helpHref, "Send it again", C.maroon)}</td></tr>` : "")
+    middle = (helpHref ? `<tr><td align="center" style="padding:0 32px 14px;">${pill(helpHref, "Send it again", brandMaroon)}</td></tr>` : "")
       + note("We'd be happy to deliver it again whenever you're ready.");
   }
 
@@ -264,23 +273,23 @@ export const buildOrderStatusEmail = ({ status, order = {}, logoUrl } = {}) => {
   .email .col{max-width:100%!important}
 }
 </style></head>
-<body style="margin:0;padding:0;background:${C.bg};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.bg}" style="background:${C.bg};">
+<body style="margin:0;padding:0;background:${brandBg};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${brandBg}" style="background:${brandBg};">
 <tr><td align="center" style="padding:28px 12px;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${C.bg};">${esc(preheader)}</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${brandBg};">${esc(preheader)}</div>
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="email" style="width:100%;max-width:600px;background:#ffffff;border-radius:20px;overflow:hidden;">
-<tr><td style="height:5px;line-height:5px;font-size:0;background:${C.maroon};background-image:linear-gradient(90deg,${C.maroon},${C.crimson});">&nbsp;</td></tr>
-<tr><td align="center" style="padding:26px 32px 20px;border-bottom:1px solid ${C.line};">
+<tr><td style="height:5px;line-height:5px;font-size:0;background:${brandMaroon};background-image:linear-gradient(90deg,${brandMaroon},${brandCrimson});">&nbsp;</td></tr>
+<tr><td align="center" style="padding:26px 32px 20px;border-bottom:1px solid ${brandLine};">
 ${logo
     ? `<a href="${esc(site.url || "#")}"><img src="${esc(logo)}" width="190" alt="${esc(site.name)}" style="display:block;width:190px;max-width:60%;height:auto;border:0;"></a>`
-    : `<div style="font-family:${SERIF};font-size:28px;font-weight:700;color:${C.maroon};">${esc(site.name)}</div>`}
+    : `<div style="font-family:${SERIF};font-size:28px;font-weight:700;color:${brandMaroon};">${esc(site.name)}</div>`}
 </td></tr>
 <tr><td align="center" style="padding:36px 32px 8px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td width="68" height="68" align="center" valign="middle" bgcolor="${meta.tint}" style="width:68px;height:68px;border-radius:50%;background:${meta.tint};font-size:30px;line-height:68px;color:${meta.color};font-family:${SANS};font-weight:700;">${meta.icon}</td>
 </tr></table>
 <p style="margin:18px 0 0;"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background:${meta.tint};font-family:${SANS};font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:${meta.color};">Order #${esc(o.orderId)} · ${esc(meta.label)}</span></p>
-<h1 style="margin:14px 0 0;font-family:${SERIF};font-size:30px;line-height:38px;font-weight:700;color:${C.maroon};">${esc(meta.heading)}</h1>
+<h1 style="margin:14px 0 0;font-family:${SERIF};font-size:30px;line-height:38px;font-weight:700;color:${brandMaroon};">${esc(meta.heading)}</h1>
 <p style="margin:12px auto 0;max-width:440px;font-family:${SANS};font-size:15px;line-height:24px;color:${C.muted};">${esc(meta.message(o))}</p>
 </td></tr>
 <tr><td style="height:28px;line-height:28px;font-size:0;">&nbsp;</td></tr>

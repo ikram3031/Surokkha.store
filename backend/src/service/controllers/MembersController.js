@@ -849,6 +849,8 @@ export const forgotPassword = async (req, res, next) => {
       otp,
       name: member.name,
       type: "forgot-password",
+      siteKey: member.siteKey || req.body?.siteKey,
+      clientDomain: req.headers?.origin || req.headers?.referer,
     });
 
     if (!emailResult.delivered) {
@@ -925,7 +927,13 @@ export const resetPassword = async (req, res, next) => {
     const tokenBundle = await issueMemberTokens(member);
 
     // Fire-and-forget confirmation; the reset already succeeded
-    sendPasswordChangedEmail({ toEmail: member.email, name: member.name, log: req.log });
+    sendPasswordChangedEmail({
+      toEmail: member.email,
+      name: member.name,
+      siteKey: member.siteKey || req.body?.siteKey,
+      clientDomain: req.headers?.origin || req.headers?.referer,
+      log: req.log,
+    });
 
     return res.json({
       status: "success",

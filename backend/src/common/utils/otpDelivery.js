@@ -1,5 +1,6 @@
 import { buildOtpEmailHtml, otpEmailCopy } from "../templates/otpEmailTemplate.js";
 import { buildPasswordChangedEmailHtml } from "../templates/passwordChangedEmailTemplate.js";
+import { resolveStorefrontForEmail } from "../templates/surokkhaBrand.js";
 import { config } from "../config/index.js";
 import { getSmtpTransport, getSmtpConfig, getWebmailAddress, copyToWebmailInbox } from "../services/smtpConfig.service.js";
 
@@ -12,6 +13,8 @@ export const sendOtpEmail = async ({
   otp,
   name,
   type = "registration",
+  siteKey,
+  clientDomain,
   transport,
   log = console,
 }) => {
@@ -26,8 +29,10 @@ export const sendOtpEmail = async ({
     };
   }
 
-  const brandName = smtpConfig.fromName || config.brandName || "Surokkha";
-  // Subject and wording follow the OTP purpose (registration, forgot-password, membership)
+  const site = (siteKey || clientDomain)
+    ? await resolveStorefrontForEmail({ siteKey, clientDomain })
+    : null;
+  const brandName = site?.name || smtpConfig.fromName || config.brandName || "Surokkha";
   const copy = otpEmailCopy(type);
   const subject = copy.subject(brandName);
   const text = `Hello ${name || "there"},
@@ -37,12 +42,13 @@ This code will expire in 10 minutes.
 
 If you did not request this, please ignore this email.`;
 
-  const logoUrl = config.logoUrl || "https://admin.plexivia.online/surokkha_logo.png";
-  const html = buildOtpEmailHtml({ name, otp, type, logoUrl });
+  const logoUrl = site?.logo || config.logoUrl || "https://admin.plexivia.online/surokkha_logo.png";
+  const html = buildOtpEmailHtml({ name, otp, type, logoUrl, siteKey, clientDomain, site: site || undefined });
   const fromName = brandName;
   const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || "plexivia.online"}`;
-  const fromAddress = `"${fromName}" <${fromEmail}>`;
+  const fromAddress = { name: fromName, address: fromEmail };
   const webmailAddress = await getWebmailAddress();
+  const replyAddress = site?.email || webmailAddress;
 
   try {
     const mailOptions = {
@@ -52,8 +58,8 @@ If you did not request this, please ignore this email.`;
       text,
       html,
     };
-    if (webmailAddress) {
-      mailOptions.replyTo = { name: brandName, address: webmailAddress };
+    if (replyAddress) {
+      mailOptions.replyTo = { name: brandName, address: replyAddress };
     }
     await activeTransport.sendMail(mailOptions);
 
@@ -68,21 +74,26 @@ If you did not request this, please ignore this email.`;
 };
 
 // Sends the "your password was changed" confirmation; never throws, so a failed email can't undo a reset.
-// When notifyWebmail is true (dashboard users only), also places a short notice in Webmail Inbox.
 export const sendPasswordChangedEmail = async ({
   toEmail,
   name,
   byAdmin = false,
   notifyWebmail = false,
+  siteKey,
+  clientDomain,
   log = console,
 }) => {
   try {
     if (!toEmail) return { delivered: false, reason: "No email address" };
     const { transport, config: smtpConfig } = await getSmtpTransport();
-    const brandName = smtpConfig.fromName || config.brandName || "Surokkha";
+    const site = (siteKey || clientDomain)
+      ? await resolveStorefrontForEmail({ siteKey, clientDomain })
+      : null;
+    const brandName = site?.name || smtpConfig.fromName || config.brandName || "Surokkha";
     const fromEmail = smtpConfig.fromEmail || smtpConfig.user || `no-reply@${config.domain || "plexivia.online"}`;
-    const fromAddress = `"${brandName}" <${fromEmail}>`;
+    const fromAddress = { name: brandName, address: fromEmail };
     const webmailAddress = await getWebmailAddress();
+    const replyAddress = site?.email || webmailAddress;
 
     let delivered = false;
     let reason;
@@ -92,10 +103,10 @@ export const sendPasswordChangedEmail = async ({
         to: toEmail,
         subject: `Your ${brandName} password was changed`,
         text: `Hello ${name || "there"},\n\nThe password for your ${brandName} account was ${byAdmin ? "reset by an administrator" : "just reset"}.\nIf you didn't do this, contact us right away.`,
-        html: buildPasswordChangedEmailHtml({ name, byAdmin }),
+        html: buildPasswordChangedEmailHtml({ name, byAdmin, logoUrl: site?.logo, siteKey, clientDomain, site: site || undefined }),
       };
-      if (webmailAddress) {
-        mailOptions.replyTo = { name: brandName, address: webmailAddress };
+      if (replyAddress) {
+        mailOptions.replyTo = { name: brandName, address: replyAddress };
       }
       await transport.sendMail(mailOptions);
       delivered = true;

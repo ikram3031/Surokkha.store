@@ -117,7 +117,7 @@ export const register = async (req, res, next) => {
     member.registrationPending = true;
     await member.save();
 
-    const sent = await sendVerificationCode(member);
+    const sent = await sendVerificationCode(member, siteKey, req);
     if (!sent) return res.status(503).json({ status: "error", message: "We could not send the verification email. Please try again in a moment." });
     res.status(201).json({
       status: "success",
@@ -130,13 +130,22 @@ export const register = async (req, res, next) => {
 };
 
 // Emails a fresh 6-digit sign-up code; false when the email could not be sent
-const sendVerificationCode = async (member) => {
+const sendVerificationCode = async (member, siteKey, req) => {
   const otp = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
   member.emailOtp = otpHash(member.email, otp);
   member.emailOtpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
   await member.save();
   clearHits(`verify:${member.email}`);
-  const sent = await sendOtpEmail({ toEmail: member.email, otp, name: member.name, type: "registration", log: logger });
+  const clientDomain = req?.headers?.origin || req?.headers?.referer || member.clientDomain;
+  const sent = await sendOtpEmail({
+    toEmail: member.email,
+    otp,
+    name: member.name,
+    type: "registration",
+    siteKey: siteKey || member.siteKey,
+    clientDomain,
+    log: logger,
+  });
   if (!sent.delivered) logger.warn({ email: member.email, reason: sent.reason }, "Customer sign-up code email was not delivered");
   return sent.delivered;
 };
@@ -185,7 +194,7 @@ export const resendVerification = async (req, res, next) => {
     const siteKey = await resolveStorefrontSiteKey(req);
     const member = await MemberModel.findOne({ email, ...buildSiteKeyFilter(siteKey) });
     if (member?.registrationPending && allowHit(`resend-email:${email}`, { max: 3, windowMs: 15 * 60 * 1000 })) {
-      await sendVerificationCode(member);
+      await sendVerificationCode(member, siteKey, req);
     }
     res.json({ status: "success", message: "If a sign-up is waiting for that email, we have sent a new code." });
   } catch (error) {
@@ -253,7 +262,7 @@ export const login = async (req, res, next) => {
     if (!member || !valid) return res.status(401).json({ status: "error", message: "Invalid email or password" });
     if (member.isActive === false) return res.status(403).json({ status: "error", message: "This account is deactivated" });
     if (member.registrationPending) {
-      if (allowHit(`resend-email:${email}`, { max: 3, windowMs: 15 * 60 * 1000 })) await sendVerificationCode(member);
+      if (allowHit(`resend-email:${email}`, { max: 3, windowMs: 15 * 60 * 1000 })) await sendVerificationCode(member, siteKey, req);
       return res.status(403).json({
         status: "error",
         code: "EMAIL_NOT_VERIFIED",
@@ -287,7 +296,15 @@ export const forgotPassword = async (req, res, next) => {
       member.emailOtpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
       await member.save();
       clearHits(`reset:${email}`);
-      const sent = await sendOtpEmail({ toEmail: email, otp, name: member.name, type: purpose, log: logger });
+      const sent = await sendOtpEmail({
+        toEmail: email,
+        otp,
+        name: member.name,
+        type: purpose,
+        siteKey: siteKey || member.siteKey,
+        clientDomain: req.headers?.origin || req.headers?.referer || member.clientDomain,
+        log: logger,
+      });
       if (!sent.delivered) logger.warn({ email, purpose, reason: sent.reason }, "Customer OTP email was not delivered");
     }
 
@@ -337,7 +354,15 @@ export const resetPassword = async (req, res, next) => {
     }
     await member.save();
     clearHits(`reset:${email}`);
-    if (!firstVerification) sendPasswordChangedEmail({ toEmail: email, name: member.name, log: logger });
+    if (!firstVerification) {
+      sendPasswordChangedEmail({
+        toEmail: email,
+        name: member.name,
+        siteKey: siteKey || member.siteKey,
+        clientDomain: req.headers?.origin || req.headers?.referer || member.clientDomain,
+        log: logger,
+      });
+    }
     else notifyMemberRegistered(member);
     const bonusApplied = await applyMemberBonus(email).catch(() => null);
 
