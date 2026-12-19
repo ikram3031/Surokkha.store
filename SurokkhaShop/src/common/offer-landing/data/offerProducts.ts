@@ -55,9 +55,9 @@ export interface DiscountTier {
 
 // Combo discount tiers evaluated on pre-discount subtotal
 export const DISCOUNT_TIERS: DiscountTier[] = [
-  { min: 400, off: 16 },
+  { min: 0, off: 16 },
   { min: 800, off: 24 },
-  { min: 1200, off: 32 },
+  { min: 1500, off: 32 },
 ]
 
 export const tierFor = (subtotal: number, tiers: DiscountTier[] = DISCOUNT_TIERS) =>

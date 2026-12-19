@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { CheckCircle2, Minus, Plus, ShoppingCart, Trash2, Truck } from 'lucide-react'
+import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react'
 import { Button } from '@offer/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@offer/components/ui/sheet'
-import { FREE_DELIVERY_THRESHOLD } from '@offer/data/offerProducts'
 import { bn, taka } from '@offer/lib/bn'
 import { L } from '@offer/lib/i18n'
 
@@ -28,8 +27,6 @@ interface Props {
   /** current tier percentage, if any */
   discountPercent?: number
   shipping: number
-  baseShipping: number
-  isFreeDelivery: boolean
   addressKnown: boolean
   total: number
   onCheckout: () => void
@@ -43,14 +40,11 @@ export const OfferCart = ({
   discount,
   discountPercent,
   shipping,
-  baseShipping,
-  isFreeDelivery,
   addressKnown,
   total,
   onCheckout,
 }: Props) => {
   const [open, setOpen] = useState(false)
-  const freeThresholdLabel = bn(FREE_DELIVERY_THRESHOLD.toLocaleString('en-IN'))
 
   return (
     <>
@@ -130,30 +124,6 @@ export const OfferCart = ({
 
           {lines.length > 0 && (
             <div className="border-t border-gray-200 bg-gray-50 px-5 py-4">
-              <div
-                className={`mb-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
-                  isFreeDelivery
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                    : 'border-emerald-200/80 bg-emerald-50/50 text-emerald-800'
-                }`}
-              >
-                {isFreeDelivery ? (
-                  <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                ) : (
-                  <Truck className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                )}
-                <span>
-                  {isFreeDelivery
-                    ? L(
-                        `Free delivery unlocked on ${taka(FREE_DELIVERY_THRESHOLD)}+ orders!`,
-                        `${freeThresholdLabel} টাকার উপরে অর্ডারে ফ্রি ডেলিভারি আনলক হয়েছে!`,
-                      )
-                    : L(
-                        `Free delivery on ${taka(FREE_DELIVERY_THRESHOLD)}+ after discount`,
-                        `ছাড়ের পর ${taka(FREE_DELIVERY_THRESHOLD)}+ অর্ডারে ফ্রি ডেলিভারি`,
-                      )}
-                </span>
-              </div>
               <dl className="space-y-1.5 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-gray-500">{L('Subtotal', 'সাবটোটাল')}</dt>
@@ -167,23 +137,12 @@ export const OfferCart = ({
                 )}
                 <div className="flex justify-between">
                   <dt className="text-gray-500">{L('Delivery', 'ডেলিভারি')}</dt>
-                  <dd className={isFreeDelivery ? 'font-semibold text-emerald-600' : addressKnown ? '' : 'text-gray-500'}>
-                    {isFreeDelivery ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        {addressKnown && baseShipping > 0 && (
-                          <s className="text-xs font-normal text-gray-400">{taka(baseShipping)}</s>
-                        )}
-                        <span>{L('FREE', 'ফ্রি')}</span>
-                      </span>
-                    ) : addressKnown ? (
-                      taka(shipping)
-                    ) : (
-                      L('Added after you choose your district', 'জেলা নির্বাচনের পর যোগ হবে')
-                    )}
+                  <dd className={addressKnown ? '' : 'text-gray-500'}>
+                    {addressKnown ? taka(shipping) : L('Added after you choose your district', 'জেলা নির্বাচনের পর যোগ হবে')}
                   </dd>
                 </div>
                 <div className="flex justify-between border-t border-gray-200 pt-2 text-base font-semibold">
-                  <dt>{addressKnown || isFreeDelivery ? L('Grand total', 'সর্বমোট প্রদেয়') : L('Total so far', 'এখন পর্যন্ত মোট')}</dt>
+                  <dt>{addressKnown ? L('Grand total', 'সর্বমোট প্রদেয়') : L('Total so far', 'এখন পর্যন্ত মোট')}</dt>
                   <dd className="text-[#b80f31]">{taka(total)}</dd>
                 </div>
               </dl>

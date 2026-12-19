@@ -15,11 +15,16 @@ interface Props {
   onMediaClick: () => void
   /** Above-the-fold cards fetch their primary image eagerly with high priority */
   priority?: boolean
+  /** Active tier discount percentage applied to the displayed card price */
+  tierDiscountPct?: number
 }
 
-export function OfferProductCard({ product, qty, onInc, onDec, onChooseOptions, onQuickView, onMediaClick, priority = false }: Props) {
+export function OfferProductCard({ product, qty, onInc, onDec, onChooseOptions, onQuickView, onMediaClick, priority = false, tierDiscountPct = 0 }: Props) {
   const isVariable = !!product.variants?.length
   const shownName = product.displayName || product.name
+  const basePrice = fromPrice(product)
+  const displayPrice = tierDiscountPct > 0 ? Math.round(basePrice * (1 - tierDiscountPct / 100)) : basePrice
+  const strikePrice = product.regularPrice && product.regularPrice > basePrice ? product.regularPrice : basePrice
 
   return (
     <article
@@ -63,10 +68,10 @@ export function OfferProductCard({ product, qty, onInc, onDec, onChooseOptions, 
         <h3 className="truncate text-sm font-semibold leading-snug sm:text-base">{shownName}</h3>
         <div className="mt-auto flex flex-col gap-2 pt-1 sm:flex-row sm:items-end sm:justify-between">
           <p className="leading-tight">
-            <span className="text-base font-bold text-rose-600 sm:text-lg">{taka(fromPrice(product))}</span>
+            <span className="text-base font-bold text-rose-600 sm:text-lg">{taka(displayPrice)}</span>
             {isVariable && <span className="ml-1 text-[11px] font-normal text-gray-600">{L('from', 'থেকে')}</span>}
-            {product.regularPrice && product.regularPrice > product.price && (
-              <s className="ml-1 text-xs font-normal text-gray-400">{taka(product.regularPrice)}</s>
+            {strikePrice > displayPrice && (
+              <s className="ml-1 text-xs font-normal text-gray-400">{taka(strikePrice)}</s>
             )}
           </p>
           {qty > 0 && !isVariable ? (

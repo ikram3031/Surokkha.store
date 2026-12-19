@@ -8,7 +8,6 @@ import { getTrialPack, type GroupOffer } from '@offer/lib/api/groupOffers'
 import { OfferProductCard } from '@offer/components/offer/OfferProductCard'
 import { SearchableSelect, type SelectOption } from '@offer/components/offer/SearchableSelect'
 import { useOfferCatalog } from '@offer/hooks/useCatalogProducts'
-import { useLandingPageConfig } from '@offer/hooks/useLandingPageConfig'
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from '@offer/components/offer/Turnstile'
 
 // Turnstile is off on checkout for now (it blocked real buyers); the backend check is off too
@@ -17,8 +16,6 @@ import { QuickViewDialog, VariantDialog } from '@offer/components/offer/ProductD
 import {
   READY_COMBOS_TITLE,
   DISCOUNT_TIERS,
-  FREE_DELIVERY_THRESHOLD,
-  qualifiesForFreeDelivery,
   nextTier,
   tierFor,
   MAX_QTY_PER_ORDER,
@@ -155,7 +152,6 @@ export function OfferHome() {
   )
   const [trial, setTrial] = useState<GroupOffer | null>(null)
   const [trialQty, setTrialQty] = useState<Record<string, number>>({})
-  const { tiers: discountTiers } = useLandingPageConfig('offer')
   const [trialPick, setTrialPick] = useState<Record<string, number>>({})
   const [qty, setQty] = useState<Record<string, number>>({})
   const [variantFor, setVariantFor] = useState<OfferProduct | null>(null)
@@ -247,20 +243,18 @@ export function OfferHome() {
   const trialSubtotal = trialLines.reduce((s, l) => s + l.product.unitPrice * l.qty, 0)
   const count = lines.reduce((s, l) => s + l.qty, 0) + trialCount
   const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.qty, 0) + trialSubtotal
-  const activeTiers = discountTiers.length ? discountTiers : DISCOUNT_TIERS
+  const activeTiers = DISCOUNT_TIERS
   const comboSubtotal = subtotal
   const tier = tierFor(comboSubtotal, activeTiers)
   const next = nextTier(comboSubtotal, activeTiers)
   const discount = tier ? Math.round((comboSubtotal * tier.off) / 100) : 0
   const discountedSubtotal = Math.max(0, subtotal - discount)
-  const isFreeDelivery = count > 0 && qualifiesForFreeDelivery(discountedSubtotal)
   const zone = deliveryZone(form.district, form.thana)
   const addressKnown = !!form.district
-  const baseShipping = count === 0 || !addressKnown ? 0 : DELIVERY[zone]
-  const shipping = isFreeDelivery ? 0 : baseShipping
+  const shipping = count === 0 || !addressKnown ? 0 : DELIVERY[zone]
   const total = discountedSubtotal + shipping
   const topTier = activeTiers[activeTiers.length - 1]
-  const freeThresholdLabel = bn(FREE_DELIVERY_THRESHOLD.toLocaleString('en-IN'))
+  const displayTierPct = tier ? tier.off : activeTiers[0].off
 
   // Sends ViewContent once per product per session (Pixel + CAPI + dashboard view)
   const sendViewContent = (contentId: string, productKey: string, name: string, unitPrice: number): boolean => {
@@ -632,12 +626,10 @@ export function OfferHome() {
         <section className="mx-auto max-w-7xl px-4 py-8 sm:py-12">
           <div className="mx-auto mb-6 max-w-3xl text-center sm:mb-8">
             <h1 className="text-2xl font-bold leading-snug sm:text-4xl lg:text-5xl">
-              <span className="text-black">{L('Build your own ', 'নিজের পছন্দে ')}</span>
-              <span className="offer-combo">{L('combo', 'কম্বো')}</span>
-              <span className="text-black">{L(' your way', ' বানান')}</span>
+              <span className="offer-combo">{L('Flash Sale', 'ফ্ল্যাশ সেল')}</span>
             </h1>
             <p className="mt-2 text-sm text-gray-600 sm:text-base">
-              {L(`Discounts start at ${taka(activeTiers[0].min)} — the more you buy, the more you save, up to`, `${taka(activeTiers[0].min)} থেকে ছাড় শুরু — যত বেশি কিনবেন, তত বেশি সাশ্রয়, সর্বোচ্চ`)}{' '}
+              {L(`Flat ${bn(activeTiers[0].off)}% off on all orders — the more you buy, the more you save, up to`, `সব অর্ডারে ফ্ল্যাট ${bn(activeTiers[0].off)}% ছাড় — যত বেশি কিনবেন, তত বেশি সাশ্রয়, সর্বোচ্চ`)}{' '}
               <b className="text-emerald-600">{bn(topTier.off)}%</b>!
             </p>
             <div className="mx-auto mt-4 grid max-w-md grid-cols-3 gap-2 sm:gap-3">
@@ -647,34 +639,12 @@ export function OfferHome() {
                   <div key={t.min}
                     className={`rounded-xl border-2 px-1 py-2 transition ${on ? 'border-emerald-500 bg-emerald-50' : 'border-dashed border-gray-200'}`}>
                     <p className={`text-base font-bold sm:text-lg ${on ? 'text-emerald-600' : 'text-rose-600'}`}>{bn(t.off)}% {L('off', 'ছাড়')}</p>
-                    <p className="text-[11px] text-gray-600 sm:text-xs">{L(`on orders of ${taka(t.min)}+`, `${taka(t.min)}+ অর্ডারে`)}</p>
+                    <p className="text-[11px] text-gray-600 sm:text-xs">
+                      {t.min === 0 ? L('On all orders', 'সব অর্ডারে') : L(`on orders of ${taka(t.min)}+`, `${taka(t.min)}+ অর্ডারে`)}
+                    </p>
                   </div>
                 )
               })}
-            </div>
-            <div
-              className={`mx-auto mt-3 inline-flex max-w-md items-center justify-center gap-2 rounded-xl border-2 px-4 py-2 text-xs font-bold transition sm:text-sm ${
-                isFreeDelivery
-                  ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                  : 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
-              }`}
-            >
-              {isFreeDelivery ? (
-                <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
-              ) : (
-                <Truck className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
-              )}
-              <span>
-                {isFreeDelivery
-                  ? L(
-                      `Free delivery unlocked on orders over ${taka(FREE_DELIVERY_THRESHOLD)}!`,
-                      `${freeThresholdLabel} টাকার উপরে অর্ডারে ফ্রি ডেলিভারি আনলক হয়েছে!`,
-                    )
-                  : L(
-                      `Free delivery on orders over ${taka(FREE_DELIVERY_THRESHOLD)}`,
-                      `${freeThresholdLabel} টাকার উপরে অর্ডারে ফ্রি ডেলিভারি`,
-                    )}
-              </span>
             </div>
           </div>
           {catalogLoading ? (
@@ -691,6 +661,7 @@ export function OfferHome() {
                   product={p}
                   priority
                   qty={productQty(p)}
+                  tierDiscountPct={displayTierPct}
                   onInc={() => change(p.id, undefined, 1)}
                   onDec={() => change(p.id, undefined, -1)}
                   onChooseOptions={() => setVariantFor(p)}
@@ -718,7 +689,7 @@ export function OfferHome() {
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-3 px-4 py-8 sm:grid-cols-3">
             {[
               { icon: Lock, t: L('Secure packaging', 'নিরাপদ প্যাকেজিং'), d: L('Sealed so it arrives intact', 'সিল করা, অক্ষত অবস্থায় পৌঁছাবে') },
-              { icon: Truck, t: L('Nationwide delivery', 'সারা দেশে ডেলিভারি'), d: L(`${taka(DELIVERY.dhakaCity)} in Dhaka, ${taka(DELIVERY.outsideDhaka)} elsewhere · Free over ${taka(FREE_DELIVERY_THRESHOLD)}`, `ঢাকায় ${taka(DELIVERY.dhakaCity)}, অন্যত্র ${taka(DELIVERY.outsideDhaka)} · ${taka(FREE_DELIVERY_THRESHOLD)}+ অর্ডারে ফ্রি`) },
+              { icon: Truck, t: L('Nationwide delivery', 'সারা দেশে ডেলিভারি'), d: L(`${taka(DELIVERY.dhakaCity)} in Dhaka, ${taka(DELIVERY.outsideDhaka)} elsewhere`, `ঢাকায় ${taka(DELIVERY.dhakaCity)}, অন্যত্র ${taka(DELIVERY.outsideDhaka)}`) },
               { icon: Wallet, t: L('Cash on delivery', 'ক্যাশ অন ডেলিভারি'), d: L('Pay when you receive the product', 'পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন') },
             ].map(({ icon: Icon, t, d }) => (
               <div key={t} className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4">
@@ -766,6 +737,7 @@ export function OfferHome() {
                       key={p.id}
                       product={p}
                       qty={productQty(p)}
+                      tierDiscountPct={displayTierPct}
                       onInc={() => change(p.id, undefined, 1)}
                       onDec={() => change(p.id, undefined, -1)}
                       onChooseOptions={() => setVariantFor(p)}
@@ -963,13 +935,6 @@ export function OfferHome() {
                       <dd>
                         {!count ? (
                           '—'
-                        ) : isFreeDelivery ? (
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-600">
-                            {addressKnown && baseShipping > 0 && (
-                              <s className="text-xs font-normal text-gray-400">{taka(baseShipping)}</s>
-                            )}
-                            <span>{L('FREE', 'ফ্রি')}</span>
-                          </span>
                         ) : addressKnown ? (
                           taka(shipping)
                         ) : (
@@ -977,23 +942,6 @@ export function OfferHome() {
                         )}
                       </dd>
                     </div>
-                    {count > 0 && (
-                      <div
-                        className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                          isFreeDelivery ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-50 text-gray-600'
-                        }`}
-                      >
-                        <Truck className="size-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-                        <span>
-                          {isFreeDelivery
-                            ? L('Free delivery applied on this order!', 'এই অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য হয়েছে!')
-                            : L(
-                                `Free delivery on ${taka(FREE_DELIVERY_THRESHOLD)}+ after discount`,
-                                `ছাড়ের পর ${taka(FREE_DELIVERY_THRESHOLD)}+ অর্ডারে ফ্রি ডেলিভারি`,
-                              )}
-                        </span>
-                      </div>
-                    )}
                     <div className="flex justify-between border-t border-gray-200 pt-3 text-base font-semibold">
                       <dt>{L('Grand total', 'সর্বমোট প্রদেয়')}</dt><dd className="text-[#b80f31]">{taka(total)}</dd>
                     </div>
@@ -1056,17 +1004,6 @@ export function OfferHome() {
               <p className="text-xl font-bold text-rose-600">
                 {taka(discountedSubtotal)}
                 {discount > 0 && <s className="ml-1.5 text-sm font-normal text-gray-600">{taka(subtotal)}</s>}
-                {count > 0 && (
-                  isFreeDelivery ? (
-                    <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 align-middle text-xs font-semibold text-emerald-700">
-                      {L('Free delivery', 'ফ্রি ডেলিভারি')}
-                    </span>
-                  ) : (
-                    <span className="ml-2 hidden text-xs font-normal text-gray-600 sm:inline">
-                      {addressKnown ? `+ ${taka(shipping)} ${L('delivery', 'ডেলিভারি')}` : L('+ delivery (added at checkout)', '+ ডেলিভারি (চেকআউটে যোগ হবে)')}
-                    </span>
-                  )
-                )}
               </p>
             </div>
             <Button onClick={goCheckout} disabled={count === 0} className="h-11 rounded-full px-6">
@@ -1083,8 +1020,6 @@ export function OfferHome() {
         discount={discount}
         discountPercent={tier?.off}
         shipping={shipping}
-        baseShipping={baseShipping}
-        isFreeDelivery={isFreeDelivery}
         addressKnown={addressKnown}
         total={total}
         onCheckout={goCheckout}

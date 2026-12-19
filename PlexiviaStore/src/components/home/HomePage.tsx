@@ -16,9 +16,7 @@ export const HomePage: React.FC = () => {
 
   const explicitFeatured = products.filter((p) => p.featured);
   const featuredProducts =
-    dashboardFeatured.length > 0
-      ? dashboardFeatured
-      : (explicitFeatured.length > 0 ? explicitFeatured : products).slice(0, 4);
+    dashboardFeatured.length > 0 ? dashboardFeatured : explicitFeatured;
 
   const categorySections = categories
     .map((cat) => {
@@ -77,34 +75,35 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. FEATURED PRODUCTS SECTION (Constrained to 1240px) */}
-      <section className="w-full py-12 sm:py-16 bg-plexivia-surface">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-8">
-            <div className="text-left">
-              <span className="text-xs font-bold uppercase tracking-wider text-plexivia-cyan">
-                Handpicked Favorites
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-plexivia-white tracking-tight mt-1 font-['Space_Grotesk']">
-                Featured Products
-              </h2>
+      {(isLoadingProducts || featuredProducts.length > 0) && (
+        <section className="w-full py-12 sm:py-16 bg-plexivia-surface">
+          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-end justify-between mb-8">
+              <div className="text-left">
+                <span className="text-xs font-bold uppercase tracking-wider text-plexivia-cyan">
+                  Handpicked Favorites
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-black text-plexivia-white tracking-tight mt-1 font-['Space_Grotesk']">
+                  Featured Products
+                </h2>
+              </div>
+              <button
+                onClick={() => navigateTo('shop')}
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-plexivia-cyan hover:text-plexivia-green transition-colors"
+              >
+                <span>View All</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
-            <button
-              onClick={() => navigateTo('shop')}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-plexivia-cyan hover:text-plexivia-green transition-colors"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
 
-          {isLoadingProducts ? (
-            <ProductGridSkeleton count={4} />
-          ) : (
-            <ProductGrid products={featuredProducts} />
-          )}
-        </div>
-      </section>
+            {isLoadingProducts ? (
+              <ProductGridSkeleton count={4} />
+            ) : (
+              <ProductGrid products={featuredProducts} />
+            )}
+          </div>
+        </section>
+      )}
 
       {categorySections.map(({ cat, products: catProducts }) => (
         <section key={cat.id} className="w-full py-12 sm:py-16 bg-plexivia-surface border-t border-plexivia-border/40">

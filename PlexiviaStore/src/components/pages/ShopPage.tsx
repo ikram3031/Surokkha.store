@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { Search, ChevronDown } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { ProductGrid } from '../product/ProductGrid';
@@ -7,6 +7,9 @@ import { PageHeader } from '../common/PageHeader';
 
 type PriceRange = 'any' | 'under-1000' | '1000-1800' | 'over-1800';
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
+
+// Returns responsive visible batch size: 16 on desktop, 10 on mobile
+const getBatchSize = () => (typeof window !== 'undefined' && window.innerWidth >= 1024 ? 16 : 10);
 
 // Renders the catalog shop page with centered header, unified filter bar, and product grid
 export const ShopPage: React.FC = () => {
@@ -26,6 +29,8 @@ export const ShopPage: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<string>(selectedCategory || 'All');
   const [priceRange, setPriceRange] = useState<PriceRange>('any');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
+  const [visibleCount, setVisibleCount] = useState<number>(getBatchSize);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const categories = useMemo(() => {
     const names: string[] = [];
@@ -91,6 +96,44 @@ export const ShopPage: React.FC = () => {
 
     return sorted;
   }, [products, activeCategoryNames, localSearch, priceRange, sortBy]);
+
+  useEffect(() => {
+    setVisibleCount(getBatchSize());
+  }, [activeFilter, localSearch, priceRange, sortBy]);
+
+  const visibleProducts = useMemo(
+    () => filteredProducts.slice(0, visibleCount),
+    [filteredProducts, visibleCount]
+  );
+
+  const canShowMore = visibleCount < filteredProducts.length || hasMoreProducts;
+
+  const handleLoadNextBatch = useCallback(() => {
+    const step = getBatchSize();
+    if (visibleCount < filteredProducts.length) {
+      setVisibleCount((prev) => prev + step);
+    }
+    if (visibleCount + step >= filteredProducts.length && hasMoreProducts && !isLoadingMoreProducts) {
+      loadMoreProducts();
+    }
+  }, [visibleCount, filteredProducts.length, hasMoreProducts, isLoadingMoreProducts, loadMoreProducts]);
+
+  useEffect(() => {
+    const target = sentinelRef.current;
+    if (!target || !canShowMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          handleLoadNextBatch();
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [canShowMore, handleLoadNextBatch]);
 
   const breadcrumbs =
     activeFilter !== 'All'
@@ -216,7 +259,7 @@ export const ShopPage: React.FC = () => {
 
         <div className="flex items-center justify-between text-xs text-plexivia-muted mb-6">
           <span>
-            Showing {filteredProducts.length} of {productsTotal || products.length} products
+            Showing {visibleProducts.length} of {productsTotal || products.length} products
           </span>
           {(activeFilter !== 'All' || priceRange !== 'any' || localSearch.trim() !== '') && (
             <button
@@ -236,19 +279,17 @@ export const ShopPage: React.FC = () => {
 
         {isLoadingProducts ? (
           <ProductGridSkeleton count={8} />
-        ) : filteredProducts.length > 0 ? (
+        ) : visibleProducts.length > 0 ? (
           <>
-            <ProductGrid products={filteredProducts} />
-            {hasMoreProducts && (
-              <div className="mt-10 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => loadMoreProducts()}
-                  disabled={isLoadingMoreProducts}
-                  className="px-6 py-2.5 rounded-full bg-plexivia-card border border-plexivia-cyan/50 text-plexivia-cyan hover:bg-plexivia-cyan hover:text-plexivia-dark font-bold text-xs sm:text-sm transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  {isLoadingMoreProducts ? 'Loading...' : 'Load More Products'}
-                </button>
+            <ProductGrid products={visibleProducts} />
+            {canShowMore && (
+              <div ref={sentinelRef} className="mt-8 flex justify-center py-4">
+                {isLoadingMoreProducts && (
+                  <div className="flex items-center gap-2 text-xs text-plexivia-muted">
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-plexivia-cyan border-t-transparent" />
+                    <span>Loading more products...</span>
+                  </div>
+                )}
               </div>
             )}
           </>

@@ -131,7 +131,9 @@ export interface CheckoutFormData {
   couponCode?: string;
 }
 
-const PRODUCTS_PAGE_SIZE = 12;
+// Returns responsive pagination limit: 20 on desktop, 10 on mobile
+const getProductsPageSize = () =>
+  typeof window !== 'undefined' && window.innerWidth >= 1024 ? 20 : 10;
 
 const RECENTLY_VIEWED_STORAGE_KEY = 'plexivia_recently_viewed';
 const MAX_RECENTLY_VIEWED = 12;
@@ -304,8 +306,9 @@ export const useStore = create<StoreState>((set, get) => ({
     set({ isLoadingProducts: true });
     try {
       const collection = collectionOverride || getActiveCatalogCollection();
+      const pageSize = getProductsPageSize();
       const [res, utilsRes] = await Promise.all([
-        apiGetItems({ skip: 0, limit: PRODUCTS_PAGE_SIZE }, collection),
+        apiGetItems({ skip: 0, limit: pageSize }, collection),
         apiGetStoreUtils().catch(() => null),
       ]);
       const rawList = res?.data || (Array.isArray(res) ? res : []);
@@ -353,8 +356,9 @@ export const useStore = create<StoreState>((set, get) => ({
     set({ isLoadingMoreProducts: true });
     try {
       const collection = collectionOverride || getActiveCatalogCollection();
+      const pageSize = getProductsPageSize();
       const res = await apiGetItems(
-        { skip: state.productsSkip, limit: PRODUCTS_PAGE_SIZE },
+        { skip: state.productsSkip, limit: pageSize },
         collection
       );
       const rawList = res?.data || (Array.isArray(res) ? res : []);
