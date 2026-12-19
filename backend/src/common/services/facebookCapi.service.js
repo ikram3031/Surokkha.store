@@ -1159,3 +1159,96 @@ export const sendServerAddPaymentInfoEvent = async ({ customData, req = null, ev
     console.warn('[Meta CAPI AddPaymentInfo] Request builder exception:', err.message);
   }
 };
+
+// Broadcasts a custom "Fake Order" CAPI event to every active storefront pixel with CAPI enabled
+export const sendFakeOrderCapiEventToAllSites = async ({
+  orderNumber = "",
+  phone = "",
+  email = "",
+  fullName = "",
+  city = "",
+  state = "",
+  ipAddress = "",
+  userAgent = "",
+  fbp = "",
+  fbc = "",
+  value = 0,
+  source = "order",
+} = {}) => {
+  try {
+    if (mongoose.connection?.readyState !== 1) return;
+    const storefronts = await StorefrontModel.find({
+      status: "active",
+      "pixel.enabled": true,
+      "pixel.enableCapi": { $ne: false },
+      "pixel.pixelId": { $exists: true, $ne: "" },
+      "pixel.accessToken": { $exists: true, $ne: "" },
+    })
+      .select("slug domain pixel")
+      .lean();
+
+    if (!storefronts.length) return;
+
+    const cleanPhone = normalizePhone(String(phone || "").trim());
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const nameParts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+    const userData = {
+      country: [sha256("bd")],
+      ...(ipAddress ? { client_ip_address: String(ipAddress).trim() } : {}),
+      ...(ipAddress && userAgent ? { client_user_agent: String(userAgent).trim() } : {}),
+      ...(fbp ? { fbp: String(fbp).trim() } : {}),
+      ...(fbc ? { fbc: String(fbc).trim() } : {}),
+      ...(cleanPhone ? { ph: [sha256(cleanPhone)] } : {}),
+      ...(cleanEmail && cleanEmail.includes("@") ? { em: [sha256(cleanEmail)] } : {}),
+      ...(nameParts[0] ? { fn: [sha256(nameParts[0])] } : {}),
+      ...(nameParts.length > 1 ? { ln: [sha256(nameParts.slice(1).join(" "))] } : {}),
+      ...(city ? { ct: [sha256(String(city))] } : {}),
+      ...(state ? { st: [sha256(String(state))] } : {}),
+    };
+
+    const refKey = String(orderNumber || cleanPhone || cleanEmail || crypto.randomBytes(4).toString("hex"));
+    const nowSec = Math.floor(Date.now() / 1000);
+    const numValue = Math.max(0, Number(value) || 0);
+
+    await Promise.all(
+      storefronts.map((sf) => {
+        const pixelId = String(sf.pixel?.pixelId || "").trim();
+        const accessToken = String(sf.pixel?.accessToken || "").trim();
+        const testEventCode = String(sf.pixel?.testEventCode || "").trim();
+        const site = String(sf.slug || sf.domain || "").trim().toLowerCase();
+        const eventId = `fake_order_${site}_${refKey}_${nowSec}`;
+        const eventSourceUrl = sf.domain ? `https://${sf.domain}/checkout` : "";
+        const requestBody = {
+          data: [
+            {
+              event_name: "Fake Order",
+              event_time: nowSec,
+              event_id: eventId,
+              action_source: "website",
+              ...(eventSourceUrl ? { event_source_url: eventSourceUrl } : {}),
+              user_data: userData,
+              custom_data: {
+                currency: "BDT",
+                value: numValue,
+                source,
+                ...(orderNumber ? { order_id: String(orderNumber) } : {}),
+              },
+            },
+          ],
+          ...(testEventCode ? { test_event_code: testEventCode } : {}),
+        };
+        return dispatchCapiEvent({
+          eventName: "Fake Order",
+          eventId,
+          orderNumber: String(orderNumber || ""),
+          site,
+          pixelId,
+          accessToken,
+          requestBody,
+        }).catch((err) => console.warn(`[Meta CAPI Fake Order] ${site} dispatch error:`, err.message));
+      }),
+    );
+  } catch (err) {
+    console.warn("[Meta CAPI Fake Order] Broadcast exception:", err.message);
+  }
+};

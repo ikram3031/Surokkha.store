@@ -18,6 +18,7 @@ import { buildAllowedOrderUpdates,
 import { FakeOrderModel } from '../../common/models/fakeOrder.model.js';
 import { SpamListModel } from '../../common/models/spamList.model.js';
 import { addToSpamList } from '../../common/services/spamList.service.js';
+import { sendFakeOrderCapiEventToAllSites } from '../../common/services/facebookCapi.service.js';
 import { getClientInvoiceHtml } from '../../common/templates/invoices/index.js';
 import { LogModel } from '../../common/models/log.model.js';
 import { broadcastLiveNotification } from "../../common/websocket.js";
@@ -662,6 +663,22 @@ export const updateOrder = async (req, res, next) => {
         if (ip || phone || email) {
           await addToSpamList({ ip, phone, email });
         }
+        if (existingOrder.status !== 'fake') {
+          sendFakeOrderCapiEventToAllSites({
+            orderNumber: order.orderNumber || '',
+            phone,
+            email,
+            fullName: order.billingInfo?.fullName || order.shippingInfo?.fullName || '',
+            city: order.billingInfo?.city || order.shippingInfo?.city || order.billingInfo?.district || '',
+            state: order.billingInfo?.division || order.shippingInfo?.division || order.billingInfo?.district || '',
+            ipAddress: order.tracking?.ipAddress || ip || '',
+            userAgent: order.tracking?.userAgent || '',
+            fbp: order.tracking?.fbp || '',
+            fbc: order.tracking?.fbc || '',
+            value: Number(order.totals?.total || 0),
+            source: 'order_fake',
+          }).catch(() => null);
+        }
       } catch (fakeErr) {
         console.error("Error archiving fake order:", fakeErr);
       }
@@ -953,6 +970,22 @@ export const bulkUpdateOrders = async (req, res, next) => {
           } catch (e) {
             console.error("Error adding to spam list:", e);
           }
+        }
+        if (ord.status !== 'fake') {
+          sendFakeOrderCapiEventToAllSites({
+            orderNumber: ord.orderNumber || '',
+            phone,
+            email,
+            fullName: ord.billingInfo?.fullName || ord.shippingInfo?.fullName || '',
+            city: ord.billingInfo?.city || ord.shippingInfo?.city || ord.billingInfo?.district || '',
+            state: ord.billingInfo?.division || ord.shippingInfo?.division || ord.billingInfo?.district || '',
+            ipAddress: ord.tracking?.ipAddress || ip || '',
+            userAgent: ord.tracking?.userAgent || '',
+            fbp: ord.tracking?.fbp || '',
+            fbc: ord.tracking?.fbc || '',
+            value: Number(ord.totals?.total || 0),
+            source: 'order_bulk_fake',
+          }).catch(() => null);
         }
       }
     } else {
@@ -1312,6 +1345,14 @@ export const addSpamListEntry = async (req, res, next) => {
     }
 
     const entry = await SpamListModel.create({ phone, email });
+
+    sendFakeOrderCapiEventToAllSites({
+      phone,
+      email,
+      fullName: String(req.body?.fullName || req.body?.name || '').trim(),
+      ipAddress: String(req.body?.ip || req.body?.ipAddress || '').trim(),
+      source: 'spam_list',
+    }).catch(() => null);
 
     try {
       const actorName = req.user?.name || req.user?.email || 'Admin';
