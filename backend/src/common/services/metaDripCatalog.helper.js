@@ -9,6 +9,8 @@ export const STORE_BASE_URL = "https://plexivia.online";
 // Resolves storefront catalog feed URL, base URL, and collection dynamically from StorefrontModel
 const resolveStorefrontCatalogConfig = async (siteKeyOrDomain = "") => {
   const clean = String(siteKeyOrDomain || "").trim().toLowerCase();
+  const isShopAlias = ["shop", "ssh", "surokkha.shop"].includes(clean);
+  const isStoreAlias = ["store", "plx", "px", "sst", "plexivia.online"].includes(clean);
   let sf = null;
   if (mongoose.connection?.readyState === 1) {
     if (clean) {
@@ -20,7 +22,16 @@ const resolveStorefrontCatalogConfig = async (siteKeyOrDomain = "") => {
         .lean()
         .catch(() => null);
     }
-    if (!sf) {
+    if (!sf && isShopAlias) {
+      sf = await StorefrontModel.findOne({
+        $or: [{ catalogCollection: "products" }, { domain: "surokkha.shop" }],
+        status: "active",
+      })
+        .select("slug domain catalogCollection")
+        .lean()
+        .catch(() => null);
+    }
+    if (!sf && (isStoreAlias || !clean)) {
       sf = await StorefrontModel.findOne({
         $or: [{ catalogCollection: "plexi_products" }, { domain: "plexivia.online" }],
         status: "active",
@@ -30,8 +41,10 @@ const resolveStorefrontCatalogConfig = async (siteKeyOrDomain = "") => {
         .catch(() => null);
     }
   }
-  const domain = String(sf?.domain || "plexivia.online").trim();
-  const catalogCollection = String(sf?.catalogCollection || "plexi_products").trim();
+  const fallbackDomain = isShopAlias ? "surokkha.shop" : "plexivia.online";
+  const fallbackCollection = isShopAlias ? "products" : "plexi_products";
+  const domain = String(sf?.domain || fallbackDomain).trim();
+  const catalogCollection = String(sf?.catalogCollection || fallbackCollection).trim();
   const baseUrl = `https://${domain}`;
   const feedUrl = `https://api.${domain}/api/v1/products/feed/meta-catalog-store.csv?collection=${encodeURIComponent(catalogCollection)}&domain=${encodeURIComponent(domain)}`;
   return { baseUrl, feedUrl, catalogCollection, domain, slug: sf?.slug || "" };
@@ -41,7 +54,7 @@ const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
 const VISITOR_CACHE_TTL_MS = 10 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 10000;
 
-let catalogCache = { items: [], expiresAt: 0 };
+const catalogCacheMap = new Map();
 let visitorCache = { items: [], expiresAt: 0, limit: 0 };
 
 // Parses RFC-4180 CSV text into rows supporting quoted commas, newlines, and escaped quotes
@@ -85,7 +98,7 @@ const parseCsvRows = (text) => {
 };
 
 // Maps a parsed CSV header/column row into a normalized store catalog item
-const mapCsvRowToProduct = (headers, cols) => {
+const mapCsvRowToProduct = (headers, cols, baseUrl = STORE_BASE_URL) => {
   const row = {};
   headers.forEach((h, idx) => {
     row[String(h || "").trim()] = cols[idx] || "";
@@ -99,16 +112,16 @@ const mapCsvRowToProduct = (headers, cols) => {
     name: String(row.title || "").trim(),
     sku: "",
     price,
-    link: link || `${STORE_BASE_URL}/`,
+    link: link || `${baseUrl}/`,
     availability: String(row.availability || "").trim().toLowerCase(),
   };
 };
 
 // Loads fallback store catalog products from MongoDB storefronts and catalog collections
-const loadStoreCatalogFromDb = async (siteKeyOrDomain = "") => {
+const loadStoreCatalogFromDb = async (siteKeyOrDomain = "", resolvedCfg = null) => {
   if (mongoose.connection?.readyState !== 1) return [];
   const db = mongoose.connection.db;
-  const cfg = await resolveStorefrontCatalogConfig(siteKeyOrDomain);
+  const cfg = resolvedCfg || await resolveStorefrontCatalogConfig(siteKeyOrDomain);
   const docs = await db.collection(cfg.catalogCollection)
     .find({ active: { $ne: false } })
     .project({ did: 1, slug: 1, name: 1, price: 1, offerPrice: 1, sku: 1 })
@@ -132,12 +145,14 @@ const loadStoreCatalogFromDb = async (siteKeyOrDomain = "") => {
     .filter((d) => d.did);
 };
 
-// Loads all in-stock store catalog products from the live CSV feed with 5-minute cache and DB fallback
+// Loads all in-stock store catalog products from the live CSV feed with 5-minute per-storefront cache and DB fallback
 export const loadStoreCatalogProducts = async (siteKeyOrDomain = "") => {
-  if (catalogCache.items.length && Date.now() < catalogCache.expiresAt) {
-    return catalogCache.items;
-  }
   const cfg = await resolveStorefrontCatalogConfig(siteKeyOrDomain);
+  const cacheKey = `${cfg.catalogCollection}:${cfg.domain}`;
+  const cached = catalogCacheMap.get(cacheKey);
+  if (cached?.items?.length && Date.now() < cached.expiresAt) {
+    return cached.items;
+  }
   try {
     const res = await fetch(cfg.feedUrl, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -149,19 +164,19 @@ export const loadStoreCatalogProducts = async (siteKeyOrDomain = "") => {
         const headers = rows[0];
         const items = rows
           .slice(1)
-          .map((cols) => mapCsvRowToProduct(headers, cols))
+          .map((cols) => mapCsvRowToProduct(headers, cols, cfg.baseUrl))
           .filter((p) => p.did && p.availability !== "out of stock");
         if (items.length) {
-          catalogCache = { items, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+          catalogCacheMap.set(cacheKey, { items, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS });
           return items;
         }
       }
     }
   } catch {
   }
-  const dbItems = await loadStoreCatalogFromDb();
+  const dbItems = await loadStoreCatalogFromDb(siteKeyOrDomain, cfg);
   if (dbItems.length) {
-    catalogCache = { items: dbItems, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+    catalogCacheMap.set(cacheKey, { items: dbItems, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS });
   }
   return dbItems;
 };
@@ -181,19 +196,19 @@ const calcPickedTotal = (picked) =>
   picked.reduce((acc, entry) => acc + (Number(entry.item.price) || 0) * entry.quantity, 0);
 
 // Formats a catalog product into the public primaryProduct shape
-const formatPrimaryProduct = (product) => {
+const formatPrimaryProduct = (product, baseUrl = STORE_BASE_URL) => {
   if (!product) return null;
   return {
     did: String(product.did || ""),
     slug: String(product.slug || ""),
     name: String(product.name || ""),
     price: Number(product.price) || 0,
-    link: String(product.link || `${STORE_BASE_URL}/`),
+    link: String(product.link || `${baseUrl}/`),
   };
 };
 
 // Builds a realistic 2-3 distinct product combo basket reaching at least max(1000, orderValue) BDT
-export const buildComboCart = (pool, orderValue, orderNumber) => {
+export const buildComboCart = (pool, orderValue, orderNumber, baseUrl = STORE_BASE_URL) => {
   const list = Array.isArray(pool) ? pool.filter((p) => p && p.did) : [];
   if (!list.length) {
     return { contents: [], contentIds: [], value: 0, numItems: 0, primaryProduct: null };
@@ -251,7 +266,7 @@ export const buildComboCart = (pool, orderValue, orderNumber) => {
     contentIds,
     value,
     numItems,
-    primaryProduct: formatPrimaryProduct(primaryEntry?.item || null),
+    primaryProduct: formatPrimaryProduct(primaryEntry?.item || null, baseUrl),
   };
 };
 
@@ -332,14 +347,15 @@ export const loadOrganicVisitorPool = async (limit = 400) => {
   return pool;
 };
 
-// Picks a natural weighted plexivia.online landing URL across home, shop, offers, and catalog products
-export const pickOrganicLandingUrl = (catalog) => {
+// Picks a natural weighted storefront landing URL across home, shop, offers, and catalog products
+export const pickOrganicLandingUrl = (catalog, baseUrl = STORE_BASE_URL) => {
+  const root = String(baseUrl || STORE_BASE_URL).replace(/\/+$/, "");
   const roll = crypto.randomInt(0, 100);
-  if (roll < 30) return `${STORE_BASE_URL}/`;
-  if (roll < 55) return `${STORE_BASE_URL}/shop`;
-  if (roll < 70) return `${STORE_BASE_URL}/offers`;
+  if (roll < 30) return `${root}/`;
+  if (roll < 55) return `${root}/shop`;
+  if (roll < 70) return `${root}/offers`;
   const list = Array.isArray(catalog) ? catalog.filter((p) => p && (p.link || p.slug)) : [];
-  if (!list.length) return `${STORE_BASE_URL}/shop`;
+  if (!list.length) return `${root}/shop`;
   const chosen = list[crypto.randomInt(0, list.length)];
-  return chosen.link || `${STORE_BASE_URL}/product/${chosen.slug}`;
+  return chosen.link || `${root}/product/${chosen.slug}`;
 };

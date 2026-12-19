@@ -66,7 +66,7 @@ const AnalyticsCapiDrip = () => {
                 }`}
               >
                 <Icon className={`h-3.5 w-3.5 ${iconColor}`} />
-                <span>{s.name || s.slug}{s.domain ? ` (${s.domain})` : ''}</span>
+                <span>{s.domain || s.name || s.slug}</span>
               </button>
             );
           })}

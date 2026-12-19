@@ -342,12 +342,12 @@ const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDid
   const value = Math.max(0, Number(order.totals?.subtotal ?? Number(order.totals?.total ?? 0) - shippingFee) || 0);
   const checkoutUrl = `${target.baseUrl}/checkout`;
 
-  if (target.key === "store") {
-    const catalog = await loadStoreCatalogProducts();
+  const catalog = await loadStoreCatalogProducts(target.slug || target.domain || target.key);
+  if (catalog.length) {
     const selectedSet = new Set(sanitizeProductDids(selectedProductDids));
     const selectedPool = selectedSet.size ? catalog.filter((p) => selectedSet.has(p.did)) : [];
     const activePool = selectedPool.length ? selectedPool : catalog;
-    const combo = buildComboCart(activePool, value, resolvedOrderNumber);
+    const combo = buildComboCart(activePool, value, resolvedOrderNumber, target.baseUrl);
     const contents = Array.isArray(combo?.contents) && combo.contents.length
       ? combo.contents
       : [{ id: "product", quantity: 1, item_price: value }];
@@ -600,7 +600,7 @@ const getStepDelayBoundsSec = (step, cfg) => {
   return { minSec: cfg.minIcToLeadSec, maxSec: cfg.maxIcToLeadSec };
 };
 
-// Dispatches the next queued buyer order (batched for shop, real-time PageView start for store)
+// Dispatches the next queued buyer order starting with real-time PageView and staggered funnel steps
 const fireNextLead = async (targetKey = "shop") => {
   const target = resolveTarget(targetKey);
   const rt = getRuntime(target.key);
@@ -630,86 +630,40 @@ const fireNextLead = async (targetKey = "shop") => {
     let lastError = "";
     let resolvedNum = orderNumber;
 
-    if (target.key === "store") {
-      if (order) {
-        try {
-          const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids, state.orderIdMap);
-          resolvedNum = parts.resolvedOrderNumber;
-          const pvEvent = buildFunnelStepEvent(target, "PageView", parts, nowSec);
-          await postLiveTargetEvents(target.key, [pvEvent], resolvedNum);
-          sentOk = true;
-        } catch (err) {
-          lastError = err.message || "PageView dispatch failed";
-        }
-      } else {
-        lastError = "Order not found";
-      }
-
-      const pendingSteps = Array.isArray(state.pendingSteps) ? [...state.pendingSteps] : [];
-      if (sentOk) {
-        const vcDelaySec = randInt(cfg.minPvToVcSec, cfg.maxPvToVcSec);
-        pendingSteps.push({
-          orderNumber,
-          step: "ViewContent",
-          fireAt: new Date(Date.now() + vcDelaySec * 1000),
-        });
-      }
-
-      const sentNow = sentOk ? new Date() : null;
-      await saveState(target.key, {
-        cursor: nextCursor,
-        failedCount: (state.failedCount || 0) + (sentOk ? 0 : 1),
-        lastSentAt: sentNow || state.lastSentAt || null,
-        lastSentOrder: sentOk ? resolvedNum : state.lastSentOrder || "",
-        lastSentEvent: sentOk ? "PageView" : state.lastSentEvent || "",
-        lastError,
-        nextLeadAt,
-        pendingSteps,
-      });
-      return;
-    }
-
     if (order) {
       try {
         const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids, state.orderIdMap);
         resolvedNum = parts.resolvedOrderNumber;
-        const icOffset = randInt(25, 75);
-        const atcOffset = icOffset + randInt(35, 110);
-        const vcOffset = atcOffset + randInt(40, 140);
-        const events = [
-          buildFunnelStepEvent(target, "ViewContent", parts, nowSec - vcOffset),
-          buildFunnelStepEvent(target, "AddToCart", parts, nowSec - atcOffset),
-          buildFunnelStepEvent(target, "InitiateCheckout", parts, nowSec - icOffset),
-          buildFunnelStepEvent(target, "Lead", parts, nowSec),
-        ];
-        await postLiveTargetEvents(target.key, events, resolvedNum);
+        const pvEvent = buildFunnelStepEvent(target, "PageView", parts, nowSec);
+        await postLiveTargetEvents(target.key, [pvEvent], resolvedNum);
         sentOk = true;
       } catch (err) {
-        lastError = err.message || "Lead dispatch failed";
+        lastError = err.message || "PageView dispatch failed";
       }
+    } else {
+      lastError = "Order not found";
     }
 
-    const pendingPurchases = Array.isArray(state.pendingPurchases) ? [...state.pendingPurchases] : [];
+    const pendingSteps = Array.isArray(state.pendingSteps) ? [...state.pendingSteps] : [];
     if (sentOk) {
-      const purchaseDelaySec = randInt(cfg.minPurchaseDelayMin * 60, cfg.maxPurchaseDelayMin * 60);
-      pendingPurchases.push({
+      const vcDelaySec = randInt(cfg.minPvToVcSec, cfg.maxPvToVcSec);
+      pendingSteps.push({
         orderNumber,
-        fireAt: new Date(Date.now() + purchaseDelaySec * 1000),
+        step: "ViewContent",
+        fireAt: new Date(Date.now() + vcDelaySec * 1000),
       });
     }
 
     const sentNow = sentOk ? new Date() : null;
     await saveState(target.key, {
       cursor: nextCursor,
-      leadsSent: (state.leadsSent || 0) + (sentOk ? 1 : 0),
       failedCount: (state.failedCount || 0) + (sentOk ? 0 : 1),
       lastSentAt: sentNow || state.lastSentAt || null,
-      lastLeadSentAt: sentNow || state.lastLeadSentAt || null,
       lastSentOrder: sentOk ? resolvedNum : state.lastSentOrder || "",
-      lastSentEvent: sentOk ? "Lead" : state.lastSentEvent || "",
+      lastSentEvent: sentOk ? "PageView" : state.lastSentEvent || "",
       lastError,
       nextLeadAt,
-      pendingPurchases,
+      pendingSteps,
     });
   } finally {
     rt.tickBusy = false;
@@ -872,10 +826,9 @@ const fireDuePurchases = async (targetKey = "shop") => {
   }
 };
 
-// Fires a single organic visitor PageView, ViewContent, or AddToCart event for PlexiviaStore
-const fireOrganicEvent = async (targetKey = "store") => {
+// Fires a single organic visitor PageView, ViewContent, or AddToCart event for a storefront drip
+const fireOrganicEvent = async (targetKey = "shop") => {
   const target = resolveTarget(targetKey);
-  if (target.key !== "store") return;
   const rt = getRuntime(target.key);
   if (rt.organicBusy) return;
   rt.organicBusy = true;
@@ -885,7 +838,7 @@ const fireOrganicEvent = async (targetKey = "store") => {
 
     const [visitors, catalog] = await Promise.all([
       loadOrganicVisitorPool(),
-      loadStoreCatalogProducts(),
+      loadStoreCatalogProducts(target.slug || target.domain || target.key),
     ]);
 
     const nowMs = Date.now();
@@ -910,7 +863,7 @@ const fireOrganicEvent = async (targetKey = "store") => {
         event_time: nowSec,
         event_id: eventId,
         action_source: "website",
-        event_source_url: pickOrganicLandingUrl(catalog) || `${target.baseUrl}/shop`,
+        event_source_url: pickOrganicLandingUrl(catalog, target.baseUrl) || `${target.baseUrl}/shop`,
         user_data: visitor,
       };
     } else if (eventType === "ViewContent") {
@@ -978,10 +931,9 @@ const fireOrganicEvent = async (targetKey = "store") => {
   }
 };
 
-// Schedules the independent organic traffic timer while a store drip is actively running
-const scheduleOrganicTimer = async (targetKey = "store") => {
+// Schedules the independent organic traffic timer while a storefront drip is actively running
+const scheduleOrganicTimer = async (targetKey = "shop") => {
   const target = resolveTarget(targetKey);
-  if (target.key !== "store") return;
   const rt = getRuntime(target.key);
   if (rt.organicTimer) {
     clearTimeout(rt.organicTimer);
@@ -1105,9 +1057,7 @@ const checkCompletionAndSchedule = async (targetKey = "shop") => {
     }, delayMs);
   }
 
-  if (target.key === "store") {
-    await scheduleOrganicTimer(target.key);
-  }
+  await scheduleOrganicTimer(target.key);
 };
 
 // Returns live status, counts, gap settings, catalog products, organic stats, and next fire timestamps
@@ -1117,7 +1067,7 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
   const [state, pixelCfg, catalogProducts] = await Promise.all([
     loadState(target.key),
     resolveTargetPixel(target.key).catch(() => ({ pixelId: "" })),
-    target.key === "store" ? loadStoreCatalogProducts() : Promise.resolve([]),
+    loadStoreCatalogProducts(target.slug || target.domain || target.key),
   ]);
   const settings = resolveSettings(state);
   const selectedProductDids = sanitizeProductDids(state?.selectedProductDids);
@@ -1250,7 +1200,7 @@ export const updateOneTimeDripSettings = async (input = {}, targetKey = "shop") 
         patch.nextLeadAt = new Date(Math.max(nowMs + 5000, baseMs + nextDelaySec * 1000));
       }
     }
-    if (target.key === "store" && hasActiveBuyerWork(state)) {
+    if (hasActiveBuyerWork(state)) {
       const currentOrgMs = state.nextOrganicAt ? new Date(state.nextOrganicAt).getTime() : 0;
       const minOrgMs = nowMs + settings.minOrganicGapSec * 1000;
       const maxOrgMs = nowMs + settings.maxOrganicGapSec * 1000;
@@ -1302,9 +1252,7 @@ export const startOneTimeDrip = async ({
     const nextLeadAt = hasMoreLeads
       ? new Date(Date.now() + randInt(resolvedSettings.minLeadGapMin * 60, resolvedSettings.maxLeadGapMin * 60) * 1000)
       : null;
-    const nextOrganicAt = target.key === "store"
-      ? new Date(Date.now() + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000)
-      : null;
+    const nextOrganicAt = new Date(Date.now() + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000);
     await saveState(target.key, {
       status: "running",
       settings: resolvedSettings,
@@ -1334,9 +1282,7 @@ export const startOneTimeDrip = async ({
 
   const queue = orders.map((o) => String(o.orderNumber));
   const orderIdMap = target.key === "store" ? buildStoreOrderIdMap(queue) : null;
-  const nextOrganicAt = target.key === "store"
-    ? new Date(Date.now() + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000)
-    : null;
+  const nextOrganicAt = new Date(Date.now() + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000);
 
   await saveState(target.key, {
     status: "running",
@@ -1367,9 +1313,7 @@ export const startOneTimeDrip = async ({
   setTimeout(() => {
     fireNextLead(target.key).catch(() => null);
   }, 500);
-  if (target.key === "store") {
-    await scheduleOrganicTimer(target.key);
-  }
+  await scheduleOrganicTimer(target.key);
 
   return getOneTimeDripStatus(target.key);
 };

@@ -124,7 +124,7 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
   );
   const normalizedTarget = target || activeSite?.slug || '';
   const cardTitle = activeSite
-    ? `${activeSite.name || activeSite.slug} One-Time Drip${activeSite.domain ? ` (${activeSite.domain})` : ''}`
+    ? `${activeSite.domain || activeSite.name || activeSite.slug} One-Time Drip`
     : 'One-Time Drip';
   const queryClient = useQueryClient();
   const [scope, setScope] = useState('');
@@ -542,7 +542,6 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
       {showSettings && (
         <DripSettingsPanel
           target={normalizedTarget}
-          mode={data?.target}
           form={form}
           settings={settings}
           onFieldChange={handleFieldChange}
