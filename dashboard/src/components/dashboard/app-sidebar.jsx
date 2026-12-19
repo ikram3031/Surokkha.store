@@ -84,7 +84,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-context"
 import { hasMenuAccess } from "@/lib/rbac"
-import { useProductCollections, isProductCollectionActive } from "@/config/productCollections"
+import { useProductCollections, isProductCollectionActive, ITEMS_COLLECTION_CONFIG } from "@/config/productCollections"
 import { useCourierProviders } from "@/hooks/use-couriers"
 
 const navItemClass = "relative h-10 gap-3 rounded-lg px-3 font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:font-medium data-active:text-primary data-active:[&>svg]:text-primary group-data-[collapsible=icon]:justify-center"
@@ -206,6 +206,10 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
   const { user, logout } = useAuth()
   const { state, setOpen, isMobile, setOpenMobile } = useSidebar()
   const { collections: productCollections } = useProductCollections()
+  const catalogCollections = React.useMemo(() => {
+    const hasItems = productCollections.some((col) => col.key === "items" || col.collection === "items")
+    return hasItems ? productCollections : [...productCollections, ITEMS_COLLECTION_CONFIG]
+  }, [productCollections])
   const { features } = clientConfig
 
   const [openMenu, setOpenMenu] = React.useState(null)
@@ -477,8 +481,9 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
           {(showProducts || showItems || isAllowed("tools.meta-catalog")) && <NavLabel>{t("nav.group_catalog", "Catalog")}</NavLabel>}
           {(showProducts || showItems) && (
             <NavGroup id="products" icon={Package} label={t("nav.products", "Products")} active={activeGroup === "products"} open={openMenu === "products"} onToggle={toggleMenu}>
-              {productCollections.filter((col) => isAllowed(col.menuKey)).map((col) => {
+              {catalogCollections.filter((col) => isAllowed(col.menuKey)).map((col) => {
                 const isActive = isProductCollectionActive(pathname, col)
+                const rowLabel = col.key === "items" ? t("nav.items_list", "Items List") : t("nav.product_list", "Product List")
                 return (
                   <SidebarMenuSubItem key={col.key} className="group/prodrow flex items-center gap-1">
                     <SidebarMenuSubButton
@@ -487,7 +492,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
                       className="relative h-9 flex-1 min-w-0 translate-x-0 rounded-lg px-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:text-primary"
                     >
                       <ListOrdered className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{t("nav.product_list", "Product List")}:</span>
+                      <span className="truncate">{rowLabel}:</span>
                       <span
                         className={cn(
                           "ml-auto shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tracking-wider uppercase",
