@@ -69,6 +69,7 @@ const GapRangeInputs = ({ target, minKey, maxKey, min, max, unit, form, onFieldC
 // Renders the drip timing and store catalog product mapping settings card
 const DripSettingsPanel = ({
   target,
+  mode,
   form,
   settings,
   onFieldChange,
@@ -103,7 +104,7 @@ const DripSettingsPanel = ({
               <CardTitle className="text-base">Drip Timing &amp; Catalog Settings</CardTitle>
             </div>
             <CardDescription>
-              Random gap ranges for buyer events{target === 'store' ? ', organic traffic, funnel steps, and catalog mapping' : ''}. Saving while running updates the next scheduled Lead immediately if outside the new range.
+              Random gap ranges for buyer events{mode === 'store' ? ', organic traffic, funnel steps, and catalog mapping' : ''}. Saving while running updates the next scheduled Lead immediately if outside the new range.
             </CardDescription>
           </div>
           {savedNotice && (
@@ -152,7 +153,7 @@ const DripSettingsPanel = ({
             </div>
           </div>
 
-          {target === 'store' && (
+          {mode === 'store' && (
             <>
               <div className="rounded-lg border border-amber-500/20 bg-amber-500/[0.03] p-4 space-y-3">
                 <div className="flex items-center gap-2">
@@ -276,7 +277,7 @@ const DripSettingsPanel = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
               Active defaults: Lead {settings?.minLeadGapMin}–{settings?.maxLeadGapMin}m · Purchase {settings?.minPurchaseDelayMin}–{settings?.maxPurchaseDelayMin}m
-              {target === 'store' && settings?.minOrganicGapSec !== undefined && (
+              {mode === 'store' && settings?.minOrganicGapSec !== undefined && (
                 <> · Organic {settings.minOrganicGapSec}–{settings.maxOrganicGapSec}s</>
               )}
             </p>

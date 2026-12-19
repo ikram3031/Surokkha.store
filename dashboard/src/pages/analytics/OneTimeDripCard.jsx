@@ -542,6 +542,7 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
       {showSettings && (
         <DripSettingsPanel
           target={normalizedTarget}
+          mode={data?.target}
           form={form}
           settings={settings}
           onFieldChange={handleFieldChange}

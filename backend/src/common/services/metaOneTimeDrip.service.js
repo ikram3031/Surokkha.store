@@ -64,11 +64,40 @@ const SETTING_RANGES = [
 
 const runtimeMap = new Map();
 
-// Normalizes a target string into either shop or store configuration
+const STOREFRONT_CACHE_TTL_MS = 30 * 1000;
+const storefrontCache = { list: [], loadedAt: 0 };
+
+// Reloads the active storefront list (slug, domain, catalog) used to map a drip target to its own site
+const refreshStorefrontCache = async () => {
+  if (Date.now() - storefrontCache.loadedAt < STOREFRONT_CACHE_TTL_MS) return;
+  if (mongoose.connection?.readyState !== 1) return;
+  const docs = await StorefrontModel.find({ status: "active" }).select("slug domain catalogCollection").lean().catch(() => null);
+  if (!Array.isArray(docs)) return;
+  storefrontCache.list = docs.map((d) => ({
+    slug: String(d.slug || "").trim().toLowerCase(),
+    domain: String(d.domain || "").trim().toLowerCase(),
+    mode: String(d.catalogCollection || "").trim().toLowerCase() === "plexi_products" ? "store" : "shop",
+  }));
+  storefrontCache.loadedAt = Date.now();
+};
+
+// Maps a storefront slug, domain, or legacy alias to its drip profile bound to that storefront's slug and domain
 const resolveTarget = (raw) => {
   const clean = String(raw || "").toLowerCase().trim();
-  if (clean === "store" || clean === "plx" || clean === "sst") return TARGETS.store;
-  return TARGETS.shop;
+  const list = storefrontCache.list;
+  const legacyMode = ["store", "plx", "sst"].includes(clean) ? "store" : clean === "shop" ? "shop" : "";
+  const match = list.find((s) => s.slug === clean || s.domain === clean)
+    || (legacyMode ? list.find((s) => s.mode === legacyMode) : null);
+  if (match) {
+    return {
+      ...TARGETS[match.mode],
+      slug: match.slug,
+      site: match.slug,
+      domain: match.domain,
+      baseUrl: `https://${match.domain}`,
+    };
+  }
+  return legacyMode === "store" ? TARGETS.store : TARGETS.shop;
 };
 
 // Returns active storefront site keys for drip order queries including legacy shop/store keys
@@ -181,6 +210,7 @@ const getDripCollection = () => mongoose.connection.db.collection(COLLECTION);
 // Loads the current one-time drip state document for a target from MongoDB
 const loadState = async (targetKey = "shop") => {
   if (mongoose.connection?.readyState !== 1) return null;
+  await refreshStorefrontCache();
   const target = resolveTarget(targetKey);
   return getDripCollection().findOne({ _id: target.stateId });
 };
@@ -396,9 +426,10 @@ const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDid
 
 // Resolves live Meta Pixel ID and Access Token dynamically from StorefrontModel for the given drip target
 const resolveTargetPixel = async (targetKey = "shop") => {
+  await refreshStorefrontCache();
   const target = resolveTarget(targetKey);
   const storefront = await StorefrontModel.findOne({
-    $or: [{ slug: targetKey }, { domain: target.domain || "" }],
+    $or: [{ slug: target.slug || targetKey }, ...(target.domain ? [{ domain: target.domain }] : [])],
     status: "active",
   })
     .select("slug domain")
@@ -1081,6 +1112,7 @@ const checkCompletionAndSchedule = async (targetKey = "shop") => {
 
 // Returns live status, counts, gap settings, catalog products, organic stats, and next fire timestamps
 export const getOneTimeDripStatus = async (targetKey = "shop") => {
+  await refreshStorefrontCache();
   const target = resolveTarget(targetKey);
   const [state, pixelCfg, catalogProducts] = await Promise.all([
     loadState(target.key),
@@ -1189,6 +1221,7 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
 
 // Updates drip timing ranges and optional selected catalog products for a target
 export const updateOneTimeDripSettings = async (input = {}, targetKey = "shop") => {
+  await refreshStorefrontCache();
   const target = resolveTarget(targetKey || input.target);
   const state = await loadState(target.key);
   const current = resolveSettings(state);
@@ -1241,6 +1274,7 @@ export const startOneTimeDrip = async ({
   settings: rawSettings,
   selectedProductDids: rawSelectedDids,
 } = {}) => {
+  await refreshStorefrontCache();
   const target = resolveTarget(rawTarget);
   const existing = await loadState(target.key);
   const resolvedSettings = rawSettings
@@ -1342,6 +1376,7 @@ export const startOneTimeDrip = async ({
 
 // Stops a currently running one-time drip and clears its scheduled timers
 export const stopOneTimeDrip = async (targetKey = "shop") => {
+  await refreshStorefrontCache();
   const target = resolveTarget(targetKey);
   clearTimers(target.key);
   const state = await loadState(target.key);
