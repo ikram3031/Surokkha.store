@@ -54,6 +54,7 @@ const DashboardPage = () => {
           trend={stats?.trends?.sales ?? '0.0'}
           trendDirection={getTrendDirection(stats?.trends?.sales)}
           subtext={trendText}
+          iconClassName="text-emerald-400"
         />
         <KpiCard
           title={t('overview.delivered_orders', 'Total Completed Orders')}
@@ -62,6 +63,7 @@ const DashboardPage = () => {
           trend={stats?.trends?.orders ?? '0.0'}
           trendDirection={getTrendDirection(stats?.trends?.orders)}
           subtext={trendText}
+          iconClassName="text-sky-400"
         />
         <KpiCard
           title={t('overview.avg_order_value', 'Average Order Value')}
@@ -70,6 +72,7 @@ const DashboardPage = () => {
           trend={stats?.trends?.aov ?? '0.0'}
           trendDirection={getTrendDirection(stats?.trends?.aov)}
           subtext={trendText}
+          iconClassName="text-amber-400"
         />
         <KpiCard
           title={t('nav.customer_list', 'Total Members')}
@@ -78,6 +81,7 @@ const DashboardPage = () => {
           trend={stats?.trends?.members ?? '0.0'}
           trendDirection={getTrendDirection(stats?.trends?.members)}
           subtext={trendText}
+          iconClassName="text-violet-400"
         />
       </div>
       
