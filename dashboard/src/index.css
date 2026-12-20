@@ -77,7 +77,7 @@
   --secondary: #182E33;
   --secondary-foreground: #F5F7F7;
   --muted: #222222;
-  --muted-foreground: #888888;
+  --muted-foreground: #b8b8c0;
   --accent: #333333;
   --accent-foreground: #c1c1c1;
   --destructive: #ef4444;
@@ -321,5 +321,5 @@ input[type="number"] {
   --sidebar-accent-foreground: var(--primary);
   --background: #0a0a0a;
   --border: #1f1f1f;
-  --muted-foreground: #a3a3a3;
+  --muted-foreground: #bdbdc4;
 }

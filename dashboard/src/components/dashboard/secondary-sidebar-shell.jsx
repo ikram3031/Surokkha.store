@@ -203,9 +203,11 @@ export const SecondaryMobileStrip = ({ items = [], action = null }) => (
           to={item.to}
           className={cn(
             'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors',
-            item.active
-              ? 'bg-primary text-primary-foreground border-primary'
-              : 'bg-muted/50 text-muted-foreground border-border hover:text-foreground'
+            item.danger
+              ? 'bg-destructive/15 text-destructive border-destructive/30 hover:bg-destructive/25'
+              : item.active
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-muted/50 text-muted-foreground border-border hover:text-foreground'
           )}
         >
           {item.dotTone && (

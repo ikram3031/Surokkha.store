@@ -217,14 +217,9 @@ const ProductListView = ({
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <PageHeader
-        className="flex-row items-center justify-between gap-3"
+        className="flex-row items-center justify-between gap-3 pb-2.5"
         title={resolvedTitle}
         badge={titleBadge}
-        description={
-          <span className="font-mono text-xs text-muted-foreground">
-            {activeCollection.domain} · collection: {activeCollection.collection}
-          </span>
-        }
         actions={
           !isReadOnly && (
             <Link

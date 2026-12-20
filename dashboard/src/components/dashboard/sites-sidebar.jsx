@@ -235,6 +235,7 @@ export const SitesMobileStrip = () => {
         label: 'Sites',
         icon: ArrowLeft,
         active: false,
+        danger: true,
       },
       ...SITE_SECTIONS.map((section) => ({
         to: `/sites/${activeSlug}?tab=${section.key}`,

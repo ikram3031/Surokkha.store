@@ -19,7 +19,7 @@ const BackButton = ({ back }) =>
 export const PageHeader = ({ back, icon, title, badge, description, actions, children, className }) => {
   const right = actions ?? children;
   return (
-    <div className={cn('flex items-start justify-between gap-3 border-b border-border pb-4 sm:items-center', className)}>
+    <div className={cn('mt-0 pt-0 flex items-start justify-between gap-3 border-b border-border pb-3 sm:items-center', className)}>
       <div className="flex min-w-0 flex-1 items-center gap-3">
         {back && <BackButton back={back} />}
         {icon && (
