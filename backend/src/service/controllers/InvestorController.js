@@ -176,7 +176,7 @@ export const createInvestor = async (req, res, next) => {
       type: type === "existing_user" ? "existing_user" : "manual",
       userId: resolvedUserId,
       notes: notes?.trim() || "",
-      status: status === "inactive" ? "inactive" : "active",
+      status: String(status || "").trim().toLowerCase() === "inactive" ? "inactive" : "active",
       createdBy: req.user?.userId || null,
     };
 
@@ -232,7 +232,7 @@ export const updateInvestor = async (req, res, next) => {
     }
 
     if (payload.status !== undefined) {
-      allowedUpdates.status = payload.status === "inactive" ? "inactive" : "active";
+      allowedUpdates.status = String(payload.status || "").trim().toLowerCase() === "inactive" ? "inactive" : "active";
     }
 
     allowedUpdates.updatedBy = req.user?.userId || null;
