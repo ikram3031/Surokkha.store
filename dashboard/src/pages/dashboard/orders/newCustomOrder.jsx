@@ -67,7 +67,7 @@ import {
 import { SendOrderInvoiceModal } from "@/components/dashboard/orders/SendOrderInvoiceModal";
 import { useSitesData } from "@/pages/sites/useSitesData";
 import { CartPriceInput, CustomItemCard } from "@/components/orders/CartLineEditors";
-import { shareInvoiceOnWhatsApp } from "@/utils/invoiceImage";
+import { shareInvoiceOnWhatsApp, completePendingWhatsAppShare } from "@/utils/invoiceImage";
 import { PageHeader } from '@/components/ui/page-header';
 
 // Modal dialog for selecting product variation & quantity
@@ -1041,8 +1041,20 @@ const NewCustomOrderPage = () => {
   };
 
   const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
+  const [pendingWhatsAppShare, setPendingWhatsAppShare] = useState(null);
+
+  const triggerPendingWhatsAppShare = async (payload) => {
+    setPendingWhatsAppShare(null);
+    const status = await completePendingWhatsAppShare(payload);
+    if (status === "downloaded") toast.success("Invoice image downloaded — attach it in the WhatsApp chat.");
+  };
+
   const handleSendWhatsApp = async () => {
     if (!completedOrder || sendingWhatsApp) return;
+    if (pendingWhatsAppShare) {
+      await triggerPendingWhatsAppShare(pendingWhatsAppShare);
+      return;
+    }
     const apiBase = (baseURL || getApiBaseUrl() || 'https://admin.plexivia.online').replace(/\/$/, '');
     const orderIdentifier = completedOrder?.order?._id || completedOrder?.order?.id || completedOrder?.order?.did || completedOrder?.orderNumber;
     setSendingWhatsApp(true);
@@ -1053,7 +1065,18 @@ const NewCustomOrderPage = () => {
         orderNumber: completedOrder.orderNumber,
         message: `Invoice for order #${completedOrder.orderNumber}`,
       });
-      if (result === "downloaded") toast.success("Invoice image downloaded — attach it in the WhatsApp chat.");
+      if (result?.status === "needs_gesture") {
+        setPendingWhatsAppShare(result);
+        toast.info("Invoice ready — tap to share on WhatsApp", {
+          duration: 15000,
+          action: {
+            label: "Share on WhatsApp",
+            onClick: () => triggerPendingWhatsAppShare(result),
+          },
+        });
+      } else if (result?.status === "downloaded") {
+        toast.success("Invoice image downloaded — attach it in the WhatsApp chat.");
+      }
     } catch (err) {
       toast.error(err?.message || "Could not create invoice image.");
     } finally {
@@ -1062,6 +1085,7 @@ const NewCustomOrderPage = () => {
   };
 
   const closeCompletedDialog = () => {
+    setPendingWhatsAppShare(null);
     setCompletedOrder(null);
     setCart([]);
     setSelectedCustomer(null);
@@ -2466,7 +2490,7 @@ const NewCustomOrderPage = () => {
                   onClick={handleSendWhatsApp}
                 >
                   {sendingWhatsApp ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="h-3.5 w-3.5 text-primary" />}
-                  Send via WhatsApp (Invoice Image)
+                  {pendingWhatsAppShare ? "Invoice Ready — Tap to Share on WhatsApp" : "Send via WhatsApp (Invoice Image)"}
                 </Button>
                 <Button
                   variant="default"

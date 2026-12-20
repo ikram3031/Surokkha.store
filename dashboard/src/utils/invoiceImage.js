@@ -89,17 +89,24 @@ export function toWhatsAppNumber(phone) {
   return digits;
 }
 
-/**
- * Shares the invoice image to WhatsApp. On devices with the Web Share API
- * (phones, some desktops) the image is attached directly; otherwise the PNG
- * is downloaded and the customer's WhatsApp chat is opened so it can be
- * attached.
- */
-export async function shareInvoiceOnWhatsApp({ invoiceUrl, phone, orderNumber, message }) {
-  const blob = await captureInvoiceImage(invoiceUrl);
-  const fileName = `Invoice_${orderNumber || "order"}.png`;
-  const file = new File([blob], fileName, { type: "image/png" });
+// Downloads the invoice image and opens the WhatsApp chat URL with a mobile fallback
+const downloadAndOpenWhatsApp = ({ file, waUrl }) => {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 
+  const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
+  if (!popup) window.location.href = waUrl;
+  return "downloaded";
+};
+
+// Completes a pending WhatsApp share on a fresh user gesture without awaiting image capture
+export const completePendingWhatsAppShare = async ({ file, message, waUrl }) => {
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], text: message });
@@ -108,18 +115,29 @@ export async function shareInvoiceOnWhatsApp({ invoiceUrl, phone, orderNumber, m
       if (err?.name === "AbortError") return "cancelled";
     }
   }
+  return downloadAndOpenWhatsApp({ file, waUrl });
+};
 
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-
+// Captures the invoice image and shares it to WhatsApp or returns a pending payload if the mobile gesture expired
+export const shareInvoiceOnWhatsApp = async ({ invoiceUrl, phone, orderNumber, message }) => {
+  const blob = await captureInvoiceImage(invoiceUrl);
+  const fileName = `Invoice_${orderNumber || "order"}.png`;
+  const file = new File([blob], fileName, { type: "image/png" });
   const number = toWhatsAppNumber(phone);
   const waUrl = `https://wa.me/${number}?text=${encodeURIComponent(message || "")}`;
-  window.open(waUrl, "_blank", "noopener,noreferrer");
-  return "downloaded";
-}
+
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], text: message });
+      return { status: "shared" };
+    } catch (err) {
+      if (err?.name === "AbortError") return { status: "cancelled" };
+      if (err?.name === "NotAllowedError") {
+        return { status: "needs_gesture", file, message, waUrl };
+      }
+    }
+  }
+
+  downloadAndOpenWhatsApp({ file, waUrl });
+  return { status: "downloaded" };
+};
