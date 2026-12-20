@@ -19,6 +19,9 @@ import {
   QrCode,
   UserPlus,
   ImagePlus,
+  Paperclip,
+  Share2,
+  FileText,
   Globe,
   ShoppingBag,
 } from 'lucide-react';
@@ -28,6 +31,8 @@ import { Badge } from '@/components/ui/badge';
 import { apiClient, getApiBaseUrl } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { toast } from 'sonner';
+import { captureInvoiceImage } from '@/utils/invoiceImage';
+import { WhatsAppShareModal, WhatsAppProductPreviewCard } from './WhatsAppSharePopover';
 
 const TAG_STYLES = {
   'New Order': 'bg-blue-500/20 text-blue-400 border-blue-500/30',
@@ -264,7 +269,11 @@ const WhatsappInbox = () => {
     return () => clearTimeout(timer);
   }, [newChatOpen, contactQuery, fetchContacts]);
 
-  // Clears any staged image attachment and revokes its preview object URL
+  const [pendingProduct, setPendingProduct] = useState(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [busyShareOrderId, setBusyShareOrderId] = useState(null);
+
+  // Clears any staged image or PDF attachment and revokes its preview object URL
   const clearPendingImage = useCallback(() => {
     setPendingImage((prev) => {
       if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
@@ -273,21 +282,25 @@ const WhatsappInbox = () => {
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
 
-  // Handles selecting an image file to attach to the next outgoing message
+  // Handles selecting an image or PDF file to attach to the next outgoing message
   const handleImagePick = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+    const isImage = file.type.startsWith('image/');
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+    if (!isImage && !isPdf) {
+      toast.error('Please select an image or PDF file');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('Image must be under 10 MB');
+    const maxBytes = isPdf ? 15 * 1024 * 1024 : 10 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      toast.error(isPdf ? 'PDF must be under 15 MB' : 'Image must be under 10 MB');
       return;
     }
+    setPendingProduct(null);
     setPendingImage((prev) => {
       if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-      return { file, previewUrl: URL.createObjectURL(file) };
+      return { file, previewUrl: isImage ? URL.createObjectURL(file) : '', isPdf };
     });
   };
 
@@ -456,27 +469,188 @@ const WhatsappInbox = () => {
     }
   };
 
-  // Sends a plain-text or image message to the active chat
+  // Wraps a captured PNG blob into a clean single-page PDF file for WhatsApp document delivery
+  const imageBlobToPdfFile = async (pngBlob, fileName) => {
+    const imgUrl = URL.createObjectURL(pngBlob);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = imgUrl;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth || img.width;
+      canvas.height = img.naturalHeight || img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+      const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const binStr = atob(jpegDataUrl.split(',')[1]);
+      const imgBytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i += 1) imgBytes[i] = binStr.charCodeAt(i);
+      const pageW = 595.28;
+      const pageH = Math.max(400, (canvas.height / canvas.width) * pageW);
+      const encoder = new TextEncoder();
+      const chunks = [];
+      let offset = 0;
+      const offsets = [];
+      const pushStr = (s) => {
+        const b = encoder.encode(s);
+        chunks.push(b);
+        offset += b.length;
+      };
+      const pushBytes = (b) => {
+        chunks.push(b);
+        offset += b.length;
+      };
+      pushStr('%PDF-1.4\n');
+      offsets.push(offset);
+      pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+      offsets.push(offset);
+      pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+      offsets.push(offset);
+      pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+      offsets.push(offset);
+      pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
+      pushBytes(imgBytes);
+      pushStr('\nendstream\nendobj\n');
+      const contentStream = `q\n${pageW.toFixed(2)} 0 0 ${pageH.toFixed(2)} 0 0 cm\n/Im0 Do\nQ\n`;
+      offsets.push(offset);
+      pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+      const xrefOffset = offset;
+      pushStr(`xref\n0 ${offsets.length + 1}\n0000000000 65535 f \n`);
+      for (const off of offsets) {
+        pushStr(`${String(off).padStart(10, '0')} 00000 n \n`);
+      }
+      pushStr(`trailer\n<< /Size ${offsets.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+      return new File(chunks, fileName, { type: 'application/pdf' });
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+  };
+
+  // Sends an order invoice PNG directly to the active WhatsApp chat
+  const handleShareInvoiceImage = async (order) => {
+    if (!selectedJid || !order) return;
+    const orderId = order._id || order.id || order.orderNumber;
+    setBusyShareOrderId(orderId);
+    try {
+      const apiBase = (getApiBaseUrl() || '').replace(/\/$/, '');
+      const blob = await captureInvoiceImage(`${apiBase}/api/v1/orders/${orderId}/invoice`);
+      const file = new File([blob], `Invoice_${order.orderNumber || 'order'}.png`, { type: 'image/png' });
+      const formData = new FormData();
+      formData.append('jidOrPhone', selectedJid);
+      formData.append('image', file);
+      formData.append('caption', `Invoice for order #${order.orderNumber || ''}`);
+      await apiClient.post('/api/v2/whatsapp/send-image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success(`Invoice image sent for #${order.orderNumber || ''}`);
+      setShareModalOpen(false);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to send invoice image');
+    } finally {
+      setBusyShareOrderId(null);
+    }
+  };
+
+  // Sends an order invoice PDF document directly to the active WhatsApp chat
+  const handleShareInvoicePdf = async (order) => {
+    if (!selectedJid || !order) return;
+    const orderId = order._id || order.id || order.orderNumber;
+    setBusyShareOrderId(orderId);
+    try {
+      const apiBase = (getApiBaseUrl() || '').replace(/\/$/, '');
+      const pngBlob = await captureInvoiceImage(`${apiBase}/api/v1/orders/${orderId}/invoice`);
+      const pdfName = `Invoice_${order.orderNumber || 'order'}.pdf`;
+      const pdfFile = await imageBlobToPdfFile(pngBlob, pdfName);
+      const formData = new FormData();
+      formData.append('jidOrPhone', selectedJid);
+      formData.append('document', pdfFile);
+      formData.append('fileName', pdfName);
+      formData.append('caption', `Invoice PDF for order #${order.orderNumber || ''}`);
+      await apiClient.post('/api/v2/whatsapp/send-document', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success(`Invoice PDF sent for #${order.orderNumber || ''}`);
+      setShareModalOpen(false);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to send invoice PDF');
+    } finally {
+      setBusyShareOrderId(null);
+    }
+  };
+
+  // Stages a selected product into the horizontal preview card above the composer
+  const handleSelectShareProduct = (product, collection) => {
+    clearPendingImage();
+    setPendingProduct({ product, collection });
+  };
+
+  // Sends a plain-text, image, PDF document, or product preview message to the active chat
   const handleSend = async (e) => {
     e.preventDefault();
     const text = draft.trim();
-    if (!selectedJid || (!text && !pendingImage) || sending) return;
+    if (!selectedJid || (!text && !pendingImage && !pendingProduct) || sending) return;
 
     setSending(true);
     try {
       if (pendingImage?.file) {
         const formData = new FormData();
         formData.append('jidOrPhone', selectedJid);
-        formData.append('image', pendingImage.file);
+        if (pendingImage.isPdf) {
+          formData.append('document', pendingImage.file);
+          formData.append('fileName', pendingImage.file.name || 'document.pdf');
+        } else {
+          formData.append('image', pendingImage.file);
+        }
         if (text) formData.append('caption', text);
         if (replyTo) {
           formData.append('quotedBody', replyTo.body || '');
           formData.append('quotedSender', replyTo.direction === 'out' ? 'You' : activeName);
         }
-        await apiClient.post('/api/v2/whatsapp/send-image', formData, {
+        const endpoint = pendingImage.isPdf ? '/api/v2/whatsapp/send-document' : '/api/v2/whatsapp/send-image';
+        await apiClient.post(endpoint, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
         clearPendingImage();
+      } else if (pendingProduct?.product) {
+        const { product } = pendingProduct;
+        const hasOffer = product.offerPrice != null && Number(product.offerPrice) > 0 && Number(product.offerPrice) < Number(product.price);
+        const priceLine = hasOffer
+          ? `Price: ৳${Number(product.offerPrice).toLocaleString()} (Regular: ~৳${Number(product.price).toLocaleString()}~)`
+          : `Price: ৳${Number(product.price || 0).toLocaleString()}`;
+        const caption = [product.name, priceLine, text].filter(Boolean).join('\n');
+        let sentWithImage = false;
+        if (product.image) {
+          try {
+            const imgRes = await fetch(product.image);
+            if (imgRes.ok) {
+              const imgBlob = await imgRes.blob();
+              const ext = (imgBlob.type || 'image/jpeg').split('/')[1] || 'jpg';
+              const imgFile = new File([imgBlob], `product.${ext}`, { type: imgBlob.type || 'image/jpeg' });
+              const formData = new FormData();
+              formData.append('jidOrPhone', selectedJid);
+              formData.append('image', imgFile);
+              formData.append('caption', caption);
+              await apiClient.post('/api/v2/whatsapp/send-image', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+              });
+              sentWithImage = true;
+            }
+          } catch (_) {
+            sentWithImage = false;
+          }
+        }
+        if (!sentWithImage) {
+          await apiClient.post('/api/v2/whatsapp/send', {
+            jidOrPhone: selectedJid,
+            text: caption,
+          });
+        }
+        setPendingProduct(null);
       } else {
         await apiClient.post('/api/v2/whatsapp/send', {
           jidOrPhone: selectedJid,
@@ -822,9 +996,14 @@ const WhatsappInbox = () => {
                               </span>
                             )}
                           </div>
-                          {Array.isArray(chat.tags) && chat.tags.length > 0 && (
+                          {(chat.isCustomer || (Array.isArray(chat.tags) && chat.tags.length > 0)) && (
                             <div className="flex items-center gap-1 flex-wrap mt-1.5">
-                              {chat.tags.map((tagName) => (
+                              {chat.isCustomer && (
+                                <span className="text-[9px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded border bg-emerald-500/15 text-emerald-500 border-emerald-500/30">
+                                  Customer{chat.orderCount > 1 ? ` · ${chat.orderCount}` : ''}
+                                </span>
+                              )}
+                              {(chat.tags || []).map((tagName) => (
                                 <span
                                   key={tagName}
                                   className={`text-[9px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded border ${
@@ -1123,24 +1302,42 @@ const WhatsappInbox = () => {
                 </div>
               )}
 
+              {pendingProduct?.product && (
+                <div className="px-4 py-2 border-t bg-muted/40">
+                  <WhatsAppProductPreviewCard
+                    product={pendingProduct.product}
+                    collection={pendingProduct.collection}
+                    onRemove={() => setPendingProduct(null)}
+                  />
+                </div>
+              )}
+
               {pendingImage && (
                 <div className="px-4 py-2 border-t bg-muted/40 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={pendingImage.previewUrl}
-                      alt="Attachment preview"
-                      className="h-12 w-12 rounded-md object-cover border shrink-0"
-                    />
+                    {pendingImage.isPdf ? (
+                      <div className="h-12 w-12 rounded-md border bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                        <FileText className="h-6 w-6" />
+                      </div>
+                    ) : (
+                      <img
+                        src={pendingImage.previewUrl}
+                        alt="Attachment preview"
+                        className="h-12 w-12 rounded-md object-cover border shrink-0"
+                      />
+                    )}
                     <div className="min-w-0">
                       <p className="text-xs font-medium truncate">{pendingImage.file.name}</p>
-                      <p className="text-[11px] text-muted-foreground">Add an optional caption below and send</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {pendingImage.isPdf ? 'PDF document · Add an optional caption and send' : 'Add an optional caption below and send'}
+                      </p>
                     </div>
                   </div>
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="h-7 w-7 shrink-0"
+                    className="h-7 w-7 shrink-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                     onClick={clearPendingImage}
                   >
                     <X className="h-3.5 w-3.5" />
@@ -1148,11 +1345,11 @@ const WhatsappInbox = () => {
                 </div>
               )}
 
-              <form onSubmit={handleSend} className="p-2.5 sm:p-3 border-t bg-muted/20 flex gap-2 items-center">
+              <form onSubmit={handleSend} className="p-2.5 sm:p-3 border-t bg-muted/20 flex gap-1.5 sm:gap-2 items-center">
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
                   className="hidden"
                   onChange={handleImagePick}
                 />
@@ -1163,16 +1360,27 @@ const WhatsappInbox = () => {
                   disabled={sending || waStatus.status !== 'connected'}
                   onClick={() => fileInputRef.current?.click()}
                   className="h-10 w-10 rounded-full text-muted-foreground hover:text-[#00a884] shrink-0"
-                  title="Attach image"
+                  title="Upload Image or PDF"
                 >
-                  <ImagePlus className="h-5 w-5" />
+                  <Paperclip className="h-5 w-5" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  disabled={sending || waStatus.status !== 'connected'}
+                  onClick={() => setShareModalOpen(true)}
+                  className="h-10 w-10 rounded-full text-muted-foreground hover:text-[#00a884] shrink-0"
+                  title="Share Order Invoice or Product"
+                >
+                  <Share2 className="h-5 w-5" />
                 </Button>
                 <Input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
                     waStatus.status === 'connected'
-                      ? pendingImage
+                      ? pendingImage || pendingProduct
                         ? 'Add a caption (optional)...'
                         : 'Type a message...'
                       : 'Connect WhatsApp QR to send messages'
@@ -1183,12 +1391,21 @@ const WhatsappInbox = () => {
                 <Button
                   type="submit"
                   size="icon"
-                  disabled={sending || (!draft.trim() && !pendingImage) || waStatus.status !== 'connected'}
+                  disabled={sending || (!draft.trim() && !pendingImage && !pendingProduct) || waStatus.status !== 'connected'}
                   className="h-10 w-10 rounded-full bg-[#00a884] hover:bg-[#008f72] text-white shrink-0"
                 >
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
               </form>
+              <WhatsAppShareModal
+                open={shareModalOpen}
+                onOpenChange={setShareModalOpen}
+                activeChat={activeChat}
+                onShareInvoiceImage={handleShareInvoiceImage}
+                onShareInvoicePdf={handleShareInvoicePdf}
+                onSelectProduct={handleSelectShareProduct}
+                busyOrderId={busyShareOrderId}
+              />
             </>
           )}
         </div>

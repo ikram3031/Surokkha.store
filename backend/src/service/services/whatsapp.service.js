@@ -26,6 +26,7 @@ const MIME_TO_EXT = {
   "image/png": "png",
   "image/webp": "webp",
   "image/gif": "gif",
+  "application/pdf": "pdf",
 };
 const baileysLogger = pino({ level: "silent" });
 
@@ -762,4 +763,59 @@ export const sendWhatsAppImage = async ({
   });
 
   return { jid, messageId, mediaUrl: saved.mediaUrl };
+};
+
+// Sends a document WhatsApp message, stores it in uploads/inbox/<YY><MM>, and persists it
+export const sendWhatsAppDocument = async ({
+  jidOrPhone,
+  buffer,
+  mimeType = "application/pdf",
+  fileName = "document.pdf",
+  caption = "",
+  senderName,
+  pushName = "",
+  quotedBody = "",
+  quotedSender = "",
+}) => {
+  if (!sock || connectionStatus !== "connected") {
+    const err = new Error("WhatsApp is not connected. Pair a session first.");
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const jid = normalizeWhatsAppJid(jidOrPhone);
+  if (!jid) {
+    const err = new Error("Invalid recipient phone number or JID.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const saved = await saveInboxImageBuffer(buffer, mimeType);
+  const cleanCaption = String(caption || "").trim();
+  const cleanFileName = String(fileName || "document.pdf").trim() || "document.pdf";
+  const sent = await sock.sendMessage(jid, {
+    document: buffer,
+    mimetype: saved.mediaMime || "application/pdf",
+    fileName: cleanFileName,
+    ...(cleanCaption ? { caption: cleanCaption } : {}),
+  });
+  const messageId = sent?.key?.id || `out-doc-${Date.now()}`;
+
+  await persistMessage({
+    jid,
+    messageId,
+    direction: "out",
+    body: cleanCaption || `[Document] ${cleanFileName}`,
+    pushName,
+    senderName: senderName || "Staff",
+    messageType: "document",
+    mediaUrl: saved.mediaUrl,
+    mediaMime: saved.mediaMime,
+    status: "sent",
+    quotedBody,
+    quotedSender,
+    timestamp: Date.now(),
+  });
+
+  return { jid, messageId, mediaUrl: saved.mediaUrl, fileName: cleanFileName };
 };

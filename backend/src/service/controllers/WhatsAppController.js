@@ -8,12 +8,20 @@ import {
   fetchWhatsAppAvatar,
   getWhatsAppStatus,
   normalizeWhatsAppJid,
+  sendWhatsAppDocument,
   sendWhatsAppImage,
   sendWhatsAppText,
   startWhatsAppSession,
 } from "../services/whatsapp.service.js";
 
 const DEFAULT_TAGS = ["New Customer", "New Order", "Paid", "Follow Up"];
+
+// Extracts the canonical last 10 BD phone digits for cross-format matching
+const normalizeBdPhoneKey = (raw) => {
+  const digits = String(raw || "").split("@")[0].split(":")[0].replace(/\D/g, "");
+  if (digits.length < 10) return "";
+  return digits.slice(-10);
+};
 
 // Builds common Bangladeshi phone format variants for reliable customer and order matching
 const buildPhoneVariants = (raw) => {
@@ -161,10 +169,66 @@ export const listChats = async (req, res, next) => {
     const usedTags = usedTagDocs.map((d) => d._id).filter(Boolean);
     const availableTags = Array.from(new Set([...DEFAULT_TAGS, ...usedTags]));
 
+    const allVariantsSet = new Set();
+    for (const chat of chats) {
+      for (const variant of buildPhoneVariants(chat.phone || chat.jid)) {
+        allVariantsSet.add(variant);
+      }
+    }
+
+    const orderStatsByKey = new Map();
+    const allVariants = Array.from(allVariantsSet);
+    if (allVariants.length > 0) {
+      const matchedOrders = await OrderModel.find({
+        active: { $ne: false },
+        $or: [
+          { "billingInfo.phone": { $in: allVariants } },
+          { "shippingInfo.phone": { $in: allVariants } },
+          { "customer.phone": { $in: allVariants } },
+        ],
+      })
+        .select("billingInfo.phone billingInfo.fullName shippingInfo.phone shippingInfo.fullName customer.phone customer.name createdAt")
+        .sort({ createdAt: -1 })
+        .lean();
+
+      for (const order of matchedOrders) {
+        const orderKeys = new Set(
+          [
+            normalizeBdPhoneKey(order.billingInfo?.phone),
+            normalizeBdPhoneKey(order.shippingInfo?.phone),
+            normalizeBdPhoneKey(order.customer?.phone),
+          ].filter(Boolean)
+        );
+        const orderName = String(
+          order.billingInfo?.fullName || order.shippingInfo?.fullName || order.customer?.name || ""
+        ).trim();
+
+        for (const key of orderKeys) {
+          const prev = orderStatsByKey.get(key) || { orderCount: 0, customerName: "" };
+          orderStatsByKey.set(key, {
+            orderCount: prev.orderCount + 1,
+            customerName: prev.customerName || orderName,
+          });
+        }
+      }
+    }
+
+    const enrichedChats = chats.map((chat) => {
+      const key = normalizeBdPhoneKey(chat.phone || chat.jid);
+      const stats = key ? orderStatsByKey.get(key) : null;
+      const orderCount = stats?.orderCount || 0;
+      return {
+        ...chat,
+        isCustomer: Boolean(orderCount > 0),
+        orderCount,
+        customerName: stats?.customerName || "",
+      };
+    });
+
     return res.json({
       status: "success",
       data: {
-        chats,
+        chats: enrichedChats,
         unreadTotal: unreadTotal[0]?.total || 0,
         availableTags,
       },
@@ -318,6 +382,44 @@ export const getChatMessages = async (req, res, next) => {
   }
 };
 
+// Returns the 10 most recent orders matching the phone number in a WhatsApp chat JID
+export const getChatOrders = async (req, res, next) => {
+  try {
+    const jid = normalizeWhatsAppJid(decodeURIComponent(req.params.jid || ""));
+    if (!jid) {
+      return res.status(400).json({ status: "error", message: "Invalid chat JID." });
+    }
+
+    const variants = buildPhoneVariants(jid);
+    if (variants.length === 0) {
+      return res.json({ status: "success", data: { jid, orders: [] } });
+    }
+
+    const orders = await OrderModel.find({
+      active: { $ne: false },
+      $or: [
+        { "billingInfo.phone": { $in: variants } },
+        { "shippingInfo.phone": { $in: variants } },
+        { "customer.phone": { $in: variants } },
+      ],
+    })
+      .select("_id orderNumber status orderStatus totals createdAt billingInfo shippingInfo")
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .lean();
+
+    return res.json({
+      status: "success",
+      data: {
+        jid,
+        orders,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 // Validates and sends a plain-text WhatsApp message to a customer
 export const sendMessage = async (req, res, next) => {
   try {
@@ -386,6 +488,53 @@ export const sendImage = async (req, res, next) => {
       jidOrPhone,
       buffer: req.file.buffer,
       mimeType: req.file.mimetype || "image/jpeg",
+      caption,
+      senderName,
+      pushName: customerName,
+      quotedBody: String(req.body?.quotedBody || "").trim().slice(0, 500),
+      quotedSender: String(req.body?.quotedSender || "").trim().slice(0, 120),
+    });
+
+    return res.json({ status: "success", data: result });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ status: "error", message: err.message });
+    }
+    return next(err);
+  }
+};
+
+// Validates and sends a PDF or image document attachment with optional caption to a customer
+export const sendDocument = async (req, res, next) => {
+  try {
+    const jidOrPhone = String(req.body?.jidOrPhone || "").trim();
+    const caption = String(req.body?.caption || "").trim().slice(0, 1024);
+    if (!jidOrPhone || !req.file?.buffer) {
+      return res.status(400).json({
+        status: "error",
+        message: "Recipient and document file are required.",
+      });
+    }
+
+    const senderName = req.user?.name || req.user?.email || "Staff";
+    const variants = buildPhoneVariants(jidOrPhone);
+    const customer = variants.length
+      ? await CustomerModel.findOne({ phone: { $in: variants } })
+          .select("firstName lastName")
+          .lean()
+      : null;
+    const customerName = customer
+      ? `${customer.firstName || ""} ${customer.lastName || ""}`.trim()
+      : "";
+    const fileName = String(req.body?.fileName || req.file.originalname || "document.pdf")
+      .trim()
+      .slice(0, 180);
+
+    const result = await sendWhatsAppDocument({
+      jidOrPhone,
+      buffer: req.file.buffer,
+      mimeType: req.file.mimetype || "application/pdf",
+      fileName,
       caption,
       senderName,
       pushName: customerName,

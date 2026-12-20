@@ -6,9 +6,11 @@ import {
   connectSession,
   disconnectSession,
   getChatMessages,
+  getChatOrders,
   getStatus,
   listChats,
   searchContacts,
+  sendDocument,
   sendImage,
   sendMessage,
   updateChatTags,
@@ -17,6 +19,7 @@ import {
 const router = Router();
 
 const ALLOWED_IMAGE_MIMES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"]);
+const ALLOWED_DOCUMENT_MIMES = new Set(["application/pdf", ...ALLOWED_IMAGE_MIMES]);
 
 const inboxImageUpload = multer({
   storage: multer.memoryStorage(),
@@ -26,6 +29,18 @@ const inboxImageUpload = multer({
       cb(null, true);
     } else {
       cb(new Error("Only JPEG, PNG, WEBP, or GIF images are allowed."));
+    }
+  },
+});
+
+const inboxDocumentUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_DOCUMENT_MIMES.has(String(file.mimetype || "").toLowerCase())) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only PDF or image files are allowed."));
     }
   },
 });
@@ -57,8 +72,10 @@ router.post("/disconnect", authorizeRoles(ADMINS), disconnectSession);
 router.get("/chats", authorizeRoles(MANAGERS), listChats);
 router.get("/contacts", authorizeRoles(MANAGERS), searchContacts);
 router.get("/chats/:jid/messages", authorizeRoles(MANAGERS), getChatMessages);
+router.get("/chats/:jid/orders", authorizeRoles(MANAGERS), getChatOrders);
 router.patch("/chats/:jid/tags", authorizeRoles(MANAGERS), updateChatTags);
 router.post("/send", authorizeRoles(MANAGERS), sendLimiter, sendMessage);
 router.post("/send-image", authorizeRoles(MANAGERS), sendLimiter, inboxImageUpload.single("image"), sendImage);
+router.post("/send-document", authorizeRoles(MANAGERS), sendLimiter, inboxDocumentUpload.single("document"), sendDocument);
 
 export default router;

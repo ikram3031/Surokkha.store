@@ -334,33 +334,8 @@ const SiteDetailPage = () => {
       <div className="sticky top-0 z-20 bg-card/95 backdrop-blur-md border-b border-border/70">
         <div className="page-container px-4 sm:px-6 pt-4">
           <PageHeader
-            back="/sites"
             title={form.name || currentSite.name}
             className="border-b-0 pb-4"
-            badge={
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    'text-xs font-semibold',
-                    isLive
-                      ? 'bg-success/10 text-success border-success/30'
-                      : 'bg-warning/10 text-warning border-warning/35'
-                  )}
-                >
-                  {isLive ? 'Active' : 'Draft'}
-                </Badge>
-                <a
-                  href={`https://${form.domain || currentSite.domain}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted/35 border border-border/70 text-xs font-mono text-primary hover:border-primary/60 transition-colors"
-                >
-                  <span>{form.domain || currentSite.domain}</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-            }
             description={
               <span className="font-mono text-xs">
                 <span className="text-foreground font-sans font-medium">{activeSection.label}</span>
@@ -1023,77 +998,6 @@ const SiteDetailPage = () => {
 
         {activeTab === 'pixels' && (
           <div className="space-y-5">
-            <div
-              className={cn(
-                'rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4',
-                !form.pixel.enabled
-                  ? 'border-border/70 bg-muted/35'
-                  : hasTestCode
-                    ? 'border-warning/35 bg-warning/10'
-                    : 'border-success/30 bg-success/10'
-              )}
-            >
-              <div className="flex items-start gap-3">
-                {!form.pixel.enabled || hasTestCode ? (
-                  <AlertTriangle
-                    className={cn(
-                      'h-5 w-5 shrink-0 mt-0.5',
-                      !form.pixel.enabled ? 'text-muted-foreground' : 'text-warning'
-                    )}
-                  />
-                ) : (
-                  <CheckCircle2 className="h-5 w-5 text-success shrink-0 mt-0.5" />
-                )}
-                <div>
-                  <div
-                    className={cn(
-                      'text-sm font-semibold',
-                      !form.pixel.enabled
-                        ? 'text-foreground'
-                        : hasTestCode
-                          ? 'text-warning'
-                          : 'text-success'
-                    )}
-                  >
-                    {!form.pixel.enabled
-                      ? 'Meta Pixel & CAPI Tracking Disabled'
-                      : hasTestCode
-                        ? `Production Warning: Test Event Code Active (${form.pixel.testEventCode})`
-                        : 'Live Production Mode Active'}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {!form.pixel.enabled
-                      ? 'No hardcoded pixel is active. Enable tracking below and save to fire Browser Pixel and CAPI events for this storefront.'
-                      : hasTestCode
-                        ? 'Events sent with a test_event_code are treated as test traffic by Meta and excluded from live ad optimization.'
-                        : 'testEventCode is empty. All browser & CAPI events route directly to production attribution.'}
-                  </p>
-                </div>
-              </div>
-
-              {!form.pixel.enabled ? (
-                <span className="shrink-0 px-3 py-1 rounded-md bg-card border border-border/70 text-xs font-mono font-semibold text-muted-foreground">
-                  DISABLED
-                </span>
-              ) : hasTestCode ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    updateForm((prev) => ({ ...prev, pixel: { ...prev.pixel, testEventCode: '' } }));
-                    toast.info('Cleared testEventCode — click Save Changes to commit');
-                  }}
-                  className="shrink-0 bg-warning hover:bg-warning/90 text-warning-foreground font-semibold cursor-pointer"
-                >
-                  Clear Code Now
-                </Button>
-              ) : (
-                <span className="shrink-0 px-3 py-1 rounded-md bg-card border border-success/30 text-xs font-mono font-semibold text-success">
-                  PRODUCTION READY
-                </span>
-              )}
-            </div>
-
             <Card className="rounded-2xl border-border/70 bg-card shadow-xs">
               <CardContent className="p-6 space-y-6">
                 <div className="border-b border-border/70 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
