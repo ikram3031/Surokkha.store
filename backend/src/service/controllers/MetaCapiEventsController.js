@@ -10,6 +10,11 @@ import {
   stopOneTimeDrip as haltOneTimeDrip,
   updateOneTimeDripSettings as saveOneTimeDripSettings,
 } from "../../common/services/metaOneTimeDrip.service.js";
+import {
+  getFakeOrderDripStatus as readFakeOrderDripStatus,
+  startFakeOrderDrip as triggerFakeOrderDrip,
+  stopFakeOrderDrip as haltFakeOrderDrip,
+} from "../../common/services/metaFakeOrderDrip.service.js";
 import { rangeOf } from "./ProductAnalyticsController.js";
 
 // Reads and normalizes analytics query filters and date range for CAPI event queries
@@ -126,6 +131,39 @@ export const updateOneTimeDripSettings = async (req, res, next) => {
     if (error?.status) {
       return res.status(error.status).json({ status: "error", message: error.message });
     }
+    next(error);
+  }
+};
+
+// Returns live status and counts for the Fake Orders & Spam List Meta CAPI exclusion drip
+export const getFakeOrderDripStatus = async (_req, res, next) => {
+  try {
+    const data = await readFakeOrderDripStatus();
+    return res.status(200).json({ status: "success", data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Starts dripping deduplicated fake orders and spam list entries to all active Meta pixels
+export const startFakeOrderDrip = async (req, res, next) => {
+  try {
+    const data = await triggerFakeOrderDrip({
+      minGapSeconds: req.body?.minGapSeconds,
+      maxGapSeconds: req.body?.maxGapSeconds,
+    });
+    return res.status(200).json({ status: "success", data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Stops an active Fake Orders & Spam List Meta CAPI exclusion drip
+export const stopFakeOrderDrip = async (_req, res, next) => {
+  try {
+    const data = await haltFakeOrderDrip();
+    return res.status(200).json({ status: "success", data });
+  } catch (error) {
     next(error);
   }
 };

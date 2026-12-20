@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { useSitesData } from '@/pages/sites/useSitesData';
 import OneTimeDripCard from './OneTimeDripCard';
+import FakeOrderDripCard from './FakeOrderDripCard';
 
 // Dedicated Meta Events sub-page for independent storefront one-time CAPI drips
 const AnalyticsCapiDrip = () => {
@@ -74,6 +75,7 @@ const AnalyticsCapiDrip = () => {
       )}
 
       {activeTarget && <OneTimeDripCard target={activeTarget} site={activeSite} showSettings />}
+      <FakeOrderDripCard />
     </div>
   );
 };
