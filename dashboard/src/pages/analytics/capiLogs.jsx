@@ -28,7 +28,6 @@ const AnalyticsCapiLogs = () => {
     <div className="space-y-4">
       <PageHeader
         title={t('analytics.capi_logs', 'Events Log')}
-        description={t('analytics.capi_logs_desc', 'Click a row to see what was sent to Meta and what Meta replied.')}
         actions={<RangeBar range={range} />}
       />
 

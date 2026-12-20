@@ -93,7 +93,7 @@ const TrafficChart = ({ query, enabled }) => {
 
   return (
     <Card className="lg:col-span-2">
-      <CardHeader className="flex-row items-start justify-between gap-2">
+      <CardHeader className="flex-row items-start justify-between gap-2 p-3 pb-2">
         <div className="space-y-1">
           <CardTitle>{t('analytics.traffic', 'Visitor activity')}</CardTitle>
           <CardDescription>{hourly ? t('analytics.trend_hourly', 'Hour by hour') : t('analytics.trend_daily', 'Day by day')}</CardDescription>
@@ -103,13 +103,13 @@ const TrafficChart = ({ query, enabled }) => {
           <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: ORDER_COLOR }} />{t('analytics.purchase', 'Bought')}</span>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-3 pt-0">
         {rows.length === 0 ? (
           <p className="py-24 text-center text-sm text-muted-foreground">{t('analytics.no_data', 'No activity in this period yet.')}</p>
         ) : (
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={rows} margin={{ left: -16, right: 8, top: 8 }}>
+              <AreaChart data={rows} margin={{ left: -12, right: 4, top: 8 }}>
                 <defs>
                   <linearGradient id="ov-views" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={VIEW_COLOR} stopOpacity={0.25} />
@@ -122,7 +122,7 @@ const TrafficChart = ({ query, enabled }) => {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis dataKey="bucket" tickFormatter={(b) => formatBucket(b, hourly)} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={16} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                <YAxis width={28} allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={tooltipStyle} labelFormatter={(b) => formatBucket(b, hourly)} />
                 <Area type="monotone" dataKey="views" name={t('analytics.views', 'Views')} stroke={VIEW_COLOR} strokeWidth={2} fill="url(#ov-views)" />
                 <Area type="monotone" dataKey="purchases" name={t('analytics.purchase', 'Bought')} stroke={ORDER_COLOR} strokeWidth={2} fill="url(#ov-buys)" />
@@ -265,7 +265,8 @@ const DropOff = ({ funnel }) => {
   );
 };
 
-export default function AnalyticsOverview() {
+// Analytics overview page showing KPIs, visitor activity, funnel, and top products
+const AnalyticsOverview = () => {
   const { t } = useTranslation();
   const range = useAnalyticsRange();
   const [selected, setSelected] = React.useState(null);
@@ -286,11 +287,10 @@ export default function AnalyticsOverview() {
       <PageHeader
         icon={<LayoutDashboard />}
         title={t('analytics.overview_title', 'Analytics Overview')}
-        description={t('analytics.overview_short', 'Store performance at a glance, compared with the previous period.')}
         actions={
-          <>
+          <div className="[&_[data-slot=select-trigger]]:h-8 [&_[data-slot=select-trigger]]:w-36 [&_[data-slot=select-trigger]]:px-2.5 [&_[data-slot=select-trigger]]:text-xs">
             <RangeBar range={range} />
-          </>
+          </div>
         }
       />
 
@@ -311,4 +311,6 @@ export default function AnalyticsOverview() {
       <ProductDrawer product={selected} query={range.query} onClose={() => setSelected(null)} />
     </div>
   );
-}
+};
+
+export default AnalyticsOverview;

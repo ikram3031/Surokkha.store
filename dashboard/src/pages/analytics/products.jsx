@@ -5,7 +5,6 @@ import { apiClient } from '@/lib/api-client';
 import { Package, Search } from 'lucide-react';
 
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { RangeBar, ProductDrawer, METRICS, makeColorFor, useAnalyticsRange, formatMoney } from './shared';
 import { PageHeader } from '@/components/ui/page-header';
@@ -14,7 +13,7 @@ import { PageHeader } from '@/components/ui/page-header';
 const RANK_STYLES = ['bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400', 'bg-slate-200 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300', 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400'];
 
 // Products ranked by one metric: which product got the most views, cart adds, checkouts or purchases
-export default function AnalyticsProducts() {
+const AnalyticsProducts = () => {
   const { t } = useTranslation();
   const range = useAnalyticsRange('month');
   const [metric, setMetric] = useState('view');
@@ -42,7 +41,6 @@ export default function AnalyticsProducts() {
       <PageHeader
         icon={<Package />}
         title={t('analytics.products_title', 'Product Rankings')}
-        description={t('analytics.products_desc', 'Which products are viewed, carted, taken to checkout and bought the most.')}
         actions={
           <>
             <RangeBar range={range} />
@@ -52,13 +50,28 @@ export default function AnalyticsProducts() {
 
       <Card>
         <CardHeader className="gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap gap-1">
-            {METRICS.map((m) => (
-              <Button key={m.id} size="sm" variant={metric === m.id ? 'default' : 'outline'} onClick={() => setMetric(m.id)} className="gap-1.5">
-                <m.icon className="size-3.5" />
-                {t(`analytics.rank_${m.id}`, `Most ${m.label.toLowerCase()}`)}
-              </Button>
-            ))}
+          <div className="grid w-full grid-cols-4 gap-1 rounded-lg bg-muted p-1 md:w-auto md:min-w-52">
+            {METRICS.map((m) => {
+              const label = t(`analytics.rank_${m.id}`, `Most ${m.label.toLowerCase()}`);
+              const active = metric === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={active}
+                  onClick={() => setMetric(m.id)}
+                  className={`flex h-9 items-center justify-center rounded-md transition-colors ${
+                    active
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:bg-background/60 hover:text-foreground'
+                  }`}
+                >
+                  <m.icon className="size-4" />
+                </button>
+              );
+            })}
           </div>
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
@@ -121,4 +134,6 @@ export default function AnalyticsProducts() {
       <ProductDrawer product={selected} query={range.query} onClose={() => setSelected(null)} />
     </div>
   );
-}
+};
+
+export default AnalyticsProducts;

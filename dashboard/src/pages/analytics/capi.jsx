@@ -78,7 +78,8 @@ const AnalyticsCapiEvents = () => {
   );
 
   const siteGroups = useMemo(() => {
-    const groups = sites.map((s, idx) => {
+    const activeSites = sites.filter((s) => s.status !== 'inactive' && s.isActive !== false);
+    return activeSites.map((s, idx) => {
       const palette = GROUP_PALETTE[idx % GROUP_PALETTE.length];
       const slugLower = String(s.slug || '').toLowerCase();
       const prefixLower = String(s.orderPrefix || '').toLowerCase();
@@ -89,47 +90,26 @@ const AnalyticsCapiEvents = () => {
       });
       return {
         key: s.slug || s._id || String(idx),
-        label: s.domain ? `${s.name || s.slug} (${s.domain})` : (s.name || s.slug),
+        label: s.name || s.slug,
         items,
         ...palette,
       };
     });
-    const matchedEvents = new Set(groups.flatMap((g) => g.items));
-    const unmatched = lastSentSorted.filter((e) => !matchedEvents.has(e));
-    if (unmatched.length > 0) {
-      const byUnmatchedSite = new Map();
-      unmatched.forEach((e) => {
-        const key = String(e.site || 'other');
-        if (!byUnmatchedSite.has(key)) byUnmatchedSite.set(key, []);
-        byUnmatchedSite.get(key).push(e);
-      });
-      byUnmatchedSite.forEach((items, key) => {
-        const palette = GROUP_PALETTE[groups.length % GROUP_PALETTE.length];
-        groups.push({
-          key,
-          label: key.toUpperCase(),
-          items,
-          ...palette,
-        });
-      });
-    }
-    return groups;
   }, [sites, lastSentSorted]);
 
   return (
     <div className="space-y-4">
       <PageHeader
         title={t('analytics.capi', 'Meta Events')}
-        description={t('analytics.capi_today_desc', "Today's Conversions API events sent to Meta. Open Events Log for full history.")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="secondary">
               <Link to="/analytics/capi/drip">
                 <Timer className="mr-1.5 h-4 w-4" />
                 {t('analytics.capi_drip', 'One-Time Drip')}
               </Link>
             </Button>
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="default">
               <Link to="/analytics/capi/logs">
                 {t('analytics.capi_logs', 'Events Log')}
                 <ArrowRight className="ml-1.5 h-4 w-4" />
@@ -154,7 +134,7 @@ const AnalyticsCapiEvents = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {lastSentSorted.length === 0 ? (
+          {lastSentSorted.length === 0 || siteGroups.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
               {t('analytics.capi_none_sent', 'No event has reached Meta yet.')}
             </p>
@@ -174,7 +154,7 @@ const AnalyticsCapiEvents = () => {
                   {group.items.length === 0 ? (
                     <p className="py-4 text-center text-xs text-muted-foreground">No events yet.</p>
                   ) : (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-3">
                       {group.items.map((e) => (
                         <div key={`${e.eventName}-${e.site}`} className={`rounded-lg border p-3 ${group.cardCls}`}>
                           <div className="flex items-center justify-between gap-2">

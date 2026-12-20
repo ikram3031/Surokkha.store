@@ -282,7 +282,8 @@ const ProductTable = ({ list, colorFor, onSelect }) => {
   );
 };
 
-export default function AnalyticsConversion() {
+// Detailed conversion analytics page with funnel, product share, trend, and table
+const AnalyticsConversion = () => {
   const { t } = useTranslation();
   const range = useAnalyticsRange();
   const [metric, setMetric] = useState('view');
@@ -293,7 +294,6 @@ export default function AnalyticsConversion() {
     enabled: range.enabled,
     queryFn: async () => (await apiClient.get(`/api/v1/product-analytics?${range.query}`)).data,
     keepPreviousData: true,
-    // "Today" stays fresh without a manual reload
     refetchInterval: range.preset === 'today' ? 30000 : false,
   });
 
@@ -306,7 +306,6 @@ export default function AnalyticsConversion() {
       <PageHeader
         icon={<Filter />}
         title={t('analytics.conversion_title', 'Conversion Details')}
-        description={t('analytics.conversion_desc', 'Step-by-step funnel, hour-by-hour trend and every product in detail. Data is kept for 90 days.')}
         actions={
           <>
             <RangeBar range={range} />
@@ -358,4 +357,6 @@ export default function AnalyticsConversion() {
       <ProductDrawer product={selected} query={range.query} onClose={() => setSelected(null)} />
     </div>
   );
-}
+};
+
+export default AnalyticsConversion;

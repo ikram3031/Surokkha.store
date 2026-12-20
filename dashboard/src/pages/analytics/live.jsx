@@ -131,17 +131,26 @@ const AnalyticsLive = () => {
       <PageHeader
         icon={<Radio />}
         title={t('analytics.live_title', 'Live Today')}
-        description={<><span className="relative flex size-2.5"> <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-500 opacity-75" /> <span className="relative inline-flex size-2.5 rounded-full bg-green-500" /> </span> <span className="font-semibold tabular-nums text-foreground">{data?.activeNow ?? 0}</span> {t('analytics.active_now', 'visitors active in the last 5 minutes')}</>}
+        description={
+          <span className="inline-flex items-center gap-1.5">
+            <span className="relative flex size-2.5 shrink-0">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-500 opacity-75" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-green-500" />
+            </span>
+            <span className="font-semibold tabular-nums text-foreground">{data?.activeNow ?? 0}</span>
+            <span>{t('analytics.active_now', 'visitors active in the last 5 minutes')}</span>
+          </span>
+        }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('analytics.hourly', 'Hour by hour (today)')}</CardTitle>
+      <Card className="py-0 gap-0">
+        <CardHeader className="px-3 pt-3 pb-1">
+          <CardTitle className="text-sm">{t('analytics.hourly', 'Hour by hour (today)')}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-1 pt-0 pb-2">
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={hourly} margin={{ left: -16, right: 12, top: 8 }}>
+              <AreaChart data={hourly} margin={{ left: -24, right: 4, top: 4, bottom: 0 }}>
                 <defs>
                   {SERIES.map((s) => (
                     <linearGradient key={s.id} id={`live-grad-${s.id}`} x1="0" y1="0" x2="0" y2="1">
