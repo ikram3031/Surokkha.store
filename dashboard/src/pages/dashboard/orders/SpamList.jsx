@@ -122,11 +122,10 @@ export default function SpamList() {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 p-2 sm:p-3 md:p-4">
       <PageHeader
         icon={<ShieldAlert />}
         title={t('nav.spam_list', 'Spam List')}
-        description={t('spam.description', 'Manage and view blocked emails and phone numbers from fake orders.')}
         actions={
           <>
             <Button type="button" onClick={() => setIsAddOpen(true)} className="gap-1.5 cursor-pointer">

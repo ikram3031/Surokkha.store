@@ -1111,22 +1111,12 @@ const NewCustomOrderPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 p-2 sm:p-3 md:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="destructive"
-            size="icon"
-            onClick={() => window.history.back()}
-            className="h-9 w-9 cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <PageHeader
-            title={t("nav.new_custom_order", "New Custom Order")}
-            description={<>{t("orders.custom_orders_subtitle", "Create a tailored customer order with automated delivery charge & custom discount")} •{" "} <span className="font-mono font-semibold text-primary">CO</span> ID Prefix</>}
-          />
-        </div>
+        <PageHeader
+          title={t("nav.new_custom_order", "New Custom Order")}
+          description={<>{t("orders.custom_orders_subtitle", "Create a tailored customer order with automated delivery charge & custom discount")} •{" "} <span className="font-mono font-semibold text-primary">CO</span> ID Prefix</>}
+        />
         {selectedSiteKey && (
           <div className="flex items-center gap-2">
             {isOtherSite ? (

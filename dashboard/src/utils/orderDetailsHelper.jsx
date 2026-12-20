@@ -86,7 +86,7 @@ export const getPaymentMethodLabel = (val) => {
   if (lower === "bkash") return "bKash";
   if (lower === "nagad") return "Nagad";
   if (lower === "rocket") return "Rocket";
-  if (lower === "cod") return "Cash on Delivery (COD)";
+  if (lower === "cod") return "Cash on Delivery";
   return str.charAt(0).toUpperCase() + str.slice(1);
 };
 
@@ -236,7 +236,7 @@ export const resolvePaymentOptions = (isInStore) => {
     ];
   }
   return [
-    { value: "cod", label: "Cash on Delivery (COD)" },
+    { value: "cod", label: "Cash on Delivery" },
     { value: "bkash", label: "bKash" },
     { value: "nagad", label: "Nagad" },
     { value: "bank", label: "Bank Transfer" },

@@ -573,7 +573,7 @@ const NewInStoreOrderPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-0 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-0 p-2 sm:p-3 md:p-4">
       <div className="flex items-center gap-3 mb-6">
         <Button
           variant="outline"

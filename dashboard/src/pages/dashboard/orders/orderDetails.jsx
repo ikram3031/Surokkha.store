@@ -674,17 +674,70 @@ const OrderDetailsPage = () => {
     );
   }
 
+  // Formats a timestamp as "20 December 2026 11:03 AM" for both desktop and mobile headers
+  const formatOrderDate = (raw) => {
+    if (!raw) return "";
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return String(raw);
+    const day = d.getDate();
+    const month = d.toLocaleString("en-US", { month: "long" });
+    const year = d.getFullYear();
+    const time = d.toLocaleString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+    return `${day} ${month} ${year} ${time}`;
+  };
+
   const effectiveTotal = order.totals?.total ?? order.totalAmount ?? 0;
   const effectivePaid = order.paidAmount ?? order.paymentDetails?.paidAmount ?? 0;
   const effectivePending = calculatePendingAmount(effectiveTotal, effectivePaid);
+  const formattedOrderDate = formatOrderDate(order.createdAt || order.date);
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      <PageHeader
-        back={() => window.history.length > 1 ? navigate(-1) : navigate("/dashboard/orders")}
-        title={`Order ${order.orderNumber}`}
-        badge={
-          <div className="flex items-center gap-1.5 flex-wrap">
+    <div className={`page-container flex-1 space-y-4 px-2 pb-3 sm:px-3 md:px-4 md:pb-4 ${isEditMode ? "pt-0" : "pt-2 sm:pt-3"}`}>
+      {isEditMode ? (
+        <>
+          <div className="sticky top-0 z-30 -mx-2 sm:-mx-3 md:-mx-4 px-2 sm:px-3 md:px-4 py-2.5 bg-card/95 backdrop-blur-md border-b border-border/80 flex items-center justify-between gap-2 shadow-xs">
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight">Edit Order</h1>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-9 gap-1.5 px-2.5 sm:px-3 bg-secondary text-secondary-foreground border border-border/80 hover:bg-secondary/90 shadow-xs cursor-pointer"
+                onClick={() => setIsEditMode(false)}
+                title="View Details"
+              >
+                <Eye className="h-4 w-4" />
+                <span className="hidden sm:inline">View Details</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className="h-9 gap-1.5 px-3 sm:px-4 shadow-sm cursor-pointer"
+                onClick={handleSave}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <div className="h-4 w-4 mr-1 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="h-4 w-4" />
+                    <span className="sm:hidden">Save</span>
+                    <span className="hidden sm:inline">Save Changes</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-2 pb-4 border-b border-border/70">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-base sm:text-lg font-bold tracking-tight">
+                Order <span className="text-primary">#</span>{order.orderNumber}
+              </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {getFulfillmentBadge(order.status || order.orderStatus || "")}
                 {getPaymentBadge(order.paymentStatus || (effectivePending === 0 && effectiveTotal > 0 ? "Paid" : effectivePaid > 0 ? "Partial" : "Pending"))}
                 {order.couponCode && (
@@ -694,29 +747,31 @@ const OrderDetailsPage = () => {
                   </Badge>
                 )}
               </div>
-        }
-        description={<span className="flex items-center gap-1.5"><Calendar className="h-3 w-3" /> Placed on {formatDateTime(order.createdAt || order.date)}</span>}
-        actions={
-          <div className="flex items-center gap-2">
-          {isEditMode ? (
-            <>
-              <Button variant="outline" className="gap-1.5" onClick={() => setIsEditMode(false)}>
-                <Eye className="h-4 w-4" /> View Details
-              </Button>
-              <Button className="gap-1.5 shadow-sm" onClick={handleSave} disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <>
-                    <div className="h-4 w-4 mr-1 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Check className="h-4 w-4" /> Save Changes
-                  </>
-                )}
-              </Button>
-            </>
-          ) : (
+            </div>
+
+            <div className="w-full flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Calendar className="h-3.5 w-3.5 shrink-0" />
+              <span>{formattedOrderDate}</span>
+            </div>
+          </div>
+        </>
+      ) : (
+        <PageHeader
+          title={<>Order <span className="text-primary">#</span>{order.orderNumber}</>}
+          badge={
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {getFulfillmentBadge(order.status || order.orderStatus || "")}
+              {getPaymentBadge(order.paymentStatus || (effectivePending === 0 && effectiveTotal > 0 ? "Paid" : effectivePaid > 0 ? "Partial" : "Pending"))}
+              {order.couponCode && (
+                <Badge variant="outline" className="gap-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-mono font-bold text-xs py-1 px-2.5">
+                  <Tag className="h-3 w-3 text-primary" />
+                  Coupon: {order.couponCode}
+                </Badge>
+              )}
+            </div>
+          }
+          description={<span className="flex items-center gap-1.5"><Calendar className="h-3 w-3" /> {formattedOrderDate}</span>}
+          actions={
             <div className="flex items-center gap-2 flex-wrap">
               <CourierDispatchButton
                 order={order}
@@ -742,10 +797,9 @@ const OrderDetailsPage = () => {
                 </Button>
               )}
             </div>
-          )}
-        </div>
-        }
-      />
+          }
+        />
+      )}
 
       {!isEditMode ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1251,20 +1305,41 @@ const OrderDetailsPage = () => {
                   </h3>
                 </div>
 
-                <div className="flex items-center bg-muted/60 p-1 rounded-lg border border-border/60">
+                <div className="sm:hidden shrink-0">
+                  <select
+                    value={catalogType}
+                    onChange={(e) => setCatalogType(e.target.value)}
+                    aria-label="Catalogue type"
+                    className="h-9 rounded-lg border border-primary/40 bg-primary/15 px-3 text-xs font-semibold text-primary focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+                  >
+                    <option value="products" className="bg-card text-foreground">
+                      Products ({productsTotal})
+                    </option>
+                    <option value="items" className="bg-card text-foreground">
+                      Items ({itemsTotal})
+                    </option>
+                  </select>
+                </div>
+
+                <div className="hidden sm:flex items-center bg-muted/80 p-1 rounded-lg border border-border/80">
                   <button
                     type="button"
                     onClick={() => setCatalogType("products")}
-                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-all ${
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
                       catalogType === "products"
-                        ? "bg-background text-foreground shadow-sm font-semibold"
+                        ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <Package className="h-3.5 w-3.5" />
                     <span>Products</span>
                     {productsTotal > 0 && (
-                      <Badge variant="secondary" className="text-[10px] px-1 py-0 h-4 ml-1">
+                      <Badge
+                        variant="secondary"
+                        className={`text-[10px] px-1 py-0 h-4 ml-1 ${
+                          catalogType === "products" ? "bg-primary-foreground/20 text-primary-foreground" : ""
+                        }`}
+                      >
                         {productsTotal}
                       </Badge>
                     )}
@@ -1272,47 +1347,27 @@ const OrderDetailsPage = () => {
                   <button
                     type="button"
                     onClick={() => setCatalogType("items")}
-                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-all ${
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
                       catalogType === "items"
-                        ? "bg-background text-foreground shadow-sm font-semibold"
+                        ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <Boxes className="h-3.5 w-3.5" />
                     <span>Items</span>
                     {itemsTotal > 0 && (
-                      <Badge variant="secondary" className="text-[10px] px-1 py-0 h-4 ml-1">
+                      <Badge
+                        variant="secondary"
+                        className={`text-[10px] px-1 py-0 h-4 ml-1 ${
+                          catalogType === "items" ? "bg-primary-foreground/20 text-primary-foreground" : ""
+                        }`}
+                      >
                         {itemsTotal}
                       </Badge>
                     )}
                   </button>
                 </div>
               </div>
-
-              {catalogType === "products" && collections.length > 0 && (
-                <div className="flex items-center gap-1.5 flex-wrap mb-3">
-                  {collections.map((col) => {
-                    const isActive = activeCollection?.key === col.key;
-                    return (
-                      <button
-                        key={col.key}
-                        type="button"
-                        onClick={() => setSelectedCollectionKey(col.key)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer ${
-                          isActive
-                            ? "border-primary bg-primary/10 text-primary shadow-xs"
-                            : "border-border bg-background text-muted-foreground hover:text-foreground hover:border-primary/40"
-                        }`}
-                      >
-                        <span className={`px-1 py-0 rounded text-[10px] font-bold border ${col.badgeClass}`}>
-                          {col.prefix}
-                        </span>
-                        <span>{col.siteName}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
 
               <div className="flex flex-col sm:flex-row gap-2 mb-4">
                 <div className="relative flex-1">
@@ -1742,7 +1797,6 @@ const OrderDetailsPage = () => {
                 )}
                 <Button
                   type="button"
-                  variant="outline"
                   size="sm"
                   className={`h-6 gap-1 text-[10px] cursor-pointer ${cart.length > 0 ? "" : "ml-auto"}`}
                   onClick={() => setCustomItemOpen(true)}
@@ -1789,15 +1843,27 @@ const OrderDetailsPage = () => {
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
-                        <button onClick={() => updateQty(item.id, -1)} className="h-5 w-5 rounded border flex items-center justify-center hover:bg-muted transition-colors">
-                          <Minus className="h-2 w-2" />
+                        <button
+                          type="button"
+                          onClick={() => updateQty(item.id, -1)}
+                          className="h-6 w-6 rounded bg-secondary text-secondary-foreground hover:bg-secondary/80 flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Minus className="h-2.5 w-2.5" />
                         </button>
                         <span className="w-4 text-center text-[10px] font-semibold">{item.quantity}</span>
-                        <button onClick={() => updateQty(item.id, 1)} className="h-5 w-5 rounded border flex items-center justify-center hover:bg-muted transition-colors">
-                          <Plus className="h-2 w-2" />
+                        <button
+                          type="button"
+                          onClick={() => updateQty(item.id, 1)}
+                          className="h-6 w-6 rounded bg-secondary text-secondary-foreground hover:bg-secondary/80 flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Plus className="h-2.5 w-2.5" />
                         </button>
-                        <button onClick={() => removeFromCart(item.id)} className="h-5 w-5 rounded flex items-center justify-center text-destructive hover:bg-destructive/10 transition-colors ml-0.5">
-                          <Trash2 className="h-2.5 w-2.5" />
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.id)}
+                          className="h-6 w-6 rounded bg-destructive/15 text-destructive hover:bg-destructive/25 flex items-center justify-center transition-colors ml-0.5 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
                         </button>
                       </div>
                     </div>

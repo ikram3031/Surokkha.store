@@ -358,11 +358,9 @@ export default function AbandonedCheckouts() {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 p-2 sm:p-3 md:p-4">
       <PageHeader
-        icon={<ShoppingCart />}
         title={t('nav.abandoned_checkouts', 'Abandoned Checkouts')}
-        description={t('abandoned.description', 'People who started checkout but did not place an order. Call them to complete it.')}
       />
 
       <div className="grid gap-3 sm:grid-cols-2">
