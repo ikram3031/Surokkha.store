@@ -19,9 +19,12 @@ export const CustomOrderSiteModal = ({
   onSelectSite,
   allowDismiss = false,
 }) => {
-  // Prevent closing the dialog when initial site selection is mandatory
+  // Closes the dialog or navigates back when dismissed before selecting a site
   const handleOpenChange = (nextOpen) => {
-    if (!nextOpen && !allowDismiss) return;
+    if (!nextOpen && !allowDismiss) {
+      window.history.back();
+      return;
+    }
     if (onOpenChange) onOpenChange(nextOpen);
   };
 
@@ -36,7 +39,7 @@ export const CustomOrderSiteModal = ({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        showCloseButton={allowDismiss}
+        showCloseButton
         className="sm:max-w-lg"
       >
         <DialogHeader>
@@ -140,19 +143,17 @@ export const CustomOrderSiteModal = ({
           </button>
         </div>
 
-        {allowDismiss && (
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => handleOpenChange(false)}
-              className="gap-1.5 cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-              Cancel
-            </Button>
-          </DialogFooter>
-        )}
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={() => handleOpenChange(false)}
+            className="gap-1.5 cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+            Cancel
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
