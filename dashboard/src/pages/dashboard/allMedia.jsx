@@ -153,31 +153,28 @@ const AllMediaPage = () => {
             icon={<ImageIcon />}
             title={t('admin.all_media')}
             description={<>{totalFiles} {t('common.entries')}</>}
-            actions={
-              <>
-                <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-2 w-full sm:w-80">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="search"
-              placeholder={t('common.search_placeholder')}
-              className="pl-9 text-xs"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          <Button type="submit" size="sm" variant="secondary" className="cursor-pointer text-xs font-semibold shrink-0">
-            {t('common.search')}
-          </Button>
-        </form>
-              </>
-            }
           />
+
+      <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-2 w-full sm:max-w-md">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="search"
+            placeholder={t('common.search_placeholder')}
+            className="h-9 pl-9 text-xs"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+        <Button type="submit" size="sm" className="h-9 px-4 cursor-pointer text-xs font-semibold shrink-0">
+          {t('common.search')}
+        </Button>
+      </form>
 
       {mediaList.length > 0 && (
         <div className="flex items-center justify-between flex-wrap gap-2 rounded-xl border bg-card px-3 py-2">
           <label className="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
-            <Checkbox checked={allPageSelected} onCheckedChange={toggleSelectPage} />
+            <Checkbox checked={allPageSelected} onCheckedChange={toggleSelectPage} className="border-primary" />
             Select all on this page
             {selectedUrls.length > 0 && (
               <span className="text-muted-foreground">({selectedUrls.length} selected)</span>
@@ -195,7 +192,13 @@ const AllMediaPage = () => {
                   Delete ({selectedUrls.length})
                 </Button>
               )}
-              <Button type="button" size="sm" variant="reset" onClick={() => setSelectedUrls([])} className="text-xs gap-1 cursor-pointer">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setSelectedUrls([])}
+                className="text-xs gap-1 cursor-pointer bg-destructive/20 text-destructive border-destructive/30 hover:bg-destructive/30 hover:text-destructive"
+              >
                 <X className="h-3.5 w-3.5" />
                 Clear
               </Button>
@@ -221,7 +224,7 @@ const AllMediaPage = () => {
             <Card
               key={item.url || idx}
               onClick={() => setSelectedMedia(item)}
-              className={`group overflow-hidden border hover:shadow-md transition-all cursor-pointer bg-card flex flex-col justify-between ${
+              className={`group overflow-hidden py-0 gap-0 border hover:shadow-md transition-all cursor-pointer bg-card flex flex-col justify-between ${
                 selectedUrls.includes(item.url) ? 'border-primary ring-2 ring-primary/30' : 'border-border/80 hover:border-primary/50'
               }`}
             >
@@ -256,11 +259,11 @@ const AllMediaPage = () => {
                 </div>
               </div>
 
-              <CardContent className="p-2.5">
-                <p className="text-xs font-semibold text-foreground truncate" title={item.filename}>
+              <CardContent className="px-2 py-1.5">
+                <p className="text-[11px] font-semibold text-foreground truncate leading-tight" title={item.filename}>
                   {item.filename}
                 </p>
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono mt-1">
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono mt-0.5 leading-tight">
                   <span>{formatFileSize(item.size)}</span>
                   <span>{formatDate(item.updatedAt || item.createdAt)}</span>
                 </div>

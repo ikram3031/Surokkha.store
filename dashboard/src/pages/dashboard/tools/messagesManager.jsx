@@ -407,7 +407,6 @@ const MessagesManager = () => {
       <PageHeader
             icon={<Mail />}
             title="Webmail & Inquiries"
-            description="Official store webmail client and customer communication desk."
             actions={
               <>
                 <div className="flex items-center gap-2">
@@ -421,11 +420,11 @@ const MessagesManager = () => {
           </Button>
 
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => syncMutation.mutate()}
             disabled={syncMutation.isPending}
-            className="h-8.5 text-xs gap-1.5 cursor-pointer"
+            className="h-8.5 text-xs gap-1.5 cursor-pointer bg-secondary/20 text-secondary-foreground border border-secondary/30 hover:bg-secondary/30"
             title="Sync with IMAP Mail Server"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`} />

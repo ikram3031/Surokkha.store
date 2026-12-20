@@ -27,9 +27,9 @@ export default function SystemLogs() {
   const [methodFilter, setMethodFilter] = useState("ALL");
   const [isPaused, setIsPaused] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [autoScroll, setAutoScroll] = useState(true);
+  const [autoScroll, setAutoScroll] = useState(false);
   const [myIp, setMyIp] = useState("");
-  const logEndRef = useRef(null);
+  const scrollContainerRef = useRef(null);
 
   // Own IP (as the server sees it) so this device's requests can be tagged [me]
   useEffect(() => {
@@ -104,9 +104,8 @@ export default function SystemLogs() {
   }, [isPaused]);
 
   useEffect(() => {
-    if (autoScroll && logEndRef.current) {
-      logEndRef.current.scrollIntoView({ behavior: "smooth" });
-    }
+    if (!autoScroll || !scrollContainerRef.current) return;
+    scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
   }, [logs, autoScroll]);
 
   const handleDownloadBackup = async () => {
@@ -205,15 +204,13 @@ export default function SystemLogs() {
   });
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Header */}
+    <div className="page-container flex-1 space-y-4 p-2 sm:p-3 md:p-4">
       <PageHeader
-        title="System & API Logs"
+        title="System Logs"
         badge={<><Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 flex items-center gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
               Live Stream
             </Badge></>}
-        description="Realtime monitoring of live backend API requests, status codes, and server execution logs."
         actions={
           <>
             <div className="flex items-center gap-2 flex-wrap">
@@ -295,21 +292,14 @@ export default function SystemLogs() {
         </div>
       </div>
 
-      {/* Terminal View */}
       <div className="rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-200 shadow-xl overflow-hidden font-mono text-xs">
-        {/* Terminal Title Bar */}
-        <div className="flex items-center justify-between px-4 py-2.5 bg-zinc-900/90 border-b border-zinc-800 text-[11px] text-zinc-400">
-          <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-red-500/80 inline-block" />
-            <span className="h-3 w-3 rounded-full bg-yellow-500/80 inline-block" />
-            <span className="h-3 w-3 rounded-full bg-green-500/80 inline-block" />
-            <span className="ml-2 font-semibold text-zinc-300 flex items-center gap-1.5">
-              <Terminal className="h-3.5 w-3.5 text-primary" /> API Request & System Logs
-            </span>
-          </div>
+        <div className="flex items-center justify-between px-3 py-2 bg-zinc-900/90 border-b border-zinc-800 text-[11px] text-zinc-400">
+          <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
+            <Terminal className="h-3.5 w-3.5 text-primary" /> API Request &amp; System Logs
+          </span>
 
           <div className="flex items-center gap-3">
-            <span>Buffer: {filteredLogs.length} items</span>
+            <span>Buffer: {filteredLogs.length}</span>
             <span className="text-emerald-400 flex items-center gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
               Connected
@@ -317,69 +307,76 @@ export default function SystemLogs() {
           </div>
         </div>
 
-        {/* Logs Output Box */}
-        <div className="p-4 h-[550px] overflow-y-auto space-y-1.5 font-mono select-text">
+        <div ref={scrollContainerRef} className="h-[540px] overflow-auto select-text">
           {filteredLogs.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-zinc-500 gap-2">
               <Activity className="h-8 w-8 text-zinc-600 animate-pulse" />
               <span>Waiting for API requests and server events...</span>
             </div>
           ) : (
-            filteredLogs.map((log, index) => {
-              if (typeof log === "string") {
-                return (
-                  <div key={index} className="leading-relaxed hover:bg-zinc-900/50 py-0.5 px-1.5 rounded-sm">
-                    <span className="text-zinc-500 mr-2">[{index + 1}]</span>
-                    <span>{log}</span>
-                  </div>
-                );
-              }
+            <table className="w-full table-fixed border-collapse text-left text-[11px]">
+              <thead className="sticky top-0 z-10 bg-zinc-900/95 border-b border-zinc-800 text-[10px] uppercase tracking-wider text-zinc-400">
+                <tr>
+                  <th className="w-[82px] px-2.5 py-2 font-semibold">Time</th>
+                  <th className="w-[58px] px-2 py-2 font-semibold">Method</th>
+                  <th className="px-2 py-2 font-semibold">Endpoint / Message</th>
+                  <th className="w-[52px] px-2 py-2 font-semibold text-right">Status</th>
+                  <th className="w-[62px] px-2 py-2 font-semibold text-right">Latency</th>
+                  <th className="w-[116px] px-2.5 py-2 font-semibold text-right">IP</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-900">
+                {filteredLogs.map((log, index) => {
+                  if (typeof log === "string") {
+                    return (
+                      <tr key={index} className="hover:bg-zinc-900/60">
+                        <td className="px-2.5 py-1.5 text-zinc-500">#{index + 1}</td>
+                        <td className="px-2 py-1.5">{getMethodBadge("LOG")}</td>
+                        <td colSpan={4} className="px-2 py-1.5 text-zinc-300 truncate" title={log}>
+                          {log}
+                        </td>
+                      </tr>
+                    );
+                  }
 
-              const time = formatLogTime(log.timestamp);
+                  const time = formatLogTime(log.timestamp);
+                  const pathText = log.path || log.url || log.message || JSON.stringify(log);
+                  const ipVal = log.ip || log.clientIp || "";
+                  const durationVal = log.responseTime ?? log.duration;
 
-              return (
-                <div
-                  key={index}
-                  className="flex items-start gap-2.5 hover:bg-zinc-900/60 py-1 px-2 rounded-sm transition-colors border-l-2 border-transparent hover:border-primary"
-                >
-                  <span className="text-zinc-500 text-[11px] shrink-0">{time}</span>
-                  
-                  {log.layer && (
-                    <span className="shrink-0 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-zinc-400">
-                      {log.layer}
-                    </span>
-                  )}
-
-                  {log.method && getMethodBadge(log.method)}
-
-                  <span className="text-zinc-300 font-medium break-all flex-1">
-                    {log.path || log.url || log.message || JSON.stringify(log)}
-                  </span>
-
-                  {log.status && (
-                    <span className="shrink-0">{getStatusBadge(log.status)}</span>
-                  )}
-
-                  {(log.responseTime !== undefined || log.duration !== undefined) && (
-                    <span className="text-zinc-400 text-[10px] shrink-0 font-mono bg-zinc-900/90 px-1.5 py-0.5 rounded border border-zinc-800">
-                      {log.responseTime ?? log.duration}ms
-                    </span>
-                  )}
-
-                  {(log.ip || log.clientIp) && (
-                    <span
-                      className="text-amber-400/95 bg-amber-950/40 border border-amber-800/40 px-2 py-0.5 rounded text-[11px] font-mono shrink-0 select-all"
-                      title={`Client IP: ${log.ip || log.clientIp}`}
-                    >
-                      {log.ip || log.clientIp}
-                      {myIp && (log.ip || log.clientIp) === myIp && <span className="ml-1.5 font-semibold text-emerald-400">[me]</span>}
-                    </span>
-                  )}
-                </div>
-              );
-            })
+                  return (
+                    <tr key={index} className="hover:bg-zinc-900/60 transition-colors">
+                      <td className="px-2.5 py-1.5 text-zinc-400 whitespace-nowrap truncate" title={time}>
+                        {time}
+                      </td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">
+                        {getMethodBadge(log.method || log.layer)}
+                      </td>
+                      <td className="px-2 py-1.5 text-zinc-200 truncate" title={pathText}>
+                        {pathText}
+                      </td>
+                      <td className="px-2 py-1.5 text-right whitespace-nowrap">
+                        {log.status ? getStatusBadge(log.status) : <span className="text-zinc-600">—</span>}
+                      </td>
+                      <td className="px-2 py-1.5 text-right whitespace-nowrap text-zinc-400">
+                        {durationVal !== undefined ? `${durationVal}ms` : "—"}
+                      </td>
+                      <td className="px-2.5 py-1.5 text-right whitespace-nowrap truncate" title={ipVal}>
+                        {ipVal ? (
+                          <span className="text-amber-400/95">
+                            {ipVal}
+                            {myIp && ipVal === myIp && <span className="ml-1 font-semibold text-emerald-400">[me]</span>}
+                          </span>
+                        ) : (
+                          <span className="text-zinc-600">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           )}
-          <div ref={logEndRef} />
         </div>
       </div>
     </div>

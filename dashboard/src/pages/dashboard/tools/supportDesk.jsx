@@ -409,28 +409,28 @@ export const SupportDesk = () => {
             badge={<><Badge variant="outline" className="text-[11px] font-mono font-medium">
                 {brandName}
               </Badge></>}
-            description={domain}
             actions={
               <>
                 <div className="flex items-center gap-2">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => loadData({ manual: true })}
             disabled={refreshing}
-            className="text-xs gap-1.5 h-9"
+            className="text-xs gap-1.5 h-9 px-2.5 sm:px-3 bg-secondary/20 text-secondary-foreground border border-secondary/30 hover:bg-secondary/30 cursor-pointer"
+            title="Refresh"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-primary" : ""}`} />
-            Refresh
+            <span className="hidden sm:inline">Refresh</span>
           </Button>
           <Button
             size="sm"
             onClick={() => openNewTicketDialog()}
             disabled={notConfigured}
-            className="text-xs gap-1.5 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm"
+            className="text-xs gap-1.5 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            Report Issue / Bug
+            New
           </Button>
         </div>
               </>
@@ -470,7 +470,7 @@ export const SupportDesk = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground text-xs font-medium">
             <span>Total Tickets</span>
