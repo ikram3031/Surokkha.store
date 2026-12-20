@@ -6,6 +6,7 @@ import { ArrowLeft, PanelLeftIcon, RotateCw } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { NotificationBell } from './NotificationBell';
+import { PushNotificationToggle } from './PushNotificationToggle';
 import { CacheCleanButton } from './CacheCleanButton';
 import { BrandLogo } from '@/components/BrandLogo';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
@@ -97,6 +98,7 @@ export const Header = ({ hasSecondarySidebar = false }) => {
           <div className="hidden md:flex items-center gap-2">
             <ThemeToggle />
           </div>
+          <PushNotificationToggle />
           <NotificationBell />
         </div>
       </div>

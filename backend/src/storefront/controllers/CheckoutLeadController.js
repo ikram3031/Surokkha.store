@@ -4,6 +4,7 @@ import { logger } from "../../common/config/logger.js";
 import { seenRecently } from "../../common/utils/recentEvents.js";
 import { findSpamEntry, notifySpamCheckout } from "../../common/utils/spamCheckoutAlert.js";
 import { toLocalBdPhone, isValidBdPhone } from "../../common/utils/phone.js";
+import { sendPushToAdmins } from "../../common/services/webPush.service.js";
 
 const str = (v, max = 300) => String(v ?? "").trim().slice(0, max);
 
@@ -128,11 +129,22 @@ export const saveCheckoutLead = async (req, res) => {
       ...(isLeadEvent ? { isLeadSubmission: true, adminNotified: true, status: "converted" } : {}),
     };
 
+    const isNewLead = !(await CheckoutLeadModel.exists({ sessionId }));
+
     const lead = await CheckoutLeadModel.findOneAndUpdate(
       { sessionId },
       { $set: set, $setOnInsert: { status: isLeadEvent ? "converted" : "open" } },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
+
+    if (isNewLead && lead?._id) {
+      sendPushToAdmins({
+        title: "New Checkout Lead",
+        body: `${fullName || set.phone} · ${set.phone}`,
+        url: "/dashboard/orders/leads",
+        tag: `lead-${lead._id}`,
+      }).catch(() => {});
+    }
 
     if (!lead.spamAlerted) {
       const entry = await findSpamEntry({ phone: phoneKey, email });

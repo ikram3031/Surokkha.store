@@ -23,6 +23,7 @@ import { sendServerOrderPlacedEvent, sendServerPurchaseEvent } from '../../commo
 import { sendTikTokServerPurchaseEvent } from '../../common/services/tiktokEventsApi.service.js';
 import { LogModel } from '../../common/models/log.model.js';
 import { broadcastLiveNotification } from '../../common/websocket.js';
+import { sendPushToAdmins } from '../../common/services/webPush.service.js';
 import { upsertCustomerFromOrder } from '../../common/services/customer.service.js';
 import { markCheckoutLeadConverted } from '../../storefront/controllers/CheckoutLeadController.js';
 
@@ -253,6 +254,13 @@ export const createOrder = async (req, res, next) => {
       broadcastLiveNotification(log).catch((err) => {
         console.error("Non-blocking WS live notification error on storefront order:", err);
       });
+
+      sendPushToAdmins({
+        title: `New Order #${createdOrder.orderNumber}`,
+        body: `${customerName} · ৳${createdOrder.totals?.total ?? 0}`,
+        url: `/dashboard/orders/${createdOrder._id}`,
+        tag: `order-${createdOrder.orderNumber}`,
+      }).catch(() => {});
     } catch (logErr) {
       console.error("Non-blocking storefront order log creation error:", logErr);
     }

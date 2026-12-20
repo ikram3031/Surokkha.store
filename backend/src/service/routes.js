@@ -61,6 +61,7 @@ import { searchProducts } from "./controllers/SearchController.js";
 import stylesRouter from "./routes/StylesRoute.js";
 import blogRouter from "./routes/BlogRoute.js";
 import whatsappRouter from "./routes/WhatsAppRoute.js";
+import pushRouter from "./routes/PushRoute.js";
 
 // Binds a specific MongoDB product collection name onto the request for shared product routes
 const bindProductCollection = (collectionName) => (req, _res, next) => {
@@ -139,6 +140,7 @@ serviceRouter.use("/storefronts", accessArea({ settings: "admin" }), storefrontA
 serviceRouter.use("/telemetry", telemetryRouter);
 serviceRouter.use("/search", searchRouter);
 serviceRouter.use("/logs", accessArea({ notifications: "operator" }), logsRouter, clearAccessArea);
+serviceRouter.use("/push", pushRouter);
 serviceRouter.use("/reports", accessArea({ reports: "operator" }), reportsRouter, clearAccessArea);
 serviceRouter.use("/developer", developerRouter);
 serviceRouter.use(accessArea({ catalog: "operator" }), attributeRouter, clearAccessArea);

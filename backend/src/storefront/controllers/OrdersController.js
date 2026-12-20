@@ -25,6 +25,7 @@ import { sendTikTokServerPurchaseEvent } from '../../common/services/tiktokEvent
 import { markCheckoutLeadConverted } from './CheckoutLeadController.js';
 import { LogModel } from '../../common/models/log.model.js';
 import { broadcastLiveNotification } from '../../common/websocket.js';
+import { sendPushToAdmins } from '../../common/services/webPush.service.js';
 import { upsertCustomerFromOrder } from '../../common/services/customer.service.js';
 
 const { Types } = mongoose;
@@ -253,6 +254,13 @@ export const createOrder = async (req, res, next) => {
       broadcastLiveNotification(log).catch((err) => {
         console.error("Non-blocking WS live notification error on storefront order:", err);
       });
+
+      sendPushToAdmins({
+        title: `New Order #${createdOrder.orderNumber}`,
+        body: `${customerName} · ৳${createdOrder.totals?.total ?? 0}`,
+        url: `/dashboard/orders/${createdOrder._id}`,
+        tag: `order-${createdOrder.orderNumber}`,
+      }).catch(() => {});
     } catch (logErr) {
       console.error("Non-blocking storefront order log creation error:", logErr);
     }
