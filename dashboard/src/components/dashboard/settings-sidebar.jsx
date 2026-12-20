@@ -47,17 +47,11 @@ const useSettingsNav = () => {
 
   const contentItems = showSettings
     ? [
-        showTemplates && {
-          to: '/settings/templates',
-          active: pathname.startsWith('/settings/templates'),
-          icon: Receipt,
-          label: t('nav.templates', 'Invoice & Templates'),
-        },
         can('settings.styles') && {
           to: '/settings/admin-view/styles',
           active: pathname.startsWith('/settings/admin-view/styles'),
           icon: Sparkles,
-          label: t('nav.admin_view_styles', 'Admin View Styles'),
+          label: t('nav.appearance', 'Appearance'),
         },
       ].filter(Boolean)
     : [];
