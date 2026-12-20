@@ -84,6 +84,7 @@ const buildSiteForm = (site) => {
     branding: {
       primaryLogo: site?.branding?.primaryLogo || '',
       darkLogo: site?.branding?.darkLogo || '',
+      invoiceLogo: site?.branding?.invoiceLogo || '',
       favicon: site?.branding?.favicon || '',
     },
     theme: {

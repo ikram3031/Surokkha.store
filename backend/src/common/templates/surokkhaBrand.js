@@ -99,8 +99,7 @@ export const resolveSite = (opts = {}) => {
   const apiBase = trimSlash(sf?.instance?.apiBaseUrl || s.apiBaseUrl || config.apiBaseUrl);
   const dashboardUrl = trimSlash(config.dashboardUrl);
   const isSurokkha = !sf || key === "ssh" || key === "sst" || key === "shop" || key === "store" || domain.includes("surokkha");
-  const isPlexivia = key === "px" || key === "plx" || domain.includes("plexivia");
-  const lightBgLogo = isPlexivia ? "invoice_logo_px.png" : (sf?.branding?.primaryLogo || s.logo);
+  const lightBgLogo = sf?.branding?.invoiceLogo || sf?.branding?.primaryLogo || s.logo || "invoice_logo.png";
   return {
     key,
     domain,

@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useProducts } from "@/hooks/use-products";
 import { useItems } from "@/hooks/use-items";
+import { useProductCollections } from "@/config/productCollections";
+import { CustomOrderSiteModal } from "./CustomOrderSiteModal";
 import { useDistricts, useThanas } from "@/hooks/use-locations";
 import { apiClient, baseURL, getApiBaseUrl } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
@@ -429,34 +431,56 @@ const NewCustomOrderPage = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
 
-  // Catalogue type, filters & state
-  const [catalogType, setCatalogType] = useState("products"); // "products" | "items"
+  const { collections: siteCollections, sites } = useProductCollections();
+  const [searchParams] = useSearchParams();
+  const leadId = searchParams.get("lead");
+
+  const [selectedSiteKey, setSelectedSiteKey] = useState(null);
+  const [siteModalOpen, setSiteModalOpen] = useState(!leadId);
+  const [catalogType, setCatalogType] = useState("products");
+  const [catalogPage, setCatalogPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [brandFilter, setBrandFilter] = useState("All");
+
+  const isOtherSite = selectedSiteKey === "other";
+  const selectedCollection = useMemo(() => {
+    if (!selectedSiteKey || selectedSiteKey === "other") return null;
+    return siteCollections.find((col) => col.key === selectedSiteKey) || siteCollections[0] || null;
+  }, [selectedSiteKey, siteCollections]);
+
+  const selectedSiteObj = useMemo(() => {
+    if (!selectedSiteKey || selectedSiteKey === "other") return null;
+    return sites.find((s) => String(s.slug || "").toLowerCase() === String(selectedSiteKey).toLowerCase()) || null;
+  }, [selectedSiteKey, sites]);
 
   const { data: categories = [] } = useCategories();
   const { data: brands = [] } = useBrands();
 
   const { data: productsResponse, isLoading: productsLoading } = useProducts({
+    apiEndpoint: selectedCollection?.apiEndpoint,
+    queryKey: selectedCollection?.queryKey,
     search: searchQuery || undefined,
     category: categoryFilter !== "All" ? categoryFilter : undefined,
     brand: brandFilter !== "All" ? brandFilter : undefined,
-    limit: 100,
+    stockStatus: "instock",
+    page: catalogPage,
+    limit: 12,
   });
-  // Out of stock products can't be ordered, so they are left out of the catalogue
   const isInStock = (p) => !(p.status === "Out of Stock" || p.stockStatus === "outofstock" || p.stockStatus === "out_of_stock");
   const products = Array.isArray(productsResponse?.data)
     ? productsResponse.data.filter(isInStock)
     : [];
+  const productsMeta = productsResponse?.meta || { page: catalogPage, totalPages: 1, total: products.length };
 
   const { data: itemsResponse, isLoading: itemsLoading } = useItems({
     search: searchQuery || undefined,
     category: categoryFilter !== "All" ? categoryFilter : undefined,
     brand: brandFilter !== "All" ? brandFilter : undefined,
-    limit: 50,
+    stockStatus: "instock",
+    page: catalogPage,
+    limit: 12,
   });
-  // Group products (combos) are sold as one line; their catalog pieces leave stock when the order is placed
   const { data: combos = [], isLoading: combosLoading } = useQuery({
     queryKey: ["combos", { status: "active", search: searchQuery || undefined, forOrder: true }],
     queryFn: async () => (await apiClient.get("/api/v1/combos", { params: { status: "active", search: searchQuery || undefined } })).data?.data || [],
@@ -466,6 +490,11 @@ const NewCustomOrderPage = () => {
   const items = Array.isArray(itemsResponse?.data)
     ? itemsResponse.data.filter(isInStock)
     : [];
+  const itemsMeta = itemsResponse?.meta || { page: catalogPage, totalPages: 1, total: items.length };
+
+  useEffect(() => {
+    setCatalogPage(1);
+  }, [searchQuery, categoryFilter, brandFilter, catalogType, selectedSiteKey]);
 
   // Cart & Dialog state
   const [cart, setCart] = useState([]);
@@ -492,11 +521,24 @@ const NewCustomOrderPage = () => {
   const [shipDistrict, setShipDistrict] = useState("");
   const [shipThana, setShipThana] = useState("");
 
-  // Order Notes & Payment
   const [orderNotes, setOrderNotes] = useState("");
   const [reportToMeta, setReportToMeta] = useState(false);
   const [metaSite, setMetaSite] = useState("");
-  const { sites } = useSitesData();
+
+  // Handles selecting a storefront or Other from the initial site picker dialog
+  const handleSelectSite = (siteKey) => {
+    setSelectedSiteKey(siteKey);
+    setSiteModalOpen(false);
+    setCatalogPage(1);
+    if (siteKey === "other") {
+      setCatalogType("items");
+      setReportToMeta(false);
+      setMetaSite("");
+    } else {
+      setCatalogType("products");
+      setMetaSite(siteKey);
+    }
+  };
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [paidAmount, setPaidAmount] = useState("");
   const [useCustomDelivery, setUseCustomDelivery] = useState(false);
@@ -537,8 +579,6 @@ const NewCustomOrderPage = () => {
   const paymentOptions = useMemo(() => resolvePaymentOptions(false), []);
 
   // Opened from an abandoned checkout: ?lead=<id> prefills the customer and the cart
-  const [searchParams] = useSearchParams();
-  const leadId = searchParams.get("lead");
   const [leadInfo, setLeadInfo] = useState(null);
   const leadLoadedRef = useRef(false);
 
@@ -560,10 +600,13 @@ const NewCustomOrderPage = () => {
         if (lead.district) setBillingDistrict(lead.district);
         if (lead.thana) setBillingThana(lead.thana);
 
-        // Abandoned checkouts are reported to Meta by default, on the pixel of the site the customer checked out on
         setReportToMeta(true);
         const leadSite = siteFromUrl(lead.sourceUrl, sites);
-        if (leadSite) setMetaSite(leadSite);
+        if (leadSite) {
+          setSelectedSiteKey(leadSite);
+          setMetaSite(leadSite);
+          setSiteModalOpen(false);
+        }
 
         if (lead.customer?.phone) {
           try {
@@ -1040,25 +1083,48 @@ const NewCustomOrderPage = () => {
     setPaidAmount("");
     setOrderNotes("");
     setReportToMeta(false);
-    setMetaSite("");
+    setMetaSite(selectedSiteKey && selectedSiteKey !== "other" ? selectedSiteKey : "");
   };
 
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => window.history.back()}
-          className="h-9 w-9 cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <PageHeader
-          title={t("nav.new_custom_order", "New Custom Order")}
-          description={<>{t("orders.custom_orders_subtitle", "Create a tailored customer order with automated delivery charge & custom discount")} •{" "} <span className="font-mono font-semibold text-primary">CO</span> ID Prefix</>}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="destructive"
+            size="icon"
+            onClick={() => window.history.back()}
+            className="h-9 w-9 cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <PageHeader
+            title={t("nav.new_custom_order", "New Custom Order")}
+            description={<>{t("orders.custom_orders_subtitle", "Create a tailored customer order with automated delivery charge & custom discount")} •{" "} <span className="font-mono font-semibold text-primary">CO</span> ID Prefix</>}
+          />
+        </div>
+        {selectedSiteKey && (
+          <div className="flex items-center gap-2">
+            {isOtherSite ? (
+              <Badge variant="outline" className="text-xs px-2.5 py-1">
+                Other (Items Only)
+              </Badge>
+            ) : selectedCollection ? (
+              <Badge variant="outline" className={`text-xs px-2.5 py-1 ${selectedCollection.badgeClass}`}>
+                {selectedCollection.prefix} · {selectedCollection.siteName}
+              </Badge>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setSiteModalOpen(true)}
+              className="h-8 text-xs cursor-pointer"
+            >
+              Change Site
+            </Button>
+          </div>
+        )}
       </div>
 
       {leadInfo && !leadInfo.loading && !leadInfo.failed && (
@@ -1146,22 +1212,24 @@ const NewCustomOrderPage = () => {
 
             <div className="flex items-center gap-2">
               <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border/60">
-                <button
-                  type="button"
-                  onClick={() => setCatalogType("products")}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${catalogType === "products"
-                      ? "bg-background text-foreground shadow-xs font-semibold"
-                      : "text-muted-foreground hover:text-foreground"
-                    }`}
-                >
-                  <Package className="h-3.5 w-3.5" />
-                  <span>Products</span>
-                  {products.length > 0 && (
-                    <Badge variant="secondary" className="text-[10px] px-1 py-0 h-3.5 ml-0.5">
-                      {products.length}
-                    </Badge>
-                  )}
-                </button>
+                {!isOtherSite && (
+                  <button
+                    type="button"
+                    onClick={() => setCatalogType("products")}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${catalogType === "products"
+                        ? "bg-background text-foreground shadow-xs font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
+                      }`}
+                  >
+                    <Package className="h-3.5 w-3.5" />
+                    <span>Products</span>
+                    {productsMeta.total > 0 && (
+                      <Badge variant="secondary" className="text-[10px] px-1 py-0 h-3.5 ml-0.5">
+                        {productsMeta.total}
+                      </Badge>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setCatalogType("items")}
@@ -1172,9 +1240,9 @@ const NewCustomOrderPage = () => {
                 >
                   <Boxes className="h-3.5 w-3.5" />
                   <span>Items</span>
-                  {items.length > 0 && (
+                  {itemsMeta.total > 0 && (
                     <Badge variant="secondary" className="text-[10px] px-1 py-0 h-3.5 ml-0.5">
-                      {items.length}
+                      {itemsMeta.total}
                     </Badge>
                   )}
                 </button>
@@ -1515,6 +1583,35 @@ const NewCustomOrderPage = () => {
               </div>
             )}
           </div>
+          {((catalogType === "products" && productsMeta.totalPages > 1) || (catalogType === "items" && itemsMeta.totalPages > 1)) && (
+            <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-border/60 shrink-0 text-xs">
+              <span className="text-muted-foreground">
+                Page {catalogPage} of {catalogType === "products" ? productsMeta.totalPages : itemsMeta.totalPages}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={catalogPage <= 1}
+                  onClick={() => setCatalogPage((p) => Math.max(1, p - 1))}
+                  className="h-7 px-2.5 text-xs cursor-pointer"
+                >
+                  Prev
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={catalogPage >= (catalogType === "products" ? productsMeta.totalPages : itemsMeta.totalPages)}
+                  onClick={() => setCatalogPage((p) => p + 1)}
+                  className="h-7 px-2.5 text-xs cursor-pointer"
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Cart Items List (Matched Fixed Height) */}
@@ -1960,43 +2057,43 @@ const NewCustomOrderPage = () => {
             />
           </div>
 
-          {/* Report to Meta (inbox / catalog orders) */}
-          <div className="bg-card border rounded-2xl p-5 shadow-xs">
-            <label className="flex items-start gap-2.5 text-xs text-foreground cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={reportToMeta}
-                onChange={(e) => setReportToMeta(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary accent-primary cursor-pointer"
-              />
-              <span>
-                <span className="block font-semibold uppercase tracking-wider">Report to Meta</span>
-                <span className="block text-[11px] text-muted-foreground mt-0.5">
-                  Sends a Lead event when the order is created, then Purchase (server only) once it is confirmed (processing).
-                  {leadInfo?.leadId ? " Uses the customer's checkout details and time from the abandoned checkout." : ""}
+          {!isOtherSite && selectedCollection && (
+            <div className="bg-card border rounded-2xl p-5 shadow-xs">
+              <label className="flex items-start gap-2.5 text-xs text-foreground cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={reportToMeta}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setReportToMeta(checked);
+                    if (checked && selectedSiteKey && selectedSiteKey !== "other") {
+                      setMetaSite(selectedSiteKey);
+                    }
+                  }}
+                  className="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary accent-primary cursor-pointer"
+                />
+                <span>
+                  <span className="block font-semibold uppercase tracking-wider">Report to Meta</span>
+                  <span className="block text-[11px] text-muted-foreground mt-0.5">
+                    Sends a Lead event when the order is created, then Purchase (server only) once it is confirmed (processing).
+                    {leadInfo?.leadId ? " Uses the customer's checkout details and time from the abandoned checkout." : ""}
+                  </span>
                 </span>
-              </span>
-            </label>
-            {reportToMeta && (
-              <div className="mt-3 pl-6 space-y-1.5">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-foreground">
-                  Which site's Meta pixel?
-                </label>
-                <select
-                  value={metaSite}
-                  onChange={(e) => setMetaSite(e.target.value)}
-                  className="w-full text-xs bg-background border border-input rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
-                >
-                  <option value="">Select a site…</option>
-                  {sites.map((site) => (
-                    <option key={site._id || site.slug} value={site.slug}>
-                      {site.name || site.domain || site.slug}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
+              </label>
+              {reportToMeta && (
+                <div className="mt-3 pl-6">
+                  <div className="rounded-xl border border-primary/25 bg-primary/5 px-3 py-2 text-xs text-foreground">
+                    Will report to <span className="font-semibold">{selectedCollection.siteName}</span> Meta Pixel
+                    {selectedSiteObj?.pixel?.pixelId ? (
+                      <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">
+                        ({selectedSiteObj.pixel.pixelId})
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right Column: Delivery Tier, Custom Discount, Payment & Order Summary */}
@@ -2389,6 +2486,15 @@ const NewCustomOrderPage = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CustomOrderSiteModal
+        open={siteModalOpen}
+        onOpenChange={setSiteModalOpen}
+        collections={siteCollections}
+        selectedSiteKey={selectedSiteKey}
+        onSelectSite={handleSelectSite}
+        allowDismiss={Boolean(selectedSiteKey)}
+      />
 
       <SendOrderInvoiceModal
         open={sendEmailModalOpen}

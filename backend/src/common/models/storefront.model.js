@@ -63,6 +63,7 @@ const storefrontSchema = new Schema(
     branding: {
       primaryLogo: { type: String, default: "", trim: true },
       darkLogo: { type: String, default: "", trim: true },
+      invoiceLogo: { type: String, default: "", trim: true },
       favicon: { type: String, default: "", trim: true },
     },
     contact: {

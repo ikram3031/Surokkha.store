@@ -61,10 +61,13 @@ import {
   PhoneCall,
   Copy,
   RotateCcw,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import { effectivePrice, formatBDT } from "@/utils/orderHelper";
 import { useSitesData } from "@/pages/sites/useSitesData";
+import { useProductCollections } from "@/config/productCollections";
 import {
   checkIsInStoreOrder,
   getInitialPaymentMethod,
@@ -284,6 +287,24 @@ const ProductAddDialog = ({ product, onClose, onAddToCart }) => {
   );
 };
 
+const CATALOG_PAGE_LIMIT = 12;
+
+// Resolves the initial product collection key from the order siteKey or orderId prefix
+const resolveOrderCollectionKey = (orderData, collectionList) => {
+  if (!Array.isArray(collectionList) || collectionList.length === 0) return "";
+  const siteKey = String(orderData?.tracking?.siteKey || "").trim().toLowerCase();
+  if (siteKey) {
+    const bySiteKey = collectionList.find((c) => c.key.toLowerCase() === siteKey);
+    if (bySiteKey) return bySiteKey.key;
+  }
+  const rawOrderId = String(orderData?.orderId || orderData?.orderNumber || "").trim().toUpperCase();
+  if (rawOrderId) {
+    const byPrefix = collectionList.find((c) => c.prefix && rawOrderId.startsWith(c.prefix.toUpperCase()));
+    if (byPrefix) return byPrefix.key;
+  }
+  return collectionList[0].key;
+};
+
 const OrderDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -327,7 +348,10 @@ const OrderDetailsPage = () => {
   const [shippingFee, setShippingFee] = useState(0);
   const [cart, setCart] = useState([]);
 
-  const [catalogType, setCatalogType] = useState("products"); // "products" | "items"
+  const { collections } = useProductCollections();
+  const [selectedCollectionKey, setSelectedCollectionKey] = useState("");
+  const [catalogType, setCatalogType] = useState("products");
+  const [catalogPage, setCatalogPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [brandFilter, setBrandFilter] = useState("All");
@@ -335,27 +359,53 @@ const OrderDetailsPage = () => {
   const [customItemOpen, setCustomItemOpen] = useState(false);
   const [sendEmailModalOpen, setSendEmailModalOpen] = useState(false);
 
+  useEffect(() => {
+    if (!collections.length) return;
+    const resolved = resolveOrderCollectionKey(order, collections);
+    if (resolved) setSelectedCollectionKey(resolved);
+  }, [order?._id, order?.id, order?.tracking?.siteKey, order?.orderId, order?.orderNumber, collections]);
+
+  useEffect(() => {
+    setCatalogPage(1);
+  }, [searchQuery, catalogType, selectedCollectionKey]);
+
+  const activeCollection = useMemo(
+    () => collections.find((c) => c.key === selectedCollectionKey) || collections[0] || null,
+    [collections, selectedCollectionKey],
+  );
+
   const { data: categories = [] } = useCategories();
   const { data: brands = [] } = useBrands();
   const { data: productsResponse, isLoading: productsLoading } = useProducts({
+    apiEndpoint: activeCollection?.apiEndpoint,
+    queryKey: activeCollection?.queryKey,
     search: searchQuery || undefined,
     category: categoryFilter !== "All" ? categoryFilter : undefined,
     brand: brandFilter !== "All" ? brandFilter : undefined,
+    stockStatus: "instock",
+    page: catalogPage,
+    limit: CATALOG_PAGE_LIMIT,
   });
-  // Out-of-stock entries are hidden from the catalogue so they can't be added to an order
   const products = (Array.isArray(productsResponse?.data) ? productsResponse.data : []).filter(
     (p) => p.status !== "Out of Stock" && p.stockStatus !== "outofstock",
   );
+  const productsTotal = productsResponse?.meta?.total ?? products.length;
+  const productsTotalPages = productsResponse?.meta?.totalPages ?? 1;
 
   const { data: itemsResponse, isLoading: itemsLoading } = useItems({
     search: searchQuery || undefined,
     category: categoryFilter !== "All" ? categoryFilter : undefined,
     brand: brandFilter !== "All" ? brandFilter : undefined,
-    limit: 50,
+    stockStatus: "instock",
+    page: catalogPage,
+    limit: CATALOG_PAGE_LIMIT,
   });
   const items = (Array.isArray(itemsResponse?.data) ? itemsResponse.data : []).filter(
     (i) => i.status !== "Out of Stock" && i.stockStatus !== "outofstock",
   );
+  const itemsTotal = itemsResponse?.meta?.total ?? items.length;
+  const itemsTotalPages = itemsResponse?.meta?.totalPages ?? 1;
+  const activeTotalPages = catalogType === "products" ? productsTotalPages : itemsTotalPages;
 
   const isInStoreOrder = useMemo(() => checkIsInStoreOrder(order), [order]);
 
@@ -1213,9 +1263,9 @@ const OrderDetailsPage = () => {
                   >
                     <Package className="h-3.5 w-3.5" />
                     <span>Products</span>
-                    {products.length > 0 && (
+                    {productsTotal > 0 && (
                       <Badge variant="secondary" className="text-[10px] px-1 py-0 h-4 ml-1">
-                        {products.length}
+                        {productsTotal}
                       </Badge>
                     )}
                   </button>
@@ -1230,14 +1280,39 @@ const OrderDetailsPage = () => {
                   >
                     <Boxes className="h-3.5 w-3.5" />
                     <span>Items</span>
-                    {items.length > 0 && (
+                    {itemsTotal > 0 && (
                       <Badge variant="secondary" className="text-[10px] px-1 py-0 h-4 ml-1">
-                        {items.length}
+                        {itemsTotal}
                       </Badge>
                     )}
                   </button>
                 </div>
               </div>
+
+              {catalogType === "products" && collections.length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap mb-3">
+                  {collections.map((col) => {
+                    const isActive = activeCollection?.key === col.key;
+                    return (
+                      <button
+                        key={col.key}
+                        type="button"
+                        onClick={() => setSelectedCollectionKey(col.key)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer ${
+                          isActive
+                            ? "border-primary bg-primary/10 text-primary shadow-xs"
+                            : "border-border bg-background text-muted-foreground hover:text-foreground hover:border-primary/40"
+                        }`}
+                      >
+                        <span className={`px-1 py-0 rounded text-[10px] font-bold border ${col.badgeClass}`}>
+                          {col.prefix}
+                        </span>
+                        <span>{col.siteName}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="flex flex-col sm:flex-row gap-2 mb-4">
                 <div className="relative flex-1">
@@ -1429,6 +1504,38 @@ const OrderDetailsPage = () => {
                     })}
                   </div>
                 )
+              )}
+
+              {activeTotalPages > 1 && (
+                <div className="flex items-center justify-between pt-3 mt-3 border-t border-border/60">
+                  <span className="text-xs text-muted-foreground">
+                    Page {catalogPage} of {activeTotalPages}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
+                      disabled={catalogPage <= 1}
+                      onClick={() => setCatalogPage((p) => Math.max(1, p - 1))}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      Prev
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
+                      disabled={catalogPage >= activeTotalPages}
+                      onClick={() => setCatalogPage((p) => Math.min(activeTotalPages, p + 1))}
+                    >
+                      Next
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
               )}
             </div>
 

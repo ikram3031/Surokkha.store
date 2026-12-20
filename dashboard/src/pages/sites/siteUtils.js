@@ -26,6 +26,7 @@ export const FONT_OPTIONS = [
 export const BRANDING_SLOTS = [
   { key: 'primaryLogo', label: 'Primary Logo', hint: 'Header & light background logo (PNG/WebP/SVG)' },
   { key: 'darkLogo', label: 'Dark / Footer Logo', hint: 'Footer & dark background logo (PNG/WebP/SVG)' },
+  { key: 'invoiceLogo', label: 'Invoice Logo', hint: 'A4 invoice, WhatsApp invoice & email logo (light background PNG/WebP)' },
   { key: 'favicon', label: 'Favicon', hint: 'Browser tab icon (ICO/PNG/SVG, 64x64)' },
 ];
 
