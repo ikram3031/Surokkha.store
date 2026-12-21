@@ -14,6 +14,8 @@ export default function CartDrawer() {
   const setProductQty = useStore((state) => state.setProductQty);
   const getCartTotals = useStore((state) => state.getCartTotals);
   const navigateTo = useStore((state) => state.navigateTo);
+  useStore((state) => state.customer);
+  useStore((state) => state.siteWideOffers);
   const openProduct = useStore((state) => state.openProduct);
   const addComboToCart = useStore((state) => state.addComboToCart);
   const applyCoupon = useStore((state) => state.applyCoupon);

@@ -19,6 +19,8 @@ const CheckoutView = () => {
   const openCartDrawer = useStore((state) => state.openCartDrawer);
   const getCartTotals = useStore((state) => state.getCartTotals);
   const submitOrder = useStore((state) => state.submitOrder);
+  useStore((state) => state.customer);
+  useStore((state) => state.siteWideOffers);
   const [contactModal, setContactModal] = useState(null);
   const [verifyModalOpen, setVerifyModalOpen] = useState(false);
   const showToast = useStore((state) => state.showToast);

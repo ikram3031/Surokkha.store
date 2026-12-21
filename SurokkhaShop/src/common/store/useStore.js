@@ -8,6 +8,7 @@ import {
   syncMetaUserProperties
 } from '../utils/analytics';
 import { sendOrder, trackOrderPlaced, noteCartAction } from '../checkout-core';
+import { fetchCurrentCustomer, getCustomerToken, SESSION_EVENT } from '../utils/customerAuth';
 
 const API_BASE_URL = SITE_CONFIG.apiBaseUrl;
 
@@ -235,6 +236,7 @@ export const useStore = create((set, get) => ({
   headerPromos: [],
   siteWideOffers: [],
   hasFetchedPromo: false,
+  customer: null,
   lastOrder: null,
   // Email carried from the confirmation page into the account page's "claim your bonus" step
   accountPrefillEmail: '',
@@ -1129,6 +1131,17 @@ export const useStore = create((set, get) => ({
     get().navigateTo('checkout');
   },
 
+  // Syncs the logged-in customer profile into store state for member-only offers
+  syncCustomer: async () => {
+    if (!getCustomerToken()) {
+      set({ customer: null });
+      return null;
+    }
+    const customer = await fetchCurrentCustomer();
+    set({ customer: customer || null });
+    return customer || null;
+  },
+
   fetchPromo: async () => {
     if (get().hasFetchedPromo) return;
     set({ hasFetchedPromo: true });
@@ -1510,5 +1523,13 @@ if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state.cart));
       }
     } catch (_) {}
+  });
+}
+
+// Keeps store customer state aligned with customerAuth token lifecycle
+if (typeof window !== 'undefined') {
+  useStore.getState().syncCustomer();
+  window.addEventListener(SESSION_EVENT, () => {
+    useStore.getState().syncCustomer();
   });
 }
