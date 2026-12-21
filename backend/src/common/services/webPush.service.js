@@ -1,5 +1,8 @@
-import webpush from "web-push";
+import { createRequire } from "module";
 import { PushSubscriptionModel } from "../models/pushSubscription.model.js";
+
+const require = createRequire(import.meta.url);
+const webpush = require("web-push");
 
 let vapidConfigured = false;
 
