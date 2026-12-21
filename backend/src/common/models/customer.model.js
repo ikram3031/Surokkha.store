@@ -114,6 +114,20 @@ const customerSchema = new Schema(
       default: "",
       index: true,
     },
+    hasWhatsApp: {
+      type: Boolean,
+      default: null,
+      index: true,
+    },
+    whatsappJid: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    whatsappCheckedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     collection: "customers",

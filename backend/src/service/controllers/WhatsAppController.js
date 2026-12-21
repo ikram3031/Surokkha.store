@@ -558,19 +558,20 @@ export const listMarketingRecipients = async (req, res, next) => {
     const source = String(req.query.source || "delivered").trim().toLowerCase();
     const siteKey = String(req.query.siteKey || "").trim();
     const search = String(req.query.search || "").trim().toLowerCase();
+    const sortDir = String(req.query.sort || "desc").trim().toLowerCase() === "asc" ? "asc" : "desc";
     const skip = Math.max(0, Number(req.query.skip) || 0);
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
 
     const dedupMap = new Map();
 
     if (source === "customers") {
-      const query = {};
+      const query = { hasWhatsApp: { $ne: false } };
       if (siteKey) {
         query.siteKey = siteKey;
       }
       const customers = await CustomerModel.find(query)
-        .select("firstName lastName phone totalOrders totalSpent siteKey updatedAt createdAt")
-        .sort({ createdAt: -1 })
+        .select("firstName lastName phone totalOrders totalSpent siteKey lastOrderAt hasWhatsApp whatsappCheckedAt updatedAt createdAt")
+        .sort({ lastOrderAt: sortDir === "asc" ? 1 : -1, createdAt: sortDir === "asc" ? 1 : -1 })
         .limit(2000)
         .lean();
 
@@ -589,7 +590,9 @@ export const listMarketingRecipients = async (req, res, next) => {
           clientDomain: "",
           orderNumber: "",
           totalOrders: Number(c.totalOrders || 0),
-          lastOrderAt: c.updatedAt || c.createdAt || null,
+          lastOrderAt: c.lastOrderAt || c.updatedAt || c.createdAt || null,
+          hasWhatsApp: typeof c.hasWhatsApp === "boolean" ? c.hasWhatsApp : null,
+          whatsappCheckedAt: c.whatsappCheckedAt || null,
         });
       }
     } else {
@@ -627,11 +630,42 @@ export const listMarketingRecipients = async (req, res, next) => {
           orderNumber: ord.orderNumber || "",
           totalOrders: 1,
           lastOrderAt: ord.createdAt || null,
+          hasWhatsApp: null,
+          whatsappCheckedAt: null,
         });
       }
     }
 
     let items = Array.from(dedupMap.values());
+    if (source !== "customers" && items.length > 0) {
+      const checkedCustomers = await CustomerModel.find({
+        hasWhatsApp: { $in: [true, false] },
+      })
+        .select("phone hasWhatsApp whatsappCheckedAt")
+        .lean();
+
+      const statusByKey = new Map();
+      for (const c of checkedCustomers) {
+        const key = normalizeBdPhoneKey(c.phone);
+        if (key) {
+          statusByKey.set(key, {
+            hasWhatsApp: c.hasWhatsApp,
+            whatsappCheckedAt: c.whatsappCheckedAt || null,
+          });
+        }
+      }
+
+      items = items.filter((row) => {
+        const saved = statusByKey.get(row.key);
+        if (saved) {
+          if (saved.hasWhatsApp === false) return false;
+          row.hasWhatsApp = saved.hasWhatsApp;
+          row.whatsappCheckedAt = saved.whatsappCheckedAt;
+        }
+        return true;
+      });
+    }
+
     if (search) {
       items = items.filter(
         (item) =>
@@ -640,6 +674,12 @@ export const listMarketingRecipients = async (req, res, next) => {
           String(item.orderNumber || "").toLowerCase().includes(search)
       );
     }
+
+    items.sort((a, b) => {
+      const tA = a.lastOrderAt ? new Date(a.lastOrderAt).getTime() : 0;
+      const tB = b.lastOrderAt ? new Date(b.lastOrderAt).getTime() : 0;
+      return sortDir === "asc" ? tA - tB : tB - tA;
+    });
 
     const total = items.length;
     const paged = items.slice(skip, skip + limit);
@@ -654,7 +694,7 @@ export const listMarketingRecipients = async (req, res, next) => {
   }
 };
 
-// Verifies whether a batch of phone numbers have active WhatsApp accounts
+// Verifies whether a batch of phone numbers have active WhatsApp accounts and bulk-updates customers
 export const checkWhatsAppNumbersHandler = async (req, res, next) => {
   try {
     const schema = z.object({
@@ -669,7 +709,37 @@ export const checkWhatsAppNumbersHandler = async (req, res, next) => {
     }
 
     const results = await checkWhatsAppNumbers(parsed.data.phones);
-    return res.json({ status: "success", data: results });
+    const checkedAt = new Date();
+    const bulkOps = [];
+
+    for (const [rawPhone, info] of Object.entries(results)) {
+      const variants = buildPhoneVariants(rawPhone);
+      if (variants.length === 0) continue;
+      bulkOps.push({
+        updateMany: {
+          filter: { phone: { $in: variants } },
+          update: {
+            $set: {
+              hasWhatsApp: Boolean(info?.exists),
+              whatsappJid: String(info?.jid || ""),
+              whatsappCheckedAt: checkedAt,
+            },
+          },
+        },
+      });
+    }
+
+    let updatedCustomers = 0;
+    if (bulkOps.length > 0) {
+      const bulkResult = await CustomerModel.bulkWrite(bulkOps, { ordered: false });
+      updatedCustomers = Number(bulkResult?.modifiedCount || 0) + Number(bulkResult?.matchedCount || 0);
+    }
+
+    return res.json({
+      status: "success",
+      data: results,
+      updatedCustomers,
+    });
   } catch (err) {
     if (err.statusCode) {
       return res.status(err.statusCode).json({ status: "error", message: err.message });
