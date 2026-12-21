@@ -38,6 +38,16 @@ const pickRandomDelaySec = (minSec, maxSec) => {
   return Math.floor(Math.random() * (hi - lo + 1)) + lo;
 };
 
+// Normalizes a Bangladeshi phone number to 8801XXXXXXXXX without a leading plus sign
+const formatBdWhatsAppNumber = (raw) => {
+  const digits = String(raw || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('880')) return digits;
+  if (digits.startsWith('01')) return `88${digits}`;
+  if (digits.startsWith('1') && digits.length === 10) return `880${digits}`;
+  return digits;
+};
+
 // Formats an ISO date string into a concise readable last-order timestamp
 const formatOrderDate = (value) => {
   if (!value) return '—';
@@ -192,11 +202,12 @@ const MarketingMessages = () => {
       return false;
     }
 
+    const targetNumber = formatBdWhatsAppNumber(row.phone) || row.jid;
     setSendStateMap((prev) => ({ ...prev, [row.key]: { status: 'sending', error: '' } }));
     try {
       if (imageFile) {
         const formData = new FormData();
-        formData.append('jid', row.jid);
+        formData.append('jidOrPhone', targetNumber);
         formData.append('caption', bodyText);
         formData.append('image', imageFile);
         await apiClient.post('/api/v2/whatsapp/send-image', formData, {
@@ -204,8 +215,8 @@ const MarketingMessages = () => {
         });
       } else {
         await apiClient.post('/api/v2/whatsapp/send', {
-          jid: row.jid,
-          message: bodyText,
+          jidOrPhone: targetNumber,
+          text: bodyText,
         });
       }
       setSendStateMap((prev) => ({
@@ -618,7 +629,7 @@ const MarketingMessages = () => {
                         />
                       </td>
                       <td className="p-3 font-medium">{row.name}</td>
-                      <td className="p-3 font-mono text-xs">{row.phone}</td>
+                      <td className="p-3 font-mono text-xs">{formatBdWhatsAppNumber(row.phone) || row.phone}</td>
                       <td className="p-3 text-xs text-muted-foreground">
                         {row.clientDomain || row.siteKey || '—'}
                         {row.orderNumber ? ` • #${row.orderNumber}` : ''}
