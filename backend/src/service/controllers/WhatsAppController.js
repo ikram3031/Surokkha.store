@@ -570,7 +570,7 @@ export const listMarketingRecipients = async (req, res, next) => {
         query.siteKey = siteKey;
       }
       const customers = await CustomerModel.find(query)
-        .select("firstName lastName phone totalOrders totalSpent siteKey lastOrderAt hasWhatsApp whatsappCheckedAt updatedAt createdAt")
+        .select("fullName firstName lastName phone totalOrders totalSpent siteKey lastOrderAt hasWhatsApp whatsappCheckedAt updatedAt createdAt")
         .sort({ lastOrderAt: sortDir === "asc" ? 1 : -1, createdAt: sortDir === "asc" ? 1 : -1 })
         .limit(2000)
         .lean();
@@ -578,7 +578,10 @@ export const listMarketingRecipients = async (req, res, next) => {
       for (const c of customers) {
         const key = normalizeBdPhoneKey(c.phone);
         if (!key || dedupMap.has(key)) continue;
-        const name = `${c.firstName || ""} ${c.lastName || ""}`.trim() || "Customer";
+        const name =
+          String(c.fullName || "").trim() ||
+          `${c.firstName || ""} ${c.lastName || ""}`.trim() ||
+          "Customer";
         const jid = normalizeWhatsAppJid(c.phone);
         if (!jid) continue;
         dedupMap.set(key, {
@@ -601,7 +604,7 @@ export const listMarketingRecipients = async (req, res, next) => {
         query.siteKey = siteKey;
       }
       const orders = await OrderModel.find(query)
-        .select("orderNumber siteKey clientDomain billingInfo.firstName billingInfo.lastName billingInfo.phone shippingInfo.firstName shippingInfo.lastName shippingInfo.phone totals.total createdAt")
+        .select("orderNumber siteKey clientDomain billingInfo.fullName billingInfo.firstName billingInfo.lastName billingInfo.phone shippingInfo.fullName shippingInfo.firstName shippingInfo.lastName shippingInfo.phone totals.total createdAt")
         .sort({ createdAt: -1 })
         .limit(3000)
         .lean();
@@ -617,7 +620,11 @@ export const listMarketingRecipients = async (req, res, next) => {
         }
         const first = ord.shippingInfo?.firstName || ord.billingInfo?.firstName || "";
         const last = ord.shippingInfo?.lastName || ord.billingInfo?.lastName || "";
-        const name = `${first} ${last}`.trim() || "Customer";
+        const name =
+          String(ord.shippingInfo?.fullName || "").trim() ||
+          String(ord.billingInfo?.fullName || "").trim() ||
+          `${first} ${last}`.trim() ||
+          "Customer";
         const jid = normalizeWhatsAppJid(rawPhone);
         if (!jid) continue;
         dedupMap.set(key, {
