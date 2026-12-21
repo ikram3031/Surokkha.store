@@ -819,3 +819,47 @@ export const sendWhatsAppDocument = async ({
 
   return { jid, messageId, mediaUrl: saved.mediaUrl, fileName: cleanFileName };
 };
+
+// Checks whether a batch of phone numbers are registered on WhatsApp via active session
+export const checkWhatsAppNumbers = async (phones = []) => {
+  if (!sock || connectionStatus !== "connected") {
+    const err = new Error("WhatsApp is not connected. Connect your WhatsApp session first.");
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const normalizedPairs = [];
+  const jidSet = new Set();
+
+  for (const raw of phones.slice(0, 50)) {
+    const jid = normalizeWhatsAppJid(raw);
+    if (!jid) continue;
+    normalizedPairs.push({ raw: String(raw), jid });
+    jidSet.add(jid);
+  }
+
+  const uniqueJids = Array.from(jidSet);
+  const lookupMap = new Map();
+
+  if (uniqueJids.length > 0 && typeof sock.onWhatsApp === "function") {
+    const responses = await sock.onWhatsApp(...uniqueJids);
+    for (const item of responses || []) {
+      const key = extractPhoneFromJid(item?.jid || "");
+      if (key) {
+        lookupMap.set(key.slice(-10), { exists: Boolean(item?.exists), jid: item?.jid || "" });
+      }
+    }
+  }
+
+  const results = {};
+  for (const { raw, jid } of normalizedPairs) {
+    const tail = extractPhoneFromJid(jid).slice(-10);
+    const matched = lookupMap.get(tail);
+    results[raw] = {
+      exists: Boolean(matched?.exists),
+      jid: matched?.jid || jid,
+    };
+  }
+
+  return results;
+};

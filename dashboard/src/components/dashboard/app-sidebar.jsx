@@ -39,6 +39,7 @@ import {
   LineChart,
   LifeBuoy,
   MessageCircle,
+  Send,
   Ruler,
   Store,
   Truck,
@@ -378,6 +379,9 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
           )}
           {showSupport && (
             <NavLink to="/dashboard/tools/whatsapp" active={pathname.startsWith("/dashboard/tools/whatsapp")} icon={MessageCircle} label={t("nav.whatsapp_inbox", "WhatsApp Inbox")} />
+          )}
+          {showSupport && (
+            <NavLink to="/dashboard/tools/marketing-messages" active={pathname.startsWith("/dashboard/tools/marketing-messages")} icon={Send} label={t("nav.marketing_messages", "Marketing Messages")} />
           )}
           {showAdminLayout && (
             <SidebarMenuItem>

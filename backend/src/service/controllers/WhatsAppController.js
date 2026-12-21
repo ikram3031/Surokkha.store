@@ -4,6 +4,7 @@ import { OrderModel } from "../../common/models/order.model.js";
 import { WhatsAppChatModel, WhatsAppMessageModel } from "../../common/models/whatsappMessage.model.js";
 import { broadcastEvent } from "../../common/websocket.js";
 import {
+  checkWhatsAppNumbers,
   disconnectWhatsAppSession,
   fetchWhatsAppAvatar,
   getWhatsAppStatus,
@@ -543,6 +544,132 @@ export const sendDocument = async (req, res, next) => {
     });
 
     return res.json({ status: "success", data: result });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ status: "error", message: err.message });
+    }
+    return next(err);
+  }
+};
+
+// Lists deduplicated customer or delivered-order recipients for WhatsApp marketing
+export const listMarketingRecipients = async (req, res, next) => {
+  try {
+    const source = String(req.query.source || "delivered").trim().toLowerCase();
+    const siteKey = String(req.query.siteKey || "").trim();
+    const search = String(req.query.search || "").trim().toLowerCase();
+    const skip = Math.max(0, Number(req.query.skip) || 0);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+
+    const dedupMap = new Map();
+
+    if (source === "customers") {
+      const query = {};
+      if (siteKey) {
+        query.siteKey = siteKey;
+      }
+      const customers = await CustomerModel.find(query)
+        .select("firstName lastName phone totalOrders totalSpent siteKey updatedAt createdAt")
+        .sort({ createdAt: -1 })
+        .limit(2000)
+        .lean();
+
+      for (const c of customers) {
+        const key = normalizeBdPhoneKey(c.phone);
+        if (!key || dedupMap.has(key)) continue;
+        const name = `${c.firstName || ""} ${c.lastName || ""}`.trim() || "Customer";
+        const jid = normalizeWhatsAppJid(c.phone);
+        if (!jid) continue;
+        dedupMap.set(key, {
+          key,
+          name,
+          phone: c.phone,
+          jid,
+          siteKey: c.siteKey || "",
+          clientDomain: "",
+          orderNumber: "",
+          totalOrders: Number(c.totalOrders || 0),
+          lastOrderAt: c.updatedAt || c.createdAt || null,
+        });
+      }
+    } else {
+      const query = { active: { $ne: false }, status: "completed" };
+      if (siteKey) {
+        query.siteKey = siteKey;
+      }
+      const orders = await OrderModel.find(query)
+        .select("orderNumber siteKey clientDomain billingInfo.firstName billingInfo.lastName billingInfo.phone shippingInfo.firstName shippingInfo.lastName shippingInfo.phone totals.total createdAt")
+        .sort({ createdAt: -1 })
+        .limit(3000)
+        .lean();
+
+      for (const ord of orders) {
+        const rawPhone = ord.shippingInfo?.phone || ord.billingInfo?.phone || "";
+        const key = normalizeBdPhoneKey(rawPhone);
+        if (!key) continue;
+        const existing = dedupMap.get(key);
+        if (existing) {
+          existing.totalOrders += 1;
+          continue;
+        }
+        const first = ord.shippingInfo?.firstName || ord.billingInfo?.firstName || "";
+        const last = ord.shippingInfo?.lastName || ord.billingInfo?.lastName || "";
+        const name = `${first} ${last}`.trim() || "Customer";
+        const jid = normalizeWhatsAppJid(rawPhone);
+        if (!jid) continue;
+        dedupMap.set(key, {
+          key,
+          name,
+          phone: rawPhone,
+          jid,
+          siteKey: ord.siteKey || "",
+          clientDomain: ord.clientDomain || "",
+          orderNumber: ord.orderNumber || "",
+          totalOrders: 1,
+          lastOrderAt: ord.createdAt || null,
+        });
+      }
+    }
+
+    let items = Array.from(dedupMap.values());
+    if (search) {
+      items = items.filter(
+        (item) =>
+          item.name.toLowerCase().includes(search) ||
+          String(item.phone || "").toLowerCase().includes(search) ||
+          String(item.orderNumber || "").toLowerCase().includes(search)
+      );
+    }
+
+    const total = items.length;
+    const paged = items.slice(skip, skip + limit);
+
+    return res.json({
+      status: "success",
+      data: paged,
+      pagination: { total, skip, limit },
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+// Verifies whether a batch of phone numbers have active WhatsApp accounts
+export const checkWhatsAppNumbersHandler = async (req, res, next) => {
+  try {
+    const schema = z.object({
+      phones: z.array(z.string().min(6).max(32)).min(1).max(50),
+    });
+    const parsed = schema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        status: "error",
+        message: "Provide 1 to 50 valid phone numbers.",
+      });
+    }
+
+    const results = await checkWhatsAppNumbers(parsed.data.phones);
+    return res.json({ status: "success", data: results });
   } catch (err) {
     if (err.statusCode) {
       return res.status(err.statusCode).json({ status: "error", message: err.message });

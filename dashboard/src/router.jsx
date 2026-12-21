@@ -108,6 +108,7 @@ import MetaCatalog from './pages/dashboard/tools/metaCatalog';
 import SystemLogs from './pages/dashboard/tools/systemLogs';
 import SupportDesk from './pages/dashboard/tools/supportDesk';
 import WhatsappInbox from './pages/dashboard/tools/whatsappInbox';
+import MarketingMessages from './pages/dashboard/tools/marketingMessages';
 
 // Operations & cPanel Micro-Frontend
 import CPanelManager from './pages/dashboard/cpanel/index';
@@ -379,6 +380,14 @@ const dashboardRoutes = [
             element: (
               <RoleGuard menuKey="tools.support">
                 <WhatsappInbox />
+              </RoleGuard>
+            ),
+          },
+          {
+            path: 'marketing-messages',
+            element: (
+              <RoleGuard menuKey="tools.support">
+                <MarketingMessages />
               </RoleGuard>
             ),
           },

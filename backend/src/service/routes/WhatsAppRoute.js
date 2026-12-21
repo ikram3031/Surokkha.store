@@ -3,12 +3,14 @@ import multer from "multer";
 import rateLimit from "express-rate-limit";
 import { authenticateToken, authorizeRoles, ADMINS, MANAGERS } from "../../common/middlewares/auth.middleware.js";
 import {
+  checkWhatsAppNumbersHandler,
   connectSession,
   disconnectSession,
   getChatMessages,
   getChatOrders,
   getStatus,
   listChats,
+  listMarketingRecipients,
   searchContacts,
   sendDocument,
   sendImage,
@@ -71,6 +73,8 @@ router.post("/disconnect", authorizeRoles(ADMINS), disconnectSession);
 
 router.get("/chats", authorizeRoles(MANAGERS), listChats);
 router.get("/contacts", authorizeRoles(MANAGERS), searchContacts);
+router.get("/marketing-recipients", authorizeRoles(MANAGERS), listMarketingRecipients);
+router.post("/check-numbers", authorizeRoles(MANAGERS), checkWhatsAppNumbersHandler);
 router.get("/chats/:jid/messages", authorizeRoles(MANAGERS), getChatMessages);
 router.get("/chats/:jid/orders", authorizeRoles(MANAGERS), getChatOrders);
 router.patch("/chats/:jid/tags", authorizeRoles(MANAGERS), updateChatTags);
