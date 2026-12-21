@@ -8,7 +8,7 @@ const DEAL_PRODUCT_IDS = [
   'all-in-one-special',
   'ultimate-30',
   '30-pieces-combo-blue',
-  'care-bundle',
+  '20-pcs-combo-mo-pink',
   '30-pcs-combo-mo-ultra-white',
   '6b1b132159fc7523987a3481',
   '6b1b13bd59fc7523987a35ac',
