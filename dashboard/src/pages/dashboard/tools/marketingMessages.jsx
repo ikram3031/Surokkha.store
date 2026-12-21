@@ -68,7 +68,7 @@ const MarketingMessages = () => {
   const [sendStateMap, setSendStateMap] = useState({});
 
   const [messageTemplate, setMessageTemplate] = useState(
-    'আসসালামু আলাইকুম {name}, আমাদের স্টোরে চলছে বিশেষ ডিসকাউন্ট অফার! আপনার পছন্দের পণ্য অর্ডার করতে আজই ভিজিট করুন।'
+    'আসসালামু আলাইকুম {name}, আমাদের ডিসেম্বর ফ্ল্যাশ সেলে রিটার্নিং কাস্টমার হিসেবে আপনি পাচ্ছেন সম্পূর্ণ ফ্রি হোম ডেলিভারি! এই বিশেষ অফারটি নিতে আজই ভিজিট করুন।'
   );
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
@@ -85,7 +85,7 @@ const MarketingMessages = () => {
   // Fetches current WhatsApp session status
   const fetchWaStatus = useCallback(async () => {
     try {
-      const res = await apiClient.get('/whatsapp/status');
+      const res = await apiClient.get('/api/v2/whatsapp/status');
       const data = res?.data?.data || res?.data || {};
       setWaStatus({ status: data.status || 'disconnected', phone: data.phone || null });
     } catch {
@@ -105,7 +105,7 @@ const MarketingMessages = () => {
       if (siteKey) params.set('siteKey', siteKey);
       if (search.trim()) params.set('search', search.trim());
 
-      const res = await apiClient.get(`/whatsapp/marketing-recipients?${params.toString()}`);
+      const res = await apiClient.get(`/api/v2/whatsapp/marketing-recipients?${params.toString()}`);
       const payload = res?.data || {};
       const list = Array.isArray(payload.data) ? payload.data : [];
       setRows(list);
@@ -137,7 +137,7 @@ const MarketingMessages = () => {
     setCheckingWa(true);
     try {
       const phones = rows.map((r) => r.phone).slice(0, 50);
-      const res = await apiClient.post('/whatsapp/check-numbers', { phones });
+      const res = await apiClient.post('/api/v2/whatsapp/check-numbers', { phones });
       const results = res?.data?.data || {};
       setWaCheckMap((prev) => ({ ...prev, ...results }));
 
@@ -174,11 +174,11 @@ const MarketingMessages = () => {
         formData.append('jid', row.jid);
         formData.append('caption', bodyText);
         formData.append('image', imageFile);
-        await apiClient.post('/whatsapp/send-image', formData, {
+        await apiClient.post('/api/v2/whatsapp/send-image', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
       } else {
-        await apiClient.post('/whatsapp/send', {
+        await apiClient.post('/api/v2/whatsapp/send', {
           jid: row.jid,
           message: bodyText,
         });
