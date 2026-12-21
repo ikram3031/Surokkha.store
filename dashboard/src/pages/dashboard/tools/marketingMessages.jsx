@@ -38,6 +38,14 @@ const pickRandomDelaySec = (minSec, maxSec) => {
   return Math.floor(Math.random() * (hi - lo + 1)) + lo;
 };
 
+// Formats an ISO date string into a concise readable last-order timestamp
+const formatOrderDate = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
 // Renders the temporary WhatsApp Marketing Messages campaign page
 const MarketingMessages = () => {
   const { collections: siteCollections } = useProductCollections();
@@ -56,6 +64,7 @@ const MarketingMessages = () => {
   const [waStatus, setWaStatus] = useState({ status: 'disconnected', phone: null });
   const [source, setSource] = useState('delivered');
   const [siteKey, setSiteKey] = useState('');
+  const [sortOrder, setSortOrder] = useState('desc');
   const [search, setSearch] = useState('');
   const [skip, setSkip] = useState(0);
   const [total, setTotal] = useState(0);
@@ -99,6 +108,7 @@ const MarketingMessages = () => {
     try {
       const params = new URLSearchParams({
         source,
+        sort: sortOrder,
         skip: String(nextSkip),
         limit: String(PAGE_LIMIT),
       });
@@ -111,13 +121,22 @@ const MarketingMessages = () => {
       setRows(list);
       setTotal(Number(payload.pagination?.total || list.length));
       setSkip(nextSkip);
-      setSelectedKeys(new Set(list.map((r) => r.key)));
+      setSelectedKeys(new Set(list.filter((r) => r.hasWhatsApp !== false).map((r) => r.key)));
+      setWaCheckMap((prev) => {
+        const next = { ...prev };
+        for (const r of list) {
+          if (typeof r.hasWhatsApp === 'boolean') {
+            next[r.phone] = { exists: r.hasWhatsApp, jid: r.jid };
+          }
+        }
+        return next;
+      });
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to load recipient list');
     } finally {
       setLoading(false);
     }
-  }, [source, siteKey, search]);
+  }, [source, siteKey, sortOrder, search]);
 
   useEffect(() => {
     fetchWaStatus();
@@ -143,15 +162,21 @@ const MarketingMessages = () => {
 
       const validKeys = new Set();
       let validCount = 0;
+      let removedCount = 0;
       for (const r of rows) {
         const info = results[r.phone];
         if (info?.exists) {
           validKeys.add(r.key);
           validCount += 1;
+        } else if (info && info.exists === false) {
+          removedCount += 1;
         }
       }
+      setRows((prev) => prev.filter((r) => results[r.phone]?.exists !== false));
       setSelectedKeys(validKeys);
-      toast.success(`Verified ${rows.length} numbers: ${validCount} active on WhatsApp`);
+      toast.success(
+        `Verified ${rows.length} numbers: ${validCount} active on WhatsApp${removedCount > 0 ? ` (${removedCount} without WhatsApp hidden)` : ''}`
+      );
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Connect WhatsApp first to verify numbers');
     } finally {
@@ -507,6 +532,15 @@ const MarketingMessages = () => {
               ))}
             </select>
 
+            <select
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              className="h-9 rounded-md border bg-background px-3 text-sm"
+            >
+              <option value="desc">Newest First (Date)</option>
+              <option value="asc">Oldest First (Date)</option>
+            </select>
+
             <div className="relative">
               <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
               <Input
@@ -537,7 +571,7 @@ const MarketingMessages = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+              <tr className="border-b bg-black text-left text-xs font-semibold text-white">
                 <th className="p-3 w-10">
                   <input
                     type="checkbox"
@@ -549,6 +583,7 @@ const MarketingMessages = () => {
                 <th className="p-3">Customer</th>
                 <th className="p-3">Phone</th>
                 <th className="p-3">Site / Order</th>
+                <th className="p-3">Last Order</th>
                 <th className="p-3">WhatsApp</th>
                 <th className="p-3">Send Status</th>
                 <th className="p-3 text-right">Action</th>
@@ -557,14 +592,14 @@ const MarketingMessages = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={8} className="p-8 text-center text-muted-foreground">
                     <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
                     Loading recipients...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={8} className="p-8 text-center text-muted-foreground">
                     No recipients found for the current filter.
                   </td>
                 </tr>
@@ -588,6 +623,9 @@ const MarketingMessages = () => {
                         {row.clientDomain || row.siteKey || '—'}
                         {row.orderNumber ? ` • #${row.orderNumber}` : ''}
                         {row.totalOrders > 1 ? ` (${row.totalOrders} orders)` : ''}
+                      </td>
+                      <td className="p-3 text-xs text-muted-foreground whitespace-nowrap">
+                        {formatOrderDate(row.lastOrderAt)}
                       </td>
                       <td className="p-3">
                         {!waInfo ? (
