@@ -931,21 +931,16 @@ const ProductDetailView = () => {
       {/* ADD MORE PRODUCTS (AFTER PRODUCT) */}
       {otherKeys.length > 0 && (
         <div className="pt-8 border-t border-slate-200">
-          <div className="flex items-baseline justify-between mb-4">
-            <div>
-              <h3 className="text-lg font-heading font-bold text-slate-900">
-                {t('addComplementaryHeading', 'Add Complementary Products')}
-              </h3>
-              <p className="text-xs text-black">
-                {t('addComplementarySubtitle', 'Combine multiple products together in one shipment.')}
-              </p>
-            </div>
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h3 className="text-lg font-heading font-bold text-slate-900">
+              {t('addComplementaryHeading', 'Add Complementary Products')}
+            </h3>
             <button
               type="button"
               onClick={addComboToCart}
               className="text-xs sm:text-sm font-bold bg-[#E11D48] hover:bg-[#BE123C] text-white py-1.5 px-3 sm:py-2 sm:px-4 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
             >
-              {isBn ? `স্পেশাল অফারটি লুফে নিন →` : `Grab the special offer →`}
+              {isBn ? 'আরও দেখুন →' : 'See More →'}
             </button>
           </div>
 

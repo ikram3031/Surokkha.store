@@ -20,6 +20,7 @@ const HeroSlider = () => {
   const comboProd = products[HERO_COMBO_SLUG] || Object.values(products).find((p) => String(p?._id || p?.id) === HERO_COMBO_ID) || null;
 
   const comboKey = comboProd?.slug || HERO_COMBO_SLUG;
+  const comboName = comboProd?.name || comboProd?.title || 'Ultimate 3-in-1 Pack (30 Pcs)';
   const comboPrice = comboProd ? (comboProd.offerPrice || comboProd.price) : null;
   const regularPrice = Number(comboProd?.regularPrice) || 0;
   const discountPct = regularPrice > comboPrice ? Math.round(((regularPrice - comboPrice) / regularPrice) * 100) : 0;
@@ -90,7 +91,7 @@ const HeroSlider = () => {
           </h1>
 
           <p className="text-lg sm:text-xl md:text-2xl max-w-2xl mx-auto leading-relaxed mt-6 mb-2 sm:mb-3 text-white font-semibold drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
-            {isBn ? '৩-ইন-১ ৩০ পিস কম্বো প্যাক নিন' : 'Get the 3-in-1 30-piece combo pack'}
+            {comboName}
           </p>
 
           {comboPrice && (

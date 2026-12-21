@@ -50,7 +50,7 @@ const AnnouncementMarquee = () => {
 
   return (
     <div className="bg-gradient-to-r from-[#fde8ec] via-[#fff5e6] to-[#fde8ec] text-black border-b border-rose-200 py-2 select-none overflow-hidden group">
-      <div className="flex w-max animate-marquee group-hover:[animation-play-state:paused] items-center whitespace-nowrap">
+      <div className="flex w-max animate-marquee [animation-duration:160s] group-hover:[animation-play-state:paused] items-center whitespace-nowrap">
         {renderSet(false)}
         {renderSet(true)}
       </div>

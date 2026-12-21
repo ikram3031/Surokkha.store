@@ -36,16 +36,6 @@ export default function NavOfferCards({ onNavigate, compact = false }) {
 
   return (
     <div className={compact ? 'space-y-2.5' : 'space-y-3'}>
-      <div
-        className={`flex items-center justify-center gap-2 rounded-xl font-bold text-center ${
-          compact
-            ? 'border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200'
-            : 'border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900'
-        }`}
-      >
-        <span>🚚</span>
-        <span>{isBn ? '১,০০০ টাকার উপরে অর্ডারে ফ্রি ডেলিভারি' : 'Free Delivery on Orders Over ৳1,000'}</span>
-      </div>
       <div className={`grid grid-cols-2 ${compact ? 'gap-2' : 'gap-4'}`}>
       {/* MO Smart Pack: discount first */}
       <button

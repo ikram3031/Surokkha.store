@@ -114,14 +114,6 @@ export default function PromoComboBanner() {
               </div>
 
             </div>
-
-            {/* Total Quantity Pill */}
-            <div className="mt-3 flex items-center justify-center">
-              <span className="text-sm sm:text-base font-extrabold text-white bg-white/15 px-4 py-1.5 rounded-xl border border-white/25 shadow-xs tracking-wide">
-                {isBn ? 'মোট ৩টি সম্পূর্ণ বক্স = ৩০ পিস' : 'Total 3 Sealed Boxes = 30 Units'}
-              </span>
-            </div>
-
           </div>
 
           {/* Right Column: Promotional Copy, Price & Sales CTAs */}
@@ -135,14 +127,18 @@ export default function PromoComboBanner() {
             ) : null}
 
             {/* Headline */}
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-heading font-extrabold text-white leading-tight">
+            <h2 className="text-xl sm:text-3xl md:text-4xl font-heading font-extrabold text-white leading-snug text-center">
               {isBn ? (
                 <>
-                  ৩ প্যাকেট একসাথে মাত্র <span className="text-amber-400 underline decoration-amber-400/80 underline-offset-6">৳{formatNumber(currentOfferPrice)}</span> টাকায়!
+                  ৩ ধরনের ১০ পিস করে, মোট ৩০ পিস
+                  <br />
+                  মাত্র <span className="text-amber-400 underline decoration-amber-400/80 underline-offset-6">৳{formatNumber(currentOfferPrice)}</span> টাকায়
                 </>
               ) : (
                 <>
-                  Get All 3 Packs for Just <span className="text-amber-400 underline decoration-amber-400/80 underline-offset-6">৳{formatNumber(currentOfferPrice)}</span>!
+                  3 variants × 10 pcs each, total 30 pcs
+                  <br />
+                  Only <span className="text-amber-400 underline decoration-amber-400/80 underline-offset-6">৳{formatNumber(currentOfferPrice)}</span>
                 </>
               )}
             </h2>
