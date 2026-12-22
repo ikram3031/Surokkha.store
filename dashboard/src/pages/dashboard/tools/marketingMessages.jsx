@@ -131,7 +131,16 @@ const MarketingMessages = () => {
       setRows(list);
       setTotal(Number(payload.pagination?.total || list.length));
       setSkip(nextSkip);
-      setSelectedKeys(new Set(list.filter((r) => r.hasWhatsApp !== false).map((r) => r.key)));
+      setSelectedKeys(new Set(list.filter((r) => r.hasWhatsApp !== false && !r.marketingSentAt).map((r) => r.key)));
+      setSendStateMap((prev) => {
+        const next = { ...prev };
+        for (const r of list) {
+          if (r.marketingSentAt && next[r.key]?.status !== 'sending') {
+            next[r.key] = { status: 'sent', sentAt: formatOrderDate(r.marketingSentAt) };
+          }
+        }
+        return next;
+      });
       setWaCheckMap((prev) => {
         const next = { ...prev };
         for (const r of list) {
@@ -210,6 +219,7 @@ const MarketingMessages = () => {
         formData.append('jidOrPhone', targetNumber);
         formData.append('caption', bodyText);
         formData.append('image', imageFile);
+        formData.append('isMarketing', 'true');
         await apiClient.post('/api/v2/whatsapp/send-image', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
@@ -217,6 +227,7 @@ const MarketingMessages = () => {
         await apiClient.post('/api/v2/whatsapp/send', {
           jidOrPhone: targetNumber,
           text: bodyText,
+          isMarketing: true,
         });
       }
       setSendStateMap((prev) => ({
@@ -527,6 +538,7 @@ const MarketingMessages = () => {
               className="h-9 rounded-md border bg-background px-3 text-sm"
             >
               <option value="delivered">Completed Orders</option>
+              <option value="orders">All Active Orders</option>
               <option value="customers">Customers List</option>
             </select>
 

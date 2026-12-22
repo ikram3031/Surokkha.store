@@ -128,6 +128,11 @@ const customerSchema = new Schema(
       type: Date,
       default: null,
     },
+    marketingSentAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
   },
   {
     collection: "customers",

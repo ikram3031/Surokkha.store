@@ -695,7 +695,7 @@ const OrderDetailsPage = () => {
     <div className={`page-container flex-1 space-y-4 px-2 pb-3 sm:px-3 md:px-4 md:pb-4 ${isEditMode ? "pt-0" : "pt-2 sm:pt-3"}`}>
       {isEditMode ? (
         <>
-          <div className="sticky top-0 z-30 -mx-2 sm:-mx-3 md:-mx-4 px-2 sm:px-3 md:px-4 py-2.5 bg-card/95 backdrop-blur-md border-b border-border/80 flex items-center justify-between gap-2 shadow-xs">
+          <div className="sticky top-0 z-40 -mt-2 sm:-mt-6 -mx-4 sm:-mx-9 md:-mx-10 px-4 sm:px-9 md:px-10 py-2.5 bg-card border-b border-border/80 flex items-center justify-between gap-2 shadow-xs">
             <h1 className="text-lg sm:text-xl font-bold tracking-tight">Edit Order</h1>
             <div className="flex items-center gap-2 shrink-0">
               <Button

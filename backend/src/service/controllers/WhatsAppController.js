@@ -101,7 +101,18 @@ const sendMessageSchema = z.object({
   text: z.string().trim().min(1).max(4096),
   quotedBody: z.string().trim().max(500).optional(),
   quotedSender: z.string().trim().max(120).optional(),
+  isMarketing: z.boolean().optional(),
 });
+
+// Records the latest marketing campaign send timestamp for matching customer phone numbers
+const markCustomerMarketingSent = async (jidOrPhone) => {
+  const variants = buildPhoneVariants(jidOrPhone);
+  if (variants.length === 0) return;
+  await CustomerModel.updateMany(
+    { phone: { $in: variants } },
+    { $set: { marketingSentAt: new Date() } }
+  );
+};
 
 const updateTagsSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(32)).max(10),
@@ -453,6 +464,10 @@ export const sendMessage = async (req, res, next) => {
       quotedSender: parsed.data.quotedSender || "",
     });
 
+    if (parsed.data.isMarketing) {
+      await markCustomerMarketingSent(parsed.data.jidOrPhone);
+    }
+
     return res.json({ status: "success", data: result });
   } catch (err) {
     if (err.statusCode) {
@@ -495,6 +510,10 @@ export const sendImage = async (req, res, next) => {
       quotedBody: String(req.body?.quotedBody || "").trim().slice(0, 500),
       quotedSender: String(req.body?.quotedSender || "").trim().slice(0, 120),
     });
+
+    if (req.body?.isMarketing === true || req.body?.isMarketing === "true") {
+      await markCustomerMarketingSent(jidOrPhone);
+    }
 
     return res.json({ status: "success", data: result });
   } catch (err) {
@@ -570,7 +589,7 @@ export const listMarketingRecipients = async (req, res, next) => {
         query.siteKey = siteKey;
       }
       const customers = await CustomerModel.find(query)
-        .select("fullName firstName lastName phone totalOrders totalSpent siteKey lastOrderAt hasWhatsApp whatsappCheckedAt updatedAt createdAt")
+        .select("fullName firstName lastName phone totalOrders totalSpent siteKey lastOrderAt hasWhatsApp whatsappCheckedAt marketingSentAt updatedAt createdAt")
         .sort({ lastOrderAt: sortDir === "asc" ? 1 : -1, createdAt: sortDir === "asc" ? 1 : -1 })
         .limit(2000)
         .lean();
@@ -596,10 +615,14 @@ export const listMarketingRecipients = async (req, res, next) => {
           lastOrderAt: c.lastOrderAt || c.updatedAt || c.createdAt || null,
           hasWhatsApp: typeof c.hasWhatsApp === "boolean" ? c.hasWhatsApp : null,
           whatsappCheckedAt: c.whatsappCheckedAt || null,
+          marketingSentAt: c.marketingSentAt || null,
         });
       }
     } else {
-      const query = { active: { $ne: false }, status: "completed" };
+      const query =
+        source === "orders"
+          ? { active: { $ne: false }, status: { $nin: ["fake", "cancelled"] } }
+          : { active: { $ne: false }, status: "completed" };
       if (siteKey) {
         query.siteKey = siteKey;
       }
@@ -646,9 +669,9 @@ export const listMarketingRecipients = async (req, res, next) => {
     let items = Array.from(dedupMap.values());
     if (source !== "customers" && items.length > 0) {
       const checkedCustomers = await CustomerModel.find({
-        hasWhatsApp: { $in: [true, false] },
+        $or: [{ hasWhatsApp: { $in: [true, false] } }, { marketingSentAt: { $ne: null } }],
       })
-        .select("phone hasWhatsApp whatsappCheckedAt")
+        .select("phone hasWhatsApp whatsappCheckedAt marketingSentAt")
         .lean();
 
       const statusByKey = new Map();
@@ -658,6 +681,7 @@ export const listMarketingRecipients = async (req, res, next) => {
           statusByKey.set(key, {
             hasWhatsApp: c.hasWhatsApp,
             whatsappCheckedAt: c.whatsappCheckedAt || null,
+            marketingSentAt: c.marketingSentAt || null,
           });
         }
       }
@@ -666,8 +690,9 @@ export const listMarketingRecipients = async (req, res, next) => {
         const saved = statusByKey.get(row.key);
         if (saved) {
           if (saved.hasWhatsApp === false) return false;
-          row.hasWhatsApp = saved.hasWhatsApp;
+          if (typeof saved.hasWhatsApp === "boolean") row.hasWhatsApp = saved.hasWhatsApp;
           row.whatsappCheckedAt = saved.whatsappCheckedAt;
+          row.marketingSentAt = saved.marketingSentAt;
         }
         return true;
       });

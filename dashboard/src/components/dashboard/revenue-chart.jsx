@@ -63,7 +63,7 @@ export const RevenueChart = ({ filter }) => {
               margin={{
                 top: 5,
                 right: 10,
-                left: 10,
+                left: 0,
                 bottom: 0,
               }}
             >
@@ -76,6 +76,7 @@ export const RevenueChart = ({ filter }) => {
                 axisLine={false}
               />
               <YAxis
+                width={28}
                 stroke="#888888"
                 fontSize={12}
                 tickLine={false}
