@@ -72,7 +72,21 @@ const HomeView = () => {
       {/* VIDEO HERO (promo-video.mp4 / promo-video-mobile.mp4) */}
       <HeroSlider />
 
-      <TodaysBestDealsSection />
+      <section id="productsSection" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center max-w-xl mx-auto mb-8 sm:mb-12">
+          <span className="text-xs font-bold tracking-widest text-brand-800 uppercase bg-rose-50 px-3.5 py-1.5 rounded-full border border-rose-200/70">
+            {t('featuredCollection', 'Featured Collection')}
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 mt-3">
+            {t('theMoLineup', 'The MO Lineup')}
+          </h2>
+          <p className="text-xs sm:text-sm text-black mt-1.5">
+            {t('home.lineup_desc', 'Authentic quality-tested health and wellness essentials engineered for everyday care.')}
+          </p>
+        </div>
+
+        <MoLineupCarousel />
+      </section>
 
       {/* HERO SLIDER (dashboard CMS) — hidden while the video hero is on */}
       {false && <HeroBannerSlider />}
@@ -136,23 +150,7 @@ const HomeView = () => {
         </div>
       </section>
 
-      {/* DEDICATED PRODUCT SECTION (The MO Lineup) */}
-      <section id="productsSection" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-xl mx-auto mb-8 sm:mb-12">
-          <span className="text-xs font-bold tracking-widest text-brand-800 uppercase bg-rose-50 px-3.5 py-1.5 rounded-full border border-rose-200/70">
-            {t('featuredCollection', 'Featured Collection')}
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 mt-3">
-            {t('theMoLineup', 'The MO Lineup')}
-          </h2>
-          <p className="text-xs sm:text-sm text-black mt-1.5">
-            {t('home.lineup_desc', 'Authentic quality-tested health and wellness essentials engineered for everyday care.')}
-          </p>
-        </div>
-
-        {/* All MO-brand products, a row of 4 per page */}
-        <MoLineupCarousel />
-      </section>
+      <TodaysBestDealsSection />
 
       {/* HIGH-CONVERSION SPOTLIGHT COMBO SHOWCASE */}
       {activeCombos.length > 0 && (

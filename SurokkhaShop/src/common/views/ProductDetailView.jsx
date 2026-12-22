@@ -346,51 +346,6 @@ const ProductDetailView = () => {
     );
   }
 
-  // Combo pack suggestion: under the gallery on desktop, after the details on mobile
-  const comboSuggestion = !product.slug?.includes('combo') && (() => {
-            const seen = new Set();
-            const activeCombos = Object.values(products).filter(p => {
-              if (!p || p.isActive === false) return false;
-              const key = p.slug || p.id;
-              if (!key || seen.has(key) || key === product.slug) return false;
-              const isOut = Boolean(p.isOutOfStock || p.stockStatus === 'outofstock' || p.stockStatus === 'out_of_stock' || p.stockAmount === 0);
-              if (isOut) return false;
-              const isCombo = p.categorySlug === 'combo' || (p.slug && p.slug.includes('combo')) || (p.name && p.name.toLowerCase().includes('combo'));
-              if (isCombo) seen.add(key);
-              return isCombo;
-            }).slice(0, 2);
-
-            if (activeCombos.length === 0) return null;
-
-            return (
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-                <p className="text-sm font-bold text-slate-900">Save more with a combo pack</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {activeCombos.map((cProd) => {
-                    const cKey = cProd.slug || cProd.id;
-                    const cPrice = cProd.offerPrice || cProd.price;
-                    return (
-                      <button
-                        key={cKey}
-                        type="button"
-                        onClick={() => openProduct(cKey)}
-                        className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 hover:border-[#E11D48] bg-slate-50 hover:bg-white px-4 py-3 text-left transition cursor-pointer"
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-sm font-semibold text-slate-900 truncate">{cProd.name}</span>
-                          {cPrice ? <span className="block text-sm font-bold text-[#E11D48]">{formatPrice(cPrice)}</span> : null}
-                        </span>
-                        <svg className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-[#E11D48]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                        </svg>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-  })();
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
 
@@ -480,7 +435,6 @@ const ProductDetailView = () => {
               })}
             </div>
           )}
-          {comboSuggestion && <div className="hidden lg:block pt-3">{comboSuggestion}</div>}
         </div>
 
         {/* Product Purchase & Info Column */}
@@ -740,17 +694,27 @@ const ProductDetailView = () => {
             </div>
           </div>
 
-          {/* Secure Packaging Box */}
-          <div className="bg-brand-50/50 border border-brand-100 p-3.5 rounded-xl flex items-center gap-3 text-xs text-black">
-            <svg className="w-5 h-5 text-brand-700 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-            <span>
-              <strong className="font-bold text-slate-900">{t('discreetAssuranceLabel', 'Secure Packaging Assurance:')}</strong> {t('discreetAssuranceText', 'Shipped in sturdy, carefully sealed parcel packaging so your order arrives intact.')}
-            </span>
+          <div
+            className="bg-white border border-slate-200 p-4 rounded-xl shadow-xs flex items-start gap-3 text-xs sm:text-sm text-slate-700"
+            style={isBn ? { fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" } : undefined}
+          >
+            <div className="w-9 h-9 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center flex-shrink-0">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+              </svg>
+            </div>
+            <div className="space-y-0.5 leading-relaxed">
+              <div className="font-bold text-slate-900">
+                {isBn ? 'ডেলিভারি চার্জ ও সময়' : 'Delivery Charge & Time'}
+              </div>
+              <div>
+                {isBn
+                  ? 'ঢাকার ভেতরে ৭০ টাকা, ঢাকার বাইরে ১২০ টাকা। ২৪–৭২ ঘণ্টার মধ্যে হোম ডেলিভারি।'
+                  : 'Inside Dhaka ৳70, outside Dhaka ৳120. Home delivery within 24–72 hours.'}
+              </div>
+            </div>
           </div>
-
-          {comboSuggestion && <div className="lg:hidden">{comboSuggestion}</div>}
 
         </div>
       </div>

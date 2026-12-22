@@ -47,8 +47,16 @@ export default function FloatingCart() {
               <div className="text-[11px] text-slate-300">
                 {isBn ? `${totals.itemCount}টি আইটেম` : `${totals.itemCount} items`}
               </div>
-              <div className="text-sm font-extrabold text-white font-heading">
-                {formatPrice(totals.subtotal)}
+              <div className="flex items-baseline gap-1 flex-wrap text-sm font-extrabold text-white font-heading">
+                <span>{formatPrice(totals.subtotal)}</span>
+                <span
+                  className={`text-[10px] font-medium ${totals.isFreeDelivery ? 'text-emerald-300' : 'text-slate-300'}`}
+                  style={isBn ? { fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" } : undefined}
+                >
+                  {totals.isFreeDelivery
+                    ? (isBn ? '+ ফ্রি ডেলিভারি' : '+ Free delivery')
+                    : (isBn ? '+ ডেলিভারি চার্জ' : '+ Delivery charge')}
+                </span>
               </div>
             </div>
           </div>
