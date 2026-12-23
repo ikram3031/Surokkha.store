@@ -18,7 +18,7 @@ import {
 const COLLECTION = "meta_one_time_drip";
 const GRAPH_VERSION = "v19.0";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SHOP_DRIP_JSON_PATH = path.resolve(__dirname, "../../../data/surokkhashop_drip_ssh26001.json");
+const SHOP_DRIP_JSON_PATH = path.resolve(__dirname, "../data/surokkhashop_drip_ssh26001.json");
 const DEFAULT_SHOP_DRIP_DIDS = ["3c9a5f2e8b1d704e", "b7b50f02e459d650", "fb8ecaeb2a2281cb"];
 let cachedShopDripOrders = null;
 
