@@ -38,6 +38,7 @@ const DEFAULT_FORM = {
 // Formats a scope key from the drip status payload into a readable button label
 const formatScopeLabel = (key) => {
   if (!key) return '';
+  if (key === 'sep_oct_1000plus_ssh') return 'Sep–Oct 1000+ (SSH26001)';
   return String(key)
     .replace(/_/g, ' ')
     .replace(/\bgte(\d+)/gi, '≥$1')
@@ -56,6 +57,14 @@ const formatRelativeAgo = (isoDate, nowMs) => {
   if (hrs < 24) return mins > 0 ? `${hrs}h ${mins}m ago` : `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
   return days === 1 ? '1 day ago' : `${days} days ago`;
+};
+
+// Formats a short local wall-clock time string for a timestamp
+const formatShortClock = (isoDate) => {
+  if (!isoDate) return '';
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 };
 
 // Formats remaining time until a future ISO timestamp as human-readable minutes and seconds
@@ -149,7 +158,7 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
     enabled: Boolean(normalizedTarget),
     queryFn: async () =>
       (await apiClient.get(`/api/v1/capi-events/one-time-drip/status?target=${normalizedTarget}`)).data?.data,
-    refetchInterval: 15 * 1000,
+    refetchInterval: (q) => (q.state.data?.status === 'running' ? 5 * 1000 : 15 * 1000),
   });
 
   const data = statusQuery.data;
@@ -274,6 +283,9 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
   const purchasesSent = data?.purchasesSent ?? 0;
   const purchasesPending = data?.purchasesPending ?? 0;
   const pendingPurchases = Array.isArray(data?.pendingPurchases) ? data.pendingPurchases : [];
+  const upcomingQueue = Array.isArray(data?.upcomingQueue) ? data.upcomingQueue : [];
+  const lastLeadAt = data?.lastLeadSentAt || (data?.lastSentEvent === 'Lead' ? data?.lastSentAt : null);
+  const lastPurchaseAt = data?.lastPurchaseSentAt || (data?.lastSentEvent === 'Purchase' ? data?.lastSentAt : null);
   const canResume = isStopped && (leadsRemaining > 0 || purchasesPending > 0);
   const activeError =
     saveSettingsMutation.error?.response?.data?.message ||
@@ -378,32 +390,61 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
 
         <CardContent className="space-y-3">
           {activeTab === 'queue' ? (
-            <div className="rounded-lg border bg-muted/15">
-              {pendingPurchases.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  No purchases waiting in queue right now.
-                </p>
-              ) : (
-                <div className="divide-y">
-                  {pendingPurchases.map((item, idx) => (
-                    <div key={`${item.orderNumber}-${idx}`} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-muted-foreground">#{idx + 1}</span>
-                        <span className="font-semibold text-foreground">{item.orderNumber}</span>
-                        <Badge variant="outline" className="border-sky-500/35 bg-sky-500/10 text-[10px] text-sky-400">
-                          Purchase
-                        </Badge>
+            <div className="space-y-3">
+              <div className="rounded-lg border bg-muted/15">
+                <div className="border-b px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+                  Pending Purchases ({pendingPurchases.length})
+                </div>
+                {pendingPurchases.length === 0 ? (
+                  <p className="py-4 text-center text-xs text-muted-foreground">
+                    No purchases waiting in queue right now.
+                  </p>
+                ) : (
+                  <div className="divide-y">
+                    {pendingPurchases.map((item, idx) => (
+                      <div key={`${item.orderNumber}-${idx}`} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono text-muted-foreground">#{idx + 1}</span>
+                          <span className="font-semibold text-foreground">{item.orderNumber}</span>
+                          <Badge variant="outline" className="border-sky-500/35 bg-sky-500/10 text-[10px] text-sky-400">
+                            Purchase
+                          </Badge>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="text-muted-foreground" title={fullTime(item.fireAt)}>
+                            {fullTime(item.fireAt)}
+                          </span>
+                          <span className="font-mono font-semibold text-sky-400">
+                            {formatCountdown(item.fireAt, nowMs)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-muted-foreground" title={fullTime(item.fireAt)}>
-                          {fullTime(item.fireAt)}
-                        </span>
-                        <span className="font-mono font-semibold text-sky-400">
-                          {formatCountdown(item.fireAt, nowMs)}
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {upcomingQueue.length > 0 && (
+                <div className="rounded-lg border bg-muted/15">
+                  <div className="border-b px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+                    Next Leads in Queue ({leadsRemaining} remaining)
+                  </div>
+                  <div className="divide-y">
+                    {upcomingQueue.map((orderNum, idx) => (
+                      <div key={`${orderNum}-${idx}`} className="flex items-center justify-between gap-2 px-3.5 py-2 text-xs">
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono text-muted-foreground">#{(data?.cursor ?? 0) + idx + 1}</span>
+                          <span className="font-semibold text-foreground">{orderNum}</span>
+                          <Badge variant="outline" className="border-emerald-500/35 bg-emerald-500/10 text-[10px] text-emerald-400">
+                            {idx === 0 ? 'Next Lead' : 'Queued'}
+                          </Badge>
+                        </div>
+                        <span className="font-mono text-muted-foreground">
+                          {idx === 0 && isRunning && data?.nextLeadAt ? `${formatCountdown(data.nextLeadAt, nowMs)} (${formatShortClock(data.nextLeadAt)})` : 'Waiting'}
                         </span>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -452,39 +493,47 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04] px-3.5 py-2.5 text-xs">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Timer className="h-3.5 w-3.5 text-emerald-400" />
-                    <span className="font-medium text-foreground">Next Lead in:</span>
+                    <span className="font-medium text-foreground">Next Lead:</span>
                     <span className="font-mono font-semibold text-emerald-400">
-                      {isRunning && data?.nextLeadAt ? formatCountdown(data.nextLeadAt, nowMs) : '—'}
+                      {isRunning && data?.nextLeadAt
+                        ? `${formatCountdown(data.nextLeadAt, nowMs)} (${formatShortClock(data.nextLeadAt)})`
+                        : isStopped ? 'Paused' : '—'}
                     </span>
+                    {data?.nextOrderNumber && (
+                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">
+                        {data.nextOrderNumber}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <span>Last sent:</span>
-                    <span className="font-medium text-foreground">
-                      {formatRelativeAgo(
-                        data?.lastLeadSentAt || (data?.lastSentEvent === 'Lead' ? data?.lastSentAt : null),
-                        nowMs,
-                      )}
+                    <span>Last:</span>
+                    <span className="font-medium text-foreground" title={lastLeadAt ? fullTime(lastLeadAt) : ''}>
+                      {lastLeadAt ? `${formatRelativeAgo(lastLeadAt, nowMs)} (${formatShortClock(lastLeadAt)})` : 'Not sent yet'}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-500/20 bg-sky-500/[0.04] px-3.5 py-2.5 text-xs">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Timer className="h-3.5 w-3.5 text-sky-400" />
-                    <span className="font-medium text-foreground">Next Purchase in:</span>
+                    <span className="font-medium text-foreground">Next Purchase:</span>
                     <span className="font-mono font-semibold text-sky-400">
-                      {isRunning && data?.nextPurchaseAt ? formatCountdown(data.nextPurchaseAt, nowMs) : '—'}
+                      {isRunning && data?.nextPurchaseAt
+                        ? `${formatCountdown(data.nextPurchaseAt, nowMs)} (${formatShortClock(data.nextPurchaseAt)})`
+                        : isStopped && purchasesPending > 0 ? 'Paused' : '—'}
                     </span>
+                    {pendingPurchases[0]?.orderNumber && (
+                      <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[11px] text-sky-300">
+                        {pendingPurchases[0].orderNumber}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <span>Last sent:</span>
-                    <span className="font-medium text-foreground">
-                      {formatRelativeAgo(
-                        data?.lastPurchaseSentAt || (data?.lastSentEvent === 'Purchase' ? data?.lastSentAt : null),
-                        nowMs,
-                      )}
+                    <span>Last:</span>
+                    <span className="font-medium text-foreground" title={lastPurchaseAt ? fullTime(lastPurchaseAt) : ''}>
+                      {lastPurchaseAt ? `${formatRelativeAgo(lastPurchaseAt, nowMs)} (${formatShortClock(lastPurchaseAt)})` : 'Not sent yet'}
                     </span>
                   </div>
                 </div>
@@ -492,36 +541,44 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
 
               {Boolean(data?.organicStats) && (
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-lg border border-violet-500/20 bg-violet-500/[0.04] px-3.5 py-2 text-xs">
-                  <span className="font-semibold text-violet-400">Organic Traffic</span>
+                  <span className="font-semibold text-violet-400">
+                    Organic & Funnel
+                    {data?.lastSentOrder ? ` · Last: ${data.lastSentOrder} (${data.lastSentEvent})` : ''}
+                  </span>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
                     <span>
-                      PageViews:{' '}
+                      PV:{' '}
                       <span className="font-mono font-semibold text-foreground">
                         {data?.organicStats?.pageViewsSent ?? 0}
                       </span>
                     </span>
                     <span>
-                      ViewContent:{' '}
+                      VC:{' '}
                       <span className="font-mono font-semibold text-foreground">
                         {data?.organicStats?.viewContentsSent ?? 0}
                       </span>
                     </span>
                     <span>
-                      Organic ATC:{' '}
+                      ATC:{' '}
                       <span className="font-mono font-semibold text-foreground">
                         {data?.organicStats?.addToCartsSent ?? 0}
                       </span>
                     </span>
                     <span>
-                      In-Flight Funnel Steps:{' '}
+                      Steps:{' '}
                       <span className="font-mono font-semibold text-foreground">
                         {data?.pendingStepsCount ?? 0}
                       </span>
+                      {isRunning && data?.nextStep ? (
+                        <span className="ml-1 font-mono text-amber-400">
+                          ({data.nextStep.step} {data.nextStep.orderNumber} in {formatCountdown(data.nextStep.fireAt, nowMs)})
+                        </span>
+                      ) : null}
                     </span>
                     <span>
-                      Next Organic in:{' '}
+                      Next Organic:{' '}
                       <span className="font-mono font-semibold text-violet-400">
-                        {formatCountdown(data?.nextOrganicAt, nowMs)}
+                        {isRunning && data?.nextOrganicAt ? formatCountdown(data.nextOrganicAt, nowMs) : '—'}
                       </span>
                     </span>
                   </div>

@@ -1,3 +1,6 @@
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import crypto from "crypto";
 import mongoose from "mongoose";
 import { getMetaPixelConfig } from "./facebookCapi.service.js";
@@ -14,15 +17,19 @@ import {
 
 const COLLECTION = "meta_one_time_drip";
 const GRAPH_VERSION = "v19.0";
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SHOP_DRIP_JSON_PATH = path.resolve(__dirname, "../../../data/surokkhashop_drip_ssh26001.json");
+const DEFAULT_SHOP_DRIP_DIDS = ["3c9a5f2e8b1d704e", "b7b50f02e459d650", "fb8ecaeb2a2281cb"];
+let cachedShopDripOrders = null;
 
 const TARGETS = {
   shop: {
     key: "shop",
-    stateId: "midrange_leads_v1",
+    stateId: "sep_oct_1000plus_v2",
     site: "shop",
     baseUrl: "https://surokkha.shop",
     eventPrefix: "drip",
-    defaultScope: "unsent_43",
+    defaultScope: "sep_oct_1000plus_ssh",
   },
   store: {
     key: "store",
@@ -227,8 +234,31 @@ const saveState = async (targetKey, patch) => {
   return loadState(target.key);
 };
 
-// Queries mid-range delivered orders (500-799 BDT) for the shop drip
-const queryShopOrders = async (scope = "unsent_43") => {
+// Loads and caches the curated Sep-Oct 1000+ drip orders JSON for surokkhashop
+const loadShopDripJsonOrders = () => {
+  if (Array.isArray(cachedShopDripOrders)) return cachedShopDripOrders;
+  try {
+    if (!fs.existsSync(SHOP_DRIP_JSON_PATH)) return [];
+    const parsed = JSON.parse(fs.readFileSync(SHOP_DRIP_JSON_PATH, "utf8"));
+    cachedShopDripOrders = Array.isArray(parsed) ? parsed : [];
+    return cachedShopDripOrders;
+  } catch {
+    return [];
+  }
+};
+
+// Finds a drip order by orderNumber from the curated JSON first, then MongoDB orders
+const findDripOrderByNumber = async (orderNumber) => {
+  const jsonOrder = loadShopDripJsonOrders().find((o) => String(o.orderNumber) === String(orderNumber));
+  if (jsonOrder) return jsonOrder;
+  return mongoose.connection.db.collection("orders").findOne({ orderNumber });
+};
+
+// Queries mid-range delivered orders (500-799 BDT) or curated Sep-Oct 1000+ JSON orders for the shop drip
+const queryShopOrders = async (scope = "sep_oct_1000plus_ssh") => {
+  if (scope === "sep_oct_1000plus_ssh") {
+    return loadShopDripJsonOrders();
+  }
   const ordersCol = mongoose.connection.db.collection("orders");
   const activeSiteKeys = await resolveActiveSiteKeys();
   const midDocs = await ordersCol
@@ -343,6 +373,35 @@ const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDid
   const checkoutUrl = `${target.baseUrl}/checkout`;
 
   const catalog = await loadStoreCatalogProducts(target.slug || target.domain || target.key);
+  if (order.sourceOrderNumber && items.length) {
+    const firstItem = items[0];
+    const matched = catalog.find((p) => p.did === firstItem.productDid || p.name === firstItem.name) || null;
+    const itemId = firstItem.productDid || matched?.did || firstItem.productId || "product";
+    const itemPrice = Number(firstItem.unitPrice || value || 0);
+    const contents = [{ id: itemId, quantity: Number(firstItem.quantity || 1), item_price: itemPrice }];
+    const contentIds = [itemId];
+    const numItems = Number(firstItem.quantity || 1);
+    const slug = firstItem.slug || matched?.slug || "";
+    const productUrl = matched?.link || (slug ? `${target.baseUrl}/product/${slug}` : `${target.baseUrl}/shop`);
+    const baseCustom = {
+      currency: "BDT",
+      value: itemPrice,
+      content_type: "product",
+      contents,
+      content_ids: contentIds,
+      num_items: numItems,
+    };
+    return {
+      resolvedOrderNumber,
+      userData,
+      contents,
+      contentIds,
+      value: itemPrice,
+      baseCustom,
+      productUrl,
+      checkoutUrl,
+    };
+  }
   if (catalog.length) {
     const selectedSet = new Set(sanitizeProductDids(selectedProductDids));
     const selectedPool = selectedSet.size ? catalog.filter((p) => selectedSet.has(p.did)) : [];
@@ -618,7 +677,7 @@ const fireNextLead = async (targetKey = "shop") => {
     }
 
     const orderNumber = queue[idx];
-    const order = await mongoose.connection.db.collection("orders").findOne({ orderNumber });
+    const order = await findDripOrderByNumber(orderNumber);
     const nowSec = Math.floor(Date.now() / 1000);
     const cfg = resolveSettings(state);
     const nextCursor = idx + 1;
@@ -701,7 +760,7 @@ const fireDueSteps = async (targetKey = "store") => {
     let lastError = state.lastError || "";
 
     for (const item of due) {
-      const order = await mongoose.connection.db.collection("orders").findOne({ orderNumber: item.orderNumber });
+      const order = await findDripOrderByNumber(item.orderNumber);
       if (!order) continue;
       try {
         const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids, state.orderIdMap);
@@ -783,7 +842,7 @@ const fireDuePurchases = async (targetKey = "shop") => {
     let lastError = state.lastError || "";
 
     for (const item of due) {
-      const order = await mongoose.connection.db.collection("orders").findOne({ orderNumber: item.orderNumber });
+      const order = await findDripOrderByNumber(item.orderNumber);
       if (!order) continue;
       try {
         const parts = await buildOrderCapiParts(order, target.key, state.selectedProductDids, state.orderIdMap);
@@ -1088,13 +1147,22 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
       };
       defaultTotal = mixed500.length;
     } else {
-      const [unsent43, all75] = await Promise.all([
+      const [sepOct1000, unsent43, all75] = await Promise.all([
+        queryShopOrders("sep_oct_1000plus_ssh"),
         queryShopOrders("unsent_43"),
         queryShopOrders("all_75"),
       ]);
-      availableCounts = { unsent_43: unsent43.length, all_75: all75.length };
-      defaultTotal = unsent43.length;
+      availableCounts = {
+        sep_oct_1000plus_ssh: sepOct1000.length,
+        unsent_43: unsent43.length,
+        all_75: all75.length,
+      };
+      defaultTotal = sepOct1000.length;
     }
+
+    const defaultSelectedDids = target.key === "shop" && !selectedProductDids.length
+      ? DEFAULT_SHOP_DRIP_DIDS
+      : selectedProductDids;
 
     return {
       target: target.key,
@@ -1103,7 +1171,7 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
       status: "idle",
       scope: state?.scope || target.defaultScope,
       settings,
-      selectedProductDids,
+      selectedProductDids: defaultSelectedDids,
       catalogProducts,
       availableCounts,
       total: defaultTotal,
@@ -1135,7 +1203,13 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
     .map((p) => ({ orderNumber: p.orderNumber, fireAt: p.fireAt }))
     .sort((a, b) => new Date(a.fireAt).getTime() - new Date(b.fireAt).getTime());
   const nextPurchaseAt = pending.length ? new Date(pending[0].fireAt) : null;
-  const pendingStepsCount = Array.isArray(state.pendingSteps) ? state.pendingSteps.length : 0;
+  const sortedSteps = (Array.isArray(state.pendingSteps) ? state.pendingSteps : [])
+    .map((s) => ({ orderNumber: s.orderNumber, step: s.step, fireAt: s.fireAt }))
+    .sort((a, b) => new Date(a.fireAt).getTime() - new Date(b.fireAt).getTime());
+  const pendingStepsCount = sortedSteps.length;
+  const nextStep = sortedSteps.length ? sortedSteps[0] : null;
+  const upcomingQueue = Array.isArray(state.queue) ? state.queue.slice(cursor, cursor + 15) : [];
+  const nextOrderNumber = upcomingQueue.length ? upcomingQueue[0] : null;
 
   return {
     target: target.key,
@@ -1147,12 +1221,16 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
     selectedProductDids,
     catalogProducts,
     total,
+    cursor,
     leadsSent: state.leadsSent || 0,
     leadsRemaining: Math.max(0, total - cursor),
     purchasesSent: state.purchasesSent || 0,
     purchasesPending: pending.length,
     pendingPurchases: pending,
     pendingStepsCount,
+    nextStep,
+    nextOrderNumber,
+    upcomingQueue,
     organicStats: normalizeOrganicStats(state.organicStats),
     failedCount: state.failedCount || 0,
     lastSentAt: state.lastSentAt || null,
@@ -1241,20 +1319,46 @@ export const startOneTimeDrip = async ({
   }
 
   if (existing?.status === "stopped") {
-    const hasMoreLeads = (existing.cursor || 0) < (existing.queue?.length || 0);
+    const queue = Array.isArray(existing.queue) ? existing.queue : [];
+    let resumeCursor = existing.cursor || 0;
+    const remainingSlice = queue.slice(resumeCursor);
+    if (remainingSlice.length > 0) {
+      const alreadySentDocs = await MetaCapiEventModel.find({
+        orderNumber: { $in: remainingSlice },
+        eventName: { $in: ["Lead", "Purchase"] },
+        status: "sent",
+      }).select("orderNumber").lean().catch(() => []);
+      const alreadySentSet = new Set(alreadySentDocs.map((d) => String(d.orderNumber)));
+      while (resumeCursor < queue.length && alreadySentSet.has(String(queue[resumeCursor]))) {
+        resumeCursor += 1;
+      }
+    }
+    const hasMoreLeads = resumeCursor < queue.length;
     const pendingSteps = Array.isArray(existing.pendingSteps) ? existing.pendingSteps : [];
     const pending = Array.isArray(existing.pendingPurchases) ? existing.pendingPurchases : [];
     if (!hasMoreLeads && pendingSteps.length === 0 && pending.length === 0) {
-      const err = new Error("One-time drip has no remaining leads or purchases to resume.");
-      err.status = 409;
-      throw err;
+      await saveState(target.key, {
+        status: "completed",
+        cursor: resumeCursor,
+        completedAt: new Date(),
+        nextLeadAt: null,
+        nextOrganicAt: null,
+      });
+      return getOneTimeDripStatus(target.key);
     }
+    const nowMs = Date.now();
+    const lastLeadMs = existing.lastLeadSentAt ? new Date(existing.lastLeadSentAt).getTime() : 0;
+    const minGapMs = resolvedSettings.minLeadGapMin * 60 * 1000;
     const nextLeadAt = hasMoreLeads
-      ? new Date(Date.now() + randInt(resolvedSettings.minLeadGapMin * 60, resolvedSettings.maxLeadGapMin * 60) * 1000)
+      ? (!lastLeadMs || nowMs - lastLeadMs >= minGapMs
+        ? new Date(nowMs + 5000)
+        : new Date(lastLeadMs + randInt(resolvedSettings.minLeadGapMin * 60, resolvedSettings.maxLeadGapMin * 60) * 1000))
       : null;
-    const nextOrganicAt = new Date(Date.now() + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000);
+    const nextOrganicAt = new Date(nowMs + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000);
     await saveState(target.key, {
       status: "running",
+      cursor: resumeCursor,
+      pausedAt: null,
       settings: resolvedSettings,
       selectedProductDids: resolvedSelectedDids,
       nextLeadAt,
@@ -1270,7 +1374,7 @@ export const startOneTimeDrip = async ({
     normalizedScope = ["mixed_gte500", "high_gte800", "high_gt1000"].includes(scope) ? scope : "mixed_gte500";
     orders = shuffleArray(await queryStoreOrders(normalizedScope));
   } else {
-    normalizedScope = scope === "all_75" ? "all_75" : "unsent_43";
+    normalizedScope = ["sep_oct_1000plus_ssh", "all_75", "unsent_43"].includes(scope) ? scope : "sep_oct_1000plus_ssh";
     orders = await queryShopOrders(normalizedScope);
   }
 
@@ -1327,7 +1431,7 @@ export const stopOneTimeDrip = async (targetKey = "shop") => {
   if (!state || state.status !== "running") {
     return getOneTimeDripStatus(target.key);
   }
-  await saveState(target.key, { status: "stopped", nextLeadAt: null, nextOrganicAt: null });
+  await saveState(target.key, { status: "stopped", pausedAt: new Date(), nextLeadAt: null, nextOrganicAt: null });
   clearTimers(target.key);
   return getOneTimeDripStatus(target.key);
 };
