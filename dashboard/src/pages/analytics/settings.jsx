@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { AnalyticsHeader } from './shared';
+import { PageHeader } from '@/components/ui/page-header';
 
 // Normalizes an IP string for deduplication in the analytics settings form
 const normalizeIpInput = (raw) => String(raw || '').split(',')[0].trim().replace(/^::ffff:/i, '').toLowerCase();
@@ -103,7 +103,7 @@ const AnalyticsSettingsPage = () => {
 
   return (
     <div className="space-y-6">
-      <AnalyticsHeader
+      <PageHeader
         title="Analytics Settings"
         description="Block Meta Pixel & CAPI events from internal, office, or testing IP addresses."
       />
