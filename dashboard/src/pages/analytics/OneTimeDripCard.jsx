@@ -39,6 +39,8 @@ const DEFAULT_FORM = {
 const formatScopeLabel = (key) => {
   if (!key) return '';
   if (key === 'sep_oct_1000plus_ssh') return 'Sep–Oct 1000+ (SSH26001)';
+  if (key === 'completed_gte700_non_sst') return 'Completed ≥700৳ (Excl. Surokkha Store)';
+  if (key === 'completed_gte1000_non_sst') return 'Completed ≥1000৳ (Excl. Surokkha Store)';
   return String(key)
     .replace(/_/g, ' ')
     .replace(/\bgte(\d+)/gi, '≥$1')

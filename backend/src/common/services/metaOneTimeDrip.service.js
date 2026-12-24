@@ -40,6 +40,15 @@ const TARGETS = {
     eventPrefix: "pxdrip",
     defaultScope: "mixed_gte500",
   },
+  sst: {
+    key: "sst",
+    stateId: "surokkha_store_gte700_v1",
+    site: "sst",
+    domain: "surokkhastore.shop",
+    baseUrl: "https://surokkhastore.shop",
+    eventPrefix: "sstdrip",
+    defaultScope: "completed_gte700_non_sst",
+  },
 };
 
 const DEFAULT_SETTINGS = {
@@ -80,11 +89,16 @@ const refreshStorefrontCache = async () => {
   if (mongoose.connection?.readyState !== 1) return;
   const docs = await StorefrontModel.find({ status: "active" }).select("slug domain catalogCollection").lean().catch(() => null);
   if (!Array.isArray(docs)) return;
-  storefrontCache.list = docs.map((d) => ({
-    slug: String(d.slug || "").trim().toLowerCase(),
-    domain: String(d.domain || "").trim().toLowerCase(),
-    mode: String(d.catalogCollection || "").trim().toLowerCase() === "plexi_products" ? "store" : "shop",
-  }));
+  storefrontCache.list = docs.map((d) => {
+    const col = String(d.catalogCollection || "").trim().toLowerCase();
+    const slug = String(d.slug || "").trim().toLowerCase();
+    const mode = col === "plexi_products" ? "store" : (slug === "sst" || col === "store_products") ? "sst" : "shop";
+    return {
+      slug,
+      domain: String(d.domain || "").trim().toLowerCase(),
+      mode,
+    };
+  });
   storefrontCache.loadedAt = Date.now();
 };
 
@@ -92,7 +106,13 @@ const refreshStorefrontCache = async () => {
 const resolveTarget = (raw) => {
   const clean = String(raw || "").toLowerCase().trim();
   const list = storefrontCache.list;
-  const legacyMode = ["store", "plx", "sst"].includes(clean) ? "store" : clean === "shop" ? "shop" : "";
+  const legacyMode = ["store", "plx"].includes(clean)
+    ? "store"
+    : ["sst", "surokkhastore.shop"].includes(clean)
+      ? "sst"
+      : clean === "shop"
+        ? "shop"
+        : "";
   const match = list.find((s) => s.slug === clean || s.domain === clean)
     || (legacyMode ? list.find((s) => s.mode === legacyMode) : null);
   if (match) {
@@ -104,7 +124,9 @@ const resolveTarget = (raw) => {
       baseUrl: `https://${match.domain}`,
     };
   }
-  return legacyMode === "store" ? TARGETS.store : TARGETS.shop;
+  if (legacyMode === "store") return TARGETS.store;
+  if (legacyMode === "sst") return TARGETS.sst;
+  return TARGETS.shop;
 };
 
 // Returns active storefront site keys for drip order queries including legacy shop/store keys
@@ -307,6 +329,24 @@ const queryStoreOrders = async (scope = "mixed_gte500") => {
       status: "completed",
       orderType: { $ne: "instore" },
       siteKey: { $in: activeSiteKeys },
+      "totals.total": totalFilter,
+    })
+    .sort({ createdAt: 1 })
+    .toArray();
+};
+
+// Queries completed 700+ BDT non-instore orders excluding surokkhastore.shop for the Surokkha Store drip
+const querySstOrders = async (scope = "completed_gte700_non_sst") => {
+  const ordersCol = mongoose.connection.db.collection("orders");
+  const totalFilter = scope === "completed_gte1000_non_sst" ? { $gte: 1000 } : { $gte: 700 };
+  return ordersCol
+    .find({
+      active: { $ne: false },
+      status: "completed",
+      orderType: { $ne: "instore" },
+      siteKey: { $ne: "sst" },
+      site: { $ne: "sst" },
+      "tracking.pageUrl": { $not: /surokkhastore\.shop/i },
       "totals.total": totalFilter,
     })
     .sort({ createdAt: 1 })
@@ -1146,6 +1186,16 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
         high_gt1000: high1000.length,
       };
       defaultTotal = mixed500.length;
+    } else if (target.key === "sst") {
+      const [gte700, gte1000] = await Promise.all([
+        querySstOrders("completed_gte700_non_sst"),
+        querySstOrders("completed_gte1000_non_sst"),
+      ]);
+      availableCounts = {
+        completed_gte700_non_sst: gte700.length,
+        completed_gte1000_non_sst: gte1000.length,
+      };
+      defaultTotal = gte700.length;
     } else {
       const [sepOct1000, unsent43, all75] = await Promise.all([
         queryShopOrders("sep_oct_1000plus_ssh"),
@@ -1324,6 +1374,7 @@ export const startOneTimeDrip = async ({
     const remainingSlice = queue.slice(resumeCursor);
     if (remainingSlice.length > 0) {
       const alreadySentDocs = await MetaCapiEventModel.find({
+        site: target.site,
         orderNumber: { $in: remainingSlice },
         eventName: { $in: ["Lead", "Purchase"] },
         status: "sent",
@@ -1373,6 +1424,11 @@ export const startOneTimeDrip = async ({
   if (target.key === "store") {
     normalizedScope = ["mixed_gte500", "high_gte800", "high_gt1000"].includes(scope) ? scope : "mixed_gte500";
     orders = shuffleArray(await queryStoreOrders(normalizedScope));
+  } else if (target.key === "sst") {
+    normalizedScope = ["completed_gte700_non_sst", "completed_gte1000_non_sst"].includes(scope)
+      ? scope
+      : "completed_gte700_non_sst";
+    orders = shuffleArray(await querySstOrders(normalizedScope));
   } else {
     normalizedScope = ["sep_oct_1000plus_ssh", "all_75", "unsent_43"].includes(scope) ? scope : "sep_oct_1000plus_ssh";
     orders = await queryShopOrders(normalizedScope);
