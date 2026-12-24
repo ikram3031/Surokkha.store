@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useStore, parseRouteFromLocation } from './store/useStore';
 import { trackSitePage } from './utils/analytics';
 import Navbar from './components/SurokkhaNavbar';
@@ -9,6 +9,7 @@ import FloatingCart from './components/FloatingCart';
 import MobileBottomNav from './components/MobileBottomNav';
 import CartDrawer from './components/CartDrawer';
 import SeoHead from './components/SeoHead';
+import PageLoader from './components/PageLoader';
 
 import HomeView from './views/HomeView';
 
@@ -27,6 +28,25 @@ const NotFoundView = lazy(() => import('./views/NotFoundView'));
 
 export default function App() {
   const currentView = useStore((state) => state.currentView);
+  const shopCategory = useStore((state) => state.shopCategory);
+  const selectedProductSlug = useStore((state) => state.selectedProductSlug);
+  const hasFetchedAllProducts = useStore((state) => state.hasFetchedAllProducts);
+  const [minTimerDone, setMinTimerDone] = useState(false);
+  const [safetyDone, setSafetyDone] = useState(false);
+  const routeKey = `${currentView}:${shopCategory || ''}:${selectedProductSlug || ''}`;
+
+  useEffect(() => {
+    setMinTimerDone(false);
+    setSafetyDone(false);
+    const minTimer = setTimeout(() => setMinTimerDone(true), 1000);
+    const safetyTimer = setTimeout(() => setSafetyDone(true), 3000);
+    return () => {
+      clearTimeout(minTimer);
+      clearTimeout(safetyTimer);
+    };
+  }, [routeKey]);
+
+  const routeLoading = !minTimerDone || (!hasFetchedAllProducts && !safetyDone);
   const fetchProducts = useStore((state) => state.fetchProducts);
   const fetchCategories = useStore((state) => state.fetchCategories);
   const fetchPopularity = useStore((state) => state.fetchPopularity);
@@ -70,9 +90,10 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-page antialiased text-slate-800 pb-14 md:pb-0">
       <SeoHead />
       <Navbar />
+      {routeLoading && <PageLoader />}
 
       <main id="appContent" className="flex-grow">
-        <Suspense fallback={null}>
+        <Suspense fallback={<PageLoader />}>
           {currentView === 'home' && <HomeView />}
           {currentView === 'shop' && <ShopView />}
           {currentView === 'product' && <ProductDetailView />}

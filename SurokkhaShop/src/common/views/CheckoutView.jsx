@@ -57,6 +57,8 @@ const CheckoutView = () => {
   const [phoneError, setPhoneError] = useState('');
   const [shipPhoneError, setShipPhoneError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [isCouponOpen, setIsCouponOpen] = useState(() => Boolean(storeAppliedCoupon));
   const [isSpamPhone, setIsSpamPhone] = useState(false);
   const [isSpamEmail, setIsSpamEmail] = useState(false);
   const isSpamUser = isSpamPhone || isSpamEmail;
@@ -87,6 +89,9 @@ const CheckoutView = () => {
   // Membership bonus shown under the email field: 5% of the cart, same rounding as the backend
   const memberBonusPreview = Math.round((Number(totals.subtotal) || 0) * 0.05);
   const appliedCoupon = totals.appliedCoupon || storeAppliedCoupon;
+  useEffect(() => {
+    if (appliedCoupon || couponError) setIsCouponOpen(true);
+  }, [appliedCoupon, couponError]);
   const cartKeys = Object.keys(cart).filter((k) => cart[k] > 0);
 
 
@@ -320,9 +325,9 @@ const CheckoutView = () => {
     return '';
   };
 
-  // Mobile only: show or clear a field's error right away instead of waiting for the submit tap
+  // Shows or clears a field error live on blur/change when on mobile or after first submit attempt
   const liveFieldError = (key, message) => {
-    if (!isMobile) return;
+    if (!isMobile && !hasSubmitted) return;
     setFieldErrors((prev) => {
       const next = { ...prev };
       if (message) next[key] = message; else delete next[key];
@@ -330,38 +335,31 @@ const CheckoutView = () => {
     });
   };
 
-  const sanitizeBdPhoneSuffix = (raw) => {
+  // Normalizes typed or pasted Bangladesh mobile input into 01XXXXXXXXX format
+  const sanitizeBdPhone = (raw) => {
     let digits = convertBnToEnDigits(raw || '').replace(/\D/g, '');
-    if (digits.startsWith('8801') && digits.length > 9) digits = digits.slice(4);
-    else if (digits.startsWith('01') && digits.length > 9) digits = digits.slice(2);
-    while (digits.length > 0 && !/[3-9]/.test(digits[0])) digits = digits.slice(1);
-    return digits.slice(0, 9);
+    if (digits.startsWith('8801')) digits = '0' + digits.slice(3);
+    else if (digits.startsWith('1') && digits.length === 10) digits = '0' + digits;
+    return digits.slice(0, 11);
   };
 
-  const bdPhoneSuffix = (val) => {
-    const digits = convertBnToEnDigits(val || '').replace(/\D/g, '');
-    if (digits.startsWith('8801')) return digits.slice(4, 13);
-    if (digits.startsWith('01')) return digits.slice(2, 11);
-    return sanitizeBdPhoneSuffix(digits);
-  };
-
+  // Updates billing phone state and schedules spam/fake-order check
   const handleBillingPhoneChange = (value) => {
-    const suffix = sanitizeBdPhoneSuffix(value);
-    const fullPhone = suffix ? `01${suffix}` : '';
-    setShippingInfo({ phone: fullPhone });
+    const cleaned = sanitizeBdPhone(value);
+    setShippingInfo({ phone: cleaned });
     setIsSpamPhone(false);
     clearTimeout(phoneTimerRef.current);
-    if (!suffix) {
-      setPhoneError('');
+    if (!cleaned) {
+      setPhoneError(hasSubmitted ? t('checkout.error_phone_required') : '');
       return;
     }
-    if (suffix.length < 9) {
-      setPhoneError(isBn ? 'আপনার ১১ ডিজিটের ভ্যালিড নাম্বারটি ইনপুট করুন' : 'Please enter a valid 11-digit mobile number');
+    if (cleaned.length < 11 || !/^01[3-9]\d{8}$/.test(cleaned)) {
+      setPhoneError(isBn ? '১১ ডিজিটের সঠিক মোবাইল নম্বর লিখুন (যেমন: 01XXXXXXXXX)' : 'Enter a valid 11-digit number (e.g., 01XXXXXXXXX)');
       return;
     }
     setPhoneError('');
     phoneTimerRef.current = setTimeout(() => {
-      checkFakePhone(fullPhone);
+      checkFakePhone(cleaned);
     }, 600);
   };
 
@@ -379,14 +377,15 @@ const CheckoutView = () => {
     }
   };
 
+  // Validates all checkout fields simultaneously and shows a complete error summary on failure
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmittingRef.current || isProcessing || isSpamUser) return;
+    setHasSubmitted(true);
 
     let billingPh = shippingInfo.phone || '';
-    let shipPh = shippingAddress.phone || '';
+    const shipPh = shippingAddress.phone || '';
 
-    // If shipping to different address and one phone is filled, seamlessly sync if the other is empty
     if (!sameAsBilling) {
       if (!billingPh.trim() && shipPh.trim()) {
         billingPh = shipPh;
@@ -400,19 +399,23 @@ const CheckoutView = () => {
       }
     }
 
-    // Keep a block found while typing (fake / spam number or email)
     const emailErr = validateEmail(shippingInfo.email) || emailError;
-    const phErr = validatePhoneValue(billingPh) || phoneError;
+    const phErr = validatePhoneValue(billingPh) || (isSpamPhone ? phoneError : '');
     const shipPhErr = !sameAsBilling ? validatePhoneValue(shipPh) : '';
-    
-    const shippingDistrict = (shippingAddress.district || '').trim();
+
     const locationErrs = getLocationErrors();
-    // Mobile runs its own checks (native browser bubbles are easy to miss on a phone); desktop keeps native validation
-    const addressErr = validateAddressValue(shippingInfo.address || shippingAddress.address);
+    const nameErr = validateNameValue(shippingInfo.fullName || (!sameAsBilling ? shippingAddress.fullName : ''));
+    if (nameErr) locationErrs.fullName = nameErr;
+    const addressErr = validateAddressValue(shippingInfo.address || (!sameAsBilling ? shippingAddress.address : ''));
     if (addressErr) locationErrs.address = addressErr;
-    if (isMobile) {
-      const nameErr = validateNameValue(shippingInfo.fullName || shippingAddress.fullName);
-      if (nameErr) locationErrs.fullName = nameErr;
+
+    if (!sameAsBilling) {
+      if (!shippingAddress.fullName?.trim()) {
+        locationErrs.shipFullName = isBn ? 'প্রাপকের নাম লিখুন' : 'Please enter recipient name';
+      }
+      if (!shippingAddress.address?.trim()) {
+        locationErrs.shipAddress = isBn ? 'ডেলিভারি ঠিকানা লিখুন' : 'Please enter delivery address';
+      }
     }
 
     setEmailError(emailErr);
@@ -420,52 +423,33 @@ const CheckoutView = () => {
     setShipPhoneError(shipPhErr);
     setFieldErrors(locationErrs);
 
-    // Show every inline error, then jump to the first invalid field
-    const firstInvalid = (locationErrs.fullName && 'billingFullName')
-      || (phErr && 'billingPhone')
-      || (locationErrs.address && 'billingAddress')
-      || (locationErrs.district && FIELD_IDS.district)
-      || (locationErrs.thana && FIELD_IDS.thana)
-      || (shipPhErr && 'shipPhone')
-      || (locationErrs.shipDistrict && FIELD_IDS.shipDistrict)
-      || (locationErrs.shipThana && FIELD_IDS.shipThana);
-    if (firstInvalid) {
-      scrollToField(firstInvalid);
-      const firstLocErr = Object.values(locationErrs)[0];
-      showToast(locationErrs.fullName || phErr || firstLocErr || t('checkout.error_ship_phone_invalid'));
-      return;
-    }
+    const hasAnyError = Boolean(
+      emailErr ||
+      phErr ||
+      shipPhErr ||
+      Object.keys(locationErrs).length > 0
+    );
 
-    if (!shippingInfo.fullName?.trim() && !shippingAddress.fullName?.trim()) {
-      showToast(t('checkout.error_missing_billing'));
-      return;
-    }
-
-    if (emailErr) {
-      scrollToField('billingEmail');
-      showToast(emailErr);
-      return;
-    }
-
-    if (phErr) {
-      showToast(t('checkout.error_phone_invalid'));
-      return;
-    }
-
-    // Conditional Shipping Validation when shipToDifferentAddress is true
-    if (!sameAsBilling) {
-      if (!shippingAddress.fullName?.trim() || !shippingAddress.address?.trim() || !shippingDistrict) {
-        showToast(t('checkout.error_missing_shipping'));
-        return;
+    if (hasAnyError) {
+      const summaryEl = document.getElementById('checkoutValidationSummary');
+      if (summaryEl) {
+        summaryEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        const firstInvalid =
+          (locationErrs.district && FIELD_IDS.district) ||
+          (locationErrs.thana && FIELD_IDS.thana) ||
+          (locationErrs.fullName && 'billingFullName') ||
+          (phErr && 'billingPhone') ||
+          (emailErr && 'billingEmail') ||
+          (locationErrs.address && 'billingAddress') ||
+          (shipPhErr && 'shipPhone') ||
+          (locationErrs.shipDistrict && FIELD_IDS.shipDistrict) ||
+          (locationErrs.shipThana && FIELD_IDS.shipThana);
+        if (firstInvalid) scrollToField(firstInvalid);
       }
-
-      if (shipPhErr) {
-        showToast(t('checkout.error_ship_phone_invalid'));
-        return;
-      }
+      return;
     }
 
-    // A Group Offer below its minimum order amount gets no discount: ask the customer to add more first
     if (totals.groupBlocked) {
       const need = Math.max(0, Number(totals.groupBlocked.rule.minOrderAmount || 0) - totals.groupBlocked.subtotal);
       showToast(isBn ? `${totals.groupBlocked.rule.name}: আরও ৳${need} এর পণ্য যোগ করুন` : `${totals.groupBlocked.rule.name}: add ৳${need} more`);
@@ -554,9 +538,24 @@ const CheckoutView = () => {
   };
 
   const activeDistrict = (sameAsBilling ? (shippingInfo.district || '') : (shippingAddress.district || '')).trim().toLowerCase();
+  const payableTotal = activeDistrict
+    ? totals.grandTotal
+    : Math.max(0, (totals.grandTotal || 0) - (totals.isFreeDelivery ? 0 : (totals.deliveryFee || 0)));
+
+  const validationSummary = [
+    fieldErrors.district && { id: FIELD_IDS.district, message: fieldErrors.district },
+    fieldErrors.thana && { id: FIELD_IDS.thana, message: fieldErrors.thana },
+    fieldErrors.fullName && { id: 'billingFullName', message: fieldErrors.fullName },
+    phoneError && { id: 'billingPhone', message: phoneError },
+    emailError && { id: 'billingEmail', message: emailError },
+    fieldErrors.address && { id: 'billingAddress', message: fieldErrors.address },
+    shipPhoneError && { id: 'shipPhone', message: shipPhoneError },
+    fieldErrors.shipDistrict && { id: FIELD_IDS.shipDistrict, message: fieldErrors.shipDistrict },
+    fieldErrors.shipThana && { id: FIELD_IDS.shipThana, message: fieldErrors.shipThana },
+  ].filter(Boolean);
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-10 space-y-3 md:space-y-8 animate-fade-in text-left">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 pb-28 sm:py-10 space-y-3 md:space-y-8 animate-fade-in text-left">
 
       <OrderVerifyModal
         open={verifyModalOpen}
@@ -634,7 +633,41 @@ const CheckoutView = () => {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate={isMobile}>
+      <form id="checkoutForm" onSubmit={handleSubmit} noValidate>
+        {hasSubmitted && validationSummary.length > 0 && (
+          <div
+            id="checkoutValidationSummary"
+            role="alert"
+            className="mb-4 bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl p-4 space-y-2"
+          >
+            <p className="text-sm font-bold flex items-center gap-2 text-rose-700">
+              <span>⚠️</span>
+              <span>
+                {isBn
+                  ? `অর্ডার সম্পন্ন করতে নিচের ${validationSummary.length}টি তথ্য দিন:`
+                  : `Please fix ${validationSummary.length} required ${validationSummary.length === 1 ? 'field' : 'fields'} below:`}
+              </span>
+            </p>
+            <ul className="list-disc list-inside space-y-1 text-xs sm:text-sm font-medium">
+              {validationSummary.map((err) => (
+                <li key={err.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      scrollToField(err.id);
+                      const el = document.getElementById(err.id);
+                      if (el && typeof el.focus === 'function') el.focus();
+                    }}
+                    className="underline text-rose-700 hover:text-rose-900 text-left cursor-pointer"
+                  >
+                    {err.message}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-8 items-start">
           
           {/* Left Column: Billing Address & Conditional Shipping Address */}
@@ -656,7 +689,73 @@ const CheckoutView = () => {
               </div>
               )}
 
+              <div className="bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-xs text-zinc-800 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-bold text-zinc-900">
+                  {isBn ? '🚚 ডেলিভারি চার্জ:' : '🚚 Delivery Fee:'}
+                </span>
+                {totals.isFreeDelivery ? (
+                  <span className="font-bold text-emerald-700">
+                    {isBn ? 'এই অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য' : 'Free delivery unlocked on this order'}
+                  </span>
+                ) : (
+                  <span>
+                    {isBn
+                      ? 'ঢাকা সিটি ৳৭০ · ঢাকা উপশহর/গাজীপুর/নারায়ণগঞ্জ ৳৯০ · ঢাকার বাইরে ৳১২০'
+                      : 'Inside Dhaka ৳70 · Suburbs / Gazipur / Narayanganj ৳90 · Outside Dhaka ৳120'}
+                  </span>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 md:gap-4">
+                <div className={isBillingDhaka ? '' : 'sm:col-span-2'}>
+                  <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingDistrict">
+                    {t('checkout.district')} <span className="text-rose-500">*</span>
+                  </label>
+                  <LocationSelect
+                    id="billingDistrict"
+                    value={shippingInfo.district || ''}
+                    options={DISTRICT_NAMES}
+                    onSelect={(name) => {
+                      const patch = { district: name };
+                      if (name !== shippingInfo.district) patch.thana = '';
+                      setShippingInfo(patch);
+                      clearFieldError('district', 'thana');
+                      if (!name) liveFieldError('district', isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার জেলা নির্বাচন করুন' : 'Please select your district from the list');
+                    }}
+                    onOpenChange={setIsDistrictOpen}
+                    placeholder={t('checkout.district_placeholder')}
+                    error={fieldErrors.district}
+                    clearLabel={t('checkout.clear_district')}
+                    emptyText={noMatchText}
+                  />
+                </div>
+                
+                {isBillingDhaka && (
+                <div>
+                  <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingThana">
+                    {t('checkout.thana')} <span className="text-rose-500">*</span>
+                  </label>
+                  <LocationSelect
+                    id="billingThana"
+                    value={shippingInfo.thana || ''}
+                    options={billingThanas.options}
+                    onSelect={(name) => {
+                      setShippingInfo({ thana: name });
+                      clearFieldError('thana');
+                    }}
+                    onOpenChange={setIsThanaOpen}
+                    placeholder={billingThanas.loading ? loadingText : (isBn ? 'থানা / এলাকা নির্বাচন করুন' : 'Select thana / area')}
+                    error={fieldErrors.thana}
+                    emptyText={noMatchText}
+                  />
+                  <p className="mt-1 text-[11px] text-zinc-600">
+                    {isBn
+                      ? 'ঢাকা সিটি (৳৭০) নাকি উপশহর (৳৯০) এবং দ্রুত কুরিয়ার রাউটিংয়ের জন্য প্রয়োজন।'
+                      : 'Needed to confirm Dhaka City (৳70) vs Suburb (৳90) delivery rate.'}
+                  </p>
+                </div>
+                )}
+
                 {/* Full Name */}
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingFullName">
@@ -682,23 +781,24 @@ const CheckoutView = () => {
                   <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingPhone">
                     {t('checkout.mobile_phone')} <span className="text-rose-500">*</span>
                   </label>
-                  <div className={`flex items-center overflow-hidden bg-zinc-50 border ${phoneError ? 'border-rose-500' : 'border-zinc-300'} rounded-xl focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-700/30 focus-within:border-brand-700 transition`}>
-                    <span className="select-none border-r border-zinc-300 px-3.5 py-3 text-base font-bold text-zinc-700 font-mono">01</span>
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={9}
-                      id="billingPhone"
-                      name="tel"
-                      autoComplete="tel-national"
-                      required
-                      value={bdPhoneSuffix(shippingInfo.phone)}
-                      onChange={(e) => handleBillingPhoneChange(e.target.value)}
-                      onBlur={() => setPhoneError(validatePhoneValue(shippingInfo.phone))}
-                      placeholder="7XXXXXXXX"
-                      className="w-full min-w-0 bg-transparent px-3.5 py-3 text-base focus:outline-none font-mono"
-                    />
-                  </div>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={14}
+                    id="billingPhone"
+                    name="tel"
+                    autoComplete="tel-national"
+                    required
+                    value={shippingInfo.phone || ''}
+                    onChange={(e) => handleBillingPhoneChange(e.target.value)}
+                    onBlur={(e) => {
+                      if (hasSubmitted || e.target.value.trim()) {
+                        setPhoneError(validatePhoneValue(shippingInfo.phone));
+                      }
+                    }}
+                    placeholder="01XXXXXXXXX"
+                    className={`w-full text-base bg-zinc-50 border ${phoneError ? 'border-rose-500' : 'border-zinc-300'} rounded-xl px-4 py-3 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 transition font-mono`}
+                  />
                   {phoneError && <p className="mt-1 text-sm text-rose-600 font-semibold">{phoneError}</p>}
                 </div>
 
@@ -746,7 +846,7 @@ const CheckoutView = () => {
                     value={shippingInfo.address || ''}
                     onChange={(e) => {
                       setShippingInfo({ address: e.target.value });
-                      if (isMobile) liveFieldError('address', e.target.value.trim() ? validateAddressValue(e.target.value) : '');
+                      if (isMobile || hasSubmitted) liveFieldError('address', e.target.value.trim() ? validateAddressValue(e.target.value) : (hasSubmitted ? validateAddressValue('') : ''));
                       else clearFieldError('address');
                     }}
                     onBlur={(e) => liveFieldError('address', validateAddressValue(e.target.value))}
@@ -755,51 +855,6 @@ const CheckoutView = () => {
                   />
                   {fieldErrors.address && <p className="mt-1 text-sm text-rose-600 font-semibold">{fieldErrors.address}</p>}
                 </div>
-
-                <div className={isBillingDhaka ? '' : 'sm:col-span-2'}>
-                  <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingDistrict">
-                    {t('checkout.district')} <span className="text-rose-500">*</span>
-                  </label>
-                  <LocationSelect
-                    id="billingDistrict"
-                    value={shippingInfo.district || ''}
-                    options={DISTRICT_NAMES}
-                    onSelect={(name) => {
-                      const patch = { district: name };
-                      if (name !== shippingInfo.district) patch.thana = '';
-                      setShippingInfo(patch);
-                      clearFieldError('district', 'thana');
-                      if (!name) liveFieldError('district', isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার জেলা নির্বাচন করুন' : 'Please select your district from the list');
-                    }}
-                    onOpenChange={setIsDistrictOpen}
-                    placeholder={t('checkout.district_placeholder')}
-                    error={fieldErrors.district}
-                    clearLabel={t('checkout.clear_district')}
-                    emptyText={noMatchText}
-                  />
-                </div>
-                
-                {isBillingDhaka && (
-                <div>
-                  <label className="block text-sm font-bold text-zinc-900 mb-1.5" htmlFor="billingThana">
-                    {t('checkout.thana')} <span className="text-rose-500">*</span>
-                  </label>
-                  <LocationSelect
-                    id="billingThana"
-                    value={shippingInfo.thana || ''}
-                    options={billingThanas.options}
-                    onSelect={(name) => {
-                      setShippingInfo({ thana: name });
-                      clearFieldError('thana');
-                    }}
-                    onOpenChange={setIsThanaOpen}
-                    placeholder={billingThanas.loading ? loadingText : (isBn ? 'থানা / এলাকা নির্বাচন করুন' : 'Select thana / area')}
-                    error={fieldErrors.thana}
-                    emptyText={noMatchText}
-                  />
-                  {fieldErrors.thana && <p className="mt-1 text-sm text-rose-600 font-semibold">{fieldErrors.thana}</p>}
-                </div>
-                )}
               </div>
 
             </div>
@@ -866,87 +921,100 @@ const CheckoutView = () => {
 
               {/* Promo / Coupon Code Section */}
               <div className="border-t border-zinc-200/90 pt-3.5 space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-zinc-800">
-                  <span className="flex items-center gap-1.5">
+                {!appliedCoupon && !isCouponOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsCouponOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-800 hover:text-brand-900 underline underline-offset-2 cursor-pointer"
+                  >
                     <span>🏷️</span>
-                    <span>{t('checkout.coupon_label', 'কুপন কোড / Promo Code')}</span>
-                  </span>
-                  {appliedCoupon && (
-                    <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1">
-                      ✓ {appliedCoupon.discountType === 'free_shipping' 
-                          ? (isBn ? 'ফ্রি ডেলিভারি' : 'Free Delivery')
-                          : (appliedCoupon.discountType === 'percentage' 
-                              ? `${appliedCoupon.discountValue}% OFF` 
-                              : `৳${appliedCoupon.discountValue} OFF`)}
-                      {appliedCoupon.isAutoApplied && (
-                        <span className="text-[9px] bg-emerald-200 text-emerald-950 font-bold px-1 rounded ml-0.5">
-                          {isBn ? 'স্বয়ংক্রিয়' : 'Auto'}
-                        </span>
-                      )}
-                    </span>
-                  )}
-                </div>
-
-                {appliedCoupon ? (
-                  <div className="flex items-center justify-between bg-emerald-50/90 border border-emerald-300 rounded-xl px-3 py-2 text-xs shadow-2xs">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-emerald-950 tracking-wider">
-                        {appliedCoupon.code}
-                      </span>
-                      <span className="text-[11px] font-semibold text-emerald-700">
-                        {appliedCoupon.discountType === 'free_shipping'
-                          ? `(${isBn ? 'ফ্রি ডেলিভারি' : 'Free Delivery'})`
-                          : `(-৳${totals.discountAmount})`}
-                      </span>
-                      {appliedCoupon.isAutoApplied && (
-                        <span className="text-[10px] bg-emerald-200/80 text-emerald-900 font-bold px-1.5 py-0.5 rounded">
-                          {isBn ? 'স্বয়ংক্রিয় প্রয়োগ' : 'Auto-Applied'}
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={removeCoupon}
-                      className="text-xs font-bold text-rose-600 hover:text-rose-800 hover:bg-rose-100/60 px-2 py-0.5 rounded-md transition cursor-pointer"
-                    >
-                      {t('checkout.remove_coupon', 'মুছুন')}
-                    </button>
-                  </div>
+                    <span>{isBn ? 'কুপন কোড আছে?' : 'Have a coupon?'}</span>
+                  </button>
                 ) : (
-                  <div className="space-y-1.5">
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={couponCodeInput}
-                        onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            applyCoupon();
-                          }
-                        }}
-                        placeholder={t('checkout.coupon_placeholder', 'কুপন কোড লিখুন')}
-                        className="flex-1 text-base uppercase font-mono tracking-wider bg-white border border-zinc-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 transition"
-                      />
-                      <button
-                        type="button"
-                        disabled={isApplyingCoupon || !couponCodeInput.trim()}
-                        onClick={() => applyCoupon()}
-                        className="bg-zinc-900 hover:bg-brand-800 disabled:opacity-50 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-xs cursor-pointer flex items-center justify-center shrink-0"
-                      >
-                        {isApplyingCoupon ? (
-                          <span className="inline-block w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        ) : (
-                          <span>{t('checkout.apply_coupon', 'প্রয়োগ করুন')}</span>
-                        )}
-                      </button>
+                  <>
+                    <div className="flex items-center justify-between text-xs font-bold text-zinc-800">
+                      <span className="flex items-center gap-1.5">
+                        <span>🏷️</span>
+                        <span>{t('checkout.coupon_label', 'কুপন কোড / Promo Code')}</span>
+                      </span>
+                      {appliedCoupon && (
+                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                          ✓ {appliedCoupon.discountType === 'free_shipping' 
+                              ? (isBn ? 'ফ্রি ডেলিভারি' : 'Free Delivery')
+                              : (appliedCoupon.discountType === 'percentage' 
+                                  ? `${appliedCoupon.discountValue}% OFF` 
+                                  : `৳${appliedCoupon.discountValue} OFF`)}
+                          {appliedCoupon.isAutoApplied && (
+                            <span className="text-[9px] bg-emerald-200 text-emerald-950 font-bold px-1 rounded ml-0.5">
+                              {isBn ? 'স্বয়ংক্রিয়' : 'Auto'}
+                            </span>
+                          )}
+                        </span>
+                      )}
                     </div>
-                    {couponError && (
-                      <p className="text-[11px] text-rose-600 font-semibold pl-1">
-                        {couponError}
-                      </p>
+
+                    {appliedCoupon ? (
+                      <div className="flex items-center justify-between bg-emerald-50/90 border border-emerald-300 rounded-xl px-3 py-2 text-xs shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-emerald-950 tracking-wider">
+                            {appliedCoupon.code}
+                          </span>
+                          <span className="text-[11px] font-semibold text-emerald-700">
+                            {appliedCoupon.discountType === 'free_shipping'
+                              ? `(${isBn ? 'ফ্রি ডেলিভারি' : 'Free Delivery'})`
+                              : `(-৳${totals.discountAmount})`}
+                          </span>
+                          {appliedCoupon.isAutoApplied && (
+                            <span className="text-[10px] bg-emerald-200/80 text-emerald-900 font-bold px-1.5 py-0.5 rounded">
+                              {isBn ? 'স্বয়ংক্রিয় প্রয়োগ' : 'Auto-Applied'}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={removeCoupon}
+                          className="text-xs font-bold text-rose-600 hover:text-rose-800 hover:bg-rose-100/60 px-2 py-0.5 rounded-md transition cursor-pointer"
+                        >
+                          {t('checkout.remove_coupon', 'মুছুন')}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={couponCodeInput}
+                            onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                applyCoupon();
+                              }
+                            }}
+                            placeholder={t('checkout.coupon_placeholder', 'কুপন কোড লিখুন')}
+                            className="flex-1 text-base uppercase font-mono tracking-wider bg-white border border-zinc-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 transition"
+                          />
+                          <button
+                            type="button"
+                            disabled={isApplyingCoupon || !couponCodeInput.trim()}
+                            onClick={() => applyCoupon()}
+                            className="bg-zinc-900 hover:bg-brand-800 disabled:opacity-50 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-xs cursor-pointer flex items-center justify-center shrink-0"
+                          >
+                            {isApplyingCoupon ? (
+                              <span className="inline-block w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            ) : (
+                              <span>{t('checkout.apply_coupon', 'প্রয়োগ করুন')}</span>
+                            )}
+                          </button>
+                        </div>
+                        {couponError && (
+                          <p className="text-[11px] text-rose-600 font-semibold pl-1">
+                            {couponError}
+                          </p>
+                        )}
+                      </div>
                     )}
-                  </div>
+                  </>
                 )}
               </div>
 
@@ -996,7 +1064,7 @@ const CheckoutView = () => {
                 <div className="border-t border-zinc-200 pt-2 flex justify-between items-baseline">
                   <span className="text-sm font-bold text-zinc-900">{t('checkout.grand_total')}</span>
                   <span className="text-xl font-extrabold text-brand-800 font-mono">
-                    ৳{activeDistrict ? totals.grandTotal : Math.max(0, (totals.grandTotal || 0) - (totals.isFreeDelivery ? 0 : (totals.deliveryFee || 0)))}
+                    {formatPrice(payableTotal)}
                   </span>
                 </div>
               </div>
@@ -1033,11 +1101,34 @@ const CheckoutView = () => {
                         <svg className="w-5 h-5 text-rose-300" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                         </svg>
-                        <span>{isBn ? 'অর্ডার করুন' : 'Place Order'}</span>
+                        <span>
+                          {isBn
+                            ? `ক্যাশ অন ডেলিভারি অর্ডার কনফার্ম করুন — ${formatPrice(payableTotal)}`
+                            : `Confirm COD Order — ${formatPrice(payableTotal)}`}
+                        </span>
                       </>
                     )}
                   </button>
                 )}
+
+                <ul className="grid grid-cols-2 gap-2 pt-1 text-[11px] font-semibold text-zinc-700">
+                  <li className="flex items-center gap-1.5">
+                    <span className="text-emerald-700">✓</span>
+                    <span>{isBn ? 'ক্যাশ অন ডেলিভারি' : 'Cash on delivery'}</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <span className="text-emerald-700">✓</span>
+                    <span>{isBn ? 'কোনো অগ্রিম পেমেন্ট নেই' : 'No advance payment'}</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <span className="text-emerald-700">✓</span>
+                    <span>{isBn ? 'গোপনীয় সিল করা প্যাকেজিং' : 'Discreet sealed packaging'}</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <span className="text-emerald-700">✓</span>
+                    <span>{isBn ? '১–২ দিন (ঢাকা) · ২–৪ দিন (বাইরে)' : '1–2 days Dhaka · 2–4 days Outside'}</span>
+                  </li>
+                </ul>
               </div>
 
             </div>
@@ -1046,6 +1137,40 @@ const CheckoutView = () => {
 
         </div>
       </form>
+
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-sm border-t border-zinc-200 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[11px] font-semibold text-zinc-600 leading-tight">
+            {activeDistrict
+              ? (isBn ? 'সর্বমোট (COD)' : 'Total (COD)')
+              : (isBn ? 'ডেলিভারি ছাড়া মোট' : 'Subtotal (excl. delivery)')}
+          </div>
+          <div className="text-lg font-extrabold text-brand-800 font-mono leading-tight">
+            {formatPrice(payableTotal)}
+          </div>
+        </div>
+        {isSpamUser ? (
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 bg-[#25D366] hover:bg-[#1fb858] text-white font-bold text-sm py-3 px-4 rounded-xl shadow-md text-center"
+          >
+            {isBn ? 'WhatsApp-এ অর্ডার করুন' : 'Order via WhatsApp'}
+          </a>
+        ) : (
+          <button
+            type="submit"
+            form="checkoutForm"
+            disabled={isProcessing}
+            className="flex-1 bg-brand-700 hover:bg-brand-800 disabled:opacity-60 text-white font-bold text-sm py-3 px-4 rounded-xl shadow-md transition cursor-pointer truncate"
+          >
+            {isProcessing
+              ? t('checkout.placing_order')
+              : (isBn ? `অর্ডার কনফার্ম — ${formatPrice(payableTotal)}` : `Confirm COD — ${formatPrice(payableTotal)}`)}
+          </button>
+        )}
+      </div>
 
     </div>
   );

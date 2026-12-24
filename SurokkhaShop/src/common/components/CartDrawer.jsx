@@ -13,6 +13,7 @@ export default function CartDrawer() {
   const products = useStore((state) => state.products);
   const setProductQty = useStore((state) => state.setProductQty);
   const getCartTotals = useStore((state) => state.getCartTotals);
+  const shippingInfo = useStore((state) => state.shippingInfo);
   const navigateTo = useStore((state) => state.navigateTo);
   useStore((state) => state.customer);
   useStore((state) => state.siteWideOffers);
@@ -414,13 +415,39 @@ export default function CartDrawer() {
 
           {/* 4. DRAWER FOOTER (Order Summary & Checkout Button) */}
           {cartKeys.length > 0 && (() => {
-            const cartTotal = Math.max(0, (Number(totals.subtotal) || 0) - (Number(totals.groupDiscount) || 0) - (Number(totals.siteWideDiscount) || 0));
+            const cartSubtotal = Math.max(0, (Number(totals.subtotal) || 0) - (Number(totals.groupDiscount) || 0) - (Number(totals.siteWideDiscount) || 0));
+            const selectedDistrict = (shippingInfo?.district || '').trim();
+            const estDelivery = totals.isFreeDelivery ? 0 : (selectedDistrict ? Number(totals.deliveryFee || 70) : 70);
+            const estTotal = cartSubtotal + estDelivery;
             return (
-              <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50/95 space-y-3 flex-shrink-0">
-                <div className="flex justify-between items-baseline">
-                  <span className="text-sm font-bold text-slate-900">Total</span>
+              <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50/95 space-y-2.5 flex-shrink-0">
+                <div className="space-y-1 text-xs">
+                  <div className="flex justify-between items-center text-slate-700">
+                    <span>{isBn ? 'পণ্যের মূল্য' : 'Subtotal'}</span>
+                    <span className="font-bold text-slate-900 font-mono">{formatPrice(cartSubtotal)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-700">
+                    <span>{isBn ? 'ডেলিভারি চার্জ' : 'Delivery'}</span>
+                    {totals.isFreeDelivery ? (
+                      <span className="font-bold text-emerald-700">{isBn ? 'ফ্রি' : 'FREE'}</span>
+                    ) : selectedDistrict ? (
+                      <span className="font-bold text-slate-900 font-mono">{formatPrice(estDelivery)}</span>
+                    ) : (
+                      <span className="font-semibold text-slate-700">
+                        {isBn ? 'ঢাকা ৳৭০ · ঢাকার বাইরে ৳৯০–৳১২০' : 'Dhaka ৳70 · Outside ৳90–৳120'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-baseline border-t border-slate-200 pt-2">
+                  <span className="text-sm font-bold text-slate-900">
+                    {totals.isFreeDelivery || selectedDistrict
+                      ? (isBn ? 'সর্বমোট' : 'Total')
+                      : (isBn ? 'আনুমানিক মোট (ঢাকা)' : 'Est. Total (Dhaka)')}
+                  </span>
                   <span className="text-xl sm:text-2xl font-black text-brand-800 font-mono">
-                    {formatPrice(cartTotal)}
+                    {formatPrice(estTotal)}
                   </span>
                 </div>
 
@@ -429,7 +456,11 @@ export default function CartDrawer() {
                   onClick={handleCheckout}
                   className="w-full bg-gradient-to-r from-brand-700 via-rose-600 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-bold text-sm sm:text-base py-3.5 px-6 rounded-2xl shadow-lg hover:shadow-brand-800/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
                 >
-                  <span>Checkout ({formatPrice(cartTotal)})</span>
+                  <span>
+                    {totals.isFreeDelivery || selectedDistrict
+                      ? `${isBn ? 'চেকআউট' : 'Checkout'} — ${formatPrice(estTotal)}`
+                      : `${isBn ? 'চেকআউট' : 'Checkout'} (${isBn ? 'আনুমানিক' : 'Est.'} ${formatPrice(estTotal)})`}
+                  </span>
                 </button>
               </div>
             );

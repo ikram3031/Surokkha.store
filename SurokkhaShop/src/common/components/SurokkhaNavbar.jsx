@@ -14,6 +14,7 @@ const SurokkhaNavbar = () => {
   const cart = useStore((state) => state.cart);
   const allCategories = useStore((state) => state.categories);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getCustomerToken()));
   // Keep the drawer's account buttons in sync with sign-in / sign-out
   useEffect(() => {
@@ -31,7 +32,12 @@ const SurokkhaNavbar = () => {
   // Lock page scroll while the drawer is open; close it with Escape
   useEffect(() => {
     setBodyScrollLocked(drawerOpen);
-    const onKey = (e) => e.key === 'Escape' && setDrawerOpen(false);
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setDrawerOpen(false);
+        setMegaOpen(false);
+      }
+    };
     window.addEventListener('keydown', onKey);
     return () => {
       setBodyScrollLocked(false);
@@ -41,6 +47,7 @@ const SurokkhaNavbar = () => {
 
   const go = (view, param = null) => {
     setDrawerOpen(false);
+    setMegaOpen(false);
     navigateTo(view, param);
   };
 
@@ -118,18 +125,28 @@ const SurokkhaNavbar = () => {
               {'Home'}
             </button>
             {/* Mega trigger */}
-            <div className="group flex items-stretch">
+            <div
+              className="flex items-stretch"
+              onMouseEnter={() => setMegaOpen(true)}
+              onMouseLeave={() => setMegaOpen(false)}
+            >
               <button
                 type="button"
                 onClick={() => go('shop')}
                 className={`flex items-center gap-1 px-3 cursor-pointer ${currentView === 'shop' ? 'text-rose-400' : 'hover:text-rose-400'}`}
               >
                 {'Shop'}
-                <svg className="h-4 w-4 transition group-hover:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+                <svg className={`h-4 w-4 transition-transform duration-300 ${megaOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
               </button>
 
               {/* Mega panel */}
-              <div className="invisible absolute inset-x-0 top-full translate-y-2 border-t border-white/10 bg-white text-black opacity-0 shadow-2xl transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+              <div
+                className={`absolute inset-x-0 top-full border-t border-white/10 bg-white text-black shadow-2xl transition-all duration-300 ease-out ${
+                  megaOpen
+                    ? 'visible translate-y-0 opacity-100 pointer-events-auto'
+                    : 'invisible translate-y-2 opacity-0 pointer-events-none'
+                }`}
+              >
                 <div className="mx-auto grid max-w-7xl grid-cols-12 gap-8 px-8 py-8">
                   {megaColumns.map((col) => (
                     <div key={col.title} className="col-span-4">
@@ -144,7 +161,7 @@ const SurokkhaNavbar = () => {
                     </div>
                   ))}
                   <div className="col-span-8">
-                    <NavOfferCards onNavigate={() => setDrawerOpen(false)} />
+                    <NavOfferCards onNavigate={() => { setDrawerOpen(false); setMegaOpen(false); }} />
                   </div>
                 </div>
               </div>
