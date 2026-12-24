@@ -3,7 +3,22 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/lib/api-client';
-import { ArrowRight, CheckCircle2, XCircle, MinusCircle, Clock, Timer } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Eye,
+  Globe,
+  MinusCircle,
+  ShieldAlert,
+  ShoppingBag,
+  ShoppingCart,
+  Timer,
+  UserPlus,
+  XCircle,
+} from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -11,8 +26,21 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from './shared';
-import { CapiEventsTableCard, EVENT_ORDER, SiteBadge, dayLabel, fullTime, timeAgo } from './capiShared';
+import { CapiEventsTableCard, EVENT_ORDER, dayLabel, fullTime, timeAgo } from './capiShared';
 import { useSitesData } from '@/pages/sites/useSitesData';
+
+const EVENT_ICONS = {
+  PageView: Globe,
+  ViewContent: Eye,
+  AddToCart: ShoppingCart,
+  InitiateCheckout: CreditCard,
+  Lead: UserPlus,
+  Purchase: ShoppingBag,
+  'Fake Order': ShieldAlert,
+};
+
+// Returns the Lucide icon component for a Meta CAPI event name
+const getEventIcon = (eventName) => EVENT_ICONS[eventName] || Activity;
 
 const TODAY_QUERY = 'preset=today';
 
@@ -139,7 +167,7 @@ const AnalyticsCapiEvents = () => {
               {t('analytics.capi_none_sent', 'No event has reached Meta yet.')}
             </p>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 lg:grid-cols-3">
               {siteGroups.map((group) => (
                 <div key={group.key} className={`rounded-xl border p-4 ${group.panelCls}`}>
                   <div className="mb-3 flex items-center justify-between gap-2">
@@ -154,17 +182,25 @@ const AnalyticsCapiEvents = () => {
                   {group.items.length === 0 ? (
                     <p className="py-4 text-center text-xs text-muted-foreground">No events yet.</p>
                   ) : (
-                    <div className="grid grid-cols-2 gap-3">
-                      {group.items.map((e) => (
-                        <div key={`${e.eventName}-${e.site}`} className={`rounded-lg border p-3 ${group.cardCls}`}>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate text-sm font-semibold">{e.eventName}</span>
-                            <SiteBadge site={e.site} sites={sites} />
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {group.items.map((e) => {
+                        const EventIcon = getEventIcon(e.eventName);
+                        return (
+                          <div key={`${e.eventName}-${e.site}`} className={`rounded-lg border p-3 ${group.cardCls}`}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-semibold">{e.eventName}</span>
+                              <span
+                                title={e.eventName}
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${group.badgeCls}`}
+                              >
+                                <EventIcon className="h-3.5 w-3.5" />
+                              </span>
+                            </div>
+                            <p className="mt-1 text-sm text-foreground/80" title={fullTime(e.sentAt)}>{timeAgo(e.sentAt)}</p>
+                            <p className="text-xs text-muted-foreground">{e.total} sent in total</p>
                           </div>
-                          <p className="mt-1 text-sm text-foreground/80" title={fullTime(e.sentAt)}>{timeAgo(e.sentAt)}</p>
-                          <p className="text-xs text-muted-foreground">{e.total} sent in total</p>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
