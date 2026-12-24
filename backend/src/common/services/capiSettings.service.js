@@ -23,7 +23,7 @@ export const getExcludedIpEntries = async () => {
     return excludedCache.list;
   }
   const doc = await StoreSettingsModel.findOne({ key: CAPI_SETTINGS_KEY }).lean().catch(() => null);
-  const rawList = Array.isArray(doc?.value?.excludedIps) ? doc.value.excludedIps : [];
+  const rawList = Array.isArray(doc?.analyticsCapi?.excludedIps) ? doc.analyticsCapi.excludedIps : [];
   const seen = new Set();
   const list = [];
   rawList.forEach((entry) => {
@@ -76,7 +76,7 @@ export const updateCapiSettings = async ({ excludedIps = [] } = {}, callerIp = "
 
   await StoreSettingsModel.findOneAndUpdate(
     { key: CAPI_SETTINGS_KEY },
-    { $set: { key: CAPI_SETTINGS_KEY, value: { excludedIps: cleaned } } },
+    { $set: { key: CAPI_SETTINGS_KEY, analyticsCapi: { excludedIps: cleaned } } },
     { upsert: true, new: true },
   );
   clearExcludedIpsCache();

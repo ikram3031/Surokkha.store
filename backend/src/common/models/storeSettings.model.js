@@ -613,6 +613,21 @@ const storeSettingsSchema = new Schema(
       ],
       default: [],
     },
+    analyticsCapi: {
+      excludedIps: {
+        type: [
+          new Schema(
+            {
+              ip: { type: String, required: true, trim: true, lowercase: true },
+              note: { type: String, default: "", trim: true },
+              addedAt: { type: Date, default: null },
+            },
+            { _id: false }
+          ),
+        ],
+        default: [],
+      },
+    },
     updatedBy: {
       type: Schema.Types.ObjectId,
       ref: "User",
