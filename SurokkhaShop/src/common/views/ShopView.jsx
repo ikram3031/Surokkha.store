@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useStore, buildShopCategories, productCategorySlugs } from '../store/useStore';
+import { useStore, buildShopCategories, matchesShopCategory } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 import ProductCard from '../components/ProductCard';
 import ProductCardSkeleton from '../components/ProductCardSkeleton';
@@ -119,7 +119,7 @@ const ShopView = () => {
       }
 
       // Category filter
-      if (category !== 'all' && !productCategorySlugs(prod, storeCategories || []).has(category)) return false;
+      if (category !== 'all' && !matchesShopCategory(prod, category, storeCategories || [])) return false;
 
       // Price filter helper to get effective selling price
       const getSellingPrice = (p) => {

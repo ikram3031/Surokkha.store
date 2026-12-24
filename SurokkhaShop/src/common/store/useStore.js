@@ -135,10 +135,38 @@ export const productCategorySlugs = (p, allCategories = []) => {
   return slugs;
 };
 
+// Checks whether a product belongs to a perfume category by slug or category name
+export const isPerfumeCategory = (p, allCategories = []) => {
+  const slugs = productCategorySlugs(p, allCategories);
+  for (const s of slugs) {
+    if (/perfume/i.test(String(s || ''))) return true;
+  }
+  const cats = Array.isArray(p?.categories) ? p.categories : [];
+  if (cats.some((c) => /perfume/i.test(String(c?.slug || c?.name || '')))) return true;
+  return /perfume/i.test(String(p?.categorySlug || p?.category?.slug || p?.category?.name || p?.category || ''));
+};
+
+// Matches a product against a shop category, including non-perfume products collection items in sexual-wellness
+export const matchesShopCategory = (p, categorySlug, allCategories = []) => {
+  if (!categorySlug || categorySlug === 'all') return true;
+  const slugs = productCategorySlugs(p, allCategories);
+  if (slugs.has(categorySlug)) return true;
+  if (categorySlug === 'sexual-wellness' && p?.itemType !== 'item' && !isPerfumeCategory(p, allCategories)) {
+    return true;
+  }
+  return false;
+};
+
 // The real store categories that have at least one product, parents followed by their sub-categories, biggest first
 export const buildShopCategories = (allCategories = [], productList = []) => {
   const counts = new Map();
-  productList.forEach((p) => productCategorySlugs(p, allCategories).forEach((s) => counts.set(s, (counts.get(s) || 0) + 1)));
+  productList.forEach((p) => {
+    const slugs = productCategorySlugs(p, allCategories);
+    if (p?.itemType !== 'item' && !isPerfumeCategory(p, allCategories)) {
+      slugs.add('sexual-wellness');
+    }
+    slugs.forEach((s) => counts.set(s, (counts.get(s) || 0) + 1));
+  });
   const withCount = allCategories
     .map((c) => ({ id: String(c._id || c.id), parent: c.parent ? String(c.parent?._id || c.parent) : null, slug: c.slug, name: c.name, name_bn: c.name_bn || c.name, count: counts.get(c.slug) || 0 }))
     .filter((c) => c.slug && c.count > 0);
