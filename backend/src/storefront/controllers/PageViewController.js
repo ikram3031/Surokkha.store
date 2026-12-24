@@ -3,6 +3,7 @@ import { StorefrontModel, normalizeDomain } from "../../common/models/storefront
 import { SiteConfigModel } from "../../common/models/siteConfig.model.js";
 import { resolveStorefrontDomain } from "../../common/utils/storefrontPublicPayload.js";
 import { extractClientIp } from "../../common/services/facebookCapi.service.js";
+import { isIpExcluded } from "../../common/services/capiSettings.service.js";
 import { parseUserAgent } from "../../common/helper/visitorTracking.js";
 import { logger } from "../../common/config/logger.js";
 
@@ -32,6 +33,8 @@ export const recordPageView = async (req, res) => {
   try {
     const userAgent = str(req.headers?.["user-agent"], 400);
     if (BOT_RX.test(userAgent)) return res.json({ status: "success", saved: 0 });
+    const ipAddress = extractClientIp(req) || "";
+    if (ipAddress && await isIpExcluded(ipAddress)) return res.json({ status: "success", saved: 0 });
     const body = req.body || {};
     const path = str(body.path, 300).split("?")[0].split("#")[0] || "/";
     const pageType = str(body.pageType, 40).toLowerCase() || "other";
@@ -49,7 +52,7 @@ export const recordPageView = async (req, res) => {
       device,
       os,
       browser,
-      ipAddress: extractClientIp(req) || "",
+      ipAddress,
     });
     return res.json({ status: "success", saved: 1 });
   } catch (err) {

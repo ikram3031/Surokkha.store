@@ -3,6 +3,7 @@ import { StorefrontModel, normalizeDomain } from "../../common/models/storefront
 import { SiteConfigModel } from "../../common/models/siteConfig.model.js";
 import { resolveStorefrontDomain } from "../../common/utils/storefrontPublicPayload.js";
 import { extractClientIp } from "../../common/services/facebookCapi.service.js";
+import { isIpExcluded } from "../../common/services/capiSettings.service.js";
 import { parseUserAgent } from "../../common/helper/visitorTracking.js";
 import { logger } from "../../common/config/logger.js";
 
@@ -34,6 +35,7 @@ export const recordProductEvents = async (req, res) => {
     const body = req.body || {};
     const raw = Array.isArray(body.events) ? body.events : [body];
     const ip = extractClientIp(req) || "";
+    if (ip && await isIpExcluded(ip)) return res.json({ status: "success", saved: 0 });
     const { device, os, browser } = parseUserAgent(userAgent);
     const defaultSite = await resolveProductEventSite(req, str(body.site, 60).toLowerCase(), str(raw[0]?.pageUrl, 400));
     const domainSiteCache = new Map();

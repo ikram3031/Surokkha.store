@@ -1,7 +1,7 @@
 import { StoreSettingsModel } from "../models/storeSettings.model.js";
 
 const CAPI_SETTINGS_KEY = "analytics-capi-settings";
-const CACHE_TTL_MS = 30 * 1000;
+const CACHE_TTL_MS = 5 * 1000;
 
 let excludedCache = { list: [], set: new Set(), loadedAt: 0 };
 
