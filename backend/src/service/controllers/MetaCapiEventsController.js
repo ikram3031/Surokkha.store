@@ -15,6 +15,11 @@ import {
   startFakeOrderDrip as triggerFakeOrderDrip,
   stopFakeOrderDrip as haltFakeOrderDrip,
 } from "../../common/services/metaFakeOrderDrip.service.js";
+import {
+  getCapiSettings as readCapiSettings,
+  updateCapiSettings as saveCapiSettings,
+} from "../../common/services/capiSettings.service.js";
+import { extractClientIp } from "../../common/services/facebookCapi.service.js";
 import { rangeOf } from "./ProductAnalyticsController.js";
 
 // Reads and normalizes analytics query filters and date range for CAPI event queries
@@ -162,6 +167,26 @@ export const startFakeOrderDrip = async (req, res, next) => {
 export const stopFakeOrderDrip = async (_req, res, next) => {
   try {
     const data = await haltFakeOrderDrip();
+    return res.status(200).json({ status: "success", data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Returns analytics CAPI IP exclusion settings along with the caller IP
+export const getCapiSettings = async (req, res, next) => {
+  try {
+    const data = await readCapiSettings(extractClientIp(req));
+    return res.status(200).json({ status: "success", data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Updates the analytics CAPI excluded IP list
+export const updateCapiSettings = async (req, res, next) => {
+  try {
+    const data = await saveCapiSettings(req.body || {}, extractClientIp(req));
     return res.status(200).json({ status: "success", data });
   } catch (error) {
     next(error);

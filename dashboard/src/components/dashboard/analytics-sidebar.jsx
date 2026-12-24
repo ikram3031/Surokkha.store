@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FileText, Filter, LayoutDashboard, List, Package, Radio, Send, Timer } from 'lucide-react';
+import { FileText, Filter, LayoutDashboard, List, Package, Radio, Send, Settings, Timer } from 'lucide-react';
 
 import {
   SecondaryMobileStrip,
@@ -65,6 +65,12 @@ const useAnalyticsNav = () => {
       active: pathname.startsWith('/analytics/capi/drip'),
       icon: Timer,
       label: t('analytics.capi_drip', 'One-Time Drip'),
+    },
+    {
+      to: '/analytics/settings',
+      active: pathname.startsWith('/analytics/settings'),
+      icon: Settings,
+      label: t('analytics.settings', 'Settings'),
     },
   ];
 

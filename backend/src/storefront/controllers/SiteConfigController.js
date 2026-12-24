@@ -1,4 +1,6 @@
 import { env } from "../../common/config/env.js";
+import { extractClientIp } from "../../common/services/facebookCapi.service.js";
+import { isIpExcluded } from "../../common/services/capiSettings.service.js";
 import {
   findActivePublicSiteConfig,
   resolveStorefrontDomain,
@@ -11,9 +13,13 @@ export const getPublicSiteConfig = async (req, res, next) => {
     if (!domain) {
       return res.json({ status: "success", data: null });
     }
-    const payload = await findActivePublicSiteConfig(domain, true);
-    res.set("Cache-Control", env.NODE_ENV === "production" ? "public, max-age=60" : "no-store");
-    return res.json({ status: "success", data: payload });
+    const [payload, excluded] = await Promise.all([
+      findActivePublicSiteConfig(domain, true),
+      isIpExcluded(extractClientIp(req)),
+    ]);
+    const finalPayload = payload && excluded ? { ...payload, excludeMetaTracking: true } : payload;
+    res.set("Cache-Control", excluded || env.NODE_ENV !== "production" ? "no-store" : "public, max-age=60");
+    return res.json({ status: "success", data: finalPayload });
   } catch (error) {
     return next(error);
   }

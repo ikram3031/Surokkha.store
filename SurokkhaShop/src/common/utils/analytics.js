@@ -484,6 +484,7 @@ const trackProductView = (product) => {
 
 // Safe helper for Meta Pixel (Browser)
 export const fbqTrack = (eventName, params = {}, eventId = null) => {
+  if (SITE_CONFIG.excludeMetaTracking) return;
   if (isLiveDomain() && typeof window.fbq === 'function') {
     try {
       // Carry whatever advanced matching is known into this event, in case the pixel finished

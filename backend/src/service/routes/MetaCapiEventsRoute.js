@@ -11,6 +11,8 @@ import {
   getFakeOrderDripStatus,
   startFakeOrderDrip,
   stopFakeOrderDrip,
+  getCapiSettings,
+  updateCapiSettings,
 } from "../controllers/MetaCapiEventsController.js";
 import { authenticateToken, authorizeRoles, OPERATORS } from "../../common/middlewares/auth.middleware.js";
 
@@ -28,6 +30,8 @@ router.patch("/one-time-drip/settings", ...adminAuth, updateOneTimeDripSettings)
 router.get("/fake-drip/status", ...adminAuth, getFakeOrderDripStatus);
 router.post("/fake-drip/start", ...adminAuth, startFakeOrderDrip);
 router.post("/fake-drip/stop", ...adminAuth, stopFakeOrderDrip);
+router.get("/settings", ...adminAuth, getCapiSettings);
+router.patch("/settings", ...adminAuth, updateCapiSettings);
 router.get("/:id", ...adminAuth, getCapiEvent);
 
 export default router;

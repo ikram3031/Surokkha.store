@@ -1,5 +1,6 @@
 import { MetaCapiEventModel } from "../models/metaCapiEvent.model.js";
 import { notifyOwners, buildNotificationHtml, rowsToText, formatWhen } from "./notification.service.js";
+import { isIpExcluded } from "./capiSettings.service.js";
 import { logger } from "../config/logger.js";
 import { config } from "../config/index.js";
 
@@ -151,8 +152,13 @@ export const attemptCapiSend = async (record, { pixelId, accessToken }) => {
   return false;
 };
 
-// Saves an order event as pending, then sends it straight away
+// Saves an order event as pending, then sends it straight away unless the client IP is excluded
 export const dispatchCapiEvent = async ({ eventName, eventId, orderNumber, site, pixelId, accessToken, requestBody }) => {
+  const clientIp = requestBody?.data?.[0]?.user_data?.client_ip_address || "";
+  if (clientIp && await isIpExcluded(clientIp)) {
+    await recordCapiSkip({ eventName, eventId, orderNumber, site, pixelId, reason: `excluded_ip:${clientIp}`, alert: false });
+    return false;
+  }
   const record = await MetaCapiEventModel.create({ eventName, eventId, orderNumber, site, pixelId, requestBody, status: "pending" }).catch((err) => {
     logger.warn({ err: err.message }, "[Meta CAPI] Could not save the event before sending");
     return null;

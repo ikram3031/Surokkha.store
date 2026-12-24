@@ -10,6 +10,7 @@ import { resolveStorefrontDomain } from "../utils/storefrontPublicPayload.js";
 import { MemberModel } from "../models/member.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { dispatchCapiEvent, recordCapiSkip } from "./metaCapiLog.service.js";
+import { isIpExcluded } from "./capiSettings.service.js";
 
 // Computes SHA-256 hash for CAPI user data normalization
 const sha256 = (value) => {
@@ -1140,6 +1141,10 @@ export const sendServerAddPaymentInfoEvent = async ({ customData, req = null, ev
       data: eventData,
       ...(testEventCode ? { test_event_code: testEventCode } : {}),
     };
+
+    if (clientIp && await isIpExcluded(clientIp)) {
+      return;
+    }
 
     fetch(`https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${accessToken}`, {
       method: 'POST',
