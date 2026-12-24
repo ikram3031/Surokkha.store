@@ -14,11 +14,11 @@ services:
     networks:
       - surokkha-network
 
-  backend-storefront:
+  shop-backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: ${STOREFRONT_BACKEND_CONTAINER_NAME:-surokkha-backend-storefront}
+    container_name: ${SHOP_BACKEND_CONTAINER_NAME:-shopBackend}
     restart: always
     network_mode: host
     volumes:
@@ -27,8 +27,43 @@ services:
       - ./scripts:/scripts:ro
     environment:
       APP_ROLE: storefront
-      PORT: ${STOREFRONT_BACKEND_PORT:-5094}
-    command: ["node", "src/server.storefront.js"]
+      APP_SITE: ssh
+      PORT: ${SHOP_BACKEND_PORT:-5094}
+    command: ["node", "src/shopBackend/server.js"]
+
+  store-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ${STORE_BACKEND_CONTAINER_NAME:-storeBackend}
+    restart: always
+    network_mode: host
+    volumes:
+      - ${ENV_FILE:-./backend/.env}:/app/.env:ro
+      - ${PUBLIC_UPLOADS_PATH:-/opt/clients/surokkha/backend/uploads}:/app/uploads
+      - ./scripts:/scripts:ro
+    environment:
+      APP_ROLE: storefront
+      APP_SITE: sst
+      PORT: ${STORE_BACKEND_PORT:-5093}
+    command: ["node", "src/storeBackend/server.js"]
+
+  plexi-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ${PLEXI_BACKEND_CONTAINER_NAME:-plexiBackend}
+    restart: always
+    network_mode: host
+    volumes:
+      - ${ENV_FILE:-./backend/.env}:/app/.env:ro
+      - ${PUBLIC_UPLOADS_PATH:-/opt/clients/surokkha/backend/uploads}:/app/uploads
+      - ./scripts:/scripts:ro
+    environment:
+      APP_ROLE: storefront
+      APP_SITE: plx
+      PORT: ${PLEXI_BACKEND_PORT:-5092}
+    command: ["node", "src/plexiBackend/server.js"]
 
   backend-dashboard:
     build:
