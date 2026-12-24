@@ -1,8 +1,20 @@
 import { z } from "zod";
 import { CustomerModel } from "../../common/models/customer.model.js";
 import { OrderModel } from "../../common/models/order.model.js";
+import { MemberModel } from "../../common/models/member.model.js";
+import { MarketingDeliveryHistoryModel } from "../../common/models/marketingDeliveryHistory.model.js";
 import { WhatsAppChatModel, WhatsAppMessageModel } from "../../common/models/whatsappMessage.model.js";
 import { broadcastEvent } from "../../common/websocket.js";
+import {
+  createCampaign as createWaCampaign,
+  deleteCampaign as deleteWaCampaign,
+  getCampaignDetail as getWaCampaignDetail,
+  listCampaigns as listWaCampaigns,
+  pauseCampaign as pauseWaCampaign,
+  retryFailedRecipients as retryWaFailedRecipients,
+  startCampaign as startWaCampaign,
+  updateCampaign as updateWaCampaign,
+} from "../services/whatsappCampaign.service.js";
 import {
   checkWhatsAppNumbers,
   disconnectWhatsAppSession,
@@ -101,7 +113,6 @@ const sendMessageSchema = z.object({
   text: z.string().trim().min(1).max(4096),
   quotedBody: z.string().trim().max(500).optional(),
   quotedSender: z.string().trim().max(120).optional(),
-  isMarketing: z.boolean().optional(),
 });
 
 // Records the latest marketing campaign send timestamp for matching customer phone numbers
@@ -464,10 +475,6 @@ export const sendMessage = async (req, res, next) => {
       quotedSender: parsed.data.quotedSender || "",
     });
 
-    if (parsed.data.isMarketing) {
-      await markCustomerMarketingSent(parsed.data.jidOrPhone);
-    }
-
     return res.json({ status: "success", data: result });
   } catch (err) {
     if (err.statusCode) {
@@ -476,6 +483,7 @@ export const sendMessage = async (req, res, next) => {
     return next(err);
   }
 };
+
 
 // Validates and sends an image attachment with optional caption to a customer
 export const sendImage = async (req, res, next) => {
@@ -511,10 +519,6 @@ export const sendImage = async (req, res, next) => {
       quotedSender: String(req.body?.quotedSender || "").trim().slice(0, 120),
     });
 
-    if (req.body?.isMarketing === true || req.body?.isMarketing === "true") {
-      await markCustomerMarketingSent(jidOrPhone);
-    }
-
     return res.json({ status: "success", data: result });
   } catch (err) {
     if (err.statusCode) {
@@ -523,6 +527,7 @@ export const sendImage = async (req, res, next) => {
     return next(err);
   }
 };
+
 
 // Validates and sends a PDF or image document attachment with optional caption to a customer
 export const sendDocument = async (req, res, next) => {
@@ -571,6 +576,7 @@ export const sendDocument = async (req, res, next) => {
   }
 };
 
+
 // Lists deduplicated customer or delivered-order recipients for WhatsApp marketing
 export const listMarketingRecipients = async (req, res, next) => {
   try {
@@ -579,7 +585,7 @@ export const listMarketingRecipients = async (req, res, next) => {
     const search = String(req.query.search || "").trim().toLowerCase();
     const sortDir = String(req.query.sort || "desc").trim().toLowerCase() === "asc" ? "asc" : "desc";
     const skip = Math.max(0, Number(req.query.skip) || 0);
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const limit = Math.min(2000, Math.max(1, Number(req.query.limit) || 50));
 
     const dedupMap = new Map();
 
@@ -589,9 +595,9 @@ export const listMarketingRecipients = async (req, res, next) => {
         query.siteKey = siteKey;
       }
       const customers = await CustomerModel.find(query)
-        .select("fullName firstName lastName phone totalOrders totalSpent siteKey lastOrderAt hasWhatsApp whatsappCheckedAt marketingSentAt updatedAt createdAt")
+        .select("fullName firstName lastName phone totalOrders totalSpent siteKey lastOrderAt hasWhatsApp whatsappCheckedAt marketingSentAt marketingLastCampaignName marketingLastSender updatedAt createdAt")
         .sort({ lastOrderAt: sortDir === "asc" ? 1 : -1, createdAt: sortDir === "asc" ? 1 : -1 })
-        .limit(2000)
+        .limit(5000)
         .lean();
 
       for (const c of customers) {
@@ -608,6 +614,7 @@ export const listMarketingRecipients = async (req, res, next) => {
           name,
           phone: c.phone,
           jid,
+          source: "customers",
           siteKey: c.siteKey || "",
           clientDomain: "",
           orderNumber: "",
@@ -616,6 +623,43 @@ export const listMarketingRecipients = async (req, res, next) => {
           hasWhatsApp: typeof c.hasWhatsApp === "boolean" ? c.hasWhatsApp : null,
           whatsappCheckedAt: c.whatsappCheckedAt || null,
           marketingSentAt: c.marketingSentAt || null,
+          marketingLastCampaignName: c.marketingLastCampaignName || "",
+          marketingLastSender: c.marketingLastSender || "",
+        });
+      }
+    } else if (source === "members") {
+      const query = { isActive: { $ne: false } };
+      if (siteKey) {
+        query.siteKey = siteKey;
+      }
+      const members = await MemberModel.find(query)
+        .select("name phone phones siteKey orderProfiles updatedAt createdAt")
+        .sort({ createdAt: sortDir === "asc" ? 1 : -1 })
+        .limit(5000)
+        .lean();
+
+      for (const m of members) {
+        const rawPhone = m.phone || (Array.isArray(m.phones) ? m.phones[0] : "") || "";
+        const key = normalizeBdPhoneKey(rawPhone);
+        if (!key || dedupMap.has(key)) continue;
+        const jid = normalizeWhatsAppJid(rawPhone);
+        if (!jid) continue;
+        dedupMap.set(key, {
+          key,
+          name: String(m.name || "").trim() || "Member",
+          phone: rawPhone,
+          jid,
+          source: "members",
+          siteKey: m.siteKey || "",
+          clientDomain: "",
+          orderNumber: "",
+          totalOrders: Array.isArray(m.orderProfiles) ? m.orderProfiles.length : 0,
+          lastOrderAt: m.updatedAt || m.createdAt || null,
+          hasWhatsApp: null,
+          whatsappCheckedAt: null,
+          marketingSentAt: null,
+          marketingLastCampaignName: "",
+          marketingLastSender: "",
         });
       }
     } else {
@@ -671,7 +715,7 @@ export const listMarketingRecipients = async (req, res, next) => {
       const checkedCustomers = await CustomerModel.find({
         $or: [{ hasWhatsApp: { $in: [true, false] } }, { marketingSentAt: { $ne: null } }],
       })
-        .select("phone hasWhatsApp whatsappCheckedAt marketingSentAt")
+        .select("phone hasWhatsApp whatsappCheckedAt marketingSentAt marketingLastCampaignName marketingLastSender")
         .lean();
 
       const statusByKey = new Map();
@@ -682,6 +726,8 @@ export const listMarketingRecipients = async (req, res, next) => {
             hasWhatsApp: c.hasWhatsApp,
             whatsappCheckedAt: c.whatsappCheckedAt || null,
             marketingSentAt: c.marketingSentAt || null,
+            marketingLastCampaignName: c.marketingLastCampaignName || "",
+            marketingLastSender: c.marketingLastSender || "",
           });
         }
       }
@@ -693,8 +739,34 @@ export const listMarketingRecipients = async (req, res, next) => {
           if (typeof saved.hasWhatsApp === "boolean") row.hasWhatsApp = saved.hasWhatsApp;
           row.whatsappCheckedAt = saved.whatsappCheckedAt;
           row.marketingSentAt = saved.marketingSentAt;
+          row.marketingLastCampaignName = saved.marketingLastCampaignName;
+          row.marketingLastSender = saved.marketingLastSender;
         }
         return true;
+      });
+    }
+
+    if (items.length > 0) {
+      const historyRows = await MarketingDeliveryHistoryModel.aggregate([
+        { $match: { status: "sent" } },
+        { $sort: { sentAt: -1 } },
+        {
+          $group: {
+            _id: "$recipientKey",
+            sentAt: { $first: "$sentAt" },
+            campaignName: { $first: "$campaignName" },
+            senderPhone: { $first: "$senderPhone" },
+          },
+        },
+      ]);
+      const historyMap = new Map(historyRows.map((h) => [String(h._id).slice(-10), h]));
+      items.forEach((row) => {
+        const h = historyMap.get(row.key);
+        if (h && (!row.marketingSentAt || new Date(h.sentAt) > new Date(row.marketingSentAt))) {
+          row.marketingSentAt = h.sentAt;
+          row.marketingLastCampaignName = h.campaignName || row.marketingLastCampaignName || "";
+          row.marketingLastSender = h.senderPhone || row.marketingLastSender || "";
+        }
       });
     }
 
@@ -776,6 +848,100 @@ export const checkWhatsAppNumbersHandler = async (req, res, next) => {
     if (err.statusCode) {
       return res.status(err.statusCode).json({ status: "error", message: err.message });
     }
+    return next(err);
+  }
+};
+
+// Lists all WhatsApp marketing campaigns with live progress and next-recipient state
+export const listCampaignsHandler = async (_req, res, next) => {
+  try {
+    const data = await listWaCampaigns();
+    return res.json({ status: "success", data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+// Creates a new WhatsApp marketing campaign with an immutable recipient snapshot
+export const createCampaignHandler = async (req, res, next) => {
+  try {
+    const data = await createWaCampaign({
+      ...(req.body || {}),
+      createdBy: req.user?._id || req.user?.id || null,
+    });
+    return res.status(201).json({ status: "success", data });
+  } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ status: "error", message: err.message });
+    return next(err);
+  }
+};
+
+// Returns full details and paginated recipients for one marketing campaign
+export const getCampaignDetailHandler = async (req, res, next) => {
+  try {
+    const data = await getWaCampaignDetail(req.params.id, {
+      status: String(req.query.status || "").trim(),
+      page: Number(req.query.page) || 1,
+      limit: Number(req.query.limit) || 50,
+    });
+    return res.json({ status: "success", data });
+  } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ status: "error", message: err.message });
+    return next(err);
+  }
+};
+
+// Updates campaign metadata or appends new unique recipients without resetting sent ones
+export const updateCampaignHandler = async (req, res, next) => {
+  try {
+    const data = await updateWaCampaign(req.params.id, req.body || {});
+    return res.json({ status: "success", data });
+  } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ status: "error", message: err.message });
+    return next(err);
+  }
+};
+
+// Starts a draft campaign or resumes a paused campaign from the next pending recipient
+export const startCampaignHandler = async (req, res, next) => {
+  try {
+    const data = await startWaCampaign(req.params.id);
+    return res.json({ status: "success", data });
+  } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ status: "error", message: err.message });
+    return next(err);
+  }
+};
+
+// Pauses a running campaign while preserving sent and pending recipient states
+export const pauseCampaignHandler = async (req, res, next) => {
+  try {
+    const data = await pauseWaCampaign(req.params.id);
+    return res.json({ status: "success", data });
+  } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ status: "error", message: err.message });
+    return next(err);
+  }
+};
+
+// Resets failed recipients in a campaign back to pending for explicit retry
+export const retryCampaignFailedHandler = async (req, res, next) => {
+  try {
+    const data = await retryWaFailedRecipients(req.params.id);
+    return res.json({ status: "success", data });
+  } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ status: "error", message: err.message });
+    return next(err);
+  }
+};
+
+// Deletes a draft, paused, or completed campaign
+export const deleteCampaignHandler = async (req, res, next) => {
+  try {
+    const data = await deleteWaCampaign(req.params.id);
+    return res.json({ status: "success", data });
+  } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ status: "error", message: err.message });
     return next(err);
   }
 };

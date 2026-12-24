@@ -133,6 +133,21 @@ const customerSchema = new Schema(
       default: null,
       index: true,
     },
+    marketingLastCampaignId: {
+      type: Schema.Types.ObjectId,
+      ref: "MarketingCampaign",
+      default: null,
+    },
+    marketingLastCampaignName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    marketingLastSender: {
+      type: String,
+      trim: true,
+      default: "",
+    },
   },
   {
     collection: "customers",

@@ -5,16 +5,24 @@ import { authenticateToken, authorizeRoles, ADMINS, MANAGERS } from "../../commo
 import {
   checkWhatsAppNumbersHandler,
   connectSession,
+  createCampaignHandler,
+  deleteCampaignHandler,
   disconnectSession,
+  getCampaignDetailHandler,
   getChatMessages,
   getChatOrders,
   getStatus,
+  listCampaignsHandler,
   listChats,
   listMarketingRecipients,
+  pauseCampaignHandler,
+  retryCampaignFailedHandler,
   searchContacts,
   sendDocument,
   sendImage,
   sendMessage,
+  startCampaignHandler,
+  updateCampaignHandler,
   updateChatTags,
 } from "../controllers/WhatsAppController.js";
 
@@ -74,6 +82,14 @@ router.post("/disconnect", authorizeRoles(ADMINS), disconnectSession);
 router.get("/chats", authorizeRoles(MANAGERS), listChats);
 router.get("/contacts", authorizeRoles(MANAGERS), searchContacts);
 router.get("/marketing-recipients", authorizeRoles(MANAGERS), listMarketingRecipients);
+router.get("/campaigns", authorizeRoles(MANAGERS), listCampaignsHandler);
+router.post("/campaigns", authorizeRoles(MANAGERS), createCampaignHandler);
+router.get("/campaigns/:id", authorizeRoles(MANAGERS), getCampaignDetailHandler);
+router.patch("/campaigns/:id", authorizeRoles(MANAGERS), updateCampaignHandler);
+router.post("/campaigns/:id/start", authorizeRoles(MANAGERS), startCampaignHandler);
+router.post("/campaigns/:id/pause", authorizeRoles(MANAGERS), pauseCampaignHandler);
+router.post("/campaigns/:id/retry-failed", authorizeRoles(MANAGERS), retryCampaignFailedHandler);
+router.delete("/campaigns/:id", authorizeRoles(MANAGERS), deleteCampaignHandler);
 router.post("/check-numbers", authorizeRoles(MANAGERS), checkWhatsAppNumbersHandler);
 router.get("/chats/:jid/messages", authorizeRoles(MANAGERS), getChatMessages);
 router.get("/chats/:jid/orders", authorizeRoles(MANAGERS), getChatOrders);

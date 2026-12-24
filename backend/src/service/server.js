@@ -2,6 +2,7 @@ import { initPathaoSyncScheduler, stopPathaoSyncScheduler } from "./schedulers/p
 import { initMetaCapiRetryScheduler, stopMetaCapiRetryScheduler } from "./schedulers/metaCapiRetry.scheduler.js";
 import { resumeOneTimeDripIfRunning } from "../common/services/metaOneTimeDrip.service.js";
 import { resumeWhatsAppIfPaired, stopWhatsAppSession } from "./services/whatsapp.service.js";
+import { resumeMarketingCampaignsOnBoot, stopMarketingCampaignWorkers } from "./services/whatsappCampaign.service.js";
 import { createServiceApp } from "./app.js";
 import { connectDatabase } from "../common/database/index.js";
 import { env } from "../common/config/env.js";
@@ -37,6 +38,7 @@ export const bootstrapService = async () => {
   initMetaCapiRetryScheduler();
   void resumeOneTimeDripIfRunning();
   void resumeWhatsAppIfPaired();
+  void resumeMarketingCampaignsOnBoot();
 
   import("../common/services/imapSync.service.js")
     .then(({ startImapIdleListener }) => {
@@ -53,6 +55,7 @@ export const bootstrapService = async () => {
     stopMediaSchedulers();
     stopBackupScheduler();
     stopPathaoSyncScheduler();
+    stopMarketingCampaignWorkers();
     stopMetaCapiRetryScheduler();
     stopWhatsAppSession();
     const handler = createShutdownHandler(server);

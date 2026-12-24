@@ -253,6 +253,9 @@ const persistMessage = async ({
   status = "sent",
   quotedBody = "",
   quotedSender = "",
+  marketingCampaignId = null,
+  marketingRecipientKey = "",
+  marketingSenderPhone = "",
 }) => {
   const phone = extractPhoneFromJid(jid);
   const ts = timestamp ? new Date(timestamp) : new Date();
@@ -274,6 +277,9 @@ const persistMessage = async ({
           quotedBody,
           quotedSender,
           timestamp: ts,
+          ...(marketingCampaignId ? { marketingCampaignId } : {}),
+          ...(marketingRecipientKey ? { marketingRecipientKey } : {}),
+          ...(marketingSenderPhone ? { marketingSenderPhone } : {}),
         },
       },
       { upsert: true }
@@ -680,6 +686,9 @@ export const sendWhatsAppText = async ({
   pushName = "",
   quotedBody = "",
   quotedSender = "",
+  marketingCampaignId = null,
+  marketingRecipientKey = "",
+  marketingSenderPhone = "",
 }) => {
   if (!sock || connectionStatus !== "connected") {
     const err = new Error("WhatsApp is not connected. Pair a session first.");
@@ -708,6 +717,9 @@ export const sendWhatsAppText = async ({
     quotedBody,
     quotedSender,
     timestamp: Date.now(),
+    marketingCampaignId,
+    marketingRecipientKey,
+    marketingSenderPhone,
   });
 
   return { jid, messageId };
@@ -760,6 +772,9 @@ export const sendWhatsAppImage = async ({
     quotedBody,
     quotedSender,
     timestamp: Date.now(),
+    marketingCampaignId,
+    marketingRecipientKey,
+    marketingSenderPhone,
   });
 
   return { jid, messageId, mediaUrl: saved.mediaUrl };
@@ -815,6 +830,9 @@ export const sendWhatsAppDocument = async ({
     quotedBody,
     quotedSender,
     timestamp: Date.now(),
+    marketingCampaignId,
+    marketingRecipientKey,
+    marketingSenderPhone,
   });
 
   return { jid, messageId, mediaUrl: saved.mediaUrl, fileName: cleanFileName };

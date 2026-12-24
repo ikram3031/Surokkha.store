@@ -127,6 +127,21 @@ const whatsappMessageSchema = new Schema(
       default: Date.now,
       index: true,
     },
+    marketingCampaignId: {
+      type: Schema.Types.ObjectId,
+      ref: "MarketingCampaign",
+      default: null,
+    },
+    marketingRecipientKey: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    marketingSenderPhone: {
+      type: String,
+      default: "",
+      trim: true,
+    },
   },
   {
     timestamps: true,
@@ -135,6 +150,8 @@ const whatsappMessageSchema = new Schema(
 );
 
 whatsappMessageSchema.index({ jid: 1, messageId: 1 }, { unique: true });
+whatsappMessageSchema.index({ jid: 1, direction: 1, timestamp: 1 });
+whatsappMessageSchema.index({ marketingCampaignId: 1, marketingRecipientKey: 1 });
 
 export const WhatsAppChatModel = models.WhatsAppChat || model("WhatsAppChat", whatsappChatSchema);
 export const WhatsAppMessageModel = models.WhatsAppMessage || model("WhatsAppMessage", whatsappMessageSchema);
