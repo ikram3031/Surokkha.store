@@ -15,7 +15,7 @@ export const searchProducts = async (req, res, next) => {
       return res.json({ status: "success", data: [] });
     }
 
-    const ProductCollectionModel = await resolveStorefrontProductModel(req, env.STOREFRONT_DOMAIN);
+    const ProductCollectionModel = await resolveStorefrontProductModel(req);
     const regex = new RegExp(query, "i");
     const products = await ProductCollectionModel.find({
       isActive: true,

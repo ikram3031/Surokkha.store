@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { ProductModel } from "../models/product.model.js";
+import { ProductModel, PlexiProductModel, StoreProductModel } from "../models/product.model.js";
 import { ItemModel } from "../models/item.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { StockItemModel } from "../models/stockItem.model.js";
@@ -333,10 +333,13 @@ export const annotateOrderStockAlerts = async (orders = []) => {
       }
     }
 
-    const [products, items] = await Promise.all([
+    const [prods, plexiProds, storeProds, items] = await Promise.all([
       fetchCatalogDocs(ProductModel, productIds, productDids),
+      fetchCatalogDocs(PlexiProductModel, productIds, productDids),
+      fetchCatalogDocs(StoreProductModel, productIds, productDids),
       fetchCatalogDocs(ItemModel, itemIds, itemDids),
     ]);
+    const products = [...prods, ...plexiProds, ...storeProds];
 
     const productById = new Map(products.map((d) => [String(d._id), d]));
     const productByDid = new Map(products.filter((d) => d.did).map((d) => [String(d.did), d]));
@@ -356,11 +359,13 @@ export const annotateOrderStockAlerts = async (orders = []) => {
     }
 
     if (extraProductIds.size > 0 || extraItemIds.size > 0) {
-      const [extraProducts, extraItems] = await Promise.all([
+      const [extraProds, extraPlexi, extraStore, extraItems] = await Promise.all([
         fetchCatalogDocs(ProductModel, extraProductIds, new Set()),
+        fetchCatalogDocs(PlexiProductModel, extraProductIds, new Set()),
+        fetchCatalogDocs(StoreProductModel, extraProductIds, new Set()),
         fetchCatalogDocs(ItemModel, extraItemIds, new Set()),
       ]);
-      for (const d of extraProducts) productById.set(String(d._id), d);
+      for (const d of [...extraProds, ...extraPlexi, ...extraStore]) productById.set(String(d._id), d);
       for (const d of extraItems) itemById.set(String(d._id), d);
     }
 

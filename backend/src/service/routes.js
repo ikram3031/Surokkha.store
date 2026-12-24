@@ -79,6 +79,7 @@ serviceRouter.use("/dash/products", accessArea({ catalog: "operator", inventory:
 serviceRouter.use("/dash/assets", accessArea({ media: "operator" }), dashAssetsRouter, clearAccessArea);
 serviceRouter.use("/products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), productsRouter, clearAccessArea);
 serviceRouter.use("/plexi-products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), bindProductCollection("plexi_products"), productsRouter, clearAccessArea);
+serviceRouter.use("/store-products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), bindProductCollection("store_products"), productsRouter, clearAccessArea);
 serviceRouter.use("/items", accessArea({ catalog: "operator", inventory: "read" }), itemsRouter, clearAccessArea);
 serviceRouter.use("/reviews", accessArea({ catalog: "operator" }), reviewRouter, clearAccessArea);
 serviceRouter.use("/images", accessArea({ catalog: "operator", media: "operator" }), imagesRouter, clearAccessArea);

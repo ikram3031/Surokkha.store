@@ -9,7 +9,7 @@ import {
 // Returns the active public site config for an individual domain from storefronts with legacy fallback
 export const getPublicSiteConfig = async (req, res, next) => {
   try {
-    const domain = resolveStorefrontDomain(req, env.STOREFRONT_DOMAIN);
+    const domain = resolveStorefrontDomain(req);
     if (!domain) {
       return res.json({ status: "success", data: null });
     }

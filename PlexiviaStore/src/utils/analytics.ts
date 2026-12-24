@@ -179,13 +179,27 @@ const resolveTrafficSource = (): string => {
   return 'direct';
 };
 
+// Returns true when browser Meta Pixel is enabled for the active site
+const isBrowserPixelEnabled = (): boolean => {
+  const pixel = window.__SITE_CONFIG__?.pixel;
+  if (!pixel) return true;
+  return Boolean(pixel.enabled) && pixel.enableBrowserPixel !== false;
+};
+
+// Returns true when server Meta CAPI is enabled for the active site
+const isCapiEnabled = (): boolean => {
+  const pixel = window.__SITE_CONFIG__?.pixel;
+  if (!pixel) return true;
+  return Boolean(pixel.enabled) && pixel.enableCapi !== false;
+};
+
 // Fires a browser Meta Pixel event with optional deduplication eventID
 const fbqTrack = (
   eventName: string,
   params: Record<string, unknown> = {},
   eventId?: string
 ): void => {
-  if (!isLiveDomain() || typeof window.fbq !== 'function') return;
+  if (!isLiveDomain() || !isBrowserPixelEnabled() || typeof window.fbq !== 'function') return;
   try {
     if (eventId) {
       window.fbq('track', eventName, params, { eventID: eventId });
@@ -233,13 +247,14 @@ const sendCapiEvent = (
   path: 'view-content' | 'add-to-cart' | 'add-payment-info',
   payload: Record<string, unknown>
 ): void => {
-  if (!isLiveDomain()) return;
+  if (!isLiveDomain() || !isCapiEnabled()) return;
   try {
     fetch(`${API_BASE_URL}/api/v1/events/${path}`, {
       method: 'POST',
       headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         site: getActiveSiteSlug(),
+        domain: getBrowserTenantDomain(),
         fbp: getFbp(),
         fbc: getFbc(),
         externalId: getExternalId(),
@@ -261,8 +276,10 @@ export const getTrackingMeta = () => ({
 });
 
 // Tracks a SPA page view in Meta Pixel and Dashboard Pages Analytics on live domains
-export const trackPageView = (page?: PageView): void => {
-  fbqTrack('PageView');
+export const trackPageView = (page?: PageView, skipPixel = false): void => {
+  if (!skipPixel && hasTrackedLandingPage) {
+    fbqTrack('PageView');
+  }
   if (!isLiveDomain()) return;
 
   const isLanding = !hasTrackedLandingPage;
@@ -304,7 +321,7 @@ export const trackViewContent = (product: Product): void => {
     'ViewContent',
     {
       content_ids: [productKey],
-      content_name: product.name,
+      content_name: 'Item 1',
       content_type: 'product',
       content_category: product.category,
       value: product.price,
@@ -317,7 +334,7 @@ export const trackViewContent = (product: Product): void => {
     eventId,
     productId: product.id,
     productKey,
-    productName: product.name,
+    productName: 'Item 1',
     value: product.price,
     currency: 'BDT',
   });
@@ -352,7 +369,7 @@ export const trackAddToCart = (product: Product, quantity = 1): void => {
     'AddToCart',
     {
       content_ids: [productKey],
-      content_name: product.name,
+      content_name: 'Item 1',
       content_type: 'product',
       value,
       currency: 'BDT',
@@ -365,7 +382,7 @@ export const trackAddToCart = (product: Product, quantity = 1): void => {
     eventId,
     productId: product.id,
     productKey,
-    productName: product.name,
+    productName: 'Item 1',
     quantity,
     value,
     currency: 'BDT',
@@ -492,7 +509,7 @@ const fbqTrackCustom = (
   params: Record<string, unknown> = {},
   eventId?: string
 ): void => {
-  if (!isLiveDomain() || typeof window.fbq !== 'function') return;
+  if (!isLiveDomain() || !isBrowserPixelEnabled() || typeof window.fbq !== 'function') return;
   try {
     if (eventId) {
       window.fbq('trackCustom', eventName, params, { eventID: eventId });

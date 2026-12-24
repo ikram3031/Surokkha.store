@@ -111,6 +111,33 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           const merged = mergeSiteConfig(fallback, payload.data);
           if (typeof window !== 'undefined') {
             window.__SITE_CONFIG__ = merged;
+            const pixelId = String(merged.pixel?.pixelId || '').replace(/[^0-9]/g, '');
+            const browserPixelOn =
+              Boolean(merged.pixel?.enabled) && merged.pixel?.enableBrowserPixel !== false && Boolean(pixelId);
+            const isLocal =
+              window.location.hostname === 'localhost' ||
+              window.location.hostname === '127.0.0.1' ||
+              window.location.hostname.endsWith('.localhost');
+            if (!isLocal && browserPixelOn && typeof (window as unknown as { fbq?: unknown }).fbq !== 'function') {
+              const win = window as unknown as { fbq?: (...args: unknown[]) => void; _fbq?: unknown };
+              const fn = function (...args: unknown[]) {
+                (fn as unknown as { callMethod?: (...a: unknown[]) => void; queue: unknown[] }).callMethod
+                  ? (fn as unknown as { callMethod: (...a: unknown[]) => void }).callMethod(...args)
+                  : (fn as unknown as { queue: unknown[] }).queue.push(args);
+              } as unknown as { (...args: unknown[]): void; queue: unknown[]; push: (...a: unknown[]) => void; loaded: boolean; version: string };
+              fn.queue = [];
+              fn.push = (...a: unknown[]) => fn.queue.push(a);
+              fn.loaded = true;
+              fn.version = '2.0';
+              win.fbq = fn;
+              if (!win._fbq) win._fbq = fn;
+              const script = document.createElement('script');
+              script.async = true;
+              script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+              document.head.appendChild(script);
+              win.fbq('init', pixelId);
+              win.fbq('track', 'PageView');
+            }
           }
           setSiteConfig(merged);
           if (merged.catalogCollection !== initialCollection) {

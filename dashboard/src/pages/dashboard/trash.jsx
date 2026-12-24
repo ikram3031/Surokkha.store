@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, resolveImageUrl } from '@/lib/api-client';
 import { Input } from '@/components/ui/input';
@@ -48,6 +48,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { formatDate, formatDateTime } from '@/utils/dateHelper';
 import { StatusChip } from '@/pages/dashboard/orders/orderList/view2/StatusChip';
 import { PageHeader } from '@/components/ui/page-header';
+import { useProductCollections, ITEMS_COLLECTION_CONFIG } from '@/config/productCollections';
 
 const formatTime = (value) => {
   if (!value) return '';
@@ -60,12 +61,39 @@ const TrashPage = () => {
   const queryClient = useQueryClient();
   const hasBrand = clientConfig?.features?.brand !== false && clientConfig?.features?.brands !== false;
 
-  // Mode: 'products' | 'orders'
+  const { collections: productCollections } = useProductCollections();
   const [trashType, setTrashType] = useState('products');
-  // Products and items share the catalog code path; deleted ones are simply inactive
-  const isCatalog = trashType === 'products' || trashType === 'items';
-  const catalogPath = trashType === 'items' ? 'items' : 'products';
-  const catalogNoun = trashType === 'items' ? 'Item' : 'Product';
+
+  const catalogTabs = useMemo(() => {
+    const seen = new Set();
+    const tabs = [];
+    for (const col of productCollections) {
+      if (!col?.collection || seen.has(col.collection)) continue;
+      seen.add(col.collection);
+      tabs.push({
+        value: col.collection,
+        label: col.collection === 'products' ? 'Deleted Products' : col.siteName,
+        noun: 'Product',
+        pluralLabel: 'products',
+        endpoint: col.apiEndpoint,
+        queryKey: col.queryKey,
+      });
+    }
+    tabs.push({
+      value: ITEMS_COLLECTION_CONFIG.collection,
+      label: 'Deleted Items',
+      noun: 'Item',
+      pluralLabel: 'items',
+      endpoint: ITEMS_COLLECTION_CONFIG.apiEndpoint,
+      queryKey: ITEMS_COLLECTION_CONFIG.queryKey,
+    });
+    return tabs;
+  }, [productCollections]);
+
+  const activeCatalog = catalogTabs.find((tab) => tab.value === trashType) || null;
+  const isCatalog = Boolean(activeCatalog);
+  const catalogPath = activeCatalog?.pluralLabel || 'products';
+  const catalogNoun = activeCatalog?.noun || 'Product';
 
   // Common Filter / Pagination state
   const [searchQuery, setSearchQuery] = useState('');
@@ -104,7 +132,7 @@ const TrashPage = () => {
   } = useQuery({
     queryKey: [
       'trash-products',
-      { type: catalogPath, search: searchQuery, category: categoryFilter, brand: brandFilter, page: currentPage },
+      { type: activeCatalog?.value || trashType, search: searchQuery, category: categoryFilter, brand: brandFilter, page: currentPage },
     ],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -115,7 +143,7 @@ const TrashPage = () => {
       if (categoryFilter !== 'All') params.append('category', categoryFilter);
       if (brandFilter !== 'All') params.append('brand', brandFilter);
 
-      const res = await apiClient.get(`/api/v1/${catalogPath}?${params.toString()}`);
+      const res = await apiClient.get(`${activeCatalog.endpoint}?${params.toString()}`);
       return res.data;
     },
     enabled: isCatalog,
@@ -157,10 +185,10 @@ const TrashPage = () => {
   const handleRestoreProduct = async (product) => {
     setIsProcessing(true);
     try {
-      await apiClient.put(`/api/v1/${catalogPath}/${product.id || product._id}`, { isActive: true });
+      await apiClient.put(`${activeCatalog.endpoint}/${product.id || product._id}`, { isActive: true });
       toast.success(`${catalogNoun} "${product.name}" restored successfully!`);
       queryClient.invalidateQueries({ queryKey: ['trash-products'] });
-      queryClient.invalidateQueries({ queryKey: [catalogPath] });
+      queryClient.invalidateQueries({ queryKey: [activeCatalog.queryKey] });
       setRestoreTarget(null);
     } catch {
       toast.error('Failed to restore product.');
@@ -172,9 +200,10 @@ const TrashPage = () => {
   const handlePermanentDeleteProduct = async (product) => {
     setIsProcessing(true);
     try {
-      await apiClient.delete(`/api/v1/${catalogPath}/${product.id || product._id}?permanent=true`);
+      await apiClient.delete(`${activeCatalog.endpoint}/${product.id || product._id}?permanent=true`);
       toast.success(`${catalogNoun} "${product.name}" permanently deleted.`);
       queryClient.invalidateQueries({ queryKey: ['trash-products'] });
+      queryClient.invalidateQueries({ queryKey: [activeCatalog.queryKey] });
       setDeleteTarget(null);
     } catch {
       toast.error('Failed to delete product permanently.');
@@ -204,11 +233,11 @@ const TrashPage = () => {
     try {
       if (isCatalog) {
         await Promise.all(
-          selectedIds.map((id) => apiClient.put(`/api/v1/${catalogPath}/${id}`, { isActive: true }))
+          selectedIds.map((id) => apiClient.put(`${activeCatalog.endpoint}/${id}`, { isActive: true }))
         );
         toast.success(`${selectedIds.length} ${catalogPath} restored successfully!`);
         queryClient.invalidateQueries({ queryKey: ['trash-products'] });
-        queryClient.invalidateQueries({ queryKey: [catalogPath] });
+        queryClient.invalidateQueries({ queryKey: [activeCatalog.queryKey] });
       } else {
         await Promise.all(
           selectedIds.map((id) => apiClient.put(`/api/v1/orders/${id}`, { active: true }))
@@ -231,10 +260,11 @@ const TrashPage = () => {
     try {
       if (isCatalog) {
         await Promise.all(
-          selectedIds.map((id) => apiClient.delete(`/api/v1/${catalogPath}/${id}?permanent=true`))
+          selectedIds.map((id) => apiClient.delete(`${activeCatalog.endpoint}/${id}?permanent=true`))
         );
         toast.success(`${selectedIds.length} ${catalogPath} permanently deleted.`);
         queryClient.invalidateQueries({ queryKey: ['trash-products'] });
+        queryClient.invalidateQueries({ queryKey: [activeCatalog.queryKey] });
       } else {
         await apiClient.post('/api/v1/orders/bulk-delete', { ids: selectedIds });
         toast.success(`${selectedIds.length} orders permanently deleted.`);
@@ -279,46 +309,29 @@ const TrashPage = () => {
         </div>
 
         {/* Radio Selector for Trash Type */}
-        <div className="flex items-center bg-muted/60 p-1.5 rounded-xl border border-border shrink-0">
-          <label
-            onClick={() => handleTypeSwitch('products')}
-            className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
-              trashType === 'products'
-                ? 'bg-background text-foreground shadow-xs border border-border'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <input
-              type="radio"
-              name="trashType"
-              value="products"
-              checked={trashType === 'products'}
-              onChange={() => handleTypeSwitch('products')}
-              className="sr-only"
-            />
-            <Package className="h-3.5 w-3.5 text-primary" />
-            <span>Deleted Products</span>
-          </label>
-
-          <label
-            onClick={() => handleTypeSwitch('items')}
-            className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
-              trashType === 'items'
-                ? 'bg-background text-foreground shadow-xs border border-border'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <input
-              type="radio"
-              name="trashType"
-              value="items"
-              checked={trashType === 'items'}
-              onChange={() => handleTypeSwitch('items')}
-              className="sr-only"
-            />
-            <Package className="h-3.5 w-3.5 text-primary" />
-            <span>Deleted Items</span>
-          </label>
+        <div className="flex flex-wrap items-center gap-1 bg-muted/60 p-1.5 rounded-xl border border-border">
+          {catalogTabs.map((tab) => (
+            <label
+              key={tab.value}
+              onClick={() => handleTypeSwitch(tab.value)}
+              className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+                trashType === tab.value
+                  ? 'bg-background text-foreground shadow-xs border border-border'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <input
+                type="radio"
+                name="trashType"
+                value={tab.value}
+                checked={trashType === tab.value}
+                onChange={() => handleTypeSwitch(tab.value)}
+                className="sr-only"
+              />
+              <Package className="h-3.5 w-3.5 text-primary" />
+              <span>{tab.label}</span>
+            </label>
+          ))}
 
           <label
             onClick={() => handleTypeSwitch('orders')}
@@ -869,13 +882,13 @@ const TrashPage = () => {
         }}
         title={
           bulkActionTarget === 'restore'
-            ? `Restore ${selectedIds.length} ${trashType}?`
-            : `Permanently Delete ${selectedIds.length} ${trashType}?`
+            ? `Restore ${selectedIds.length} ${isCatalog ? catalogPath : 'orders'}?`
+            : `Permanently Delete ${selectedIds.length} ${isCatalog ? catalogPath : 'orders'}?`
         }
         description={
           bulkActionTarget === 'restore'
-            ? `All selected ${trashType} will be reactivated and restored.`
-            : `This action CANNOT be undone. All selected ${trashType} will be permanently removed.`
+            ? `All selected ${isCatalog ? catalogPath : 'orders'} will be reactivated and restored.`
+            : `This action CANNOT be undone. All selected ${isCatalog ? catalogPath : 'orders'} will be permanently removed.`
         }
         confirmText={bulkActionTarget === 'restore' ? 'Restore All' : 'Delete Forever'}
         variant={bulkActionTarget === 'restore' ? 'default' : 'destructive'}

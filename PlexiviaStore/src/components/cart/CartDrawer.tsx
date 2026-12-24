@@ -3,9 +3,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { CONFIG } from '../../config';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 // Renders the slide-over shopping cart drawer with smooth open and close transitions
 export const CartDrawer: React.FC = () => {
+  const { siteConfig } = useSiteConfig();
   const {
     isCartOpen,
     setIsCartOpen,
@@ -219,7 +221,7 @@ export const CartDrawer: React.FC = () => {
                     Clear Cart
                   </button>
                   <span className="text-[11px] text-plexivia-muted">
-                    Secure Checkout • {CONFIG.brand.name}
+                    Secure Checkout • {siteConfig.name}
                   </span>
                 </div>
               </div>

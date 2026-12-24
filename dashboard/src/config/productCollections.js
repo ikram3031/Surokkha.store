@@ -29,14 +29,14 @@ export const PRODUCT_COLLECTIONS = [
     key: 'sst',
     siteName: 'Surokkha Store',
     domain: 'surokkhastore.shop',
-    prefix: 'ST',
-    collection: 'products',
+    prefix: 'SST',
+    collection: 'store_products',
     route: '/dashboard/products/site/sst',
     matchPaths: ['/dashboard/products/site/sst'],
     addNewRoute: '/dashboard/products/site/sst/new',
     detailBaseRoute: '/dashboard/products/site/sst',
-    apiEndpoint: '/api/v1/products',
-    queryKey: 'products',
+    apiEndpoint: '/api/v1/store-products',
+    queryKey: 'store_products',
     menuKey: 'products.list',
     settingsRoute: '/sites/sst',
     badgeClass: BADGE_CLASSES[1],
@@ -79,6 +79,7 @@ export const ITEMS_COLLECTION_CONFIG = {
 // Maps a storefront catalogCollection key to its API endpoint
 const resolveCollectionEndpoint = (collection) => {
   if (collection === 'plexi_products') return '/api/v1/plexi-products';
+  if (collection === 'store_products') return '/api/v1/store-products';
   if (collection === 'items') return '/api/v1/items';
   return '/api/v1/products';
 };

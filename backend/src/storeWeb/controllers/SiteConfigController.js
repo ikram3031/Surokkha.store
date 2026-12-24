@@ -1,6 +1,7 @@
 import { CMSContentModel } from "../../common/models/cmsContent.model.js";
 import { env } from "../../common/config/env.js";
-import { getStoreMetaPixelConfig } from "../../common/services/facebookCapi.service.js";
+import { extractClientIp, getStoreMetaPixelConfig } from "../../common/services/facebookCapi.service.js";
+import { isIpExcluded } from "../../common/services/capiSettings.service.js";
 import {
   findActivePublicSiteConfig,
   resolveStorefrontDomain,
@@ -31,19 +32,21 @@ const resolveStorefrontPublicPixel = (storefrontConfig) => {
 // Serves legacy CMS and pixel payload alongside additive per-domain storefrontConfig data
 export const getSiteConfig = async (req, res) => {
   try {
-    const domain = resolveStorefrontDomain(req, env.STOREFRONT_DOMAIN);
-    const [sectionBgDoc, storefrontConfig] = await Promise.all([
-      CMSContentModel.findOne({
-        type: "section-bg",
-        page: "home",
-        site: "store",
-        isActive: true,
-      })
-        .sort({ updatedAt: -1 })
-        .select("items updatedAt")
-        .lean(),
-      domain ? findActivePublicSiteConfig(domain, false).catch(() => null) : Promise.resolve(null),
+    const domain = resolveStorefrontDomain(req);
+    const [storefrontConfig, excluded] = await Promise.all([
+      domain ? findActivePublicSiteConfig(domain, true).catch(() => null) : Promise.resolve(null),
+      isIpExcluded(extractClientIp(req)).catch(() => false),
     ]);
+    const cmsSiteKey = storefrontConfig?.slug || "store";
+    const sectionBgDoc = await CMSContentModel.findOne({
+      type: "section-bg",
+      page: "home",
+      site: cmsSiteKey,
+      isActive: true,
+    })
+      .sort({ updatedAt: -1 })
+      .select("items updatedAt")
+      .lean();
 
     const metaPixel = storefrontConfig
       ? resolveStorefrontPublicPixel(storefrontConfig)
@@ -55,15 +58,19 @@ export const getSiteConfig = async (req, res) => {
         .map((i) => [i.badge, i.image])
     );
 
+    const finalStorefrontConfig =
+      storefrontConfig && excluded ? { ...storefrontConfig, excludeMetaTracking: true } : storefrontConfig;
+
     const cacheControl =
-      env.NODE_ENV === "production" ? "public, max-age=60" : "no-store";
+      excluded || env.NODE_ENV !== "production" ? "no-store" : "public, max-age=60";
     res.set("Cache-Control", cacheControl);
     res.json({
       status: "success",
       data: {
         cms: { sectionBackgrounds },
         metaPixel,
-        storefrontConfig,
+        storefrontConfig: finalStorefrontConfig,
+        excludeMetaTracking: excluded,
       },
     });
   } catch {

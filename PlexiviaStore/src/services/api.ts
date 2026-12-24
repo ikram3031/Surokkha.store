@@ -178,7 +178,9 @@ export const apiGetProductById = apiGetItemById;
 
 // Fetches dashboard-configured product showcases (featured, onSale, bestSeller)
 export const apiGetStoreUtils = async () => {
-  const res = await fetch(`${API_BASE_URL}/api/v1/store-utils`, {
+  const tenantDomain = getBrowserTenantDomain();
+  const domainQuery = tenantDomain ? `?domain=${encodeURIComponent(tenantDomain)}` : '';
+  const res = await fetch(`${API_BASE_URL}/api/v1/store-utils${domainQuery}`, {
     headers: getTenantHeaders(),
   });
   if (!res.ok) {
@@ -189,8 +191,10 @@ export const apiGetStoreUtils = async () => {
 
 // Fetches paginated category list from backend API
 export const apiGetCategories = async (skip = 0, limit = 24) => {
+  const tenantDomain = getBrowserTenantDomain();
+  const domainQuery = tenantDomain ? `&domain=${encodeURIComponent(tenantDomain)}` : '';
   const res = await fetch(
-    `${API_BASE_URL}/api/v1/categories?skip=${encodeURIComponent(String(skip))}&limit=${encodeURIComponent(String(limit))}`,
+    `${API_BASE_URL}/api/v1/categories?skip=${encodeURIComponent(String(skip))}&limit=${encodeURIComponent(String(limit))}${domainQuery}`,
     {
       headers: getTenantHeaders(),
     }

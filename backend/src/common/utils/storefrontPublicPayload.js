@@ -2,13 +2,10 @@ import { StorefrontModel, normalizeDomain } from "../models/storefront.model.js"
 import { SiteConfigModel } from "../models/siteConfig.model.js";
 import { PRODUCT_COLLECTION_MODELS, getProductModelByCollection } from "../models/product.model.js";
 
-const SUPPORTED_PUBLIC_COLLECTIONS = new Set(["items", "products", "plexi_products"]);
+const SUPPORTED_PUBLIC_COLLECTIONS = new Set(["items", "products", "plexi_products", "store_products"]);
 
-// Resolves the target storefront domain from env lock, path params, query, or headers
-export const resolveStorefrontDomain = (req, lockedDomain = "") => {
-  const normalizedLock = normalizeDomain(lockedDomain);
-  if (normalizedLock) return normalizedLock;
-
+// Resolves the target storefront domain from path params, query, or headers
+export const resolveStorefrontDomain = (req) => {
   const candidates = [
     req.params?.domain,
     req.query?.domain,
@@ -142,14 +139,20 @@ export const findActivePublicSiteConfig = async (domain, allowLegacyFallback = t
   const normalized = normalizeDomain(domain);
   if (!normalized) return null;
 
-  const storefrontDoc = await StorefrontModel.findOne({ domain: normalized, status: "active" }).lean();
+  const candidateDomains = [normalized];
+  if (normalized.startsWith("api.") || normalized.startsWith("server.")) {
+    const bareDomain = normalized.replace(/^(api|server)\./, "");
+    if (bareDomain) candidateDomains.push(bareDomain);
+  }
+
+  const storefrontDoc = await StorefrontModel.findOne({ domain: { $in: candidateDomains }, status: "active" }).lean();
   if (storefrontDoc) {
     return buildPublicSiteConfigPayload(storefrontDoc, "storefronts");
   }
 
   if (!allowLegacyFallback) return null;
 
-  const legacyDoc = await SiteConfigModel.findOne({ domain: normalized, status: "active" }).lean();
+  const legacyDoc = await SiteConfigModel.findOne({ domain: { $in: candidateDomains }, status: "active" }).lean();
   if (legacyDoc) {
     return buildPublicSiteConfigPayload(legacyDoc, "siteconfigs");
   }
@@ -158,7 +161,7 @@ export const findActivePublicSiteConfig = async (domain, allowLegacyFallback = t
 };
 
 // Resolves the configured catalog collection name for an incoming storefront request
-export const resolveStorefrontCatalogCollection = async (req, lockedDomain = "") => {
+export const resolveStorefrontCatalogCollection = async (req) => {
   const explicitCollection = String(
     req?.productCollection || req?.query?.collection || req?.body?.collection || ""
   )
@@ -168,12 +171,7 @@ export const resolveStorefrontCatalogCollection = async (req, lockedDomain = "")
     return explicitCollection;
   }
 
-  const envCollection = String(process.env.PRODUCTS_COLLECTION || "").trim().toLowerCase();
-  if (PRODUCT_COLLECTION_MODELS[envCollection]) {
-    return envCollection;
-  }
-
-  const domain = resolveStorefrontDomain(req, lockedDomain);
+  const domain = resolveStorefrontDomain(req);
   if (!domain) {
     return "products";
   }
@@ -210,8 +208,8 @@ export const resolveStorefrontCatalogCollection = async (req, lockedDomain = "")
 };
 
 // Resolves the Mongoose product model matching the active storefront's catalog collection
-export const resolveStorefrontProductModel = async (req, lockedDomain = "") => {
-  const collectionName = await resolveStorefrontCatalogCollection(req, lockedDomain);
+export const resolveStorefrontProductModel = async (req) => {
+  const collectionName = await resolveStorefrontCatalogCollection(req);
   return getProductModelByCollection(collectionName);
 };
 
@@ -230,7 +228,7 @@ export const buildSiteKeyFilter = (siteKey) => {
 };
 
 // Resolves active storefront record dynamically by explicit slug, domain, or request headers
-export const resolveActiveStorefrontRecord = async (req, explicitSiteKey = "", lockedDomain = "") => {
+export const resolveActiveStorefrontRecord = async (req, explicitSiteKey = "") => {
   const candidateKey = String(
     explicitSiteKey ||
       req?.body?.siteKey ||
@@ -249,7 +247,7 @@ export const resolveActiveStorefrontRecord = async (req, explicitSiteKey = "", l
     if (bySlug) return bySlug;
   }
 
-  const domain = resolveStorefrontDomain(req, lockedDomain);
+  const domain = resolveStorefrontDomain(req);
   if (!domain) return null;
 
   const candidateDomains = [domain];
@@ -266,7 +264,7 @@ export const resolveActiveStorefrontRecord = async (req, explicitSiteKey = "", l
 };
 
 // Resolves the canonical siteKey slug for an incoming request or explicit siteKey
-export const resolveStorefrontSiteKey = async (req, explicitSiteKey = "", lockedDomain = "") => {
+export const resolveStorefrontSiteKey = async (req, explicitSiteKey = "") => {
   const candidateKey = String(
     explicitSiteKey ||
       req?.body?.siteKey ||
@@ -279,6 +277,6 @@ export const resolveStorefrontSiteKey = async (req, explicitSiteKey = "", locked
     .toLowerCase();
   if (candidateKey) return candidateKey;
 
-  const storefrontDoc = await resolveActiveStorefrontRecord(req, "", lockedDomain);
+  const storefrontDoc = await resolveActiveStorefrontRecord(req);
   return String(storefrontDoc?.slug || "").trim().toLowerCase();
 };

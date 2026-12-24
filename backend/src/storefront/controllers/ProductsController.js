@@ -21,7 +21,7 @@ export const listProducts = async (req, res, next) => {
     filter.isActive = true;
     const sort = buildProductSort(queryOptions);
     const { limit, skip } = parsePagination(queryOptions);
-    const ProductCollectionModel = await resolveStorefrontProductModel(req, env.STOREFRONT_DOMAIN);
+    const ProductCollectionModel = await resolveStorefrontProductModel(req);
 
     const products = await ProductCollectionModel.find(filter)
       .select("-stockItem -extraStock -stockQty -variants.stockItem -variants.extraStock -variants.stockQty -createdBy -updatedBy")
@@ -61,7 +61,7 @@ export const getSingleProduct = async (req, res, next) => {
       ? { $or: [{ _id: identifier }, { slug: identifier }, { did: identifier }] }
       : { $or: [{ slug: identifier }, { did: identifier }] };
     filter.isActive = true;
-    const ProductCollectionModel = await resolveStorefrontProductModel(req, env.STOREFRONT_DOMAIN);
+    const ProductCollectionModel = await resolveStorefrontProductModel(req);
 
     const product = await ProductCollectionModel.findOne(filter)
       .select("-stockItem -extraStock -stockQty -variants.stockItem -variants.extraStock -variants.stockQty -createdBy -updatedBy")
@@ -89,7 +89,7 @@ export const getSingleProduct = async (req, res, next) => {
 // Dynamically generates and returns a CSV file for Meta Commerce Manager Catalog Feed
 export const getMetaCatalogCsv = async (req, res, next) => {
   try {
-    const ProductCollectionModel = await resolveStorefrontProductModel(req, env.STOREFRONT_DOMAIN);
+    const ProductCollectionModel = await resolveStorefrontProductModel(req);
     const products = await ProductCollectionModel.find({
       isActive: true,
       excludeFromMetaCatalog: { $ne: true }

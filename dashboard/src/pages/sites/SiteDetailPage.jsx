@@ -78,7 +78,7 @@ const buildSiteForm = (site) => {
     slug,
     status: site?.status === 'inactive' ? 'inactive' : 'active',
     orderPrefix: site?.orderPrefix || '',
-    catalogCollection: ['products', 'plexi_products', 'items'].includes(site?.catalogCollection)
+    catalogCollection: ['products', 'store_products', 'plexi_products', 'items'].includes(site?.catalogCollection)
       ? site.catalogCollection
       : 'items',
     branding: {

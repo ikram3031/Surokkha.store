@@ -22,6 +22,7 @@ import { taka } from './combos';
 import { useStockItems } from '@/hooks/use-stock-items';
 import { RichTextEditor } from '@/components/dashboard/rich-text-editor';
 import { PageHeader } from '@/components/ui/page-header';
+import { useProductCollections } from '@/config/productCollections';
 
 const ACTION_BTN = 'cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
 const API_BASE = (baseURL || '').replace(/\/$/, '');
@@ -66,24 +67,51 @@ const pieceFromEntry = (entry, source) => {
   };
 };
 
-// Search box over products and items; onPick gets a ready piece
+// Search box over all product collections and items; onPick gets a ready piece
 const CatalogPicker = ({ open, onOpenChange, onPick }) => {
   const [q, setQ] = useState('');
   const term = q.trim();
+  const { collections } = useProductCollections();
+  const productEndpoints = useMemo(() => {
+    const seen = new Set();
+    return collections.filter((col) => {
+      if (!col?.apiEndpoint || seen.has(col.apiEndpoint)) return false;
+      seen.add(col.apiEndpoint);
+      return true;
+    });
+  }, [collections]);
+
   const { data, isFetching } = useQuery({
-    queryKey: ['combo-catalog-search', term],
+    queryKey: ['combo-catalog-search', term, productEndpoints.map((c) => c.apiEndpoint).join(',')],
     queryFn: async () => {
       const params = { q: term || undefined, limit: 15 };
-      const [p, i] = await Promise.all([
-        apiClient.get('/api/v1/products', { params }).catch(() => ({ data: {} })),
+      const [productResults, itemsRes] = await Promise.all([
+        Promise.all(
+          productEndpoints.map((col) =>
+            apiClient
+              .get(col.apiEndpoint, { params })
+              .then((res) => ({ col, items: res.data?.data || [] }))
+              .catch(() => ({ col, items: [] }))
+          )
+        ),
         apiClient.get('/api/v1/items', { params }).catch(() => ({ data: {} })),
       ]);
-      return { products: p.data?.data || [], items: (i.data?.data || []).filter((x) => !['group', 'combo'].includes(x.type)) };
+      return {
+        productGroups: productResults,
+        items: (itemsRes.data?.data || []).filter((x) => !['group', 'combo'].includes(x.type)),
+      };
     },
     enabled: open,
     staleTime: 15000,
   });
-  const rows = [...(data?.products || []).map((e) => ({ e, source: 'product' })), ...(data?.items || []).map((e) => ({ e, source: 'item' }))];
+
+  const rows = [
+    ...(data?.productGroups || []).flatMap(({ col, items }) =>
+      items.map((e) => ({ e, source: 'product', colKey: col.key, label: col.siteName || 'Product' }))
+    ),
+    ...(data?.items || []).map((e) => ({ e, source: 'item', colKey: 'items', label: 'Item' })),
+  ];
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
@@ -98,11 +126,11 @@ const CatalogPicker = ({ open, onOpenChange, onPick }) => {
         <div className="max-h-80 min-w-0 divide-y overflow-y-auto rounded-md border">
           {isFetching && rows.length === 0 && <p className="p-3 text-sm text-muted-foreground">Searching…</p>}
           {!isFetching && rows.length === 0 && <p className="p-3 text-sm text-muted-foreground">Nothing found.</p>}
-          {rows.map(({ e, source }) => {
+          {rows.map(({ e, source, colKey, label }) => {
             const out = e.stockStatus === 'outofstock' || e.isActive === false;
             return (
               <button
-                key={`${source}-${e.id || e._id}`}
+                key={`${source}-${colKey}-${e.id || e._id}`}
                 type="button"
                 className="flex w-full min-w-0 cursor-pointer items-center gap-2.5 px-3 py-2 text-left hover:bg-muted"
                 onClick={() => onPick(pieceFromEntry(e, source))}
@@ -111,7 +139,7 @@ const CatalogPicker = ({ open, onOpenChange, onPick }) => {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{e.name}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {source === 'item' ? 'Item' : 'Product'} · {e.type === 'variant' ? `${e.variants?.length || 0} sizes` : taka(effectivePrice(Number(e.price) || 0, e.offerPrice ?? null))}
+                    {label} · {e.type === 'variant' ? `${e.variants?.length || 0} sizes` : taka(effectivePrice(Number(e.price) || 0, e.offerPrice ?? null))}
                   </span>
                 </span>
                 {out && <Badge variant="outline" className="border-red-500 text-[10px] text-red-600">{e.isActive === false ? 'Inactive' : 'Out of stock'}</Badge>}

@@ -1,8 +1,8 @@
-import { ItemModel } from "../../common/models/item.model.js";
 import { RecentSearchModel } from "../../common/models/recentSearch.model.js";
 import { PopularSearchModel } from "../../common/models/popularSearch.model.js";
 import { serializeProduct } from "../../common/utils/productUtils.js";
 import { applyDirectOffers } from "../../common/utils/directOffer.js";
+import { resolveStorefrontProductModel } from "../../common/utils/storefrontPublicPayload.js";
 
 // Search products
 export const searchProducts = async (req, res, next) => {
@@ -14,8 +14,9 @@ export const searchProducts = async (req, res, next) => {
       return res.json({ status: "success", data: [] });
     }
 
+    const ProductCollectionModel = await resolveStorefrontProductModel(req);
     const regex = new RegExp(query, "i");
-    const products = await ItemModel.find({
+    const products = await ProductCollectionModel.find({
       isActive: true,
       $or: [
         { name: regex },

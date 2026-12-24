@@ -26,7 +26,7 @@ import {
   sectionsPayload,
 } from "@/components/dashboard/products";
 import { PageHeader } from '@/components/ui/page-header';
-import { getProductCollection } from '@/config/productCollections';
+import { getProductCollection, useProductCollections } from '@/config/productCollections';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB limit
 
@@ -63,7 +63,8 @@ const EditProductPage = ({
 } = {}) => {
   const navigate = useNavigate();
   const { id, siteKey } = useParams();
-  const activeCollection = getProductCollection(siteKey || collectionKey);
+  const { collections } = useProductCollections();
+  const activeCollection = getProductCollection(siteKey || collectionKey, collections);
   const apiEndpoint = apiEndpointProp || activeCollection.apiEndpoint || "/api/v1/products";
   const queryKey = queryKeyProp || activeCollection.queryKey || "products";
   const listRoute = listRouteProp || activeCollection.route || "/dashboard/products";

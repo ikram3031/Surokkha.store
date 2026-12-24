@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom';
 import ProductListView from './ProductListView';
-import { getProductCollection } from '@/config/productCollections';
+import { getProductCollection, useProductCollections } from '@/config/productCollections';
 
 // Renders a site-wise product list via the shared ProductListView using route params or explicit API props
 const ProductsPage = ({
@@ -13,7 +13,8 @@ const ProductsPage = ({
   detailBaseRoute = null,
 }) => {
   const { siteKey } = useParams();
-  const resolvedCollection = getProductCollection(siteKey || collectionKey);
+  const { collections } = useProductCollections();
+  const resolvedCollection = getProductCollection(siteKey || collectionKey, collections);
 
   return (
     <ProductListView

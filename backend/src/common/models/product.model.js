@@ -191,9 +191,14 @@ const plexiProductSchema = productSchema.clone();
 export const PlexiProductModel =
   mongoose.models.PlexiProduct || model("PlexiProduct", plexiProductSchema, "plexi_products");
 
+const storeProductSchema = productSchema.clone();
+export const StoreProductModel =
+  mongoose.models.StoreProduct || model("StoreProduct", storeProductSchema, "store_products");
+
 export const PRODUCT_COLLECTION_MODELS = {
   products: ProductModel,
   plexi_products: PlexiProductModel,
+  store_products: StoreProductModel,
 };
 
 // Resolves the Mongoose product model for a given MongoDB catalog collection name

@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import { OrderModel } from '../models/order.model.js';
-import { ProductModel, PlexiProductModel } from '../models/product.model.js';
+import { ProductModel, PlexiProductModel, StoreProductModel } from '../models/product.model.js';
 import { ItemModel } from '../models/item.model.js';
 import { PaymentModel } from '../models/payment.model.js';
 import { UserModel } from '../models/user.model.js';
@@ -110,9 +110,10 @@ export const normalizeOrderItems = async (items = []) => {
         { name: { $in: names } },
       ],
     };
-    const [foundProds, foundPlexiProds, foundItems] = await Promise.all([
+    const [foundProds, foundPlexiProds, foundStoreProds, foundItems] = await Promise.all([
       ProductModel.find(lookupQuery, '_id did slug name sku type').lean(),
       PlexiProductModel.find(lookupQuery, '_id did slug name sku type').lean(),
+      StoreProductModel.find(lookupQuery, '_id did slug name sku type').lean(),
       ItemModel.find(lookupQuery, '_id did slug name sku type').lean(),
     ]);
 
@@ -131,7 +132,7 @@ export const normalizeOrderItems = async (items = []) => {
       return { byId, byDid, bySlug, byName };
     };
 
-    const prodMaps = buildLookupMaps([...foundProds, ...foundPlexiProds], 'product');
+    const prodMaps = buildLookupMaps([...foundProds, ...foundPlexiProds, ...foundStoreProds], 'product');
     const itemMaps = buildLookupMaps(foundItems, 'item');
 
     for (const item of needsResolution) {
@@ -183,12 +184,12 @@ const resolveOrderSiteContext = async (payload, req, isCustom, isInstore) => {
       if (bare) candidateDomains.push(bare);
     }
     storefront =
-      (await StorefrontModel.findOne({ domain: { $in: candidateDomains } }).select('slug domain orderPrefix').lean()) ||
-      (await SiteConfigModel.findOne({ domain: { $in: candidateDomains } }).select('slug domain').lean());
+      (await StorefrontModel.findOne({ domain: { $in: candidateDomains }, status: 'active' }).select('slug domain orderPrefix').lean()) ||
+      (await SiteConfigModel.findOne({ domain: { $in: candidateDomains }, status: 'active' }).select('slug domain').lean());
   } else if (explicitSiteKey) {
     storefront =
-      (await StorefrontModel.findOne({ slug: explicitSiteKey }).select('slug domain orderPrefix').lean()) ||
-      (await SiteConfigModel.findOne({ slug: explicitSiteKey }).select('slug domain').lean());
+      (await StorefrontModel.findOne({ slug: explicitSiteKey, status: 'active' }).select('slug domain orderPrefix').lean()) ||
+      (await SiteConfigModel.findOne({ slug: explicitSiteKey, status: 'active' }).select('slug domain').lean());
   }
 
   const siteKey =

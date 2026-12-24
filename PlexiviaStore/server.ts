@@ -134,11 +134,26 @@ const buildSiteMetaHtml = (config: SiteConfig, req: express.Request): string => 
   const favicon = resolveAssetUrl(config.branding.favicon || '/assets/fav.png?v=2', origin);
   const themeColor = config.theme.themeColor || config.theme.colors.bgDark || '#0C1618';
   const fontsUrl = buildGoogleFontsUrl(config.theme.fontSans, config.theme.fontDisplay);
+  const fbVerification = (config.seo as { facebookDomainVerification?: string })
+    ?.facebookDomainVerification;
 
   const lines: string[] = [
     `<title>${escapeHtml(title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}" />`,
   ];
+
+  if (fbVerification) {
+    lines.push(
+      `<meta name="facebook-domain-verification" content="${escapeHtml(fbVerification)}" />`
+    );
+  }
+
+  if (API_BASE_URL) {
+    lines.push(
+      `<link rel="preconnect" href="${escapeHtml(API_BASE_URL)}" crossorigin />`,
+      `<link rel="dns-prefetch" href="${escapeHtml(API_BASE_URL)}" />`
+    );
+  }
 
   if (keywords) {
     lines.push(`<meta name="keywords" content="${escapeHtml(keywords)}" />`);

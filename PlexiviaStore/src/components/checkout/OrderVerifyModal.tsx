@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Mail, Loader2 } from 'lucide-react';
-import { CONFIG } from '../../config';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { API_BASE_URL } from '../../services/api';
 import { CartItem } from '../../types';
 
@@ -29,10 +29,11 @@ const toEnDigits = (str: string): string =>
 const buildWhatsAppOrderMessage = (
   customer: OrderVerifyModalProps['customer'],
   cart: CartItem[],
-  total: number
+  total: number,
+  brandName: string
 ): string => {
   const lines = [
-    `Hello ${CONFIG.brand.name}, I want to confirm my order:`,
+    `Hello ${brandName}, I want to confirm my order:`,
     '',
     `Name: ${customer.fullName.trim()}`,
     `Phone: ${customer.phone.trim()}`,
@@ -93,6 +94,7 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
   onClose,
   onEmailVerified,
 }) => {
+  const { siteConfig } = useSiteConfig();
   const [mode, setMode] = useState<'choose' | 'email' | 'otp'>('choose');
   const [emailInput, setEmailInput] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -114,8 +116,8 @@ export const OrderVerifyModal: React.FC<OrderVerifyModalProps> = ({
 
   // Launches native WhatsApp app with pre-filled order details
   const handleWhatsAppRedirect = () => {
-    const msg = buildWhatsAppOrderMessage(customer, cart, total);
-    openWhatsAppNative(CONFIG.whatsAppNumber, msg);
+    const msg = buildWhatsAppOrderMessage(customer, cart, total, siteConfig.name);
+    openWhatsAppNative(siteConfig.contact.whatsappNumber, msg);
   };
 
   // Sends a 6-digit verification OTP to the customer's email address

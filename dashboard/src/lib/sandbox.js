@@ -284,7 +284,9 @@ export const handleSandboxApiRequest = async (config) => {
       name,
       domain,
       sourceType: body.sourceType || 'White Label',
-      catalogCollection: body.catalogCollection === 'products' ? 'products' : 'items',
+      catalogCollection: ['products', 'store_products', 'plexi_products', 'items'].includes(body.catalogCollection)
+        ? body.catalogCollection
+        : 'items',
       status: body.status === 'inactive' ? 'inactive' : 'active',
       orderPrefix: prefix,
       branding: { primaryLogo: '', darkLogo: '', favicon: '' },

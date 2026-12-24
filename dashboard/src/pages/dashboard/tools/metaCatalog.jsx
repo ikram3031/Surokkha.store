@@ -571,7 +571,7 @@ const MetaCatalogGenerator = () => {
     setPage(1);
     setHasMore(true);
     fetchProductsPage(1, true);
-  }, [debouncedSearch, stockFilter, selectedCategories]);
+  }, [debouncedSearch, stockFilter, selectedCategories, activeSite?.catalogCollection, activeSiteKey]);
 
   // Infinite Scroll Trigger with IntersectionObserver
   useEffect(() => {

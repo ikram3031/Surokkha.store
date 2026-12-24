@@ -5,7 +5,7 @@ import { BillingModel } from '../../common/models/billing.model.js';
 import { BillTypeModel } from '../../common/models/billType.model.js';
 import { validateOrderPayload } from '../../common/helper/orderHelper.js';
 import { OrderModel } from '../../common/models/order.model.js';
-import { ProductModel } from '../../common/models/product.model.js';
+import { ProductModel, PlexiProductModel, StoreProductModel } from '../../common/models/product.model.js';
 import { ItemModel } from '../../common/models/item.model.js';
 import { CouponModel } from '../../common/models/coupon.model.js';
 import { PaymentModel } from '../../common/models/payment.model.js';
@@ -142,31 +142,27 @@ export const createOrder = async (req, res, next) => {
         const productName = item.name || item.productName || 'Product';
         
         let productDoc = null;
+        const catalogModels = [ProductModel, PlexiProductModel, StoreProductModel, ItemModel];
+        const findFirstCatalogDoc = async (query) => {
+          for (const Model of catalogModels) {
+            const doc = await Model.findOne(query).select('name stockStatus isActive type combo').lean();
+            if (doc) return doc;
+          }
+          return null;
+        };
         if (productRef) {
           if (mongoose.Types.ObjectId.isValid(productRef)) {
-            productDoc = await ProductModel.findById(productRef).select('name stockStatus isActive type combo').lean();
-            if (!productDoc) {
-              productDoc = await ItemModel.findById(productRef).select('name stockStatus isActive type combo').lean();
-            }
+            productDoc = await findFirstCatalogDoc({ _id: productRef });
           }
           if (!productDoc) {
-            productDoc = await ProductModel.findOne({ did: productRef }).select('name stockStatus isActive type combo').lean();
+            productDoc = await findFirstCatalogDoc({ did: productRef });
           }
           if (!productDoc) {
-            productDoc = await ItemModel.findOne({ did: productRef }).select('name stockStatus isActive type combo').lean();
-          }
-          if (!productDoc) {
-            productDoc = await ProductModel.findOne({ slug: productRef }).select('name stockStatus isActive type combo').lean();
-          }
-          if (!productDoc) {
-            productDoc = await ItemModel.findOne({ slug: productRef }).select('name stockStatus isActive type combo').lean();
+            productDoc = await findFirstCatalogDoc({ slug: productRef });
           }
         }
         if (!productDoc && productName) {
-          productDoc = await ProductModel.findOne({ name: productName }).select('name stockStatus isActive type combo').lean();
-          if (!productDoc) {
-            productDoc = await ItemModel.findOne({ name: productName }).select('name stockStatus isActive type combo').lean();
-          }
+          productDoc = await findFirstCatalogDoc({ name: productName });
         }
 
         if (productDoc) {

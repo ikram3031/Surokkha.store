@@ -86,7 +86,7 @@ export interface SiteTrackingConfig {
   };
 }
 
-export type CatalogCollection = 'items' | 'products' | 'plexi_products';
+export type CatalogCollection = 'items' | 'products' | 'plexi_products' | 'store_products';
 
 export interface SiteConfig {
   name: string;
@@ -250,17 +250,43 @@ export const SUROKKHA_SHOP_CONFIG: SiteConfig = {
   },
 };
 
+export const SUROKKHA_STORE_CONFIG: SiteConfig = {
+  ...SUROKKHA_CONFIG,
+  name: 'Surokkha Store',
+  domain: 'surokkhastore.shop',
+  slug: 'sst',
+  orderPrefix: 'SST',
+  catalogCollection: 'store_products',
+  contact: {
+    ...SUROKKHA_CONFIG.contact,
+    email: 'support@surokkhastore.shop',
+    facebookUrl: 'https://www.facebook.com/surokkhastore.shop',
+    instagramUrl: 'https://www.instagram.com/surokkhastore.shop',
+  },
+  cms: {
+    ...SUROKKHA_CONFIG.cms,
+    copyright: '© 2026 Surokkha Store. All rights reserved.',
+  },
+  seo: {
+    ...SUROKKHA_CONFIG.seo,
+    title: 'Surokkha Store',
+    ogTitle: 'Surokkha Store',
+  },
+};
+
 export const DEFAULT_FALLBACK_CONFIG: SiteConfig = PLEXIVIA_CONFIG;
 
 export const TENANT_PRESETS: Record<string, SiteConfig> = {
   'plexivia.online': PLEXIVIA_CONFIG,
   'surokkhashop.store': SUROKKHA_CONFIG,
   'surokkha.shop': SUROKKHA_SHOP_CONFIG,
+  'surokkhastore.shop': SUROKKHA_STORE_CONFIG,
 };
 
 const LOCAL_SUBDOMAIN_MAP: Record<string, string> = {
   'surokkhashop.localhost': 'surokkhashop.store',
   'surokkha.localhost': 'surokkha.shop',
+  'surokkhastore.localhost': 'surokkhastore.shop',
   'plexivia.localhost': 'plexivia.online',
 };
 
@@ -405,7 +431,8 @@ export const mergeSiteConfig = (
   const mergedCatalogCollection: CatalogCollection =
     remote.catalogCollection === 'items' ||
     remote.catalogCollection === 'products' ||
-    remote.catalogCollection === 'plexi_products'
+    remote.catalogCollection === 'plexi_products' ||
+    remote.catalogCollection === 'store_products'
       ? remote.catalogCollection
       : base.catalogCollection;
 
@@ -455,6 +482,18 @@ export const mergeSiteConfig = (
       ? remoteMeta.enableBrowserPixel
       : typeof remote.pixel?.enableBrowserPixel === 'boolean'
         ? remote.pixel.enableBrowserPixel
+        : true;
+  const mergedEnableCapi =
+    typeof remoteMeta?.enableCapi === 'boolean'
+      ? remoteMeta.enableCapi
+      : typeof remote.pixel?.enableCapi === 'boolean'
+        ? remote.pixel.enableCapi
+        : true;
+  const mergedAdvancedMatching =
+    typeof remoteMeta?.advancedMatching === 'boolean'
+      ? remoteMeta.advancedMatching
+      : typeof remote.pixel?.advancedMatching === 'boolean'
+        ? remote.pixel.advancedMatching
         : true;
 
   return {
@@ -517,6 +556,8 @@ export const mergeSiteConfig = (
       pixelId: mergedPixelId,
       enabled: mergedPixelEnabled,
       enableBrowserPixel: mergedBrowserPixel,
+      enableCapi: mergedEnableCapi,
+      advancedMatching: mergedAdvancedMatching,
     },
     trackingConfig: remote.trackingConfig,
   };

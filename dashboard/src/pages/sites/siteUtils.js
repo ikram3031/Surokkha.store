@@ -1,11 +1,13 @@
 export const CATALOG_COLLECTION_OPTIONS = [
   { value: 'products', label: 'Products Collection (products · /api/v1/products)' },
-  { value: 'plexi_products', label: 'Plexi Products Collection (plexi_products · /api/v1/products)' },
+  { value: 'store_products', label: 'Store Products Collection (store_products · /api/v1/store-products)' },
+  { value: 'plexi_products', label: 'Plexi Products Collection (plexi_products · /api/v1/plexi-products)' },
   { value: 'items', label: 'Items Collection (items · /api/v1/items)' },
 ];
 
 // Formats a stored catalogCollection key into a human-readable display label
 export const getCatalogCollectionLabel = (collection) => {
+  if (collection === 'store_products') return 'Store Products';
   if (collection === 'plexi_products') return 'Plexi Products';
   if (collection === 'products') return 'Products';
   return 'Items';

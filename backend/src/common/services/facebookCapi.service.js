@@ -8,7 +8,7 @@ import { SiteConfigModel, normalizeDomain } from "../models/siteConfig.model.js"
 import { StorefrontModel } from "../models/storefront.model.js";
 import { resolveStorefrontDomain } from "../utils/storefrontPublicPayload.js";
 import { MemberModel } from "../models/member.model.js";
-import { ProductModel } from "../models/product.model.js";
+import { ProductModel, PlexiProductModel, StoreProductModel } from "../models/product.model.js";
 import { dispatchCapiEvent, recordCapiSkip } from "./metaCapiLog.service.js";
 import { isIpExcluded } from "./capiSettings.service.js";
 
@@ -105,17 +105,25 @@ const resolveCapiSiteKey = (metaConfig = null, source = null, req = null) => {
 const getSiteConfigMetaPixel = async (domain, slug = "") => {
   if (mongoose.connection?.readyState !== 1) return null;
   if (!domain && !slug) return null;
-  const query = domain ? { domain, status: "active" } : { slug, status: "active" };
+  let query = { slug, status: "active" };
+  if (domain) {
+    const candidateDomains = [domain];
+    if (domain.startsWith("api.") || domain.startsWith("server.")) {
+      const bare = domain.replace(/^(api|server)\./, "");
+      if (bare) candidateDomains.push(bare);
+    }
+    query = { domain: { $in: candidateDomains }, status: "active" };
+  }
   const storefrontDoc = await StorefrontModel.findOne(query)
     .select("pixel slug domain")
     .lean()
     .catch(() => null);
-  if (storefrontDoc?.pixel?.pixelId && storefrontDoc?.pixel?.accessToken) {
-    const pixel = storefrontDoc.pixel;
-    const isEnabled = Boolean(pixel.enabled);
+  if (storefrontDoc) {
+    const pixel = storefrontDoc.pixel || {};
+    const isEnabled = Boolean(pixel.enabled && pixel.pixelId && pixel.accessToken);
     return {
-      pixelId: pixel.pixelId,
-      accessToken: pixel.accessToken,
+      pixelId: pixel.pixelId || "",
+      accessToken: pixel.accessToken || "",
       testEventCode: pixel.testEventCode || "",
       isEnabled,
       enableBrowserPixel: isEnabled && pixel.enableBrowserPixel !== false,
@@ -132,15 +140,16 @@ const getSiteConfigMetaPixel = async (domain, slug = "") => {
     .select("pixel slug domain")
     .lean()
     .catch(() => null);
-  const pixel = siteDoc?.pixel;
-  if (!pixel?.enabled || !pixel?.pixelId || !pixel?.accessToken) return null;
+  if (!siteDoc) return null;
+  const pixel = siteDoc.pixel || {};
+  const isEnabled = Boolean(pixel.enabled && pixel.pixelId && pixel.accessToken);
   return {
-    pixelId: pixel.pixelId,
-    accessToken: pixel.accessToken,
+    pixelId: pixel.pixelId || "",
+    accessToken: pixel.accessToken || "",
     testEventCode: pixel.testEventCode || "",
-    isEnabled: true,
-    enableBrowserPixel: pixel.enableBrowserPixel !== false,
-    enableCapi: pixel.enableCapi !== false,
+    isEnabled,
+    enableBrowserPixel: isEnabled && pixel.enableBrowserPixel !== false,
+    enableCapi: isEnabled && pixel.enableCapi !== false,
     advancedMatching: pixel.advancedMatching !== false,
     lastVerifiedAt: pixel.lastVerifiedAt || null,
     lastTestStatus: pixel.lastTestStatus || "untested",
@@ -636,16 +645,19 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
 
     let dbProducts = [];
     if (mongoose.connection?.readyState === 1) {
-      dbProducts = (await ProductModel.find(
-        {
-          $or: [
-            ...(validMongoIds.length ? [{ _id: { $in: validMongoIds } }] : []),
-            ...(productDids.length ? [{ did: { $in: productDids } }, { slug: { $in: productDids } }] : []),
-            ...(productNames.length ? [{ name: { $in: productNames } }] : []),
-          ],
-        },
-        'slug did _id sku name'
-      ).lean().catch(() => [])) || [];
+      const productQuery = {
+        $or: [
+          ...(validMongoIds.length ? [{ _id: { $in: validMongoIds } }] : []),
+          ...(productDids.length ? [{ did: { $in: productDids } }, { slug: { $in: productDids } }] : []),
+          ...(productNames.length ? [{ name: { $in: productNames } }] : []),
+        ],
+      };
+      const [prods, plexiProds, storeProds] = await Promise.all([
+        ProductModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
+        PlexiProductModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
+        StoreProductModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
+      ]);
+      dbProducts = [...(prods || []), ...(plexiProds || []), ...(storeProds || [])];
     }
 
     const dbMap = new Map();
@@ -810,7 +822,6 @@ export const sendServerViewContentEvent = async ({
 
     const price = Number(product?.offerPrice || product?.price || 0);
     const productId = String(product?.did || product?._id || product?.id || "");
-    const productName = product?.name || "";
     const category = toCategoryString(product?.category);
 
     const contentIds = [...new Set([
@@ -823,7 +834,7 @@ export const sendServerViewContentEvent = async ({
     const customData = {
       currency: "BDT",
       value: price,
-      content_name: productName,
+      content_name: "Item 1",
       content_category: category,
       content_ids: contentIds.length ? contentIds : (productId ? [productId] : []),
       content_type: "product",
@@ -946,7 +957,7 @@ export const sendServerAddToCartEvent = async ({
     const customData = {
       currency,
       value: price * qty,
-      content_name: productName,
+      content_name: "Item 1",
       content_category: category,
       content_ids: atcContentIds.length ? atcContentIds : (productId ? [productId] : []),
       content_type: "product",
@@ -992,6 +1003,21 @@ export const sendServerAddToCartEvent = async ({
   } catch (err) {
     console.warn("[Meta CAPI AddToCart] Request builder exception:", err.message);
   }
+};
+
+// Replaces any content_name in customData with generic Item 1..N labels
+const sanitizeCapiCustomData = (customData) => {
+  if (!customData || typeof customData !== "object") return customData;
+  const sanitized = { ...customData };
+  if ("content_name" in sanitized && sanitized.content_name) {
+    const count = Array.isArray(sanitized.contents) && sanitized.contents.length > 0
+      ? sanitized.contents.length
+      : Array.isArray(sanitized.content_ids) && sanitized.content_ids.length > 0
+        ? sanitized.content_ids.length
+        : 1;
+    sanitized.content_name = Array.from({ length: count }, (_, idx) => `Item ${idx + 1}`).join(", ");
+  }
+  return sanitized;
 };
 
 // Sends a server-side checkout funnel event to Meta Conversions API
@@ -1048,7 +1074,7 @@ const sendServerCheckoutFunnelEvent = async ({ eventName = 'InitiateCheckout', c
         ...(eventSourceUrl ? { event_source_url: eventSourceUrl } : {}),
         event_id: resolvedEventId,
         user_data: userData,
-        custom_data: customData,
+        custom_data: sanitizeCapiCustomData(customData),
       },
     ];
 
@@ -1125,15 +1151,16 @@ export const sendServerAddPaymentInfoEvent = async ({ customData, req = null, ev
       userData.country = [sha256('bd')];
     }
 
+    const resolvedEventId = eventId || `addpaymentinfo_${Date.now()}`;
     const eventData = [
       {
         event_name: 'AddPaymentInfo',
         event_time: Math.floor(Date.now() / 1000),
         action_source: 'website',
         ...(eventSourceUrl ? { event_source_url: eventSourceUrl } : {}),
-        ...(eventId ? { event_id: eventId } : {}),
+        event_id: resolvedEventId,
         user_data: userData,
-        custom_data: customData,
+        custom_data: sanitizeCapiCustomData(customData),
       },
     ];
 
@@ -1142,24 +1169,18 @@ export const sendServerAddPaymentInfoEvent = async ({ customData, req = null, ev
       ...(testEventCode ? { test_event_code: testEventCode } : {}),
     };
 
-    if (clientIp && await isIpExcluded(clientIp)) {
-      return;
-    }
-
-    fetch(`https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${accessToken}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          const errData = await response.json();
-          console.warn('[Meta CAPI AddPaymentInfo] Response error:', errData);
-        }
-      })
-      .catch((err) => {
-        console.warn('[Meta CAPI AddPaymentInfo] Network error:', err.message);
-      });
+    const site = resolveCapiSiteKey(metaConfig, req || eventSourceUrl, req);
+    dispatchCapiEvent({
+      eventName: 'AddPaymentInfo',
+      eventId: resolvedEventId,
+      orderNumber: '',
+      site,
+      pixelId,
+      accessToken,
+      requestBody: payload,
+    }).catch((err) => {
+      console.warn('[Meta CAPI AddPaymentInfo] Dispatch error:', err.message);
+    });
   } catch (err) {
     console.warn('[Meta CAPI AddPaymentInfo] Request builder exception:', err.message);
   }

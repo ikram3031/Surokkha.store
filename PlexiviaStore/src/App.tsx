@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useStore } from './store/useStore';
 import { Header } from './components/header/Header';
 import { Footer } from './components/footer/Footer';
@@ -19,6 +19,7 @@ import { trackPageView } from './utils/analytics';
 // Renders the root multi-tenant storefront application shell
 const App: React.FC = () => {
   const { activePage, fetchProducts, fetchCategories, syncRouteFromLocation } = useStore();
+  const isFirstMountRef = useRef(true);
 
   useEffect(() => {
     fetchProducts();
@@ -34,8 +35,12 @@ const App: React.FC = () => {
   }, [syncRouteFromLocation]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    trackPageView(activePage);
+    const isFirstMount = isFirstMountRef.current;
+    isFirstMountRef.current = false;
+    if (!isFirstMount) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    trackPageView(activePage, isFirstMount);
   }, [activePage]);
 
   return (
