@@ -1,9 +1,24 @@
 # AI Assistant Instructions & Project Guidelines
 
 ## 0. Project Overview — Multi-Site Fullstack Architecture (READ FIRST)
-- **Multi-Site Fullstack System**: This repository powers **multiple live storefronts** from a shared backend and a single multi-site Admin Dashboard (e.g., `Surokkha Shop` / `SH`, `Surokkha Store` / `ST`, `Plexivia Online` / `PX`, plus the shared `Items` / `IT` catalog).
-- **Per-Site Settings**: Each storefront has its own independent settings (domain, order prefix, branding, tracking/CAPI, SEO, delivery, etc.) managed via the Sites configuration.
-- **Separate or Shared Product Collections**: Storefronts do **not** all share a single `products` collection. A site's `catalogCollection` may be **separate** (e.g., `plexi_products` -> `/api/v1/plexi-products`) or **shared** (e.g., `products` -> `/api/v1/products`), alongside `items` (`/api/v1/items`).
+- **Multi-Site Fullstack System**: This repository powers **multiple live storefronts** from a shared backend and a single multi-site Admin Dashboard.
+- **Storefront, Container, Short Code & Collection Mapping (STRICT REFERENCE)**:
+  - **`Surokkha.shop`** (`surokkha.shop`):
+    - **Slug / Short Code**: `ssh` / `SH`
+    - **Frontend / Container**: `SurokkhaShop/` (`surokkha-frontend-live`)
+    - **Products Collection**: `products` (`/api/v1/products`)
+  - **`Surokkha.store`** (`surokkhastore.shop`):
+    - **Slug / Short Code**: `sst` / `SST`
+    - **Frontend / Container**: `PlexiviaStore/` (`plexivia-store-live` — multi-tenant SSR storefront container)
+    - **Products Collection**: `store_products` (`/api/v1/store-products`, alongside `items` `/api/v1/items`)
+  - **`Plexivia Online`** (`plexivia.online`):
+    - **Slug / Short Code**: `plx` / `PX`
+    - **Frontend / Container**: `PlexiviaStore/` (`plexivia-store-live` — multi-tenant SSR storefront container)
+    - **Products Collection**: `plexi_products` (`/api/v1/plexi-products`, alongside `items` `/api/v1/items`)
+  - **`Items` (Shared Catalog)**:
+    - **Short Code**: `IT`
+    - **Collection**: `items` (`/api/v1/items`)
+- **Per-Site Settings**: Each storefront has its own independent settings (domain, order prefix, branding, tracking/CAPI, SEO, delivery, etc.) managed via the Admin **Sites** configuration (`StorefrontModel`).
 - **Mandatory Site & Collection Awareness**: Whenever building or debugging any product, order, catalog, inventory, analytics, or settings feature in the dashboard or backend, **never hardcode `/api/v1/products` or assume a single site**. Always resolve the active site and its collection/endpoint dynamically (e.g., via `useProductCollections()` / `productCollections.js` on the dashboard, and `catalogCollection` / `siteKey` on the backend), and distinguish sites clearly in the UI.
 
 ---
