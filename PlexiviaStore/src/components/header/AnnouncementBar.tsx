@@ -47,6 +47,8 @@ export const AnnouncementBar: React.FC = () => {
   }
 
   const repeat = promoItems.length === 1 ? 4 : 2;
+  const totalChars = promoItems.reduce((sum, item) => sum + item.text.length, 0) * repeat;
+  const marqueeDurationSec = Math.max(45, Math.round(totalChars * 0.35));
 
   // Handles navigation for internal storefront routes or lets external links open normally
   const handlePromoClick = (e: React.MouseEvent, link: string) => {
@@ -62,7 +64,10 @@ export const AnnouncementBar: React.FC = () => {
 
   return (
     <div className="group w-full bg-[var(--color-plexivia-dark)] border-b border-[var(--color-plexivia-border)] text-[var(--color-plexivia-muted)] text-[11px] sm:text-xs py-2 overflow-hidden">
-      <div className="animate-marquee group-hover:[animation-play-state:paused] flex items-center whitespace-nowrap">
+      <div
+        className="animate-marquee group-hover:[animation-play-state:paused] flex items-center whitespace-nowrap"
+        style={{ animationDuration: `${marqueeDurationSec}s` }}
+      >
         {[0, 1].map((dupIndex) => (
           <div key={dupIndex} className="flex items-center gap-8 pr-8" aria-hidden={dupIndex === 1}>
             {Array.from({ length: repeat }).flatMap((_, repIdx) =>
