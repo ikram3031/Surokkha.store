@@ -405,35 +405,33 @@ const MessagesManager = () => {
     <div className="space-y-4 w-full min-w-0 max-w-full overflow-hidden">
       {/* Top Header Bar */}
       <PageHeader
-            icon={<Mail />}
-            title="Webmail & Inquiries"
-            actions={
-              <>
-                <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            onClick={() => setIsComposeOpen(true)}
-            className="h-8.5 text-xs gap-1.5 cursor-pointer font-semibold shadow-xs"
-          >
-            <Plus className="h-4 w-4" />
-            Compose
-          </Button>
+        icon={<Mail />}
+        title="Webmail & Inquiries"
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => syncMutation.mutate()}
+              disabled={syncMutation.isPending}
+              className="cursor-pointer gap-1.5"
+              title="Sync with IMAP Mail Server"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
+              {syncMutation.isPending ? 'Syncing...' : 'Sync Mailbox'}
+            </Button>
 
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => syncMutation.mutate()}
-            disabled={syncMutation.isPending}
-            className="h-8.5 text-xs gap-1.5 cursor-pointer bg-secondary/20 text-secondary-foreground border border-secondary/30 hover:bg-secondary/30"
-            title="Sync with IMAP Mail Server"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
-            {syncMutation.isPending ? 'Syncing...' : 'Sync Mailbox'}
-          </Button>
-        </div>
-              </>
-            }
-          />
+            <Button
+              size="lg"
+              onClick={() => setIsComposeOpen(true)}
+              className="cursor-pointer gap-1.5 font-semibold shadow-xs"
+            >
+              <Plus className="h-4 w-4" />
+              Compose
+            </Button>
+          </>
+        }
+      />
 
       {/* Main Webmail 3-Pane / Split-Pane Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 min-h-[640px] rounded-xl border border-border bg-card overflow-hidden shadow-xs w-full min-w-0 max-w-full">

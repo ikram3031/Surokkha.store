@@ -20,7 +20,8 @@ export const getAllCategories = async (req, res) => {
       CategoryModel.find({ isActive: { $ne: false } }).sort({ sortOrder: 1, name: 1 }).lean(),
       resolveStorefrontProductModel(req),
     ]);
-    const usedIds = await ProductCollectionModel.distinct("categories", { isActive: true });
+    const activeProducts = await ProductCollectionModel.find({ isActive: true }).select("categories").lean();
+    const usedIds = activeProducts.flatMap((p) => (Array.isArray(p.categories) ? p.categories : []));
     const filtered = req.query?.includeEmpty === "true"
       ? categories
       : filterNonEmptyCategories(categories, usedIds);

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="The Surokkha journal — calm, useful guidance for modern wellbeing and intimate care." />
+  <title>Surokkha journal | Wellbeing, explained</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=Marcellus&family=Jost:wght@400;500&family=Hind+Siliguri:wght@500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --page: #110d0f;
+      --surface: #1c1416;
+      --surface-raised: #261b1e;
+      --wine: #2a0e16;
+      --border: #3a2a2e;
+      --text: #fbf5ec;
+      --text-secondary: #d9cfd2;
+      --text-muted: #bdb2b5;
+      --primary: #e11d48;
+      --primary-hover: #be123c;
+      --on-primary: #ffffff;
+      --accent: #fb5072;
+      --outline: #fb7185;
+      --outline-text: #ffb3c1;
+      --gold: #e6c27a;
+      --gold-text: #f3d9a4;
+      --font-display: Marcellus, Georgia, serif;
+      --font-ui: Manrope, "Hind Siliguri", system-ui, sans-serif;
+      --font-product: Jost, "Hind Siliguri", system-ui, sans-serif;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-pill: 999px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--page); color: var(--text); font-family: var(--font-ui); }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+    .muted { color: var(--text-muted); }
+    .sr-only { height: 1px; margin: -1px; overflow: hidden; position: absolute; width: 1px; clip: rect(0, 0, 0, 0); }
+
+    .site-header { border-bottom: 1px solid var(--border); background: rgba(17, 13, 15, .92); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(18px); }
+    .nav { align-items: center; display: flex; gap: 28px; justify-content: space-between; min-height: 78px; }
+    .brand { align-items: center; display: inline-flex; gap: 12px; }
+    .brand img { height: 42px; width: auto; }
+    .brand span { color: var(--text-muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+    .nav-links { align-items: center; display: flex; gap: 25px; }
+    .nav-links a { color: var(--text-secondary); font-size: 14px; }
+    .nav-links a:hover { color: var(--text); }
+    .language-switch { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-secondary); font: 500 12px var(--font-ui); padding: 9px 12px; }
+    .language-switch:focus { border-color: var(--outline); outline: 2px solid rgba(251, 113, 133, .3); }
+    .nav-cta { border: 1px solid var(--gold); border-radius: var(--radius-pill); color: var(--gold-text); padding: 10px 16px; }
+
+    .hero { display: grid; gap: 56px; grid-template-columns: 1.05fr .95fr; min-height: 610px; padding: 92px 0 76px; align-items: center; }
+    h1, h2, h3 { font-family: var(--font-display); font-weight: 400; margin: 0; }
+    h1 { font-size: clamp(42px, 6vw, 72px); line-height: 1.03; max-width: 650px; }
+    h1 span { color: var(--accent); }
+    .hero-copy { color: var(--text-secondary); font-size: 17px; line-height: 1.8; margin: 25px 0 30px; max-width: 555px; }
+    .actions { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
+    .button { border: 1px solid transparent; border-radius: var(--radius-pill); display: inline-flex; font-size: 14px; font-weight: 600; padding: 13px 20px; transition: .2s ease; }
+    .button-primary { background: color-mix(in srgb, var(--primary) 20%, transparent); border-color: var(--primary); color: var(--primary); }
+    .button-primary:hover { background: color-mix(in srgb, var(--primary) 32%, transparent); color: var(--text); }
+    .button-secondary { background: color-mix(in srgb, var(--gold) 20%, transparent); border-color: var(--gold); color: var(--gold-text); }
+    .button-secondary:hover { background: color-mix(in srgb, var(--gold) 32%, transparent); }
+    .hero-note { color: var(--text-muted); font-size: 13px; margin-top: 26px; }
+    .hero-note strong { color: var(--outline-text); font-weight: 500; }
+    .hero-card { background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-lg); min-height: 450px; overflow: hidden; position: relative; }
+    .hero-card::before { background: radial-gradient(circle at 70% 25%, rgba(251, 80, 114, .24), transparent 33%), linear-gradient(145deg, rgba(225, 29, 72, .24), transparent 55%); content: ""; inset: 0; position: absolute; }
+    .hero-art { align-items: flex-end; display: flex; inset: 0; justify-content: center; padding: 35px; position: absolute; }
+    .hero-art img { filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .38)); max-height: 75%; object-fit: contain; opacity: .96; width: 68%; }
+    .hero-label { background: rgba(17, 13, 15, .78); border: 1px solid var(--border); border-radius: var(--radius-md); bottom: 22px; left: 22px; padding: 14px 16px; position: absolute; right: 22px; }
+    .hero-label b { display: block; font-family: var(--font-display); font-size: 20px; font-weight: 400; margin-top: 4px; }
+
+    .trust-strip { border-bottom: 1px solid var(--border); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); }
+    .trust-item { color: var(--text-secondary); font-size: 13px; padding: 20px 18px; text-align: center; }
+    .trust-item + .trust-item { border-left: 1px solid var(--border); }
+    .trust-item strong { color: var(--text); display: block; font-family: var(--font-display); font-size: 18px; font-weight: 400; margin-bottom: 4px; }
+
+    .section { padding: 96px 0; }
+    .section-head { align-items: end; display: flex; justify-content: space-between; margin-bottom: 32px; }
+    h2 { font-size: clamp(30px, 4vw, 42px); line-height: 1.12; }
+    .section-intro { color: var(--text-secondary); line-height: 1.7; margin: 12px 0 0; max-width: 560px; }
+    .text-link { color: var(--gold-text); font-size: 14px; white-space: nowrap; }
+    .text-link:hover { color: var(--text); }
+    .featured { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); display: grid; grid-template-columns: .9fr 1.1fr; overflow: hidden; }
+    .featured-media { background: linear-gradient(145deg, var(--wine), var(--surface-raised)); min-height: 370px; padding: 30px; position: relative; }
+    .featured-media::after { border: 1px solid rgba(251, 113, 133, .35); border-radius: 50%; content: ""; height: 260px; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); width: 260px; }
+    .featured-media img { margin: 50px auto 0; position: relative; width: min(230px, 70%); z-index: 1; }
+    .featured-body { padding: 46px; }
+    .featured-body h3 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin: 13px 0 15px; }
+    .featured-body p { color: var(--text-secondary); line-height: 1.8; max-width: 530px; }
+    .meta { color: var(--text-muted); font-size: 12px; letter-spacing: .03em; }
+
+    .category-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .category { border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-secondary); font-size: 13px; padding: 10px 16px; white-space: nowrap; }
+    .category.active, .category:hover { background: var(--rose-tonal-bg, #3a1520); border-color: var(--outline); color: var(--outline-text); }
+    .article-grid { display: grid; gap: 24px; grid-template-columns: repeat(3, 1fr); margin-top: 28px; }
+    .article-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; transition: transform .2s ease, border-color .2s ease; }
+    .article-card:hover { border-color: var(--outline); transform: translateY(-3px); }
+    .article-image { align-items: center; background: var(--surface-raised); display: flex; height: 190px; justify-content: center; overflow: hidden; position: relative; }
+    .article-image::before { background: linear-gradient(135deg, rgba(225, 29, 72, .28), transparent 60%); content: ""; inset: 0; position: absolute; }
+    .article-image img { max-height: 125px; object-fit: contain; position: relative; width: 44%; }
+    .article-body { padding: 20px; }
+    .article-body h3 { font-size: 22px; line-height: 1.25; margin: 9px 0 10px; }
+    .article-body p { color: var(--text-secondary); font-size: 14px; line-height: 1.65; margin: 0 0 18px; }
+    .read-link { color: var(--gold-text); font-size: 13px; font-weight: 600; }
+
+    .newsletter { background: var(--wine); border: 1px solid var(--border); border-radius: var(--radius-lg); display: grid; gap: 30px; grid-template-columns: 1fr auto; padding: 42px 46px; }
+    .newsletter h2 { margin-bottom: 10px; }
+    .newsletter p { color: var(--text-secondary); line-height: 1.7; margin: 0; max-width: 580px; }
+    .newsletter form { align-items: center; display: flex; gap: 10px; }
+    .newsletter input { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text); font: inherit; min-width: 230px; padding: 13px 16px; }
+    .newsletter input:focus { border-color: var(--outline); outline: 2px solid rgba(251, 113, 133, .3); }
+
+    footer { border-top: 1px solid var(--border); padding: 30px 0 38px; }
+    .footer-row { align-items: center; display: flex; justify-content: space-between; }
+    .footer-row p { color: var(--text-muted); font-size: 12px; margin: 0; }
+    .footer-links { display: flex; gap: 18px; }
+    .footer-links a { color: var(--text-secondary); font-size: 13px; }
+
+    @media (max-width: 820px) {
+      .nav-links a:not(.nav-cta) { display: none; }
+      .hero, .featured, .newsletter { grid-template-columns: 1fr; }
+      .hero { gap: 35px; padding: 66px 0; }
+      .hero-card { min-height: 350px; }
+      .featured-media { min-height: 280px; }
+      .featured-body { padding: 30px; }
+      .article-grid { grid-template-columns: 1fr 1fr; }
+      .newsletter form { align-items: stretch; flex-direction: column; }
+      .newsletter input { min-width: 0; width: 100%; }
+    }
+
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 24px, 1180px); }
+      .brand span { display: none; }
+      .trust-strip { grid-template-columns: 1fr; }
+      .trust-item { text-align: left; }
+      .trust-item + .trust-item { border-left: 0; border-top: 1px solid var(--border); }
+      .section { padding: 68px 0; }
+      .section-head { align-items: start; flex-direction: column; gap: 14px; }
+      .article-grid { grid-template-columns: 1fr; }
+      .newsletter { padding: 30px 24px; }
+      .footer-row { align-items: start; flex-direction: column; gap: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell nav">
+      <a class="brand" href="#top" aria-label="Surokkha journal home">
+        <img src="../PlexiviaStore/public/assets/surokkha_logo_dark.png" alt="Surokkha" />
+        <span>The journal</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#latest">Latest</a>
+        <a href="#guides">Guides</a>
+        <a href="#about">About</a>
+        <label class="sr-only" for="language-switch">Language</label>
+        <select class="language-switch" id="language-switch" aria-label="Language">
+          <option value="en">English</option>
+          <option value="bn">বাংলা</option>
+        </select>
+        <a class="nav-cta" href="#newsletter">Get updates</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="shell hero">
+      <div>
+        <div class="eyebrow">The Surokkha journal</div>
+        <h1>Wellbeing, <span>explained</span> with care.</h1>
+        <p class="hero-copy">Practical, private and reassuring guidance for the questions people do not always ask out loud.</p>
+        <div class="actions">
+          <a class="button button-primary" href="#latest">Read the latest</a>
+          <a class="button button-secondary" href="#guides">Explore guides</a>
+        </div>
+        <p class="hero-note"><strong>✓ Calm, evidence-led reading</strong> · No judgement, no noise</p>
+      </div>
+      <div class="hero-card" aria-label="Featured journal artwork">
+        <div class="hero-art"><img src="../PlexiviaStore/public/assets/surokkha_logo_dark.png" alt="Surokkha mark" /></div>
+        <div class="hero-label"><span class="eyebrow">Featured this week</span><b>Small steps. Better conversations.</b></div>
+      </div>
+    </section>
+
+    <section class="shell trust-strip" aria-label="Surokkha promises">
+      <div class="trust-item"><strong>Private by design</strong>Respectful guidance for personal questions.</div>
+      <div class="trust-item"><strong>Useful, not overwhelming</strong>Clear answers in a few considered minutes.</div>
+      <div class="trust-item"><strong>Made for real life</strong>Practical context you can actually use.</div>
+    </section>
+
+    <section class="shell section" id="latest">
+      <div class="section-head"><div><div class="eyebrow">Read first</div><h2>Featured from the journal</h2><p class="section-intro">A thoughtful starting point for making more informed, comfortable decisions.</p></div><a class="text-link" href="#guides">View all articles →</a></div>
+      <article class="featured">
+        <div class="featured-media"><img src="../PlexiviaStore/public/assets/surokkha_logo_dark.png" alt="Surokkha journal illustration" /></div>
+        <div class="featured-body"><div class="meta">GUIDE · 6 MIN READ · 12 DEC 2026</div><h3>How to make space for better wellbeing conversations</h3><p>Good care begins with a question asked without pressure. Here is a simple, private framework for starting conversations with clarity and respect.</p><a class="button button-secondary" href="#">Read the article</a></div>
+      </article>
+    </section>
+
+    <section class="shell section" id="guides">
+      <div class="section-head"><div><div class="eyebrow">Browse by topic</div><h2>Find what you need</h2></div></div>
+      <div class="category-row" aria-label="Article categories"><a class="category active" href="#">All stories</a><a class="category" href="#">Wellbeing</a><a class="category" href="#">Relationships</a><a class="category" href="#">Everyday care</a><a class="category" href="#">Guides</a></div>
+      <div class="article-grid">
+        <article class="article-card"><div class="article-image"><img src="../PlexiviaStore/public/assets/surokkha_logo_dark.png" alt="" /></div><div class="article-body"><div class="meta">WELLBEING · 5 MIN READ</div><h3>What privacy-first care should feel like</h3><p>A calm look at the small choices that make personal care feel more comfortable.</p><a class="read-link" href="#">Read story →</a></div></article>
+        <article class="article-card"><div class="article-image"><img src="../PlexiviaStore/public/assets/surokkha_logo_dark.png" alt="" /></div><div class="article-body"><div class="meta">GUIDE · 4 MIN READ</div><h3>A simple guide to reading product labels</h3><p>The useful details to notice, without getting lost in unnecessary jargon.</p><a class="read-link" href="#">Read story →</a></div></article>
+        <article class="article-card"><div class="article-image"><img src="../PlexiviaStore/public/assets/surokkha_logo_dark.png" alt="" /></div><div class="article-body"><div class="meta">RELATIONSHIPS · 7 MIN READ</div><h3>Questions that make conversations easier</h3><p>Thoughtful prompts for honest, respectful conversations with someone you trust.</p><a class="read-link" href="#">Read story →</a></div></article>
+      </div>
+    </section>
+
+    <section class="shell section" id="newsletter">
+      <div class="newsletter"><div><div class="eyebrow">A quieter inbox</div><h2>Useful notes, occasionally.</h2><p>Get new guides and considered advice from Surokkha. No spam, no pressure—just something useful when it is ready.</p></div><form><label class="sr-only" for="email">Email address</label><input id="email" type="email" placeholder="Your email address" /><button class="button button-primary" type="submit">Subscribe</button></form></div>
+    </section>
+  </main>
+
+  <footer id="about"><div class="shell footer-row"><p>© 2026 Surokkha. Care, with clarity.</p><div class="footer-links"><a href="#">Privacy</a><a href="#">Contact</a><a href="#top">Back to top ↑</a></div></div></footer>
+  <script>
+    document.getElementById('language-switch').addEventListener('change', (event) => {
+      document.documentElement.lang = event.target.value;
+    });
+  </script>
+</body>
+</html>

@@ -11,9 +11,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Bell, ShoppingBag, ShoppingCart, Mail, CheckCheck, Clock, ArrowRight, DatabaseBackup, LifeBuoy, Rocket, UserPlus } from 'lucide-react';
+import { Bell, BellOff, BellRing, ShoppingBag, ShoppingCart, Mail, CheckCheck, Clock, ArrowRight, DatabaseBackup, LifeBuoy, Rocket, UserPlus, Smartphone, Loader2, Send } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useWebPush } from '@/hooks/use-web-push';
 
 // Renders the real-time notification bell and dropdown list
 export const NotificationBell = () => {
@@ -22,6 +23,53 @@ export const NotificationBell = () => {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [isMarkingRead, setIsMarkingRead] = useState(false);
+  const {
+    isSupported,
+    isIosNonStandalone,
+    permission,
+    configured,
+    isSubscribed,
+    isLoading: isPushLoading,
+    isBusy: isPushBusy,
+    error: pushError,
+    subscribe,
+    unsubscribe,
+    sendTest,
+  } = useWebPush();
+
+  // Enables mobile push alerts on this device from the bell menu
+  const handleEnablePush = async (e) => {
+    e?.stopPropagation();
+    const ok = await subscribe();
+    if (ok) toast.success('Mobile push alerts enabled on this device');
+  };
+
+  // Disables mobile push alerts on this device from the bell menu
+  const handleDisablePush = async (e) => {
+    e?.stopPropagation();
+    const ok = await unsubscribe();
+    if (ok) toast.success('Push alerts disabled on this device');
+  };
+
+  // Sends a test push notification from the bell menu
+  const handleTestPush = async (e) => {
+    e?.stopPropagation();
+    const ok = await sendTest();
+    if (ok) toast.success('Test push notification sent');
+  };
+
+  // Resolves short status text for mobile push alerts inside the bell menu
+  const getPushStatusLabel = () => {
+    if (isPushLoading) return 'Checking status...';
+    if (isIosNonStandalone) return 'Add to Home Screen on iOS to enable';
+    if (!isSupported) return 'Not supported in this browser';
+    if (!configured) return 'Server VAPID not configured';
+    if (permission === 'denied') return 'Blocked in browser settings';
+    if (isSubscribed) return 'Active on this device';
+    return 'Not enabled';
+  };
+
+  const canSubscribePush = !isPushLoading && isSupported && !isIosNonStandalone && configured && permission !== 'denied';
 
   // Real-time WebSocket connection for live notification alerts
   useEffect(() => {
@@ -172,12 +220,12 @@ export const NotificationBell = () => {
       <DropdownMenuTrigger
         render={
           <Button
-            variant="outline"
+            variant="default"
             size="icon"
-            className="relative cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/80 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90 transition-colors"
+            className="relative h-8 w-8 cursor-pointer transition-colors"
             title="Notifications"
           >
-            <Bell className="h-4 w-4" />
+            {isSubscribed ? <BellRing className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
             {unreadCount > 0 && (
               <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground shadow-xs animate-in zoom-in">
                 {unreadCount > 99 ? '99+' : unreadCount}
@@ -189,6 +237,42 @@ export const NotificationBell = () => {
       />
 
       <DropdownMenuContent align="end" className="w-80 md:w-96 p-0 shadow-lg border border-border">
+        <div className="border-b bg-muted/30 px-3.5 py-2.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Smartphone className="h-4 w-4 shrink-0 text-primary" />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-foreground leading-tight">Mobile Push Alerts</p>
+                <p className="truncate text-[11px] text-muted-foreground">{getPushStatusLabel()}</p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {isSubscribed ? (
+                <>
+                  <Button type="button" variant="secondary" size="xs" disabled={isPushBusy} onClick={handleTestPush} className="cursor-pointer gap-1">
+                    {isPushBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+                    Test
+                  </Button>
+                  <Button type="button" variant="destructive" size="xs" disabled={isPushBusy} onClick={handleDisablePush} className="cursor-pointer gap-1">
+                    <BellOff className="h-3 w-3" />
+                    Disable
+                  </Button>
+                </>
+              ) : (
+                <Button type="button" variant="default" size="xs" disabled={!canSubscribePush || isPushBusy} onClick={handleEnablePush} className="cursor-pointer gap-1">
+                  {isPushBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <BellRing className="h-3 w-3" />}
+                  Enable
+                </Button>
+              )}
+            </div>
+          </div>
+          {pushError && (
+            <div className="rounded border border-destructive/40 bg-destructive/10 px-2 py-1 text-[11px] text-destructive">
+              {pushError}
+            </div>
+          )}
+        </div>
+
         {/* Header */}
         <div className="flex items-center justify-between p-3.5 border-b bg-muted/20">
           <div className="flex items-center gap-2">

@@ -36,7 +36,8 @@ const DashboardPage = () => {
   return (
     <div className="flex-1 space-y-4 sm:space-y-6">
       <PageHeader
-        title={t('nav.overview', 'Dashboard')}
+        back={false}
+        title={t('nav.overview', 'Overview')}
         actions={
           <>
             <DashboardRangePicker value={filter} onChange={setFilter} />

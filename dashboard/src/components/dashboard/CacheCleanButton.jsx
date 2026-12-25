@@ -68,24 +68,22 @@ export const CacheCleanButton = () => {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="secondary"
       size="sm"
       onClick={handleCleanCache}
       disabled={isPurging}
       className={`h-8 gap-1.5 px-2.5 text-xs font-mono font-medium transition-all duration-200 ${
-        isSuccess
-          ? 'border-emerald-500/50! text-emerald-400! bg-emerald-500/15!'
-          : 'border-[#713F12]! bg-[#27210F]! text-[#FACC15]! hover:bg-[#3a2f12]!'
+        isSuccess ? 'border-emerald-500/50! text-emerald-400! bg-emerald-500/15!' : ''
       }`}
       title={t('nav.clean_cache', 'Clean Cache')}
       aria-label="Clean cache"
     >
       {isPurging ? (
-        <RotateCw className="h-3.5 w-3.5 animate-spin text-primary" />
+        <RotateCw className="h-3.5 w-3.5 animate-spin" />
       ) : isSuccess ? (
         <Check className="h-3.5 w-3.5 text-emerald-500" />
       ) : (
-        <Sparkles className="h-3.5 w-3.5 text-[#FACC15] hover:scale-110 transition-transform" />
+        <Sparkles className="h-3.5 w-3.5 hover:scale-110 transition-transform" />
       )}
       <span className="hidden sm:inline">
         {isPurging ? t('common.loading', 'Cleaning...') : isSuccess ? t('common.saved', 'Cleaned') : t('nav.clean_cache', 'Clean Cache')}
