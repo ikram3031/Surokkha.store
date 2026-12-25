@@ -66,11 +66,11 @@ build-shop:
 shop: build-shop
 
 build-bg:
-	@echo "🐳 Building & starting Backend APIs (storefront + dashboard)..."
+	@echo "🐳 Building & starting Backend APIs (shop + store + plexi + dashboard)..."
 	@$(MAKE) sync-config
-	$(COMPOSE) up -d --build --no-deps backend-storefront backend-dashboard
+	$(COMPOSE) up -d --build --no-deps shop-backend store-backend plexi-backend backend-dashboard
 	@docker image prune -f >/dev/null 2>&1 || true
-	@echo "✓ Backend APIs running on 127.0.0.1:$${STOREFRONT_BACKEND_PORT:-5094} & $${DASHBOARD_BACKEND_PORT:-5096}"
+	@echo "✓ Backend APIs running on 127.0.0.1:$${SHOP_BACKEND_PORT:-5094}, $${STORE_BACKEND_PORT:-5093}, $${PLEXI_BACKEND_PORT:-5092} & $${DASHBOARD_BACKEND_PORT:-5096}"
 
 build-backend: build-bg
 
@@ -88,7 +88,7 @@ build-frontend: build-shop build-store
 
 restart-backend:
 	@echo "🔄 Restarting Backend Docker containers..."
-	$(COMPOSE) restart backend-storefront backend-dashboard
+	$(COMPOSE) restart shop-backend store-backend plexi-backend backend-dashboard
 	@echo "✓ Backend containers restarted"
 
 status:
