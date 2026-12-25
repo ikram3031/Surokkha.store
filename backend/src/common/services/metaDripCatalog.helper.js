@@ -46,7 +46,9 @@ const resolveStorefrontCatalogConfig = async (siteKeyOrDomain = "") => {
   const domain = String(sf?.domain || fallbackDomain).trim();
   const catalogCollection = String(sf?.catalogCollection || fallbackCollection).trim();
   const baseUrl = `https://${domain}`;
-  const feedUrl = `https://api.${domain}/api/v1/products/feed/meta-catalog-store.csv?collection=${encodeURIComponent(catalogCollection)}&domain=${encodeURIComponent(domain)}`;
+  const feedUrl = domain === "surokkhastore.shop"
+    ? `${baseUrl}/meta-catalog.csv`
+    : `https://api.${domain}/api/v1/products/feed/meta-catalog-store.csv?collection=${encodeURIComponent(catalogCollection)}&domain=${encodeURIComponent(domain)}`;
   return { baseUrl, feedUrl, catalogCollection, domain, slug: sf?.slug || "" };
 };
 
@@ -123,7 +125,7 @@ const loadStoreCatalogFromDb = async (siteKeyOrDomain = "", resolvedCfg = null) 
   const db = mongoose.connection.db;
   const cfg = resolvedCfg || await resolveStorefrontCatalogConfig(siteKeyOrDomain);
   const docs = await db.collection(cfg.catalogCollection)
-    .find({ active: { $ne: false } })
+    .find({ isActive: true, excludeFromMetaCatalog: { $ne: true } })
     .project({ did: 1, slug: 1, name: 1, price: 1, offerPrice: 1, sku: 1 })
     .sort({ name: 1 })
     .toArray()
