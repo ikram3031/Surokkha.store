@@ -253,19 +253,18 @@ const MarketingCampaignsPage = () => {
     });
   };
 
+  const poolItems = Array.isArray(poolQuery.data) ? poolQuery.data : poolQuery.data?.items || [];
+
   // Selects the first N loaded recipients (optionally only those never messaged)
   const selectFirstN = (onlyNeverMessaged = false) => {
-    const rows = poolQuery.data?.items || [];
     const count = Math.max(1, Number(rangeLimit) || 50);
-    const filtered = onlyNeverMessaged ? rows.filter((r) => !r.marketingSentAt) : rows;
+    const filtered = onlyNeverMessaged ? poolItems.filter((r) => !r.marketingSentAt) : poolItems;
     setSelectedMap((prev) => {
       const next = new Map(prev);
       filtered.slice(0, count).forEach((r) => next.set(r.key, r));
       return next;
     });
   };
-
-  const poolItems = poolQuery.data?.items || [];
   const detailCampaign = detailQuery.data?.campaign || null;
   const detailRecipients = detailQuery.data?.recipients || [];
   const detailPagination = detailQuery.data?.pagination || { page: 1, totalPages: 1, total: 0 };
@@ -273,29 +272,22 @@ const MarketingCampaignsPage = () => {
   if (mode === 'editor') {
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button type="button" size="sm" variant="destructive" onClick={() => setMode('list')}>
-              <ArrowLeft className="mr-1.5 h-4 w-4" />
-              Back
+        <PageHeader
+          back={() => setMode('list')}
+          title={editingId ? 'Edit Campaign & Add Recipients' : 'New Marketing Campaign'}
+          description="Each user in a campaign receives the message only once, even if paused, edited, or resumed with a new WhatsApp number."
+          actions={
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => saveMutation.mutate()}
+              disabled={saveMutation.isPending || !form.name.trim() || !form.messageTemplate.trim() || (!editingId && selectedMap.size === 0)}
+            >
+              <Send className="mr-1.5 h-3.5 w-3.5" />
+              {saveMutation.isPending ? 'Saving...' : editingId ? `Save & Append (${selectedMap.size})` : `Create Campaign (${selectedMap.size})`}
             </Button>
-            <div>
-              <h1 className="text-lg font-semibold">{editingId ? 'Edit Campaign & Add Recipients' : 'New Marketing Campaign'}</h1>
-              <p className="text-xs text-muted-foreground">
-                Each user in a campaign receives the message only once, even if paused, edited, or resumed with a new WhatsApp number.
-              </p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => saveMutation.mutate()}
-            disabled={saveMutation.isPending || !form.name.trim() || !form.messageTemplate.trim() || (!editingId && selectedMap.size === 0)}
-          >
-            <Send className="mr-1.5 h-3.5 w-3.5" />
-            {saveMutation.isPending ? 'Saving...' : editingId ? `Save & Append (${selectedMap.size})` : `Create Campaign (${selectedMap.size})`}
-          </Button>
-        </div>
+          }
+        />
 
         <Card>
           <CardHeader className="pb-3">
@@ -490,45 +482,38 @@ const MarketingCampaignsPage = () => {
   if (mode === 'detail' && detailCampaign) {
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button type="button" size="sm" variant="destructive" onClick={() => setMode('list')}>
-              <ArrowLeft className="mr-1.5 h-4 w-4" />
-              Back
-            </Button>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-semibold">{detailCampaign.name}</h1>
-                <Badge variant="outline" className={`uppercase text-[10px] ${campaignBadgeClass(detailCampaign.status)}`}>
-                  {detailCampaign.status}
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Sent {detailCampaign.sentCount} / {detailCampaign.totalRecipients} · Pending {detailCampaign.pendingCount} · Failed {detailCampaign.failedCount}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {detailCampaign.status !== 'running' && detailCampaign.pendingCount > 0 && (
-              <Button size="sm" onClick={() => actionMutation.mutate({ id: detailCampaign.id, action: 'start' })}>
-                <Play className="mr-1.5 h-3.5 w-3.5" />
-                {detailCampaign.sentCount > 0 ? 'Resume' : 'Start'}
-              </Button>
-            )}
-            {detailCampaign.status === 'running' && (
-              <Button size="sm" variant="destructive" onClick={() => actionMutation.mutate({ id: detailCampaign.id, action: 'pause' })}>
-                <Pause className="mr-1.5 h-3.5 w-3.5" />
-                Pause
-              </Button>
-            )}
-            {detailCampaign.failedCount > 0 && (
-              <Button size="sm" variant="outline" onClick={() => actionMutation.mutate({ id: detailCampaign.id, action: 'retry-failed' })}>
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                Retry Failed ({detailCampaign.failedCount})
-              </Button>
-            )}
-          </div>
-        </div>
+        <PageHeader
+          back={() => setMode('list')}
+          title={detailCampaign.name}
+          badge={
+            <Badge variant="outline" className={`uppercase text-[10px] ${campaignBadgeClass(detailCampaign.status)}`}>
+              {detailCampaign.status}
+            </Badge>
+          }
+          description={`Sent ${detailCampaign.sentCount} / ${detailCampaign.totalRecipients} · Pending ${detailCampaign.pendingCount} · Failed ${detailCampaign.failedCount}`}
+          actions={
+            <>
+              {detailCampaign.status !== 'running' && detailCampaign.pendingCount > 0 && (
+                <Button size="sm" onClick={() => actionMutation.mutate({ id: detailCampaign.id, action: 'start' })}>
+                  <Play className="mr-1.5 h-3.5 w-3.5" />
+                  {detailCampaign.sentCount > 0 ? 'Resume' : 'Start'}
+                </Button>
+              )}
+              {detailCampaign.status === 'running' && (
+                <Button size="sm" variant="destructive" onClick={() => actionMutation.mutate({ id: detailCampaign.id, action: 'pause' })}>
+                  <Pause className="mr-1.5 h-3.5 w-3.5" />
+                  Pause
+                </Button>
+              )}
+              {detailCampaign.failedCount > 0 && (
+                <Button size="sm" variant="outline" onClick={() => actionMutation.mutate({ id: detailCampaign.id, action: 'retry-failed' })}>
+                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                  Retry Failed ({detailCampaign.failedCount})
+                </Button>
+              )}
+            </>
+          }
+        />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Card className="border-emerald-500/20 bg-emerald-500/[0.04]">
@@ -638,25 +623,26 @@ const MarketingCampaignsPage = () => {
     <div className="space-y-5">
       <PageHeader
         title="Marketing Campaigns"
-        description="Create, monitor and manage WhatsApp campaigns from one place."
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        badge={
           <Badge variant="outline" className={waInfo.status === 'connected' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400' : 'border-rose-500/40 bg-rose-500/10 text-rose-400'}>
             <Smartphone className="mr-1.5 h-3.5 w-3.5" />
             {waInfo.status === 'connected' ? `Active Sender: ${waInfo.connectedPhone || 'Connected'}` : 'WhatsApp Disconnected'}
           </Badge>
-          <Button type="button" size="sm" variant="outline" onClick={() => campaignsQuery.refetch()}>
-            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-            Refresh
-          </Button>
-        </div>
-        <Button type="button" size="sm" onClick={openNewCampaign}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          New Campaign
-        </Button>
-      </div>
+        }
+        description="Create, monitor and manage WhatsApp campaigns from one place."
+        actions={
+          <>
+            <Button type="button" size="sm" variant="outline" onClick={() => campaignsQuery.refetch()}>
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+              Refresh
+            </Button>
+            <Button type="button" size="sm" onClick={openNewCampaign}>
+              <Plus className="mr-1.5 h-4 w-4" />
+              New Campaign
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
