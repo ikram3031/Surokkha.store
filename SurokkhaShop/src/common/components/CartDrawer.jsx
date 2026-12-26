@@ -69,15 +69,46 @@ export default function CartDrawer() {
   const totals = getCartTotals();
   const effectiveCoupon = totals.appliedCoupon || appliedCoupon;
   const cartKeys = Object.keys(cart).filter((k) => cart[k] > 0);
-  const hasComboInCart = cartKeys.some(
-    (k) => k.includes('combo') || k.includes('smart')
-  );
-  
-  const comboProd = getFeaturedCombo(products) || products['mo-smart-pack-18-pcs'] || products['mo-combo-pack'];
+  const cartBaseSlugs = new Set(cartKeys.map((k) => k.split(':::')[0]));
+
+  // Finds the active in-stock product (not already in cart) with the highest percentage discount
+  const { bestKey: comboProdKey, bestProd: comboProd } = (() => {
+    let bestKey = null;
+    let bestProd = null;
+    let bestPct = 0;
+    let bestSavings = 0;
+
+    Object.entries(products || {}).forEach(([key, p]) => {
+      if (!p || p.isActive === false || p.status === 'inactive') return;
+      const outOfStock = Boolean(p.isOutOfStock || p.stockStatus === 'outofstock' || p.stockStatus === 'out_of_stock' || p.stockAmount === 0);
+      if (outOfStock) return;
+      const slug = p.slug || key;
+      if (cartBaseSlugs.has(key) || cartBaseSlugs.has(slug)) return;
+
+      const reg = Number(p.regularPrice > 0 ? p.regularPrice : (p.price || 0));
+      const offer = Number(p.offerPrice > 0 ? p.offerPrice : (p.price || reg));
+      if (reg <= 0 || offer <= 0 || reg <= offer) return;
+
+      const savings = reg - offer;
+      const pct = (savings / reg) * 100;
+      if (pct > bestPct || (pct === bestPct && savings > bestSavings)) {
+        bestPct = pct;
+        bestSavings = savings;
+        bestKey = key;
+        bestProd = p;
+      }
+    });
+
+    if (!bestProd) {
+      const fallback = getFeaturedCombo(products) || products['mo-smart-pack-18-pcs'] || products['mo-combo-pack'];
+      return { bestKey: fallback?.slug || fallback?.id || null, bestProd: fallback || null };
+    }
+    return { bestKey, bestProd };
+  })();
 
   const isComboInStock = Boolean(comboProd && !comboProd.isOutOfStock && comboProd.stockStatus !== 'outofstock' && comboProd.stockStatus !== 'out_of_stock' && comboProd.stockAmount !== 0);
-  const comboOfferPrice = Number(comboProd?.offerPrice || comboProd?.price || 0);
-  const comboRegularPrice = Number(comboProd?.regularPrice || comboOfferPrice);
+  const comboOfferPrice = Number(comboProd?.offerPrice > 0 ? comboProd.offerPrice : (comboProd?.price || 0));
+  const comboRegularPrice = Number(comboProd?.regularPrice > 0 ? comboProd.regularPrice : comboOfferPrice);
   const comboSavings = comboRegularPrice > comboOfferPrice ? comboRegularPrice - comboOfferPrice : 0;
   const comboName = isBn
     ? (comboProd?.name_bn || comboProd?.name || 'কম্বো প্যাক')
@@ -236,7 +267,7 @@ export default function CartDrawer() {
                   <button
                     type="button"
                     onClick={() => {
-                      addComboToCart(comboProd?.slug || comboProd?.id);
+                      addComboToCart(comboProdKey || comboProd?.slug || comboProd?.id);
                     }}
                     className="w-full bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300/80 text-xs sm:text-sm font-bold py-3 px-4 rounded-2xl transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
@@ -382,8 +413,8 @@ export default function CartDrawer() {
                   <TrialPackOfferCard compact />
                 )}
 
-                {/* Optional Combo Nudge if combo is not in cart and in stock */}
-                {!hasComboInCart && isComboInStock && (
+                {/* Optional Mega Saver Nudge for highest percentage discount product */}
+                {isComboInStock && comboSavings > 0 && (
                   <div className="bg-amber-50/95 border border-amber-300/80 rounded-2xl p-3 space-y-2 text-left">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold bg-[#9F1239] text-white px-2.5 py-0.5 rounded-md uppercase">
@@ -402,7 +433,7 @@ export default function CartDrawer() {
                     </p>
                     <button
                       type="button"
-                      onClick={() => addComboToCart(comboProd?.slug || comboProd?.id)}
+                      onClick={() => addComboToCart(comboProdKey || comboProd?.slug || comboProd?.id)}
                       className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold py-2 px-3 rounded-xl transition cursor-pointer shadow-xs active:scale-98"
                     >
                       {isBn ? 'যোগ করুন' : 'Add'}
