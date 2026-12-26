@@ -8,6 +8,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import {
@@ -378,32 +385,45 @@ export const CapiEventsTableCard = ({
     setPage(1);
   };
 
-  const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring';
-
   const filterBar = (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div className="flex flex-col gap-1">
         <label className="text-xs font-medium text-muted-foreground">Status</label>
-        <select value={status} onChange={(e) => pick(setStatus)(e.target.value)} className={selectCls}>
-          {STATUSES.map((s) => (
-            <option key={s.id} value={s.id}>{s.label}</option>
-          ))}
-        </select>
+        <Select value={status} onValueChange={(v) => v && pick(setStatus)(v)}>
+          <SelectTrigger className="h-9 w-full text-sm cursor-pointer">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUSES.map((s) => (
+              <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <div className="flex flex-col gap-1">
         <label className="text-xs font-medium text-muted-foreground">Site</label>
-        <select value={site} onChange={(e) => pick(setSite)(e.target.value)} className={selectCls}>
-          {siteOptions.map((s) => (
-            <option key={s.id} value={s.id}>{s.label}</option>
-          ))}
-        </select>
+        <Select value={site} onValueChange={(v) => v && pick(setSite)(v)}>
+          <SelectTrigger className="h-9 w-full text-sm cursor-pointer">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {siteOptions.map((s) => (
+              <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <div className="flex flex-col gap-1">
         <label className="text-xs font-medium text-muted-foreground">Event</label>
-        <select value={eventName} onChange={(e) => pick(setEventName)(e.target.value)} className={selectCls}>
-          <option value="all">All events</option>
-          {eventNames.map((name) => <option key={name} value={name}>{name}</option>)}
-        </select>
+        <Select value={eventName} onValueChange={(v) => v && pick(setEventName)(v)}>
+          <SelectTrigger className="h-9 w-full text-sm cursor-pointer">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All events</SelectItem>
+            {eventNames.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
       <form onSubmit={applySearch} className="flex flex-col gap-1">
         <label className="text-xs font-medium text-muted-foreground">Order</label>
@@ -480,20 +500,24 @@ export const CapiEventsTableCard = ({
             Showing <strong className="text-foreground">{startRow}–{endRow}</strong> of <strong className="text-foreground">{total}</strong> events
           </span>
           <div className="flex items-center gap-1.5">
-            <label htmlFor="capi-page-size" className="text-xs text-muted-foreground">Per page</label>
-            <select
-              id="capi-page-size"
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
+            <span className="text-xs text-muted-foreground">Per page</span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={(v) => {
+                if (!v) return;
+                setPageSize(Number(v));
                 setPage(1);
               }}
-              className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
             >
-              {PAGE_SIZE_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>{opt}</option>
-              ))}
-            </select>
+              <SelectTrigger id="capi-page-size" size="sm" className="w-[70px] text-xs cursor-pointer">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_SIZE_OPTIONS.map((opt) => (
+                  <SelectItem key={opt} value={String(opt)}>{opt}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
         {pageCount > 1 && (

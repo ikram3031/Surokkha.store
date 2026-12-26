@@ -692,45 +692,48 @@ const OrderDetailsPage = () => {
   const formattedOrderDate = formatOrderDate(order.createdAt || order.date);
 
   return (
-    <div className={`page-container flex-1 space-y-4 px-2 pb-3 sm:px-3 md:px-4 md:pb-4 ${isEditMode ? "pt-0" : "pt-2 sm:pt-3"}`}>
+    <div className="page-container flex-1 space-y-4 px-2 pb-3 pt-2 sm:px-3 sm:pt-3 md:px-4 md:pb-4">
       {isEditMode ? (
         <>
-          <div className="sticky top-0 z-40 -mt-2 sm:-mt-6 -mx-4 sm:-mx-9 md:-mx-10 px-4 sm:px-9 md:px-10 py-2.5 bg-card border-b border-border/80 flex items-center justify-between gap-2 shadow-xs">
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight">Edit Order</h1>
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="h-9 gap-1.5 px-2.5 sm:px-3 bg-secondary text-secondary-foreground border border-border/80 hover:bg-secondary/90 shadow-xs cursor-pointer"
-                onClick={() => setIsEditMode(false)}
-                title="View Details"
-              >
-                <Eye className="h-4 w-4" />
-                <span className="hidden sm:inline">View Details</span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="h-9 gap-1.5 px-3 sm:px-4 shadow-sm cursor-pointer"
-                onClick={handleSave}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="h-4 w-4 mr-1 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                    <span>Saving...</span>
-                  </>
-                ) : (
-                  <>
-                    <Check className="h-4 w-4" />
-                    <span className="sm:hidden">Save</span>
-                    <span className="hidden sm:inline">Save Changes</span>
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
+          <PageHeader
+            back={() => setIsEditMode(false)}
+            title="Edit Order"
+            actions={
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  className="gap-1.5 cursor-pointer"
+                  onClick={() => setIsEditMode(false)}
+                  title="View Details"
+                >
+                  <Eye className="h-4 w-4" />
+                  <span className="hidden sm:inline">View Details</span>
+                </Button>
+                <Button
+                  type="button"
+                  size="lg"
+                  className="gap-1.5 cursor-pointer"
+                  onClick={handleSave}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <div className="h-4 w-4 mr-1 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="h-4 w-4" />
+                      <span className="sm:hidden">Save</span>
+                      <span className="hidden sm:inline">Save Changes</span>
+                    </>
+                  )}
+                </Button>
+              </>
+            }
+          />
 
           <div className="space-y-2 pb-4 border-b border-border/70">
             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1306,19 +1309,15 @@ const OrderDetailsPage = () => {
                 </div>
 
                 <div className="sm:hidden shrink-0">
-                  <select
-                    value={catalogType}
-                    onChange={(e) => setCatalogType(e.target.value)}
-                    aria-label="Catalogue type"
-                    className="h-9 rounded-lg border border-primary/40 bg-primary/15 px-3 text-xs font-semibold text-primary focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
-                  >
-                    <option value="products" className="bg-card text-foreground">
-                      Products ({productsTotal})
-                    </option>
-                    <option value="items" className="bg-card text-foreground">
-                      Items ({itemsTotal})
-                    </option>
-                  </select>
+                  <Select value={catalogType} onValueChange={(v) => v && setCatalogType(v)}>
+                    <SelectTrigger className="h-8 min-w-[120px] text-xs font-semibold cursor-pointer">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      <SelectItem value="products">Products ({productsTotal})</SelectItem>
+                      <SelectItem value="items">Items ({itemsTotal})</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="hidden sm:flex items-center bg-muted/80 p-1 rounded-lg border border-border/80">
@@ -1951,18 +1950,19 @@ const OrderDetailsPage = () => {
                         <label className="block text-[11px] font-semibold uppercase tracking-wider text-foreground">
                           Which site&apos;s Meta pixel?
                         </label>
-                        <select
-                          value={metaSite}
-                          onChange={(e) => setMetaSite(e.target.value)}
-                          className="w-full text-xs bg-background border border-input rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
-                        >
-                          <option value="">Select a site…</option>
-                          {sites.map((site) => (
-                            <option key={site._id || site.slug} value={site.slug}>
-                              {site.name || site.domain || site.slug}
-                            </option>
-                          ))}
-                        </select>
+                        <Select value={metaSite || '__none__'} onValueChange={(v) => setMetaSite(v === '__none__' ? '' : v)}>
+                          <SelectTrigger className="w-full h-8 text-xs cursor-pointer">
+                            <SelectValue placeholder="Select a site…" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none__">Select a site…</SelectItem>
+                            {sites.map((site) => (
+                              <SelectItem key={site._id || site.slug} value={site.slug}>
+                                {site.name || site.domain || site.slug}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
                     )}
                   </>

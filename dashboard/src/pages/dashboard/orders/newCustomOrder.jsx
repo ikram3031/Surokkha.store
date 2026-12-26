@@ -189,12 +189,22 @@ const ProductAddDialog = ({ product, onClose, onAddToCart }) => {
             </div>
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium mr-2">{t("products.stock_status", "Stock Status")}</p>
-              <Badge
-                variant={(product.stock ?? 0) > 0 ? "secondary" : "destructive"}
-                className="text-xs"
-              >
-                {(product.stock ?? 0) > 0 ? `${product.stock} ${t("products.in_stock", "in stock")}` : t("products.out_of_stock", "Out of Stock")}
-              </Badge>
+              {(() => {
+                const resolvedStock = product.stock ?? product.stockQuantity ?? null;
+                const outOfStock =
+                  product.status === "Out of Stock" ||
+                  isOutOfStockStatus(product.stockStatus) ||
+                  (resolvedStock !== null && Number(resolvedStock) <= 0);
+                return (
+                  <Badge variant={outOfStock ? "destructive" : "secondary"} className="text-xs">
+                    {outOfStock
+                      ? t("products.out_of_stock", "Out of Stock")
+                      : resolvedStock !== null && Number(resolvedStock) > 0
+                        ? `${resolvedStock} ${t("products.in_stock", "in stock")}`
+                        : t("products.in_stock", "In Stock")}
+                  </Badge>
+                );
+              })()}
             </div>
           </div>
         )}
@@ -409,7 +419,30 @@ const resolveLeadItem = async (leadItem) => {
   };
 };
 
-// Matches a raw thana value against DB thanas by zoneId/id or exact English name
+const DHAKA_SUBURB_KEYWORDS = ["savar", "ashulia", "dhamrai", "keraniganj", "nawabganj", "dohar", "সাভার", "আশুলিয়া", "ধামরাই", "কেরানীগঞ্জ", "নবাবগঞ্জ", "দোহার"];
+const DHAKA_SUBURB_ZONES = [
+  "jamgora", "shimultola jamgora", "baipail", "hemayetpur", "zirabo", "zirani",
+  "nischintapur", "nobinagar", "amin bazar", "akran bazar", "bakurta", "epz",
+  "kalampur", "kholamura",
+];
+
+// Computes fallback delivery fee tier (70/90/120) when DB thana records omit deliveryCharge
+const computeDeliveryChargeByLocation = (districtName, thanaName) => {
+  const district = String(districtName || "").trim().toLowerCase();
+  if (!district) return 0;
+  const thana = String(thanaName || "").trim().toLowerCase();
+  if (district === "dhaka" || district === "ঢাকা" || district.startsWith("dhaka ")) {
+    const isSuburb =
+      DHAKA_SUBURB_KEYWORDS.some((k) => thana.includes(k)) || DHAKA_SUBURB_ZONES.includes(thana);
+    return isSuburb ? 90 : 70;
+  }
+  if (district === "gazipur" || district === "narayanganj" || district === "গাজীপুর" || district === "নারায়ণগঞ্জ") {
+    return 90;
+  }
+  return 120;
+};
+
+// Matches a raw thana value against DB thanas by zoneId/id or exact English/Bangla name
 const matchThanaFromList = (rawValue, thanas = []) => {
   const key = String(rawValue ?? "").trim();
   if (!key || !Array.isArray(thanas) || thanas.length === 0) return null;
@@ -421,7 +454,8 @@ const matchThanaFromList = (rawValue, thanas = []) => {
         (t.id != null && String(t.id) === key) ||
         (t._id != null && String(t._id) === key) ||
         (t.did != null && String(t.did) === key) ||
-        String(t.name || "").trim().toLowerCase() === lowerKey,
+        String(t.name || "").trim().toLowerCase() === lowerKey ||
+        String(t.bnName || "").trim().toLowerCase() === lowerKey,
     ) || null
   );
 };
@@ -811,7 +845,7 @@ const NewCustomOrderPage = () => {
       );
       if (charges.size === 1) return [...charges][0];
     }
-    return 0;
+    return computeDeliveryChargeByLocation(activeDeliveryDistrict, activeDeliveryThana);
   }, [cart.length, activeDeliveryDistrict, activeDeliveryThana, activeDistrictThanas]);
 
   const deliveryFee = useMemo(() => {
@@ -1205,17 +1239,17 @@ const NewCustomOrderPage = () => {
           ========================================================================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Product / Item Catalogue (Fixed Height) */}
-        <div className="lg:col-span-7 bg-card border rounded-2xl p-5 shadow-xs flex flex-col h-[480px]">
-          <div className="flex items-center justify-between mb-3 shrink-0">
-            <div className="flex items-center gap-2">
+        <div className="lg:col-span-7 bg-card border rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col h-[480px] min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
               {catalogType === "products" ? (
-                <Package className="h-4 w-4 text-primary" />
+                <Package className="h-4 w-4 shrink-0 text-primary" />
               ) : catalogType === "combos" ? (
-                <Layers className="h-4 w-4 text-primary" />
+                <Layers className="h-4 w-4 shrink-0 text-primary" />
               ) : (
-                <Boxes className="h-4 w-4 text-primary" />
+                <Boxes className="h-4 w-4 shrink-0 text-primary" />
               )}
-              <h3 className="font-semibold text-base">
+              <h3 className="font-semibold text-base truncate">
                 {catalogType === "products"
                   ? t("nav.products", "Product Catalogue")
                   : catalogType === "combos"
@@ -1224,8 +1258,8 @@ const NewCustomOrderPage = () => {
               </h3>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border/60">
+            <div className="flex items-center gap-2 max-w-full overflow-x-auto">
+              <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border/60 shrink-0">
                 {!isOtherSite && (
                   <button
                     type="button"
@@ -2471,8 +2505,7 @@ const NewCustomOrderPage = () => {
                 </div>
               </div>
 
-              {/* Stacked so both buttons always fit inside the dialog */}
-              <div className="flex flex-col gap-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
                 <Button
                   variant="outline"
                   className="w-full cursor-pointer text-xs font-semibold gap-1.5"
@@ -2480,24 +2513,18 @@ const NewCustomOrderPage = () => {
                   onClick={handleSendWhatsApp}
                 >
                   {sendingWhatsApp ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="h-3.5 w-3.5 text-primary" />}
-                  {pendingWhatsAppShare ? "Invoice Ready — Tap to Share on WhatsApp" : "Send via WhatsApp (Invoice Image)"}
+                  {pendingWhatsAppShare ? "Share on WhatsApp" : "Send WhatsApp"}
                 </Button>
                 <Button
                   variant="default"
                   className="w-full cursor-pointer text-xs font-semibold"
                   onClick={handleDownloadInvoice}
                 >
-                  Download / Print Invoice
+                  Download / Print
                 </Button>
               </div>
             </div>
           )}
-
-          <DialogFooter>
-            <Button variant="secondary" onClick={closeCompletedDialog} className="cursor-pointer text-xs">
-              {t("common.close", "Close")}
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
 

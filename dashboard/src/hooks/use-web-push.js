@@ -28,6 +28,28 @@ const detectPushSupport = () => {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 };
 
+// Resolves an active Service Worker registration without hanging when none is registered
+const resolveSwRegistration = async (registerIfMissing = false) => {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
+  let reg = await navigator.serviceWorker.getRegistration();
+  if (!reg && registerIfMissing) {
+    reg = await navigator.serviceWorker.register('/sw-push.js');
+  }
+  if (!reg) return null;
+  if (reg.active) return reg;
+  const worker = reg.installing || reg.waiting;
+  if (!worker) return navigator.serviceWorker.ready;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(reg), 4000);
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'activated') {
+        clearTimeout(timer);
+        resolve(reg);
+      }
+    });
+  });
+};
+
 // Manages PWA Web Push subscription state, VAPID key discovery, and test notifications
 export const useWebPush = () => {
   const isSupported = detectPushSupport();
@@ -52,8 +74,8 @@ export const useWebPush = () => {
 
       if (isSupported) {
         setPermission(Notification.permission);
-        const reg = await navigator.serviceWorker.ready;
-        const existing = await reg.pushManager.getSubscription();
+        const reg = await resolveSwRegistration(false);
+        const existing = reg ? await reg.pushManager.getSubscription() : null;
         setSubscription(existing || null);
       }
     } catch (err) {
@@ -80,7 +102,11 @@ export const useWebPush = () => {
         return false;
       }
 
-      const reg = await navigator.serviceWorker.ready;
+      const reg = await resolveSwRegistration(true);
+      if (!reg) {
+        setError('Service Worker registration failed.');
+        return false;
+      }
       const existing = await reg.pushManager.getSubscription();
       const activeSub =
         existing ||
@@ -96,7 +122,12 @@ export const useWebPush = () => {
       setSubscription(activeSub);
       return true;
     } catch (err) {
-      setError(err?.response?.data?.message || err?.message || 'Failed to enable push notifications');
+      const msg = err?.response?.data?.message || err?.message || 'Failed to enable push notifications';
+      if (/push service not available/i.test(msg)) {
+        setError('This browser/webview has no FCM push service. Open the live dashboard in Chrome, Edge, or mobile PWA to enable.');
+      } else {
+        setError(msg);
+      }
       return false;
     } finally {
       setIsBusy(false);
@@ -109,8 +140,8 @@ export const useWebPush = () => {
     setIsBusy(true);
     setError('');
     try {
-      const reg = await navigator.serviceWorker.ready;
-      const existing = (await reg.pushManager.getSubscription()) || subscription;
+      const reg = await resolveSwRegistration(false);
+      const existing = (reg ? await reg.pushManager.getSubscription() : null) || subscription;
       if (existing) {
         const endpoint = existing.endpoint;
         await existing.unsubscribe();

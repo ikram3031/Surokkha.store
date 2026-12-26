@@ -1,4 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -306,16 +313,17 @@ const MarketingCampaignsPage = () => {
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium">Site Scope</label>
-                  <select
-                    value={form.siteKey}
-                    onChange={(e) => setForm((p) => ({ ...p, siteKey: e.target.value }))}
-                    className="h-9 w-full rounded-md border bg-background px-2 text-xs"
-                  >
-                    <option value="all">All Sites</option>
-                    {sites.map((s) => (
-                      <option key={s.key || s.slug} value={s.key || s.slug}>{s.name || s.domain}</option>
-                    ))}
-                  </select>
+                  <Select value={form.siteKey} onValueChange={(v) => v && setForm((p) => ({ ...p, siteKey: v }))}>
+                    <SelectTrigger className="h-9 w-full text-xs cursor-pointer">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Sites</SelectItem>
+                      {sites.map((s) => (
+                        <SelectItem key={s.key || s.slug} value={s.key || s.slug}>{s.name || s.domain}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium">Min Gap (sec)</label>
@@ -386,16 +394,17 @@ const MarketingCampaignsPage = () => {
                   className="pl-8 text-xs"
                 />
               </div>
-              <select
-                value={poolSite}
-                onChange={(e) => setPoolSite(e.target.value)}
-                className="h-9 rounded-md border bg-background px-2.5 text-xs"
-              >
-                <option value="">All Sites</option>
-                {sites.map((s) => (
-                  <option key={s.key || s.slug} value={s.key || s.slug}>{s.name || s.domain}</option>
-                ))}
-              </select>
+              <Select value={poolSite || '__all__'} onValueChange={(v) => setPoolSite(v === '__all__' ? '' : v)}>
+                <SelectTrigger className="h-9 w-[150px] text-xs cursor-pointer">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">All Sites</SelectItem>
+                  {sites.map((s) => (
+                    <SelectItem key={s.key || s.slug} value={s.key || s.slug}>{s.name || s.domain}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Input
                 type="number"
                 min={1}
