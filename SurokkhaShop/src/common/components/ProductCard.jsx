@@ -70,81 +70,39 @@ export default function ProductCard({ productKey, className = '' }) {
       {/* Visual Product Showcase - 1:1 Aspect Ratio Full Width */}
       <div 
         onClick={() => openProduct(productKey)} 
-        className="cursor-pointer relative overflow-hidden bg-white w-full aspect-square flex items-center justify-center border-b border-slate-100"
+        className="cursor-pointer relative overflow-hidden bg-white w-full aspect-square flex items-center justify-center"
       >
         <ProductArtwork 
           productKey={productKey} 
           customImageUrl={prod?.featuredImage || prod?.featured_image || prod?.imageUrl || prod?.image_url || prod?.product_image || (Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : null) || (Array.isArray(prod?.gallery) && prod.gallery.length > 0 ? prod.gallery[0] : null)}
           sizeClass="w-full h-full aspect-square"
           imgClassName="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
-          sizes="(max-width: 767px) 50vw, 400px"
+          roundedClass="rounded-none"
+          sizes="(max-width: 767px) 100vw, 400px"
         />
 
-        {/* Discount Ribbon Badge (SS Design with Folded 3D Corner & Downward Chevron Point) */}
-        {hasDiscount && discountPercent > 0 && (
-          <div 
-            className="absolute top-0 left-2 sm:left-2.5 z-20 pointer-events-none select-none drop-shadow-md transition-transform duration-200 group-hover:scale-105"
+        {hasDiscount && savingsAmount > 0 && (
+          <div
+            className="absolute top-2.5 left-2.5 z-20 pointer-events-none select-none"
             title={`${discountPercent}% Discount`}
           >
-            <svg 
-              viewBox="0 0 70 65" 
-              className="w-9 sm:w-11 h-auto overflow-visible" 
-              fill="none" 
-              xmlns="http://www.w3.org/2000/svg"
+            <span
+              className="inline-flex items-center gap-1 bg-emerald-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg shadow-md border border-emerald-400/50"
+              style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif", fontVariantNumeric: 'lining-nums tabular-nums' }}
             >
-              <defs>
-                <linearGradient id={`discountGrad-${productKey}`} x1="29" y1="0" x2="29" y2="64" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#10B981" />
-                  <stop offset="45%" stopColor="#059669" />
-                  <stop offset="100%" stopColor="#047857" />
-                </linearGradient>
-                <linearGradient id={`foldGrad-${productKey}`} x1="58" y1="0" x2="70" y2="13" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#065F46" />
-                  <stop offset="100%" stopColor="#022C22" />
-                </linearGradient>
-              </defs>
-              {/* 3D Fold tab at top right */}
-              <path d="M58 0 C65 0 70 2 70 5 C70 8.5 65 13 58 13 Z" fill={`url(#foldGrad-${productKey})`} />
-              {/* Main Ribbon Body (with rounded top-left corner and sharp downward chevron at bottom) */}
-              <path d="M4 0 H58 V52 L29 64 L0 52 V4 Q0 0 4 0 Z" fill={`url(#discountGrad-${productKey})`} />
-              {/* Top inner highlight sheen */}
-              <path d="M4 1.5 H57" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1.2" strokeLinecap="round" />
-              {/* White Bold Text: -<percent>% */}
-              <text 
-                x="29" 
-                y="27" 
-                textAnchor="middle" 
-                dominantBaseline="central" 
-                fill="#FFFFFF" 
-                style={{
-                  fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-                  fontSize: String(discountPercent).length > 2 ? '17px' : '19px',
-                  fontWeight: 900,
-                  letterSpacing: '-0.5px'
-                }}
-              >
-                -{discountPercent}%
-              </text>
-            </svg>
+              {isBn ? `${formatPrice(savingsAmount)} ছাড়` : `${formatPrice(savingsAmount)} OFF`}
+            </span>
           </div>
         )}
 
-        {/* Low Stock Urgent Badge (<10 Remaining) & Combo Highlights */}
-        {isLowStock ? (
-          <div className="absolute top-2 right-2 z-20 pointer-events-none select-none">
-            <span className="inline-flex items-center gap-1 bg-gradient-to-r from-rose-600 to-amber-600 text-white text-[10px] sm:text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-lg border border-white/60 tracking-tight animate-pulse">
-              <span>🔥</span>
-              <span>{isBn ? `অনলি ${formatNumber(stockAmount)}টি বাকি!` : `Only ${stockAmount} left!`}</span>
-            </span>
-          </div>
-        ) : isCombo ? (
+        {isCombo && (
           <div className="absolute top-2 right-2 z-20 pointer-events-none select-none">
             <span className="inline-flex items-center gap-1 bg-rose-950/85 text-amber-300 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full shadow-md border border-amber-500/40 tracking-tight">
               <span>⚡</span>
               <span>{isBn ? 'কম্বো' : 'Combo'}</span>
             </span>
           </div>
-        ) : null}
+        )}
 
         {/* Free delivery only while a dashboard Direct Offer gives it to this product */}
         {prod?.freeDelivery && (
@@ -174,31 +132,34 @@ export default function ProductCard({ productKey, className = '' }) {
       </div>
 
       {/* Compact Info Section */}
-      <div className="p-3 pt-2.5 flex flex-col flex-grow justify-between border-t border-slate-100/90 bg-white">
+      <div className="p-2.5 pt-2 sm:p-3 sm:pt-2 flex flex-col flex-grow justify-between bg-white">
         
         <div>
-          {/* Product Title - Clean & Truncated with Tooltip */}
           <h3 
             onClick={() => openProduct(productKey)}
-            className="text-sm sm:text-base font-extrabold text-slate-900 hover:text-brand-700 transition cursor-pointer line-clamp-1 leading-snug font-heading"
+            className="text-[13px] sm:text-base font-extrabold text-slate-900 hover:text-brand-700 transition cursor-pointer line-clamp-1 leading-snug font-heading"
             title={localizedName}
           >
             {localizedName}
           </h3>
         </div>
 
-        {/* Price & Interactive Sales Action Module */}
-        <div className="mt-2 pt-2 border-t border-slate-100">
+        <div className="mt-1">
           
-          {/* Price Row: Prominent Offer Price + Regular Price Struck-Through & Right-aligned Savings */}
-          <div className="flex items-end justify-between mb-2">
+          <div className="flex items-end justify-between mb-1.5">
             <div>
               <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className={`text-base sm:text-lg font-extrabold font-heading tracking-tight ${isOutOfStock ? 'text-black' : 'text-brand-800'}`}>
+                <span
+                  className={`text-base sm:text-lg font-bold tracking-tight ${isOutOfStock ? 'text-black' : 'text-brand-800'}`}
+                  style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif", fontVariantNumeric: 'lining-nums tabular-nums' }}
+                >
                   {hasVariants ? (minPrice !== maxPrice ? `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}` : formatPrice(minPrice)) : formatPrice(currentOfferPrice)}
                 </span>
                 {hasDiscount && (
-                  <span className="text-xs text-black line-through font-normal">
+                  <span
+                    className="text-xs text-slate-500 line-through font-normal"
+                    style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif", fontVariantNumeric: 'lining-nums tabular-nums' }}
+                  >
                     {formatPrice(currentRegularPrice)}
                   </span>
                 )}
@@ -219,7 +180,7 @@ export default function ProductCard({ productKey, className = '' }) {
               type="button"
               disabled={isOutOfStock}
               onClick={() => !isOutOfStock && (hasVariants ? openProduct(productKey) : buyNowDirect(productKey))}
-              className={`flex-1 text-xs font-bold py-2 px-2 rounded-xl transition flex items-center justify-center gap-1 ${
+              className={`flex-1 min-w-0 text-xs font-bold py-2 px-2 rounded-xl transition flex items-center justify-center gap-1 ${
                 isOutOfStock
                   ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed shadow-none'
                   : 'bg-gradient-to-r from-brand-700 via-rose-600 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white shadow-xs hover:shadow-brand-800/20 active:scale-95 cursor-pointer'
@@ -243,57 +204,27 @@ export default function ProductCard({ productKey, className = '' }) {
               )}
             </button>
 
-            {/* Cart Controller: Interactive Inline Stepper when In Cart */}
-            {currentCartQty > 0 ? (
-              <div className="flex items-center bg-brand-50 border border-brand-200 rounded-xl p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setProductQty(productKey, currentCartQty - 1)}
-                  className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center text-brand-800 hover:bg-brand-200/60 rounded-lg text-sm font-bold transition cursor-pointer"
-                  title={isBn ? 'পরিমাণ কমান' : 'Decrease'}
-                >
-                  −
-                </button>
-                <span className="px-1 text-xs font-black text-brand-900 min-w-[18px] text-center">
-                  {currentCartQty}
-                </span>
-                <button
-                  type="button"
-                  disabled={isOutOfStock}
-                  onClick={() => !isOutOfStock && addToCart(productKey, 1, true)}
-                  className={`w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-lg text-sm font-bold transition ${
-                    isOutOfStock 
-                      ? 'text-slate-300 cursor-not-allowed' 
-                      : 'text-brand-800 hover:bg-brand-200/60 cursor-pointer'
-                  }`}
-                  title={isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'পরিমাণ বাড়ান' : 'Increase')}
-                >
-                  +
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                disabled={isOutOfStock}
-                onClick={() => {
-                  if (!isOutOfStock) {
-                    addToCart(productKey, 1, true);
-                    openCartDrawer();
-                  }
-                }}
-                className={`p-2 rounded-xl transition flex items-center justify-center ${
-                  isOutOfStock
-                    ? 'border border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed'
-                    : 'border border-brand-200/90 bg-brand-50 hover:bg-brand-100 text-brand-800 hover:text-brand-900 active:scale-95 cursor-pointer shadow-2xs'
-                }`}
-                title={isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'কার্টে যোগ করুন' : 'Add to Cart')}
-                aria-label={isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'কার্টে যোগ করুন' : 'Add to Cart')}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={isOutOfStock}
+              onClick={() => {
+                if (!isOutOfStock) {
+                  addToCart(productKey, 1, true);
+                  openCartDrawer();
+                }
+              }}
+              className={`p-2 shrink-0 rounded-xl transition flex items-center justify-center ${
+                isOutOfStock
+                  ? 'border border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed'
+                  : 'border border-brand-200/90 bg-brand-50 hover:bg-brand-100 text-brand-800 hover:text-brand-900 active:scale-95 cursor-pointer shadow-2xs'
+              }`}
+              title={isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'কার্টে যোগ করুন' : 'Add to Cart')}
+              aria-label={isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'কার্টে যোগ করুন' : 'Add to Cart')}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </button>
           </div>
 
         </div>

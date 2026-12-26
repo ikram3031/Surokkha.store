@@ -908,7 +908,7 @@ const ProductDetailView = () => {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
             {otherKeys.map((k) => (
               <ProductCard key={k} productKey={k} />
             ))}

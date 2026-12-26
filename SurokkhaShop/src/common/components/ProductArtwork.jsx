@@ -29,7 +29,7 @@ export default function ProductArtwork({
   customImageUrl = null,
   sizeClass = "w-full aspect-square",
   imgClassName = "w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105 rounded-2xl",
-  // Pass `sizes` where the image shows small (cards) so the browser can pick the 600px copy
+  roundedClass = "rounded-2xl",
   sizes = null
 }) {
   const storeProducts = useStore((state) => state.products);
@@ -114,7 +114,7 @@ export default function ProductArtwork({
 
   if (resolvedImgUrl && !imgError) {
     return (
-      <div className={`${sizeClass} relative flex items-center justify-center overflow-hidden rounded-2xl bg-slate-50`}>
+      <div className={`${sizeClass} relative flex items-center justify-center overflow-hidden ${roundedClass} bg-slate-50`}>
         {/* {!imgLoaded && (
           <Skeleton className="absolute inset-0 w-full h-full rounded-2xl" />
         )} */}

@@ -6,7 +6,7 @@ import ProductCardSkeleton from './ProductCardSkeleton';
 import { isMoProduct } from '../utils/moProducts';
 
 const MO_LINEUP_LIMIT = 6;
-const GRID_CLASS = 'grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6 content-start';
+const GRID_CLASS = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6 content-start';
 
 let showcaseRequest = null;
 // Loads dashboard product showcases once per page load

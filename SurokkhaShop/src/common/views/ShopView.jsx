@@ -5,6 +5,18 @@ import ProductCard from '../components/ProductCard';
 import ProductCardSkeleton from '../components/ProductCardSkeleton';
 import PromoComboBanner from '../components/PromoComboBanner';
 import TestimonialCarousel from '../components/TestimonialCarousel';
+import { setBodyScrollLocked } from '../utils/scrollLock';
+
+const CATEGORY_BN_FALLBACK = {
+  wellness: 'ওয়েলনেস',
+  'sexual wellness': 'সেক্সুয়াল ওয়েলনেস',
+  'personal care': 'পার্সোনাল কেয়ার',
+  skincare: 'স্কিনকেয়ার',
+  combo: 'কম্বো',
+  'smart packs': 'স্মার্ট প্যাক',
+  contraceptives: 'জন্মনিয়ন্ত্রণ',
+  perfume: 'পারফিউম',
+};
 
 // Shop view for browsing, filtering, and searching products
 const ShopView = () => {
@@ -36,6 +48,26 @@ const ShopView = () => {
   const [displayCount, setDisplayCount] = useState(PAGE_SIZE);
   const loadMoreRef = useRef(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef(null);
+
+  useEffect(() => {
+    if (!sortOpen) return undefined;
+    const onDown = (e) => {
+      if (!sortRef.current?.contains(e.target)) setSortOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('touchstart', onDown);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('touchstart', onDown);
+    };
+  }, [sortOpen]);
+
+  useEffect(() => {
+    setBodyScrollLocked(mobileFilterOpen);
+    return () => setBodyScrollLocked(false);
+  }, [mobileFilterOpen]);
 
   // Base list of active (and optionally in-stock) products
   const activeProducts = useMemo(() => {
@@ -228,104 +260,149 @@ const ShopView = () => {
         </div>
       </div>
 
-      {/* 2. Main Content Layout (SoulCove Structure: Toolbar + 4-column Grid with Dynamic Sidebar & Cards) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-
-        {/* Clean Toolbar: Dynamic Product Count from API, Search Input & Sort Dropdown */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between pb-5 border-b border-rose-200/70 gap-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs sm:text-sm text-slate-800 font-semibold whitespace-nowrap">
-              {'Showing'}{' '}
-              <strong className="text-slate-900 font-bold">{displayedKeys.length}</strong>{' '}
-              {'products'}
-            </span>
-          </div>
-
-          {/* Search Box in Toolbar */}
-          <div className="flex-1 max-w-md mx-0 md:mx-4">
-            <div className="relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={'Search products or items...'}
-                className="w-full bg-white border border-rose-200 rounded-xl pl-9 pr-8 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
-              />
-              <svg className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear Search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-black text-xs font-bold p-0.5 cursor-pointer"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between md:justify-end gap-3 w-full md:w-auto">
-            {/* Mobile Filter Button */}
-            <button
-              type="button"
-              onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-              className="lg:hidden flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs hover:bg-rose-50 cursor-pointer"
-            >
-              <svg className="h-3.5 w-3.5 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-              </svg>
-              <span>{'Filters'}</span>
-            </button>
-
-            {/* Sort Dropdown (Default: Products first, then Items) */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-slate-800 font-semibold hidden sm:inline whitespace-nowrap">
-                {'Sort:'}
+      <div className="bg-[#110d0f] text-[#fbf5ec] border-b border-[#3a2a2e]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs sm:text-sm text-[#d9cfd2] font-medium whitespace-nowrap">
+                {isBn ? (
+                  <>
+                    মোট <strong className="text-[#fbf5ec] font-bold">{formatNumber(displayedKeys.length)}</strong>টি পণ্য
+                  </>
+                ) : (
+                  <>
+                    Showing <strong className="text-[#fbf5ec] font-bold">{displayedKeys.length}</strong> products
+                  </>
+                )}
               </span>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="h-10 text-xs bg-white border border-rose-200 rounded-xl px-3 text-slate-800 font-semibold shadow-2xs focus:outline-none focus:border-brand-600 cursor-pointer"
+            </div>
+
+            <div className="flex-1 max-w-md mx-0 md:mx-4">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={isBn ? 'সার্চ করুন' : 'Search products or items...'}
+                  className="w-full bg-[#261b1e] border border-[#3a2a2e] rounded-xl pl-9 pr-8 py-2 text-xs font-medium text-[#fbf5ec] placeholder:text-[#bdb2b5] focus:outline-none focus:border-[#fb7185] focus:ring-1 focus:ring-[#fb7185]"
+                />
+                <svg className="w-4 h-4 text-[#bdb2b5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear Search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#ff8a5c] hover:text-white text-xs font-bold p-0.5 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between md:justify-end gap-2.5 w-full md:w-auto">
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
+                className="lg:hidden flex items-center gap-1.5 rounded-xl border border-[#3a2a2e] bg-[#261b1e] px-3 py-2 text-xs font-semibold text-[#fbf5ec] hover:bg-[#3a1520] cursor-pointer"
               >
-                <option value="default">{'Default'}</option>
-                <option value="price-asc">{'Price: Low to High'}</option>
-                <option value="price-desc">{'Price: High to Low'}</option>
-              </select>
+                <svg className="h-3.5 w-3.5 text-[#fb7185]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                </svg>
+                <span>{isBn ? 'ফিল্টার' : 'Filters'}</span>
+              </button>
+
+              <div className="flex items-center gap-1.5" ref={sortRef}>
+                <span className="text-xs text-[#d9cfd2] font-semibold hidden sm:inline whitespace-nowrap">
+                  {isBn ? 'সাজান:' : 'Sort:'}
+                </span>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setSortOpen((o) => !o)}
+                    aria-haspopup="listbox"
+                    aria-expanded={sortOpen}
+                    className="h-9 flex items-center justify-between gap-3 text-xs bg-[#261b1e] border border-[#3a2a2e] hover:border-[#fb7185] rounded-xl pl-3 pr-3 text-[#fbf5ec] font-semibold focus:outline-none focus:border-[#fb7185] cursor-pointer whitespace-nowrap"
+                  >
+                    <span>
+                      {sortBy === 'price-asc'
+                        ? (isBn ? 'দাম: কম থেকে বেশি' : 'Price: Low to High')
+                        : sortBy === 'price-desc'
+                        ? (isBn ? 'দাম: বেশি থেকে কম' : 'Price: High to Low')
+                        : (isBn ? 'সর্ট' : 'Sort')}
+                    </span>
+                    <svg className={`w-3.5 h-3.5 text-[#bdb2b5] transition-transform ${sortOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  {sortOpen && (
+                    <div
+                      role="listbox"
+                      className="absolute right-0 mt-1.5 min-w-[175px] z-50 rounded-xl bg-[#1c1416] border border-[#3a2a2e] shadow-2xl overflow-hidden py-1"
+                    >
+                      {[
+                        { value: 'default', label: isBn ? 'সর্ট' : 'Sort' },
+                        { value: 'price-asc', label: isBn ? 'দাম: কম থেকে বেশি' : 'Price: Low to High' },
+                        { value: 'price-desc', label: isBn ? 'দাম: বেশি থেকে কম' : 'Price: High to Low' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="option"
+                          aria-selected={sortBy === opt.value}
+                          onClick={() => {
+                            setSortBy(opt.value);
+                            setSortOpen(false);
+                          }}
+                          className={`w-full text-left px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                            sortBy === opt.value
+                              ? 'bg-[#3a1520] text-[#ffb3c1]'
+                              : 'text-[#fbf5ec] hover:bg-[#261b1e]'
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {sortBy === opt.value && <span className="text-[#fb7185]">✓</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Main Grid Layout: Sidebar Filters + Products (SoulCove grid-cols-1 lg:grid-cols-4) */}
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-8 sm:pt-5 sm:pb-10">
 
-          {/* Desktop Sidebar Filters (SoulCove Dynamic Sidebar Structure) */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 lg:gap-8">
+
           <aside
             className={`lg:block ${mobileFilterOpen
-                ? 'fixed inset-0 z-[60] bg-[#FAF8F5] p-6 overflow-y-auto block'
+                ? 'fixed inset-0 z-[60] bg-[#110d0f] text-[#fbf5ec] flex flex-col overflow-hidden'
                 : 'hidden lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto'
-              } lg:relative lg:p-0 space-y-6`}
+              } lg:relative lg:p-0 lg:bg-transparent lg:text-inherit lg:space-y-6`}
           >
             {mobileFilterOpen && (
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200 lg:hidden">
-                <h3 className="font-heading font-bold text-lg text-slate-900">
-                  {'Filters'}
+              <div className="flex-none flex items-center justify-between px-4 py-3.5 border-b border-[#3a2a2e] bg-[#110d0f] lg:hidden">
+                <h3 className="font-heading font-bold text-lg text-[#fbf5ec]">
+                  {isBn ? 'ফিল্টার' : 'Filters'}
                 </h3>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={handleResetFilters}
-                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white cursor-pointer"
+                    className="text-xs font-bold text-[#e6c27a] hover:text-[#f3d9a4] underline underline-offset-4 bg-transparent border-0 p-0 cursor-pointer"
                   >
-                    {'Reset'}
+                    {isBn ? 'রিসেট' : 'Reset'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setMobileFilterOpen(false)}
                     aria-label="Close filters"
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-red-300 bg-red-50 text-red-600 hover:bg-red-100 text-sm font-bold cursor-pointer"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white text-sm font-bold cursor-pointer"
                   >
                     ✕
                   </button>
@@ -333,7 +410,7 @@ const ShopView = () => {
               </div>
             )}
 
-            {/* Reset Filters CTA (desktop; mobile has the small red Reset in the filter header) */}
+            <div className={mobileFilterOpen ? 'flex-1 overflow-y-auto p-4 space-y-4' : 'space-y-6'}>
             <button
               type="button"
               onClick={handleResetFilters}
@@ -342,57 +419,59 @@ const ShopView = () => {
               <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
-              <span>{'Reset All Filters'}</span>
+              <span>{isBn ? 'সব ফিল্টার রিসেট করুন' : 'Reset All Filters'}</span>
             </button>
 
-            {/* Dynamic Categories Box (Populated from API Products & Categories) */}
-            <div className="rounded-2xl bg-white p-5 border border-rose-200/60 shadow-2xs space-y-3">
-              <h3 className="font-semibold text-xs uppercase tracking-wider text-slate-900 flex items-center justify-between">
-                <span>{'Categories'}</span>
+            <div className={`rounded-2xl p-3 sm:p-4 border shadow-2xs space-y-2 ${mobileFilterOpen ? 'bg-[#1c1416] border-[#3a2a2e]' : 'bg-white border-rose-200/60'}`}>
+              <h3 className={`font-semibold text-sm uppercase tracking-wider flex items-center justify-between ${mobileFilterOpen ? 'text-[#fbf5ec]' : 'text-slate-900'}`}>
+                <span>{isBn ? 'ক্যাটাগরি' : 'Categories'}</span>
                 {category !== 'all' && (
                   <button
                     onClick={() => setCategory('all')}
-                    className="text-[11px] text-brand-700 font-medium lowercase hover:underline cursor-pointer"
+                    className={`text-xs font-medium lowercase hover:underline cursor-pointer ${mobileFilterOpen ? 'text-[#fb7185]' : 'text-brand-700'}`}
                   >
-                    {'clear'}
+                    {isBn ? 'মুছুন' : 'clear'}
                   </button>
                 )}
               </h3>
 
-              <div className="space-y-1 text-xs">
-                {/* All Products Option */}
+              <div className="space-y-0.5 text-sm">
                 <button
                   type="button"
                   onClick={() => setCategory('all')}
-                  className={`flex w-full items-center justify-between py-2 px-2.5 rounded-lg transition-colors text-left cursor-pointer ${category === 'all'
-                      ? 'bg-rose-50 font-semibold text-brand-900 border border-rose-200'
-                      : 'text-slate-800 hover:bg-slate-50'
+                  className={`flex w-full items-center justify-between py-1.5 px-2 rounded-lg transition-colors text-left cursor-pointer ${category === 'all'
+                      ? (mobileFilterOpen ? 'bg-[#3a1520] font-semibold text-[#ffb3c1] border border-[#fb7185]/40' : 'bg-rose-50 font-semibold text-brand-900 border border-rose-200')
+                      : (mobileFilterOpen ? 'text-[#d9cfd2] hover:bg-[#261b1e]' : 'text-slate-800 hover:bg-slate-50')
                     }`}
                 >
-                  <span>{'All Products'}</span>
-                  <span>{totalActiveCount}</span>
+                  <span>{isBn ? 'সব পণ্য' : 'All Products'}</span>
+                  <span>{formatNumber(totalActiveCount)}</span>
                 </button>
 
-                {/* Dynamically Loaded Categories */}
-                {dynamicCategories.map((cat) => (
-                  <button
-                    key={cat.slug}
-                    type="button"
-                    onClick={() => setCategory(cat.slug)}
-                    className={`flex w-full items-center justify-between py-2 px-2.5 rounded-lg transition-colors text-left cursor-pointer ${category === cat.slug
-                        ? 'bg-rose-50 font-semibold text-brand-900 border border-rose-200'
-                        : 'text-slate-800 hover:bg-slate-50'
-                      }`}
-                  >
-                    <span className={cat.depth ? 'pl-3' : ''}>{cat.depth ? '└ ' : ''}{cat.name}</span>
-                    <span>{cat.count}</span>
-                  </button>
-                ))}
+                {dynamicCategories.map((cat) => {
+                  const bnLabel = (cat.name_bn && cat.name_bn !== cat.name)
+                    ? cat.name_bn
+                    : (CATEGORY_BN_FALLBACK[String(cat.name || '').trim().toLowerCase()] || cat.name);
+                  const displayCatName = isBn ? bnLabel : cat.name;
+                  return (
+                    <button
+                      key={cat.slug}
+                      type="button"
+                      onClick={() => setCategory(cat.slug)}
+                      className={`flex w-full items-center justify-between py-1.5 px-2 rounded-lg transition-colors text-left cursor-pointer ${category === cat.slug
+                          ? (mobileFilterOpen ? 'bg-[#3a1520] font-semibold text-[#ffb3c1] border border-[#fb7185]/40' : 'bg-rose-50 font-semibold text-brand-900 border border-rose-200')
+                          : (mobileFilterOpen ? 'text-[#d9cfd2] hover:bg-[#261b1e]' : 'text-slate-800 hover:bg-slate-50')
+                        }`}
+                    >
+                      <span className={cat.depth ? 'pl-3' : ''}>{cat.depth ? '└ ' : ''}{displayCatName}</span>
+                      <span>{formatNumber(cat.count)}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* In Stock Toggle */}
-            <div className="rounded-2xl bg-white p-5 border border-rose-200/60 shadow-2xs">
+            <div className={`rounded-2xl p-4 sm:p-5 border shadow-2xs ${mobileFilterOpen ? 'bg-[#1c1416] border-[#3a2a2e]' : 'bg-white border-rose-200/60'}`}>
               <label className="flex items-center space-x-2.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -401,13 +480,12 @@ const ShopView = () => {
                   onChange={(e) => setInStockOnly(e.target.checked)}
                   className="w-4 h-4 rounded text-brand-600 accent-rose-600 cursor-pointer"
                 />
-                <span className="text-xs font-semibold text-black">
-                  {'In Stock Items Only'}
+                <span className={`text-sm font-semibold ${mobileFilterOpen ? 'text-[#fbf5ec]' : 'text-black'}`}>
+                  {isBn ? 'শুধুমাত্র স্টকে থাকা পণ্য' : 'In Stock Items Only'}
                 </span>
               </label>
             </div>
 
-            {/* Price Range Slider */}
             {priceBounds[1] > priceBounds[0] && (() => {
               const [lo, hi] = priceBounds;
               const curMin = priceSel[0] ?? lo;
@@ -416,17 +494,17 @@ const ShopView = () => {
               const setMin = (v) => setPriceSel([v <= lo ? null : Math.min(v, curMax - 10), priceSel[1]]);
               const setMax = (v) => setPriceSel([priceSel[0], v >= hi ? null : Math.max(v, curMin + 10)]);
               return (
-                <div className="rounded-2xl bg-white p-5 border border-rose-200/60 shadow-2xs space-y-4">
-                  <h3 className="font-semibold text-xs uppercase tracking-wider text-black flex items-center justify-between">
-                    <span>{'Price'}</span>
+                <div className={`rounded-2xl p-4 sm:p-5 border shadow-2xs space-y-4 ${mobileFilterOpen ? 'bg-[#1c1416] border-[#3a2a2e]' : 'bg-white border-rose-200/60'}`}>
+                  <h3 className={`font-semibold text-sm uppercase tracking-wider flex items-center justify-between ${mobileFilterOpen ? 'text-[#fbf5ec]' : 'text-black'}`}>
+                    <span>{isBn ? 'দাম' : 'Price'}</span>
                     {priceFiltered && (
-                      <button onClick={() => setPriceSel([null, null])} className="text-[11px] text-brand-700 font-medium lowercase hover:underline cursor-pointer">
-                        {'clear'}
+                      <button onClick={() => setPriceSel([null, null])} className={`text-xs font-medium lowercase hover:underline cursor-pointer ${mobileFilterOpen ? 'text-[#fb7185]' : 'text-brand-700'}`}>
+                        {isBn ? 'মুছুন' : 'clear'}
                       </button>
                     )}
                   </h3>
                   <div className="price-range relative h-5">
-                    <div className="absolute top-1/2 -translate-y-1/2 h-1.5 w-full rounded-full bg-rose-100" />
+                    <div className={`absolute top-1/2 -translate-y-1/2 h-1.5 w-full rounded-full ${mobileFilterOpen ? 'bg-[#3a2a2e]' : 'bg-rose-100'}`} />
                     <div
                       className="absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-rose-600"
                       style={{ left: `${pct(curMin)}%`, right: `${100 - pct(curMax)}%` }}
@@ -436,28 +514,27 @@ const ShopView = () => {
                     <input type="range" min={lo} max={hi} step={10} value={curMax} aria-label="Maximum price"
                       onChange={(e) => setMax(Number(e.target.value))} />
                   </div>
-                  <div className="flex items-center justify-between text-xs font-bold text-black">
-                    <span className="rounded-lg border border-rose-200 px-2.5 py-1">৳{formatNumber(curMin)}</span>
-                    <span className="rounded-lg border border-rose-200 px-2.5 py-1">৳{formatNumber(curMax)}</span>
+                  <div className={`flex items-center justify-between text-sm font-bold ${mobileFilterOpen ? 'text-[#fda4af]' : 'text-black'}`}>
+                    <span className={`rounded-lg border px-2.5 py-1 ${mobileFilterOpen ? 'border-[#3a2a2e] bg-[#261b1e]' : 'border-rose-200'}`}>৳{formatNumber(curMin)}</span>
+                    <span className={`rounded-lg border px-2.5 py-1 ${mobileFilterOpen ? 'border-[#3a2a2e] bg-[#261b1e]' : 'border-rose-200'}`}>৳{formatNumber(curMax)}</span>
                   </div>
                 </div>
               );
             })()}
 
-            {/* Brand Filter */}
             {brandOptions.length > 0 && (
-              <div className="rounded-2xl bg-white p-5 border border-rose-200/60 shadow-2xs space-y-3">
-                <h3 className="font-semibold text-xs uppercase tracking-wider text-black flex items-center justify-between">
-                  <span>{'Brand'}</span>
+              <div className={`rounded-2xl p-4 sm:p-5 border shadow-2xs space-y-3 ${mobileFilterOpen ? 'bg-[#1c1416] border-[#3a2a2e]' : 'bg-white border-rose-200/60'}`}>
+                <h3 className={`font-semibold text-sm uppercase tracking-wider flex items-center justify-between ${mobileFilterOpen ? 'text-[#fbf5ec]' : 'text-black'}`}>
+                  <span>{isBn ? 'ব্র্যান্ড' : 'Brand'}</span>
                   {selectedBrands.length > 0 && (
-                    <button onClick={() => setSelectedBrands([])} className="text-[11px] text-brand-700 font-medium lowercase hover:underline cursor-pointer">
-                      {'clear'}
+                    <button onClick={() => setSelectedBrands([])} className={`text-xs font-medium lowercase hover:underline cursor-pointer ${mobileFilterOpen ? 'text-[#fb7185]' : 'text-brand-700'}`}>
+                      {isBn ? 'মুছুন' : 'clear'}
                     </button>
                   )}
                 </h3>
-                <div className="space-y-1 text-xs">
+                <div className="space-y-1 text-sm">
                   {brandOptions.map((b) => (
-                    <label key={b.name} className="flex items-center justify-between py-1.5 px-1 rounded-lg hover:bg-rose-50 cursor-pointer select-none">
+                    <label key={b.name} className={`flex items-center justify-between py-1.5 px-1 rounded-lg cursor-pointer select-none ${mobileFilterOpen ? 'hover:bg-[#261b1e]' : 'hover:bg-rose-50'}`}>
                       <span className="flex items-center gap-2.5">
                         <input
                           type="checkbox"
@@ -465,24 +542,24 @@ const ShopView = () => {
                           onChange={() => toggleBrand(b.name)}
                           className="w-4 h-4 rounded accent-rose-600 cursor-pointer"
                         />
-                        <span className="font-semibold text-black">{b.name}</span>
+                        <span className={`font-semibold ${mobileFilterOpen ? 'text-[#fbf5ec]' : 'text-black'}`}>{b.name}</span>
                       </span>
-                      <span className="text-black">{b.count}</span>
+                      <span className={mobileFilterOpen ? 'text-[#bdb2b5]' : 'text-black'}>{formatNumber(b.count)}</span>
                     </label>
                   ))}
                 </div>
               </div>
             )}
+            </div>
 
-            {/* Mobile: green Apply button pinned to the bottom of the filter screen */}
             {mobileFilterOpen && (
-              <div className="lg:hidden sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-[#FAF8F5] border-t border-slate-200">
+              <div className="lg:hidden flex-none px-4 py-3 bg-[#110d0f] border-t border-[#3a2a2e]">
                 <button
                   type="button"
                   onClick={() => setMobileFilterOpen(false)}
-                  className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-sm font-bold text-white shadow-sm cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-[#e11d48] hover:bg-[#be123c] text-sm font-bold text-white shadow-sm cursor-pointer"
                 >
-                  {'Apply'}
+                  {isBn ? 'প্রয়োগ করুন' : 'Apply'}
                 </button>
               </div>
             )}
@@ -491,7 +568,7 @@ const ShopView = () => {
           {/* Product Grid Area (SoulCove lg:col-span-3) */}
           <div className="lg:col-span-3">
             {isLoadingProducts ? (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
                 {Array.from({ length: 8 }).map((_, i) => (
                   <ProductCardSkeleton key={i} />
                 ))}
@@ -502,7 +579,7 @@ const ShopView = () => {
                   📦
                 </div>
                 <h3 className="text-lg font-bold text-slate-900 font-heading">
-                  {'No products found'}
+                  {isBn ? 'কোনো পণ্য পাওয়া যায়নি' : 'No products found'}
                 </h3>
                 <p className="mt-1 text-xs text-slate-800 max-w-sm">
                   {isBn
@@ -515,13 +592,13 @@ const ShopView = () => {
                   className="mt-6 flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-brand-700 to-rose-600 text-white rounded-xl text-xs font-bold hover:opacity-95 shadow-xs cursor-pointer"
                 >
                   <span>✨</span>
-                  <span>{'Browse All Products'}</span>
+                  <span>{isBn ? 'সব পণ্য দেখুন' : 'Browse All Products'}</span>
                 </button>
               </div>
             ) : (
               <div className="space-y-8">
                 {/* Product Cards Grid: 2 cols mobile, 3 cols tablet, 4 cols desktop */}
-                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
                   {paginatedKeys.map((key) => (
                     <ProductCard key={key} productKey={key} />
                   ))}

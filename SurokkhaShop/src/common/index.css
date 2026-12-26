@@ -23,7 +23,27 @@ html {
   background-color: var(--page-surface);
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #e11d48 #110d0f;
   -webkit-tap-highlight-color: transparent;
+}
+
+html::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html::-webkit-scrollbar-track {
+  background: #110d0f;
+}
+
+html::-webkit-scrollbar-thumb {
+  background: #e11d48;
+  border-radius: 9999px;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: #be123c;
 }
 
 body {
@@ -193,13 +213,13 @@ body {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .animate-page-enter,
 .animate-fade-in {
-  animation: pageEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pageEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

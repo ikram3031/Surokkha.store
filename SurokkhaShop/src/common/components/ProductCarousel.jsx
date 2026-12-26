@@ -143,7 +143,7 @@ const ProductCarousel = ({ maxItems = 6, mode = 'default' }) => {
             <h2 className="text-xl sm:text-2xl md:text-3xl font-heading font-bold text-slate-900">
               {isComboMode
                 ? (isBn ? 'কম্বো প্যাক কালেকশন' : 'Combo Pack Collection')
-                : (isBn ? 'অন্যান্য প্রোডাক্টস' : 'Other Products')}
+                : (isBn ? 'অন্যান্য' : 'Other')}
             </h2>
 
             <div className="flex items-center gap-2 flex-shrink-0">
@@ -190,16 +190,6 @@ const ProductCarousel = ({ maxItems = 6, mode = 'default' }) => {
               </>)}
             </div>
           </div>
-
-          <p className="text-xs sm:text-sm text-black mt-1.5 leading-relaxed max-w-xl">
-            {isComboMode
-              ? (isBn
-                  ? 'একাধিক ভ্যারিয়েন্ট একসাথে — বেশি পরিমাণ ও নিশ্চিত সাশ্রয়।'
-                  : 'Multiple variants bundled together — more quantity, bigger savings.')
-              : (isBn
-                  ? 'আপনার পছন্দ অনুযায়ী বাছাইকৃত প্রিমিয়াম স্বাস্থ্য, পার্সোনাল কেয়ার ও ওয়েলনেস সামগ্রী।'
-                  : 'Browse our curated collection of personal wellness and premium care essentials.')}
-          </p>
         </div>
 
         {isComboMode ? (
@@ -237,12 +227,12 @@ const ProductCarousel = ({ maxItems = 6, mode = 'default' }) => {
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
             {isLoadingProducts ? (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 w-full flex-shrink-0 snap-start">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 w-full flex-shrink-0 snap-start">
                 {Array.from({ length: maxItems }).map((_, idx) => <ProductCardSkeleton key={`other-skeleton-${idx}`} />)}
               </div>
             ) : (
               pages.map((pageKeys, i) => (
-                <div key={`other-page-${i}`} className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 content-start w-full flex-shrink-0 snap-start">
+                <div key={`other-page-${i}`} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 content-start w-full flex-shrink-0 snap-start">
                   {pageKeys.map((key) => <ProductCard key={`other-${key}`} productKey={key} className="h-full" />)}
                 </div>
               ))

@@ -3,13 +3,6 @@ import { useStore, getFeaturedCombo } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 import ProductArtwork from './ProductArtwork';
 
-// The three single 10-pc products the combo bundles; their own product photos are shown in the banner
-const COMBO_PACK_SLUGS = {
-  pink: 'pink-10',
-  blue: 'blue-10',
-  white: 'white-10',
-};
-
 export default function PromoComboBanner() {
   const buyNowDirect = useStore((state) => state.buyNowDirect);
   const addToCart = useStore((state) => state.addToCart);
@@ -48,71 +41,26 @@ export default function PromoComboBanner() {
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#1c0612] via-[#2c091b] to-[#13030b] border-2 border-brand-500/50 shadow-2xl p-6 sm:p-8 md:p-10 text-white">
+      <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#1c0612] via-[#2c091b] to-[#13030b] border-2 border-brand-500/50 shadow-2xl p-3.5 sm:p-6 md:p-8 text-white">
         
-        {/* Subtle Ambient Radial Lighting Effects */}
         <div className="absolute -top-24 -right-24 w-80 h-80 bg-rose-600/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
         
-        {/* Decorative Grid Lines / Texture */}
         <div className="absolute inset-0 bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none opacity-60" />
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-center">
           
-          {/* Left Column: Visual Showcase of the 3 Product Boxes */}
           <div className="lg:col-span-6 flex flex-col items-center justify-center">
-            
-            {/* Visual 3-Pack Stacking Showcase */}
-            <div className="relative flex items-center justify-center py-4 w-full max-w-md">
-              
-              <div 
-                onClick={() => !isOutOfStock && buyNowDirect(comboKey)}
-                className="w-28 sm:w-36 -rotate-6 transform hover:rotate-0 hover:scale-105 transition-all duration-300 cursor-pointer drop-shadow-2xl z-10"
-                title={isBn ? 'MO মাল্টি-টেক্সচার (১০ পিস)' : 'MO Multi-Texture (10 pcs)'}
-              >
-                <div className="bg-slate-900/90 rounded-2xl p-1.5 border border-rose-500/40 shadow-xl overflow-hidden">
-                  <ProductArtwork productKey={products[COMBO_PACK_SLUGS.pink] || COMBO_PACK_SLUGS.pink} sizeClass="w-full h-32 sm:h-44" imgClassName="w-full h-full object-cover object-center rounded-xl" />
-                </div>
-                <div className="text-center mt-1.5">
-                  <span className="text-[10px] sm:text-xs font-bold text-rose-300 bg-rose-950/80 px-2 py-0.5 rounded-md border border-rose-800/60">
-                    {isBn ? 'MO পিংক (১০)' : 'MO Pink (10)'}
-                  </span>
-                </div>
-              </div>
-
-              <div 
-                onClick={() => !isOutOfStock && buyNowDirect(comboKey)}
-                className="w-32 sm:w-40 -mt-4 transform hover:scale-110 transition-all duration-300 cursor-pointer drop-shadow-2xl z-20"
-                title={isBn ? 'MO ব্লু প্যাক (১০ পিস)' : 'MO Blue Pack (10 pcs)'}
-              >
-                <div className="bg-slate-900/95 rounded-2xl p-2 border-2 border-amber-400/80 shadow-2xl relative">
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-950 text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-md whitespace-nowrap z-30">
-                    ⭐ {isBn ? 'টপ সেলার' : 'Best Seller'}
-                  </div>
-                  <ProductArtwork productKey={products[COMBO_PACK_SLUGS.blue] || COMBO_PACK_SLUGS.blue} sizeClass="w-full h-36 sm:h-48" imgClassName="w-full h-full object-cover object-center rounded-xl" />
-                </div>
-                <div className="text-center mt-1.5">
-                  <span className="text-[10px] sm:text-xs font-bold text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded-md border border-amber-800/60">
-                    {isBn ? 'MO ব্লু (১০)' : 'MO Blue (10)'}
-                  </span>
-                </div>
-              </div>
-
-              <div 
-                onClick={() => !isOutOfStock && buyNowDirect(comboKey)}
-                className="w-28 sm:w-36 rotate-6 transform hover:rotate-0 hover:scale-105 transition-all duration-300 cursor-pointer drop-shadow-2xl z-10"
-                title={isBn ? 'MO হোয়াইট প্যাক (১০ পিস)' : 'MO White Pack (10 pcs)'}
-              >
-                <div className="bg-slate-900/90 rounded-2xl p-1.5 border border-purple-500/40 shadow-xl overflow-hidden">
-                  <ProductArtwork productKey={products[COMBO_PACK_SLUGS.white] || COMBO_PACK_SLUGS.white} sizeClass="w-full h-32 sm:h-44" imgClassName="w-full h-full object-cover object-center rounded-xl" />
-                </div>
-                <div className="text-center mt-1.5">
-                  <span className="text-[10px] sm:text-xs font-bold text-purple-300 bg-purple-950/80 px-2 py-0.5 rounded-md border border-purple-800/60">
-                    {isBn ? 'MO হোয়াইট (১০)' : 'MO White (10)'}
-                  </span>
-                </div>
-              </div>
-
+            <div
+              onClick={() => !isOutOfStock && buyNowDirect(comboKey)}
+              className="w-full max-w-sm rounded-3xl overflow-hidden bg-slate-900/90 border border-amber-400/50 shadow-2xl p-2 cursor-pointer transition-transform duration-300 hover:scale-[1.02]"
+            >
+              <ProductArtwork
+                productKey={comboProd}
+                customImageUrl={comboProd?.featuredImage || comboProd?.featured_image || comboProd?.imageUrl || comboProd?.image_url || (Array.isArray(comboProd?.images) && comboProd.images[0]) || null}
+                sizeClass="w-full aspect-square"
+                imgClassName="w-full h-full object-cover object-center rounded-2xl"
+              />
             </div>
           </div>
 

@@ -139,7 +139,7 @@ const ComboView = () => {
 
       {(isLoadingProducts || comboList.length > 0) && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-12">
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-6">
             {isLoadingProducts && comboList.length === 0 ? (
               Array.from({ length: 6 }).map((_, idx) => (
                 <ProductCardSkeleton key={`skeleton-combo-${idx}`} />

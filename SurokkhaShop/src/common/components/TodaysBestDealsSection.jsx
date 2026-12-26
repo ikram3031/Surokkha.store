@@ -66,7 +66,6 @@ const TodaysBestDealsSection = () => {
     { value: isBn ? toBnDigits(days) : days, label: isBn ? 'দিন' : 'Day' },
     { value: isBn ? toBnDigits(hours) : hours, label: isBn ? 'ঘণ্টা' : 'Hr' },
     { value: isBn ? toBnDigits(minutes) : minutes, label: isBn ? 'মিনিট' : 'Min' },
-    { value: isBn ? toBnDigits(seconds) : seconds, label: isBn ? 'সেকেন্ড' : 'Sec' },
   ];
 
   if (!isLoadingProducts && dealKeys.length === 0) return null;
@@ -126,7 +125,7 @@ const TodaysBestDealsSection = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
           {isLoadingProducts && dealKeys.length === 0
             ? DEAL_PRODUCT_IDS.slice(0, 4).map((id) => <ProductCardSkeleton key={id} />)
             : dealKeys.map((key) => <ProductCard key={key} productKey={key} />)}

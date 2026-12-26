@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useStore, isGroupPieceKey } from '../store/useStore';
 import { DISTRICTS } from '../data/districts';
 import LocationSelect, { useThanas } from '../components/LocationSelect';
-import { trackInitiateCheckout, trackCheckoutClickedPurchase } from '../utils/analytics';
+import { trackInitiateCheckout, trackCheckoutClickedPurchase, saveCheckoutLead } from '../utils/analytics';
 import { useCheckoutLead, noteCheckoutAction } from '../checkout-core';
 import { useTranslation } from '../i18n/useTranslation';
 import { SITE_CONFIG } from '../config/siteConfig';
@@ -59,6 +59,7 @@ const CheckoutViewTwo = () => {
   const [joinMember, setJoinMember] = useState(() => Boolean(shippingInfo?.email));
   const [isSpamPhone, setIsSpamPhone] = useState(false);
   const [isSpamEmail, setIsSpamEmail] = useState(false);
+  const [leadSubmitted, setLeadSubmitted] = useState(false);
   const isSpamUser = isSpamPhone || isSpamEmail;
 
   const MOBILE_QUERY = '(max-width: 767px)';
@@ -498,6 +499,32 @@ const CheckoutViewTwo = () => {
     }
   };
 
+  // Validates minimum name and phone, saves checkout lead, opens WhatsApp, and shows thank-you screen
+  const handleStickyWhatsApp = () => {
+    const nameErr = validateNameValue(shippingInfo.fullName);
+    const phErr = validatePhoneValue(shippingInfo.phone);
+    setHasSubmitted(true);
+    setPhoneError(phErr);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (nameErr) next.fullName = nameErr; else delete next.fullName;
+      return next;
+    });
+    if (nameErr || phErr) {
+      const targetId = nameErr ? 'billingFullName' : 'billingPhone';
+      scrollToField(targetId);
+      const el = document.getElementById(targetId);
+      if (el && typeof el.focus === 'function') el.focus();
+      return;
+    }
+    saveCheckoutLead(buildLead(), true);
+    const waText = buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals });
+    const webUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+    const win = window.open(webUrl, '_blank', 'noopener,noreferrer');
+    if (!win) window.location.href = webUrl;
+    setLeadSubmitted(true);
+  };
+
   // Submits pending order as a lead when customer chooses WhatsApp confirmation
   const executeWhatsAppOrder = async () => {
     trackCheckoutClickedPurchase(cart, products, totals, {
@@ -557,8 +584,51 @@ const CheckoutViewTwo = () => {
     fieldErrors.shipThana && { id: FIELD_IDS.shipThana, message: fieldErrors.shipThana },
   ].filter(Boolean);
 
+  if (leadSubmitted) {
+    const waText = buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals });
+    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+    return (
+      <div className="checkout-v2 text-left">
+        <div className="checkout-v2-main">
+          <section className="checkout-v2-card text-center py-8 space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-full bg-[#0e2418] border border-[#1f5c3c] text-[#4ade80] flex items-center justify-center">
+              <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h1 className="text-2xl font-bold text-[#fbf5ec]">
+              {isBn ? 'থ্যাঙ্ক ইউ ফর সাবমিটিং ইউর ইনফো' : 'Thank you for submitting your info'}
+            </h1>
+            <p className="text-sm text-[#d9cfd2] max-w-sm mx-auto leading-relaxed">
+              {isBn
+                ? 'আপনার তথ্য সংরক্ষণ করা হয়েছে। অর্ডার কনফার্ম করতে হোয়াটসঅ্যাপে মেসেজ পাঠান।'
+                : 'Your info has been saved. Send the pre-filled message on WhatsApp to confirm.'}
+            </p>
+            <div className="space-y-2.5 pt-2 max-w-xs mx-auto">
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="checkout-v2-wa-btn"
+              >
+                <span>{isBn ? 'হোয়াটসঅ্যাপে যান' : 'Open WhatsApp'}</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => navigateTo('home')}
+                className="w-full py-3 px-4 rounded-md border border-[#e6c27a] text-[#f3d9a4] text-sm font-semibold hover:bg-[#2b2010] transition cursor-pointer"
+              >
+                {isBn ? 'হোম পেজে ফিরুন' : 'Return Home'}
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="checkout-v2 animate-fade-in text-left">
+    <div className="checkout-v2 text-left">
       <OrderVerifyModal
         open={verifyModalOpen}
         isBn={isBn}
@@ -882,13 +952,13 @@ const CheckoutViewTwo = () => {
                   />
                   <span className="checkout-v2-offer-text">
                     {isBn ? (
-                      <>সদস্য হোন আর পান <strong>অতিরিক্ত ৫% ছাড়</strong></>
+                      <>সদস্য হয়ে <strong>৫% ছাড়</strong> নিন</>
                     ) : (
-                      <>Join membership & get <strong>extra 5% off</strong></>
+                      <>Join & get <strong>5% off</strong></>
                     )}
                   </span>
                   <span className="checkout-v2-chip">
-                    {isBn ? `সাশ্রয় ${formatPrice(memberBonusPreview)}` : `Save ${formatPrice(memberBonusPreview)}`}
+                    {isBn ? `${formatPrice(memberBonusPreview)} সাশ্রয়` : `Save ${formatPrice(memberBonusPreview)}`}
                   </span>
                 </label>
 
@@ -1044,35 +1114,37 @@ const CheckoutViewTwo = () => {
               </div>
             </div>
 
-            {isSpamUser ? (
-              <a
-                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="checkout-v2-wa-btn"
-              >
-                <span>{isBn ? 'WhatsApp-এ অর্ডার করুন' : 'Order via WhatsApp'}</span>
-              </a>
-            ) : (
-              <button type="submit" disabled={isProcessing} className="checkout-v2-submit">
-                {isProcessing ? (
-                  <>
-                    <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                    </svg>
-                    <span>{t('checkout.placing_order')}</span>
-                  </>
-                ) : (
-                  <>
-                    <span>{isBn ? `অর্ডার করুন · ${formatPrice(payableTotal)}` : `Confirm COD · ${formatPrice(payableTotal)}`}</span>
-                    <svg viewBox="0 0 24 24">
-                      <path d="M4 12h16m-7-7 7 7-7 7" />
-                    </svg>
-                  </>
-                )}
-              </button>
-            )}
+            <div className="hidden md:block">
+              {isSpamUser ? (
+                <a
+                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="checkout-v2-wa-btn"
+                >
+                  <span>{isBn ? 'WhatsApp-এ অর্ডার করুন' : 'Order via WhatsApp'}</span>
+                </a>
+              ) : (
+                <button type="submit" disabled={isProcessing} className="checkout-v2-submit">
+                  {isProcessing ? (
+                    <>
+                      <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{t('checkout.placing_order')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{isBn ? `অর্ডার করুন · ${formatPrice(payableTotal)}` : `Confirm COD · ${formatPrice(payableTotal)}`}</span>
+                      <svg viewBox="0 0 24 24">
+                        <path d="M4 12h16m-7-7 7 7-7 7" />
+                      </svg>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
 
             <p className="checkout-v2-note">
               {isBn ? 'পণ্য হাতে পেয়ে দাম পরিশোধ করুন।' : 'Pay cash when you receive your package.'}
@@ -1081,39 +1153,29 @@ const CheckoutViewTwo = () => {
         </form>
       </div>
 
-      <div className="checkout-v2-sticky-bar">
-        <div className="min-w-0">
-          <div className="text-[11px] font-semibold text-[#bdb2b5] leading-tight">
-            {activeDistrict
-              ? (isBn ? 'সর্বমোট (COD)' : 'Total (COD)')
-              : (isBn ? 'ডেলিভারি ছাড়া মোট' : 'Subtotal (excl. delivery)')}
-          </div>
-          <div className="text-lg font-bold text-[#fda4af] font-mono leading-tight">
-            {formatPrice(payableTotal)}
-          </div>
-        </div>
-        {isSpamUser ? (
-          <a
-            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 bg-[#25D366] text-[#110d0f] font-bold text-sm py-3 px-4 rounded-xl text-center"
+      {createPortal(
+        <div className="checkout-v2-sticky-bar">
+          <button
+            type="button"
+            onClick={handleStickyWhatsApp}
+            aria-label="WhatsApp"
+            className="w-[35%] bg-[#25D366] hover:bg-[#1fb858] text-[#110d0f] font-bold py-2.5 px-2 rounded-xl transition cursor-pointer flex items-center justify-center shrink-0"
           >
-            {isBn ? 'WhatsApp-এ অর্ডার করুন' : 'Order via WhatsApp'}
-          </a>
-        ) : (
+            <svg className="w-6 h-6 fill-current shrink-0" viewBox="0 0 24 24">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+            </svg>
+          </button>
           <button
             type="submit"
             form="checkoutForm"
             disabled={isProcessing}
-            className="flex-1 bg-[#e11d48] hover:bg-[#be123c] disabled:opacity-60 text-white font-bold text-sm py-3 px-4 rounded-xl transition cursor-pointer truncate"
+            className="flex-1 bg-[#e11d48] hover:bg-[#be123c] disabled:opacity-60 text-white font-bold text-sm py-3 px-4 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5"
           >
-            {isProcessing
-              ? t('checkout.placing_order')
-              : (isBn ? `অর্ডার করুন · ${formatPrice(payableTotal)}` : `Confirm COD · ${formatPrice(payableTotal)}`)}
+            <span>{isProcessing ? t('checkout.placing_order') : (isBn ? 'অর্ডার করুন →' : 'Order Now →')}</span>
           </button>
-        )}
-      </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };

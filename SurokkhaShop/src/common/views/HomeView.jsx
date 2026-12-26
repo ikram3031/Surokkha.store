@@ -80,9 +80,6 @@ const HomeView = () => {
           <h2 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 mt-3">
             {t('theMoLineup', 'The MO Lineup')}
           </h2>
-          <p className="text-xs sm:text-sm text-black mt-1.5">
-            {t('home.lineup_desc', 'Authentic quality-tested health and wellness essentials engineered for everyday care.')}
-          </p>
         </div>
 
         <MoLineupCarousel />
@@ -154,34 +151,24 @@ const HomeView = () => {
 
       {/* HIGH-CONVERSION SPOTLIGHT COMBO SHOWCASE */}
       {activeCombos.length > 0 && (
-        <section id="comboSection" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-[#0b0a0e] border-2 border-brand-600/40 rounded-3xl p-6 sm:p-10 text-white shadow-2xl relative overflow-hidden">
+        <section id="comboSection" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="bg-[#0b0a0e] border-2 border-brand-600/40 rounded-3xl p-3.5 sm:p-7 text-white shadow-2xl relative overflow-hidden">
           
-          {/* Ambient Lighting & Background */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-r from-[#0b0a0e] via-[#0b0a0e]/95 to-[#0b0a0e]/85" />
             <div className="absolute top-0 right-0 w-96 h-96 bg-brand-500/15 rounded-full blur-3xl" />
             <div className="absolute bottom-0 left-0 w-72 h-72 bg-rose-600/15 rounded-full blur-3xl" />
           </div>
           
-          <div className="relative z-10 space-y-6">
+          <div className="relative z-10 space-y-4 sm:space-y-5">
             
-            {/* Header: Value Proposition */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-5">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-slate-800 pb-3.5">
               <div>
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-950/90 border border-brand-500/60 text-xs font-bold text-amber-300 mb-2">
-                  <span className="animate-pulse">🔥</span>
-                  <span>{isBn ? 'মেগা সেভিংস অফার • স্পেশাল কম্বো কালেকশন' : 'Mega Savings Deals • Exclusive Combo Packs'}</span>
-                </div>
                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-heading font-extrabold tracking-tight text-white leading-tight">
                   {isBn ? (
-                    <>
-                      সেরা কম্বো অফার — <span className="text-amber-400">সাশ্রয়ী মূল্যে প্রিমিয়াম বান্ডেল</span>
-                    </>
+                    <span className="text-amber-400">সাশ্রয়ী মূল্যে প্রিমিয়াম বান্ডেল</span>
                   ) : (
-                    <>
-                      Featured Combos — <span className="text-amber-400">Premium Value Bundles</span>
-                    </>
+                    <span className="text-amber-400">Premium Value Bundles</span>
                   )}
                 </h2>
                 <p className="text-slate-300 text-xs sm:text-sm mt-1">
@@ -214,29 +201,28 @@ const HomeView = () => {
                 const c30PerUnit = c30Price > 0 ? Math.round(c30Price / 30) : 0;
 
                 return (
-                  <div className="bg-slate-900/90 border-2 border-amber-400/80 rounded-3xl p-5 sm:p-6 text-left relative flex flex-col justify-between shadow-2xl hover:border-amber-300 transition-all duration-300 group">
-                    <div className="absolute -top-3.5 right-6 z-20 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 text-[10px] sm:text-xs font-black px-3.5 py-1 rounded-full uppercase tracking-wider shadow-xl flex items-center gap-1 border border-amber-300/40">
+                  <div className="bg-slate-900/90 border-2 border-amber-400/80 rounded-3xl p-3.5 sm:p-5 pt-5 text-left relative flex flex-col justify-between shadow-2xl hover:border-amber-300 transition-all duration-300 group">
+                    <div className="absolute -top-3 right-3 sm:right-6 z-20 max-w-[calc(100%-1.5rem)] bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 text-[10px] sm:text-xs font-black px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shadow-xl flex items-center gap-1 border border-amber-300/40 whitespace-nowrap">
                       <span>⭐</span>
-                      <span>{isBn ? `সবচেয়ে জনপ্রিয় মেগা কম্বো (${formatPrice(c30Price)})` : `Most Popular Deal (${formatPrice(c30Price)})`}</span>
+                      <span className="truncate">{isBn ? `সবচেয়ে জনপ্রিয় মেগা কম্বো (${formatPrice(c30Price)})` : `Most Popular Deal (${formatPrice(c30Price)})`}</span>
                     </div>
 
-                    <div className="space-y-4">
-                      {/* Image & Contents Row */}
-                      <div className="flex items-center gap-4">
+                    <div className="space-y-3 sm:space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                         <div 
                           onClick={() => openProduct(COMBO_30_KEY)} 
-                          className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-950 border border-amber-500/40 flex-shrink-0 cursor-pointer p-1"
+                          className="w-full h-48 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-slate-950 border border-amber-500/40 flex-shrink-0 cursor-pointer p-1"
                         >
-                          <ProductArtwork productKey={combo30Prod} customImageUrl={combo30Prod?.imageUrl} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover rounded-xl" sizes="112px" />
+                          <ProductArtwork productKey={combo30Prod} customImageUrl={combo30Prod?.imageUrl} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover rounded-xl" sizes="(max-width: 639px) 100vw, 112px" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <h3 
                             onClick={() => openProduct(COMBO_30_KEY)} 
-                            className="text-base sm:text-lg font-bold font-heading text-white hover:text-amber-300 transition cursor-pointer mt-0.5 line-clamp-2"
+                            className="text-base sm:text-lg font-bold font-heading text-white hover:text-amber-300 transition cursor-pointer mt-0.5"
                           >
                             {c30Name}
                           </h3>
-                          <p className="text-[11px] text-slate-300 mt-1 line-clamp-2">
+                          <p className="text-xs text-slate-300 mt-1">
                             {combo30Prod === smooth30Prod
                               ? (isBn ? '৩টি প্রিমিয়াম MO হোয়াইট বক্স (প্রতিটি ১০ পিস) = মোট ৩০ পিস।' : '3 Premium MO White boxes (10 pcs each) = 30 pcs.')
                               : (isBn ? '১টি MO ব্লু (১০ পিস) + ১টি MO মাল্টি-টেক্সচার (১০ পিস) + ১টি MO হোয়াইট (১০ পিস) = মোট ৩ বক্স।' : '1x MO Blue + 1x MO Multi-Texture + 1x MO White = 3 Full Sealed Retail Boxes.')}
@@ -244,13 +230,12 @@ const HomeView = () => {
                         </div>
                       </div>
 
-                      {/* Pricing & Savings Box */}
-                      <div className="bg-slate-950/90 rounded-2xl p-3.5 border border-amber-500/30 flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-[10px] text-amber-300 font-bold uppercase tracking-wider">
-                            {isBn ? 'কম্বো অফার মূল্য' : 'Special Combo Price'}
-                          </div>
-                          <div className="flex items-baseline gap-2 mt-0.5">
+                      <div className="bg-slate-950/90 rounded-2xl p-3 sm:p-3.5 border border-amber-500/30 space-y-1">
+                        <div className="text-xs text-rose-200 font-semibold">
+                          {isBn ? 'কম্বো অফার মূল্য' : 'Special Combo Price'}
+                        </div>
+                        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                          <div className="flex items-baseline gap-2">
                             <span className="text-2xl sm:text-3xl font-black font-heading text-amber-400 animate-price-shake inline-block">
                               {formatPrice(c30Price)}
                             </span>
@@ -260,24 +245,18 @@ const HomeView = () => {
                               </span>
                             )}
                           </div>
-                        </div>
-                        <div className="text-right">
-                          <span className="inline-block bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-xs px-2.5 py-1 rounded-xl shadow-xs">
-                            {isBn ? `নগদ ৳${c30Savings} সাশ্রয়` : `Save ৳${c30Savings}`}
-                          </span>
-                          <div className="text-[10px] text-emerald-400 font-bold mt-1">
-                            {isBn ? `মাত্র ${formatPrice(c30PerUnit)} / পিস` : `Only ${formatPrice(c30PerUnit)} / unit`}
+                          <div className="text-xs sm:text-sm text-amber-300 font-bold whitespace-nowrap">
+                            {isBn ? `মাত্র ${formatPrice(c30PerUnit)} পিস পরে` : `Only ${formatPrice(c30PerUnit)} / pc`}
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* CTAs */}
-                    <div className="grid grid-cols-2 gap-2.5 pt-4">
+                    <div className="grid grid-cols-2 gap-2 pt-3">
                       <button
                         type="button"
                         onClick={() => buyNowDirect(COMBO_30_KEY)}
-                        className="w-full bg-gradient-to-r from-[#F43F5E] via-[#E11D48] to-[#BE123C] hover:from-[#FB7185] hover:to-[#9F1239] text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 border border-rose-400/40"
+                        className="w-full bg-gradient-to-r from-[#F43F5E] via-[#E11D48] to-[#BE123C] hover:from-[#FB7185] hover:to-[#9F1239] text-white font-bold text-xs sm:text-sm py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-1 cursor-pointer active:scale-95 border border-rose-400/40 whitespace-nowrap"
                       >
                         <span>⚡</span>
                         <span>{isBn ? 'অর্ডার করুন' : 'Order Now'}</span>
@@ -288,7 +267,7 @@ const HomeView = () => {
                           addToCart(COMBO_30_KEY, 1, true);
                           openCartDrawer();
                         }}
-                        className="w-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl border border-white/20 transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                        className="w-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl border border-white/20 transition flex items-center justify-center gap-1 cursor-pointer active:scale-95 whitespace-nowrap"
                       >
                         <span>🛒</span>
                         <span>{isBn ? 'কার্টে রাখুন' : 'Add to Cart'}</span>
@@ -310,31 +289,30 @@ const HomeView = () => {
                 const trialFree = isTrial && comboSecondProd.freeDelivery === true;
 
                 return (
-                  <div className="bg-slate-900/90 border-2 border-purple-500/80 rounded-3xl p-5 sm:p-6 text-left relative flex flex-col justify-between shadow-2xl hover:border-purple-400 transition-all duration-300 group">
-                    <div className="absolute -top-3.5 right-6 z-20 bg-gradient-to-r from-rose-600 via-pink-600 to-purple-600 text-white text-[10px] sm:text-xs font-black px-3.5 py-1 rounded-full uppercase tracking-wider shadow-xl flex items-center gap-1 border border-purple-400/40">
+                  <div className="bg-slate-900/90 border-2 border-purple-500/80 rounded-3xl p-3.5 sm:p-5 pt-5 text-left relative flex flex-col justify-between shadow-2xl hover:border-purple-400 transition-all duration-300 group">
+                    <div className="absolute -top-3 right-3 sm:right-6 z-20 max-w-[calc(100%-1.5rem)] bg-gradient-to-r from-rose-600 via-pink-600 to-purple-600 text-white text-[10px] sm:text-xs font-black px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shadow-xl flex items-center gap-1 border border-purple-400/40 whitespace-nowrap">
                       <span>🔥</span>
-                      <span>
+                      <span className="truncate">
                         {trialFree ? (isBn ? '🚚 ফ্রি হোম ডেলিভারি' : '🚚 Free Home Delivery') : isTrial ? (isBn ? 'সুরক্ষা ট্রায়াল প্যাক' : 'Surokkha Trial Pack') : rLow ? (isBn ? `স্টক সীমিত: মাত্র ${formatNumber(rStock)}টি বাকি!` : `Hurry! Only ${rStock} Left!`) : (isBn ? 'কেয়ার বান্ডেল • ২০ পিস + ৫০ গ্রাম' : 'Care Bundle • 20 Pcs + 50g')}
                       </span>
                     </div>
 
-                    <div className="space-y-4">
-                      {/* Image & Contents Row */}
-                      <div className="flex items-center gap-4">
+                    <div className="space-y-3 sm:space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                         <div 
                           onClick={() => openProduct(COMBO_SECOND_KEY)} 
-                          className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-950 border border-purple-500/40 flex-shrink-0 cursor-pointer p-1"
+                          className="w-full h-48 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-slate-950 border border-purple-500/40 flex-shrink-0 cursor-pointer p-1"
                         >
-                          <ProductArtwork productKey={comboSecondProd} customImageUrl={comboSecondProd?.imageUrl} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover rounded-xl" sizes="112px" />
+                          <ProductArtwork productKey={comboSecondProd} customImageUrl={comboSecondProd?.imageUrl} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover rounded-xl" sizes="(max-width: 639px) 100vw, 112px" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <h3 
                             onClick={() => openProduct(COMBO_SECOND_KEY)} 
-                            className="text-base sm:text-lg font-bold font-heading text-white hover:text-purple-300 transition cursor-pointer mt-0.5 line-clamp-2"
+                            className="text-base sm:text-lg font-bold font-heading text-white hover:text-purple-300 transition cursor-pointer mt-0.5"
                           >
                             {cSecondName}
                           </h3>
-                          <p className="text-[11px] text-slate-300 mt-1 line-clamp-2">
+                          <p className="text-xs text-slate-300 mt-1">
                             {isTrial
                               ? (isBn ? 'MO ও সিলেক্টেড ইম্পোর্টেড এডিশন মিলিয়ে ৬টি ভ্যারিয়েন্ট, প্রতিটি ২ পিস = মোট ১২ পিস।' : 'MO and selected imported editions: 6 variants, 2 pcs each = 12 pcs.')
                               : (isBn ? '১টি MO ব্লু (১০ পিস) + ১টি MO হোয়াইট (১০ পিস) + ১টি ময়েশ্চার কেয়ার (৫০ গ্রাম)।' : '1x MO Blue (10 Pcs) + 1x MO White (10 Pcs) + 1x Moisture Care (50g).')}
@@ -342,13 +320,12 @@ const HomeView = () => {
                         </div>
                       </div>
 
-                      {/* Pricing & Savings Box */}
-                      <div className="bg-slate-950/90 rounded-2xl p-3.5 border border-purple-500/30 flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-[10px] text-purple-300 font-bold uppercase tracking-wider">
-                            {isTrial ? (isBn ? 'ট্রায়াল প্যাক মূল্য' : 'Trial Pack Price') : (isBn ? 'কম্বো অফার মূল্য' : 'Special Combo Price')}
-                          </div>
-                          <div className="flex items-baseline gap-2 mt-0.5">
+                      <div className="bg-slate-950/90 rounded-2xl p-3 sm:p-3.5 border border-purple-500/30 space-y-1">
+                        <div className="text-xs text-rose-200 font-semibold">
+                          {isTrial ? (isBn ? 'ট্রায়াল প্যাক মূল্য' : 'Trial Pack Price') : (isBn ? 'কম্বো অফার মূল্য' : 'Special Combo Price')}
+                        </div>
+                        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                          <div className="flex items-baseline gap-2">
                             <span className="text-2xl sm:text-3xl font-black font-heading text-purple-400 animate-price-shake inline-block">
                               {formatPrice(cSecondPrice)}
                             </span>
@@ -358,24 +335,18 @@ const HomeView = () => {
                               </span>
                             )}
                           </div>
-                        </div>
-                        <div className="text-right">
-                          <span className="inline-block bg-gradient-to-r from-purple-500 to-rose-500 text-white font-black text-xs px-2.5 py-1 rounded-xl shadow-xs">
-                            {trialFree ? (isBn ? 'ডেলিভারি ফ্রি' : 'Free Delivery') : isTrial ? (isBn ? '১২ পিস' : '12 Pcs') : (isBn ? `সাশ্রয় ৳${cSecondSavings}` : `Save ৳${cSecondSavings}`)}
-                          </span>
-                          <div className="text-[10px] text-amber-300 font-bold mt-1">
+                          <div className="text-xs sm:text-sm text-amber-300 font-bold whitespace-nowrap">
                             {isTrial ? (isBn ? '৬ ভ্যারিয়েন্ট • ১২ পিস' : '6 Variants • 12 Pcs') : (isBn ? '২০ পিস + ৫০ গ্রাম কেয়ার' : '20 Pcs + 50g Care')}
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* CTAs */}
-                    <div className="grid grid-cols-2 gap-2.5 pt-4">
+                    <div className="grid grid-cols-2 gap-2 pt-3">
                       <button
                         type="button"
                         onClick={() => buyNowDirect(COMBO_SECOND_KEY)}
-                        className="w-full bg-gradient-to-r from-purple-600 via-rose-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 border border-purple-400/40"
+                        className="w-full bg-gradient-to-r from-[#F43F5E] via-[#E11D48] to-[#BE123C] hover:from-[#FB7185] hover:to-[#9F1239] text-white font-bold text-xs sm:text-sm py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-1 cursor-pointer active:scale-95 border border-rose-400/40 whitespace-nowrap"
                       >
                         <span>⚡</span>
                         <span>{isBn ? 'অর্ডার করুন' : 'Order Now'}</span>
@@ -386,7 +357,7 @@ const HomeView = () => {
                           addToCart(COMBO_SECOND_KEY, 1, true);
                           openCartDrawer();
                         }}
-                        className="w-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl border border-white/20 transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                        className="w-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl border border-white/20 transition flex items-center justify-center gap-1 cursor-pointer active:scale-95 whitespace-nowrap"
                       >
                         <span>🛒</span>
                         <span>{isBn ? 'কার্টে রাখুন' : 'Add to Cart'}</span>
@@ -413,10 +384,10 @@ const HomeView = () => {
             <span className="text-xs font-bold tracking-widest text-brand-800 uppercase bg-rose-50 px-3.5 py-1.5 rounded-full border border-rose-200/70">
               {t('serviceStandardsBadge', 'সুরক্ষা সেবা মান')}
             </span>
-            <h2 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 mt-3">
+            <h2 className="text-lg sm:text-2xl md:text-3xl font-heading font-bold text-slate-900 mt-2.5 leading-snug">
               {t('serviceStandardsTitle', 'কেন Surokkha.shop থেকে কিনবেন?')}
             </h2>
-            <p className="text-xs sm:text-sm text-black mt-1.5">
+            <p className="text-[11px] sm:text-sm text-black mt-1">
               {t('serviceStandardsSubtitle', 'সারা বাংলাদেশে নির্ভরযোগ্য ও নিরাপদ অনলাইন শপিং।')}
             </p>
           </div>
