@@ -163,16 +163,16 @@ export default function CartDrawer() {
       />
 
       {/* Drawer Container with Smooth Slide-in / Slide-out */}
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10 z-[101] pointer-events-none">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-4 sm:pl-10 z-[101] pointer-events-none">
         <div 
           ref={drawerRef}
-          className={`w-screen max-w-md sm:max-w-lg bg-[var(--header-bg)] md:bg-white text-slate-100 md:text-slate-900 shadow-2xl flex flex-col transform-gpu will-change-transform transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] border-l border-white/10 md:border-slate-200 pointer-events-auto ${
+          className={`w-[92vw] max-w-md sm:max-w-lg bg-[var(--header-bg)] md:bg-white text-slate-100 md:text-slate-900 shadow-2xl flex flex-col transform-gpu will-change-transform transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] border-l border-white/10 md:border-slate-200 pointer-events-auto ${
             isVisible ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
           
           {/* 1. DRAWER HEADER */}
-          <div className="px-5 py-4 sm:py-5 border-b border-white/10 md:border-slate-200 bg-[var(--header-bg)] md:bg-white flex items-center justify-between gap-3 flex-shrink-0">
+          <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-white/10 md:border-slate-200 bg-[var(--header-bg)] md:bg-white flex items-center justify-between gap-3 flex-shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-[#e11d48] text-white flex items-center justify-center shadow-xs">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -199,7 +199,7 @@ export default function CartDrawer() {
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+          <div className="drawer-scroll flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 space-y-3">
             
             {cartKeys.length === 0 ? (
               /* EMPTY STATE */
@@ -293,17 +293,6 @@ export default function CartDrawer() {
                           {item.name_bn || item.name}
                         </button>
 
-                        <div className="flex items-baseline gap-2 mt-1">
-                          <span className="text-xs sm:text-sm font-extrabold text-[#fda4af] md:text-rose-700 font-heading">
-                            {formatPrice(item.price)}
-                          </span>
-                          {item.regularPrice > item.price && (
-                            <span className="text-[11px] text-[#bdb2b5] md:text-black line-through font-medium">
-                              {formatPrice(item.regularPrice)}
-                            </span>
-                          )}
-                        </div>
-
                         {/* Low Stock Scarcity Tag */}
                         {(() => {
                           const stockAmount = Number(item.stockAmount != null ? item.stockAmount : (item.stock != null ? item.stock : 50));
@@ -319,29 +308,29 @@ export default function CartDrawer() {
 
                         {/* Quantity Stepper & Subtotal in-row */}
                         <div className="flex items-center justify-between gap-2 mt-2">
-                          <div className="inline-flex items-center border border-[#3a2a2e] md:border-slate-200 rounded-xl bg-[#261b1e] md:bg-slate-50 shadow-2xs">
+                          <div className="inline-flex items-center border border-emerald-500/30 rounded-xl bg-emerald-500/20 md:bg-emerald-50 shadow-2xs">
                             <button
                               type="button"
                               onClick={() => setProductQty(cartKey, qty - 1)}
-                              className="px-2.5 py-1 text-[#fbf5ec] md:text-slate-800 hover:bg-[#3a2a2e] md:hover:bg-slate-200/60 rounded-l-xl font-bold text-sm cursor-pointer transition"
+                              className="px-2.5 py-1 text-emerald-300 md:text-emerald-800 hover:bg-emerald-500/30 rounded-l-xl font-bold text-sm cursor-pointer transition"
                               aria-label="Decrease quantity"
                             >
                               -
                             </button>
-                            <span className="px-2.5 py-1 text-xs font-bold text-white md:text-slate-900 bg-[#1c1416] md:bg-white font-mono min-w-[24px] text-center">
+                            <span className="px-2.5 py-1 text-xs font-bold text-slate-900 bg-white font-mono min-w-[24px] text-center">
                               {formatNumber(qty)}
                             </span>
                             <button
                               type="button"
                               onClick={() => setProductQty(cartKey, Math.min(10, qty + 1))}
-                              className="px-2.5 py-1 text-[#fbf5ec] md:text-slate-800 hover:bg-[#3a2a2e] md:hover:bg-slate-200/60 rounded-r-xl font-bold text-sm cursor-pointer transition"
+                              className="px-2.5 py-1 text-emerald-300 md:text-emerald-800 hover:bg-emerald-500/30 rounded-r-xl font-bold text-sm cursor-pointer transition"
                               aria-label="Increase quantity"
                             >
                               +
                             </button>
                           </div>
 
-                          <span className="text-xs sm:text-sm font-extrabold text-[#fda4af] md:text-slate-900 font-mono">
+                          <span className="text-base sm:text-lg font-extrabold text-white md:text-slate-900 font-mono">
                             {formatPrice(lineTotal)}
                           </span>
                         </div>
@@ -353,7 +342,7 @@ export default function CartDrawer() {
                         onClick={() => setProductQty(cartKey, 0)}
                         title={t('cart.remove', 'মুছে ফেলুন')}
                         aria-label={t('cart.remove', 'Remove Item')}
-                        className="absolute top-2.5 right-2.5 text-rose-600 hover:text-rose-700 bg-rose-50/80 hover:bg-rose-100 border border-rose-200/80 p-1.5 rounded-lg transition cursor-pointer shadow-2xs"
+                        className="absolute top-2.5 right-2.5 text-red-400 md:text-red-600 hover:text-red-300 md:hover:text-red-700 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 p-1.5 rounded-lg transition cursor-pointer shadow-2xs"
                       >
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -368,7 +357,7 @@ export default function CartDrawer() {
                   <button
                     type="button"
                     onClick={handleBrowseShop}
-                    className="w-full text-xs sm:text-sm font-bold text-rose-700 hover:text-white bg-white hover:bg-rose-600 border-2 border-rose-500 py-2.5 px-4 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
+                    className="w-full text-xs sm:text-sm font-bold text-emerald-300 md:text-emerald-800 hover:text-emerald-200 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 py-2.5 px-4 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
                   >
                     <span>{isBn ? '+ আরও পণ্য যোগ করুন' : '+ Add More Products'}</span>
                   </button>
@@ -388,28 +377,28 @@ export default function CartDrawer() {
 
                 {/* Optional Combo Nudge if combo is not in cart and in stock */}
                 {!hasComboInCart && isComboInStock && (
-                  <div className="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-2 text-left">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded uppercase">
+                  <div className="bg-amber-50/95 border border-amber-300/80 rounded-2xl p-3 space-y-2 text-left">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold bg-[#9F1239] text-white px-2.5 py-0.5 rounded-md uppercase">
                         🔥 {isBn ? 'মেগা সেভার' : 'Mega Saver'}
                       </span>
                       {comboSavings > 0 && (
-                        <span className="text-[11px] text-amber-800 font-extrabold">{formatPrice(comboSavings)} {isBn ? 'সাশ্রয়' : 'Savings'}</span>
+                        <span className="text-xs font-extrabold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-md">
+                          {formatPrice(comboSavings)} {isBn ? 'সাশ্রয়' : 'Savings'}
+                        </span>
                       )}
                     </div>
-                    <p className="text-xs text-amber-950 font-medium leading-tight">
+                    <p className="text-sm sm:text-[15px] text-amber-950 font-semibold leading-snug">
                       {isBn
-                        ? (comboOfferPrice > 0 ? `${comboName} নিন মাত্র ${formatPrice(comboOfferPrice)} টাকায়!` : `${comboName} নিন বিশেষ ছাড়ে!`)
-                        : (comboOfferPrice > 0 ? `Get ${comboName} for only ${formatPrice(comboOfferPrice)}!` : `Get ${comboName} with Special Savings!`)}
+                        ? (comboOfferPrice > 0 ? <>{comboName} নিন মাত্র <strong className="font-black text-[#9F1239]">{formatPrice(comboOfferPrice)}</strong> টাকায়!</> : `${comboName} নিন বিশেষ ছাড়ে!`)
+                        : (comboOfferPrice > 0 ? <>Get {comboName} for only <strong className="font-black text-[#9F1239]">{formatPrice(comboOfferPrice)}</strong>!</> : `Get ${comboName} with Special Savings!`)}
                     </p>
                     <button
                       type="button"
                       onClick={() => addComboToCart(comboProd?.slug || comboProd?.id)}
-                      className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold py-2 px-3 rounded-xl transition cursor-pointer shadow-xs active:scale-98"
+                      className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold py-2 px-3 rounded-xl transition cursor-pointer shadow-xs active:scale-98"
                     >
-                      {isBn
-                        ? (comboOfferPrice > 0 ? `${comboName} যোগ করুন (${formatPrice(comboOfferPrice)})` : `${comboName} যোগ করুন`)
-                        : (comboOfferPrice > 0 ? `Add ${comboName} (${formatPrice(comboOfferPrice)})` : `Add ${comboName}`)}
+                      {isBn ? 'যোগ করুন' : 'Add'}
                     </button>
                   </div>
                 )}
@@ -421,10 +410,10 @@ export default function CartDrawer() {
           {cartKeys.length > 0 && (() => {
             const cartSubtotal = Math.max(0, (Number(totals.subtotal) || 0) - (Number(totals.groupDiscount) || 0) - (Number(totals.siteWideDiscount) || 0));
             return (
-              <div className="p-4 sm:p-5 border-t border-white/10 md:border-slate-200 bg-[#1c1416] md:bg-slate-50/95 space-y-3 flex-shrink-0">
+              <div className="p-3 sm:p-4 border-t border-white/10 md:border-slate-200 bg-[#1c1416] md:bg-slate-50/95 space-y-2.5 flex-shrink-0">
                 <div className="flex justify-between items-center text-sm font-bold text-[#fbf5ec] md:text-slate-900">
                   <span>{isBn ? 'মোট' : 'Total'}</span>
-                  <span className="font-mono text-[#fda4af] md:text-slate-900">{formatPrice(cartSubtotal)}</span>
+                  <span className="text-base sm:text-lg font-extrabold font-mono text-white md:text-slate-900">{formatPrice(cartSubtotal)}</span>
                 </div>
 
                 <div className="flex justify-between items-start border-t border-white/10 md:border-slate-200 pt-2.5 text-sm font-semibold text-[#d9cfd2] md:text-slate-900">

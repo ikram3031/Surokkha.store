@@ -684,20 +684,14 @@ const CheckoutViewTwo = () => {
         <h1 className="checkout-v2-title">{isBn ? 'চেকআউট' : 'Checkout'}</h1>
 
         <div className="checkout-v2-trust">
+          <svg viewBox="0 0 24 24">
+            <rect x="4" y="10" width="16" height="12" rx="3" />
+            <path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2" />
+          </svg>
           <span>
-            <svg viewBox="0 0 24 24">
-              <rect x="4" y="10" width="16" height="12" rx="3" />
-              <path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2" />
-            </svg>
-            {isBn ? 'গোপনীয় প্যাকেজিং' : 'Discreet Packaging'}
-          </span>
-          <span>
-            <svg viewBox="0 0 24 24">
-              <rect x="2" y="5" width="20" height="14" rx="2" />
-              <circle cx="12" cy="12" r="3" />
-              <path d="M5 12h1m12 0h1" />
-            </svg>
-            {isBn ? 'ক্যাশ অন ডেলিভারি' : 'Cash on Delivery'}
+            {isBn
+              ? 'সম্পূর্ণ গোপনীয় প্যাকেজিং এবং ক্যাশ অন ডেলিভারিতে অর্ডার করুন। প্যাকেজিং সম্পূর্ণ গোপনীয়ভাবে করা হবে।'
+              : 'Order with 100% discreet packaging and Cash on Delivery. Your package is packed completely confidentially.'}
           </span>
         </div>
 
@@ -738,20 +732,17 @@ const CheckoutViewTwo = () => {
 
               return (
                 <div key={cartKey} className="checkout-v2-item">
-                  <div className="checkout-v2-item-thumb overflow-hidden p-1 flex items-center justify-center">
-                    <ProductArtwork productKey={baseItem} customImageUrl={thumb} sizeClass="w-full h-full object-contain" />
+                  <div className="checkout-v2-item-thumb overflow-hidden flex items-center justify-center">
+                    <ProductArtwork productKey={baseItem} customImageUrl={thumb} sizeClass="w-full h-full object-cover" />
                   </div>
                   <div className="checkout-v2-item-info">
                     <div className="checkout-v2-item-name">{itemName}</div>
                     <small className="checkout-v2-item-qty">
                       {isBn ? `পরিমাণ ${formatPrice(qty).replace(/^৳/, '')}টি` : `Qty: ${qty}`}
                     </small>
-                  </div>
-                  <div className="checkout-v2-item-price">
-                    <span className="checkout-v2-price">{formatPrice(itemPrice * qty)}</span>
-                    {regularPrice > itemPrice && (
-                      <span className="checkout-v2-price-old">{formatPrice(regularPrice * qty)}</span>
-                    )}
+                    <div className="checkout-v2-item-price">
+                      <span className="checkout-v2-price">{formatPrice(itemPrice * qty)}</span>
+                    </div>
                   </div>
                 </div>
               );

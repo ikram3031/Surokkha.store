@@ -347,7 +347,7 @@ const ProductDetailView = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-6 space-y-3 sm:space-y-7">
 
       {product.freeDelivery && (
         <div className="flex items-start gap-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 px-4 py-3">
@@ -367,12 +367,14 @@ const ProductDetailView = () => {
       <button
         type="button"
         onClick={() => (window.history.length > 1 ? window.history.back() : navigateTo('shop'))}
-        className="sm:hidden !mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 cursor-pointer active:scale-95"
+        className="sm:hidden !mt-0 inline-flex items-center gap-1.5 bg-[#e11d48] hover:bg-[#be123c] text-white font-bold text-xs px-3 py-2 rounded-[10px] shadow-sm cursor-pointer active:scale-95 transition"
       >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 19l-7-7 7-7" />
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
         </svg>
-        <span>Back</span>
+        <span style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}>
+          {isBn ? 'ফিরে যান' : 'Back'}
+        </span>
       </button>
       <div className="hidden sm:flex items-center gap-2 !mt-3 text-xs font-medium text-black">
         <button onClick={() => navigateTo('home')} className="hover:text-brand-700 cursor-pointer">
@@ -387,7 +389,7 @@ const ProductDetailView = () => {
       </div>
 
       {/* PRODUCT DETAILS MAIN GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-[40%_50%] gap-8 lg:gap-x-[10%] items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[40%_50%] gap-3.5 sm:gap-6 lg:gap-x-[10%] items-start">
 
         {/* Product Large Visual Presentation & Gallery */}
         <div className="space-y-3">
@@ -437,21 +439,20 @@ const ProductDetailView = () => {
           )}
         </div>
 
-        {/* Product Purchase & Info Column */}
-        <div className="space-y-4 sm:space-y-6">
+        <div className="space-y-2.5 sm:space-y-5">
           <div>
             {product.brand && !/^[0-9a-f]{12,}$/i.test(String(product.brand).trim()) && (
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex items-center gap-2 mb-1">
                 <span className="text-xs font-bold text-black uppercase tracking-wide">
                   {t('brand', 'Brand')}: {product.brand}
                 </span>
               </div>
             )}
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-heading font-extrabold text-slate-900">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-heading font-extrabold text-slate-900 leading-tight">
               {localizedName}
             </h1>
             {hasDistinctShortDesc && (
-              <p className="text-xs sm:text-sm text-black leading-relaxed mt-2.5">
+              <p className="text-xs sm:text-sm text-black leading-relaxed mt-1.5">
                 {cleanShort}
               </p>
             )}
@@ -475,7 +476,7 @@ const ProductDetailView = () => {
           )}
 
           {/* Price display with Offer Price and struck-through Regular Price */}
-          <div className="border-y border-slate-200/80 py-3">
+          <div className="border-y border-slate-200/80 py-2 sm:py-3">
             <div className="flex items-center justify-between gap-4">
               <div className="flex flex-wrap items-baseline gap-3 sm:gap-4">
                 <div>
@@ -504,34 +505,36 @@ const ProductDetailView = () => {
             </div>
           </div>
 
-          {/* Low Stock Alert Box (< 10 items remaining) */}
           {isLowStock && (
-            <div className="bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 border-2 border-rose-300 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs animate-pulse">
-              <div className="flex items-center gap-2.5">
-                <span className="text-2xl">🔥</span>
-                <div>
+            <div className="bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 border border-rose-300 rounded-2xl p-3 sm:p-4 space-y-1.5 shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-base sm:text-xl shrink-0">🔥</span>
                   <p className="text-xs sm:text-sm font-extrabold text-rose-950 leading-snug">
                     {isBn ? `স্টক সীমিত! মাত্র ${formatNumber(stockAmount)}টি বাকি আছে!` : `Limited Stock! Only ${stockAmount} units remaining!`}
                   </p>
-                  <p className="text-[11px] text-rose-700 mt-0.5">
-                    {isBn ? 'স্টক দ্রুত শেষ হচ্ছে, এখনই আপনার অর্ডার নিশ্চিত করুন।' : 'High demand item. Complete your order before it runs out.'}
-                  </p>
                 </div>
+                <span className="text-[11px] font-black bg-rose-600 text-white px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap shrink-0">
+                  {isBn ? `অনলি ${formatNumber(stockAmount)}টি বাকি` : `Only ${stockAmount} left`}
+                </span>
               </div>
-              <span className="text-xs font-black bg-rose-600 text-white px-3 py-1 rounded-full shadow-xs whitespace-nowrap">
-                {isBn ? `অনলি ${formatNumber(stockAmount)}টি বাকি` : `Only ${stockAmount} left`}
-              </span>
+              <p className="text-[11px] text-rose-700 leading-snug">
+                {isBn ? 'স্টক দ্রুত শেষ হচ্ছে, এখনই আপনার অর্ডার নিশ্চিত করুন।' : 'High demand item. Complete your order before it runs out.'}
+              </p>
             </div>
           )}
 
 
           {/* Detailed Description */}
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-black mb-1">
+          <div
+            className="bg-white border border-slate-200 p-3 sm:p-4 rounded-xl shadow-xs"
+            style={isBn ? { fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" } : undefined}
+          >
+            <h3 className="text-sm sm:text-base font-bold tracking-wide text-slate-900 mb-1">
               {t('productDescriptionHeading', 'Product Description')}
             </h3>
             <div
-              className="text-xs sm:text-sm text-black leading-relaxed [&_p]:my-1 [&_p:empty]:hidden [&_br+br]:hidden [&_h1]:my-1 [&_h2]:my-1 [&_h3]:my-1 [&_ul]:my-1"
+              className="text-sm sm:text-base text-slate-800 leading-relaxed [&_p]:my-1 [&_p:empty]:hidden [&_br+br]:hidden [&_h1]:my-1 [&_h2]:my-1 [&_h3]:my-1 [&_ul]:my-1"
               dangerouslySetInnerHTML={{ __html: localizedLongDescription || localizedDescription }}
             />
           </div>
@@ -593,7 +596,7 @@ const ProductDetailView = () => {
                                 if (resolved) setSelectedImage(resolved);
                               }
                             }}
-                            className={`w-7 h-7 flex items-center justify-center rounded-md font-bold text-base transition-colors ${isOutOfStock ? 'text-slate-400 cursor-not-allowed' : 'text-black hover:bg-slate-100 hover:text-brand-700'}`}
+                            className={`w-7 h-7 flex items-center justify-center rounded-md font-extrabold text-base transition-colors ${isOutOfStock ? 'text-slate-400 cursor-not-allowed' : 'text-[#E11D48] hover:bg-rose-50 hover:text-[#BE123C]'}`}
                           >
                             -
                           </button>
@@ -614,7 +617,7 @@ const ProductDetailView = () => {
                                 if (resolved) setSelectedImage(resolved);
                               }
                             }}
-                            className={`w-7 h-7 flex items-center justify-center rounded-md font-bold text-base transition-colors ${isOutOfStock ? 'text-slate-400 cursor-not-allowed' : 'text-black hover:bg-slate-100 hover:text-brand-700'}`}
+                            className={`w-7 h-7 flex items-center justify-center rounded-md font-extrabold text-base transition-colors ${isOutOfStock ? 'text-slate-400 cursor-not-allowed' : 'text-[#E11D48] hover:bg-rose-50 hover:text-[#BE123C]'}`}
                           >
                             +
                           </button>
@@ -628,18 +631,23 @@ const ProductDetailView = () => {
           ) : (
             <div className="pt-2 space-y-3">
               <div className="flex items-center gap-4">
-                <span className="text-xs font-bold text-slate-800">{t('quantity', 'Quantity:')}</span>
+                <span
+                  className="text-sm sm:text-base font-bold text-slate-800"
+                  style={isBn ? { fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" } : undefined}
+                >
+                  {t('quantity', 'Quantity:')}
+                </span>
                 <div className={`inline-flex items-center border rounded-xl ${isOutOfStock ? 'border-slate-200 bg-slate-100 opacity-60' : 'border-slate-300 bg-slate-50'}`}>
                   <button
                     type="button"
                     disabled={isOutOfStock}
                     onClick={() => !isOutOfStock && setQuantity((q) => Math.max(1, q - 1))}
                     aria-label="Decrease quantity"
-                    className={`px-3 py-2 font-bold text-sm ${isOutOfStock ? 'text-slate-400 cursor-not-allowed' : 'text-slate-800 hover:text-slate-950 cursor-pointer'}`}
+                    className={`px-3 py-2 font-extrabold text-base sm:text-lg leading-none ${isOutOfStock ? 'text-slate-400 cursor-not-allowed' : 'text-[#E11D48] hover:text-[#BE123C] cursor-pointer'}`}
                   >
                     -
                   </button>
-                  <span className="px-4 py-2 text-xs font-bold text-slate-900 bg-white min-w-[2.5rem] text-center">
+                  <span className="px-4 py-2 text-sm sm:text-base font-bold text-slate-900 bg-white min-w-[2.5rem] text-center">
                     {formatNumber(quantity)}
                   </span>
                   <button
@@ -647,7 +655,7 @@ const ProductDetailView = () => {
                     disabled={isOutOfStock || isSingleQtyItem(product)}
                     onClick={() => !isOutOfStock && !isSingleQtyItem(product) && setQuantity((q) => Math.min(10, q + 1))}
                     aria-label="Increase quantity"
-                    className={`px-3 py-2 font-bold text-sm ${isOutOfStock || isSingleQtyItem(product) ?'text-slate-400 cursor-not-allowed' : 'text-slate-800 hover:text-slate-950 cursor-pointer'}`}
+                    className={`px-3 py-2 font-extrabold text-base sm:text-lg leading-none ${isOutOfStock || isSingleQtyItem(product) ? 'text-slate-400 cursor-not-allowed' : 'text-[#E11D48] hover:text-[#BE123C] cursor-pointer'}`}
                   >
                     +
                   </button>
@@ -658,35 +666,37 @@ const ProductDetailView = () => {
 
           <div className="pt-1">
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-2">
               <button
                 type="button"
                 disabled={isOutOfStock}
                 onClick={handleAddToCart}
-                aria-label={`Add to Cart - ${localizedName}`}
-                className={`w-full text-sm font-bold py-3.5 px-4 rounded-xl border transition flex items-center justify-center gap-2 ${isOutOfStock
+                aria-label={`${isBn ? 'কার্টে রাখুন' : 'Add to Cart'} - ${localizedName}`}
+                style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
+                className={`w-full text-sm font-bold py-3.5 px-2 sm:px-4 rounded-xl border transition flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${isOutOfStock
                     ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed shadow-none'
                     : 'bg-[#E11D48] hover:bg-[#BE123C] text-white border-[#E11D48] shadow-md cursor-pointer'
                   }`}
               >
-                <svg className={`w-4 h-4 ${isOutOfStock ? 'text-slate-400' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className={`w-4 h-4 shrink-0 ${isOutOfStock ? 'text-slate-400' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                 </svg>
-                <span>{isOutOfStock ? 'Out of Stock' : 'Add to Cart'}</span>
+                <span>{isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'কার্টে রাখুন' : 'Add to Cart')}</span>
               </button>
               <button
                 type="button"
                 disabled={isOutOfStock}
                 onClick={handleBuyNow}
-                aria-label={`Buy Now - ${localizedName}`}
-                className={`w-full text-sm font-bold py-3.5 px-4 rounded-xl transition flex items-center justify-center gap-2 ${isOutOfStock
+                aria-label={`${isBn ? 'অর্ডার করুন' : 'Buy Now'} - ${localizedName}`}
+                style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
+                className={`w-full text-sm font-bold py-3.5 px-2 sm:px-4 rounded-xl transition flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${isOutOfStock
                     ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none border border-slate-300'
                     : 'bg-[#6B0F1A] hover:bg-[#4A0A12] text-white shadow-md cursor-pointer'
                   }`}
               >
-                <span>{isOutOfStock ? 'Out of Stock' : 'Buy Now'}</span>
+                <span>{isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'অর্ডার করুন' : 'Buy Now')}</span>
                 {!isOutOfStock && (
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                   </svg>
                 )}
@@ -695,7 +705,7 @@ const ProductDetailView = () => {
           </div>
 
           <div
-            className="bg-white border border-slate-200 p-4 rounded-xl shadow-xs flex items-start gap-3 text-xs sm:text-sm text-slate-700"
+            className="bg-white border border-slate-200 p-3 sm:p-4 rounded-xl shadow-xs flex items-start gap-3 text-sm sm:text-base text-slate-700"
             style={isBn ? { fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" } : undefined}
           >
             <div className="w-9 h-9 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center flex-shrink-0">
@@ -705,7 +715,7 @@ const ProductDetailView = () => {
               </svg>
             </div>
             <div className="space-y-0.5 leading-relaxed">
-              <div className="font-bold text-slate-900">
+              <div className="text-sm sm:text-base font-bold text-slate-900">
                 {isBn ? 'ডেলিভারি চার্জ ও সময়' : 'Delivery Charge & Time'}
               </div>
               <div>
@@ -894,15 +904,18 @@ const ProductDetailView = () => {
 
       {/* ADD MORE PRODUCTS (AFTER PRODUCT) */}
       {otherKeys.length > 0 && (
-        <div className="pt-8 border-t border-slate-200">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <h3 className="text-lg font-heading font-bold text-slate-900">
-              {t('addComplementaryHeading', 'Add Complementary Products')}
+        <div className="pt-3 sm:pt-6 border-t border-slate-200">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h3
+              className="text-base sm:text-lg font-heading font-bold text-slate-900 whitespace-nowrap"
+              style={isBn ? { fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" } : undefined}
+            >
+              {isBn ? 'অন্যান্য প্রোডাক্ট' : 'Other Products'}
             </h3>
             <button
               type="button"
               onClick={addComboToCart}
-              className="text-xs sm:text-sm font-bold bg-[#E11D48] hover:bg-[#BE123C] text-white py-1.5 px-3 sm:py-2 sm:px-4 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
+              className="shrink-0 text-xs sm:text-sm font-bold bg-[#E11D48] hover:bg-[#BE123C] text-white py-1.5 px-3 sm:py-2 sm:px-4 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
             >
               {isBn ? 'আরও দেখুন →' : 'See More →'}
             </button>

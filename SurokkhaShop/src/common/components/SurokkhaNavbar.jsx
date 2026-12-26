@@ -102,7 +102,7 @@ const SurokkhaNavbar = () => {
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="-ml-1 rounded-lg p-2 hover:bg-white/10 lg:hidden cursor-pointer"
+            className="-ml-1 rounded-lg p-2 bg-[#9F1239]/20 hover:bg-[#9F1239]/35 transition-colors lg:hidden cursor-pointer"
             aria-label="Open menu"
           >
             <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" /></svg>
@@ -180,11 +180,11 @@ const SurokkhaNavbar = () => {
           </nav>
 
           {/* Actions */}
-          <div className="ml-auto flex items-center justify-end gap-1 sm:gap-2 lg:ml-0 lg:flex-1 lg:basis-0">
+          <div className="ml-auto flex items-center justify-end gap-2 lg:ml-0 lg:flex-1 lg:basis-0">
             <button
               type="button"
               onClick={() => go('account')}
-              className="rounded-lg p-2 hover:bg-white/10 cursor-pointer"
+              className="rounded-lg p-2 bg-[#9F1239]/20 hover:bg-[#9F1239]/35 transition-colors cursor-pointer"
               aria-label="Account"
             >
               <ProfileIcon />
@@ -192,7 +192,7 @@ const SurokkhaNavbar = () => {
             <button
               type="button"
               onClick={toggleCartDrawer}
-              className="relative flex items-center gap-2 rounded-lg p-2 hover:bg-white/10 cursor-pointer"
+              className="relative flex items-center gap-2 rounded-lg p-2 bg-[#9F1239]/20 hover:bg-[#9F1239]/35 transition-colors cursor-pointer"
               aria-label="Cart"
             >
               <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">

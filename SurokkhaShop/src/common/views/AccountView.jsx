@@ -21,7 +21,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const TEXT = {
   en: {
-    login: 'Log in', signup: 'Sign up', logout: 'Log out', home: 'Home', account: 'My Account',
+    login: 'Log in', loginBtn: 'Log in', signup: 'Sign up', logout: 'Log out', home: 'Home', account: 'My Account',
     tagline: 'Safe today, tomorrow too.', taglineSub: 'Secure packaging, genuine products and cash on delivery.',
     welcomeBack: 'Welcome back', welcomeSub: 'Log in to your Surokkha account.',
     createTitle: 'Create your account', createSub: 'Quick to set up, and your details stay private.',
@@ -46,7 +46,7 @@ const TEXT = {
     errPhone: 'Enter a valid Bangladeshi mobile number (01XXXXXXXXX)',
   },
   bn: {
-    login: 'লগ ইন', signup: 'সাইন আপ', logout: 'লগ আউট', home: 'হোম', account: 'আমার অ্যাকাউন্ট',
+    login: 'লগ ইন', loginBtn: 'লগ ইন করুন', signup: 'সাইন আপ', logout: 'লগ আউট', home: 'হোম', account: 'আমার অ্যাকাউন্ট',
     tagline: 'আজ নিরাপদ, আগামীতেও।', taglineSub: 'নিরাপদ প্যাকেজিং, আসল পণ্য এবং ক্যাশ অন ডেলিভারি।',
     welcomeBack: 'আবার স্বাগতম', welcomeSub: 'আপনার সুরক্ষা অ্যাকাউন্টে লগ ইন করুন।',
     createTitle: 'অ্যাকাউন্ট তৈরি করুন', createSub: 'কয়েক সেকেন্ডেই হয়ে যাবে, আপনার তথ্য সুরক্ষিত থাকবে।',
@@ -75,8 +75,8 @@ const TEXT = {
 const inputClass =
   'w-full h-11 rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-rose-600 focus:ring-2 focus:ring-rose-600/20';
 const primaryBtn =
-  'w-full h-11 rounded-full bg-rose-700 hover:bg-rose-800 text-white font-bold text-sm transition disabled:opacity-60 cursor-pointer';
-const linkBtn = 'font-semibold text-rose-700 hover:underline cursor-pointer';
+  'w-full h-11 rounded-full bg-[#E11D48] hover:bg-[#BE123C] text-white font-bold text-sm shadow-md transition disabled:opacity-60 cursor-pointer';
+const linkBtn = 'font-semibold text-amber-300 hover:text-amber-200 hover:underline cursor-pointer';
 
 // Bengali digits are common on phone keyboards here
 const toEnDigits = (s) => String(s).replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
@@ -99,9 +99,9 @@ const localPhone = (value) => {
 const Field = ({ label, hint, children }) => {
   return (
     <label className="block space-y-1.5">
-      <span className="text-sm font-semibold text-slate-800">{label}</span>
+      <span className="text-sm font-semibold text-rose-100">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-black">{hint}</span>}
+      {hint && <span className="block text-xs text-rose-200/80">{hint}</span>}
     </label>
   );
 };
@@ -305,7 +305,7 @@ const AccountView = () => {
         <span className="font-semibold text-slate-900" aria-current="page">{crumb}</span>
       </nav>
       {/* One light-tinted rounded card; brand panel on the left, forms on the right (same layout as SurokkhaStore) */}
-      <div className="mb-10 mt-4 grid overflow-hidden rounded-3xl bg-rose-50/60 lg:mb-14 lg:grid-cols-2">
+      <div className="mb-10 mt-4 grid overflow-hidden rounded-3xl bg-[var(--header-bg)] border border-white/10 shadow-xl lg:mb-14 lg:grid-cols-2">
         <aside className="relative hidden min-h-[640px] overflow-hidden bg-slate-900 text-white lg:block">
           {/* Same photo as the surokkhastore.shop login page, darkened so the text stays readable */}
           <img src={loginImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -327,7 +327,7 @@ const AccountView = () => {
           </div>
         </div>
 
-        <main className="flex items-center justify-center px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+        <main className="flex items-center justify-center p-1 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
       <div className="w-full max-w-xl">
         {checking ? (
           <div className="flex justify-center py-20">
@@ -336,7 +336,7 @@ const AccountView = () => {
         ) : (
           <>
             {(view === 'login' || view === 'signup') && (
-              <div className="mb-6 grid grid-cols-2 rounded-full border border-slate-200 bg-slate-50 p-1 text-sm font-bold" role="tablist">
+              <div className="mb-6 grid grid-cols-2 rounded-full border border-white/15 bg-white/5 p-1 text-sm font-bold" role="tablist">
                 {['login', 'signup'].map((tab) => (
                   <button
                     key={tab}
@@ -345,7 +345,7 @@ const AccountView = () => {
                     aria-selected={view === tab}
                     onClick={() => go(tab)}
                     className={`rounded-full py-2 transition-colors cursor-pointer ${
-                      view === tab ? 'bg-rose-700 text-white' : 'text-black hover:text-slate-900'
+                      view === tab ? 'bg-[#E11D48] text-white shadow-sm' : 'text-rose-100/85 hover:text-white'
                     }`}
                   >
                     {tab === 'login' ? t.login : t.signup}
@@ -354,9 +354,9 @@ const AccountView = () => {
               </div>
             )}
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{heading[0]}</h1>
-            <p className="mt-1 text-black">{heading[1]}</p>
-            {notice && <p className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-slate-800">{notice}</p>}
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white">{heading[0]}</h1>
+            <p className="mt-1 text-xs sm:text-sm text-rose-100/85">{heading[1]}</p>
+            {notice && <p className="mt-4 rounded-xl bg-rose-950/70 border border-rose-400/30 px-4 py-3 text-sm text-rose-100">{notice}</p>}
 
             {view === 'login' && (
               <form onSubmit={submitLogin} className="mt-6 space-y-4">
@@ -369,8 +369,8 @@ const AccountView = () => {
                 <div className="text-right text-sm">
                   <button type="button" className={linkBtn} onClick={() => go('forgot')}>{t.forgotLink}</button>
                 </div>
-                <button type="submit" className={primaryBtn} disabled={busy}>{busy ? t.wait : t.login}</button>
-                <p className="text-center text-sm text-black">
+                <button type="submit" className={primaryBtn} disabled={busy}>{busy ? t.wait : t.loginBtn}</button>
+                <p className="text-center text-sm text-rose-100/85">
                   {t.newHere}{' '}
                   <button type="button" className={linkBtn} onClick={() => go('signup')}>{t.createLink}</button>
                 </p>
@@ -399,7 +399,7 @@ const AccountView = () => {
                     required
                   />
                   {phone && !bdPhone(phone) && (
-                    <span className="block text-xs font-semibold text-rose-600">{t.errPhone}</span>
+                    <span className="block text-xs font-semibold text-amber-300">{t.errPhone}</span>
                   )}
                 </Field>
                 <Field label={t.email}>
@@ -409,7 +409,7 @@ const AccountView = () => {
                   <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" t={t} />
                 </Field>
                 <button type="submit" className={`${primaryBtn} sm:col-span-2`} disabled={busy}>{busy ? t.wait : t.createBtn}</button>
-                <p className="text-center text-sm text-black sm:col-span-2">
+                <p className="text-center text-sm text-rose-100/85 sm:col-span-2">
                   {t.haveAccount}{' '}
                   <button type="button" className={linkBtn} onClick={() => go('login')}>{t.login}</button>
                 </p>

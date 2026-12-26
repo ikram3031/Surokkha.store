@@ -81,16 +81,16 @@ export default function ProductCard({ productKey, className = '' }) {
           sizes="(max-width: 767px) 100vw, 400px"
         />
 
-        {hasDiscount && savingsAmount > 0 && (
+        {hasDiscount && discountPercent > 0 && (
           <div
             className="absolute top-2.5 left-2.5 z-20 pointer-events-none select-none"
             title={`${discountPercent}% Discount`}
           >
             <span
-              className="inline-flex items-center gap-1 bg-emerald-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg shadow-md border border-emerald-400/50"
+              className="inline-flex items-center justify-center bg-emerald-600 text-white text-sm sm:text-base font-black px-3 py-1 rounded-xl shadow-lg border border-emerald-400/60 leading-none"
               style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif", fontVariantNumeric: 'lining-nums tabular-nums' }}
             >
-              {isBn ? `${formatPrice(savingsAmount)} ছাড়` : `${formatPrice(savingsAmount)} OFF`}
+              -{formatNumber(discountPercent)}%
             </span>
           </div>
         )}
@@ -146,8 +146,8 @@ export default function ProductCard({ productKey, className = '' }) {
 
         <div className="mt-1">
           
-          <div className="flex items-end justify-between mb-1.5">
-            <div>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <div className="min-w-0">
               <div className="flex items-baseline gap-1.5 flex-wrap">
                 <span
                   className={`text-base sm:text-lg font-bold tracking-tight ${isOutOfStock ? 'text-black' : 'text-brand-800'}`}
@@ -167,8 +167,15 @@ export default function ProductCard({ productKey, className = '' }) {
             </div>
 
             {isOutOfStock ? (
-              <span className="text-[10px] sm:text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200/70 px-2 py-0.5 rounded-md">
+              <span className="shrink-0 text-[10px] sm:text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200/70 px-2 py-0.5 rounded-md whitespace-nowrap">
                 {isBn ? 'স্টক শেষ' : 'Out of Stock'}
+              </span>
+            ) : hasDiscount && savingsAmount > 0 ? (
+              <span
+                className="shrink-0 text-right text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg whitespace-nowrap"
+                style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif", fontVariantNumeric: 'lining-nums tabular-nums' }}
+              >
+                {isBn ? `${formatPrice(savingsAmount)} ছাড়` : `${formatPrice(savingsAmount)} OFF`}
               </span>
             ) : null}
           </div>
