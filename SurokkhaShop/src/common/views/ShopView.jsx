@@ -26,7 +26,7 @@ const ShopView = () => {
   const productKeys = useStore((state) => state.productKeys);
   const storeCategories = useStore((state) => state.categories);
 
-  const { t, formatNumber, isBn } = useTranslation();
+  const { t, formatNumber, isBn, getLocalizedName, getLocalizedDescription } = useTranslation();
 
   // Dynamic category filter ('all' or specific slug like 'combo', 'wellness', 'personal-care', etc.)
   const shopCategory = useStore((state) => state.shopCategory);
@@ -117,9 +117,16 @@ const ShopView = () => {
   }, [activeProducts]);
   const toggleBrand = (name) => setSelectedBrands((prev) => (prev.includes(name) ? prev.filter((b) => b !== name) : [...prev, name]));
 
+  // Normalizes text for search by lowercasing and converting Bengali numerals to ASCII
+  const normalizeSearchText = (val) =>
+    String(val || '')
+      .replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d))
+      .toLowerCase();
+
   // Filter and sort products pipeline
   const displayedKeys = useMemo(() => {
-    const cleanQuery = String(searchQuery || '').trim().toLowerCase();
+    const cleanQuery = normalizeSearchText(searchQuery).trim();
+    const searchTerms = cleanQuery ? cleanQuery.split(/\s+/).filter(Boolean) : [];
 
     let list = productKeys.filter((k) => {
       const prod = products[k];
@@ -127,27 +134,35 @@ const ShopView = () => {
       if (prod.isActive === false || prod.status === 'inactive') return false;
 
       // Search Filter
-      if (cleanQuery) {
-        const nameEn = String(prod?.name || prod?.title || '').toLowerCase();
-        const nameBn = String(prod?.name_bn || prod?.title_bn || '').toLowerCase();
-        const descEn = String(prod?.description || prod?.longDescription || '').toLowerCase();
-        const descBn = String(prod?.description_bn || prod?.longDescription_bn || '').toLowerCase();
-        const catName = String(typeof prod?.category === 'object' ? prod?.category?.name : prod?.category || '').toLowerCase();
-        const catBn = String(prod?.category_bn || '').toLowerCase();
-        const brand = String(prod?.brand || '').toLowerCase();
-        const slug = String(prod?.slug || k).toLowerCase();
+      if (searchTerms.length > 0) {
+        const catName = typeof prod?.category === 'object' ? prod?.category?.name : prod?.category;
+        const variantText = Array.isArray(prod?.variants)
+          ? prod.variants.map((v) => v?.size || v?.name || '').join(' ')
+          : '';
+        const tagsText = Array.isArray(prod?.tags) ? prod.tags.join(' ') : '';
+        const brandText = brandsOf(prod).join(' ');
+        const haystack = normalizeSearchText([
+          prod?.slug || k,
+          prod?.name,
+          prod?.title,
+          prod?.name_bn,
+          prod?.title_bn,
+          getLocalizedName(prod),
+          prod?.description,
+          prod?.longDescription,
+          prod?.description_bn,
+          prod?.longDescription_bn,
+          getLocalizedDescription(prod),
+          catName,
+          prod?.category_bn,
+          brandText,
+          prod?.brandName,
+          typeof prod?.brand === 'string' ? prod.brand : '',
+          tagsText,
+          variantText,
+        ].filter(Boolean).join(' '));
 
-        const matches =
-          slug.includes(cleanQuery) ||
-          nameEn.includes(cleanQuery) ||
-          nameBn.includes(cleanQuery) ||
-          descEn.includes(cleanQuery) ||
-          descBn.includes(cleanQuery) ||
-          catName.includes(cleanQuery) ||
-          catBn.includes(cleanQuery) ||
-          brand.includes(cleanQuery);
-
-        if (!matches) return false;
+        if (!searchTerms.every((term) => haystack.includes(term))) return false;
       }
 
       // Category filter
@@ -277,14 +292,17 @@ const ShopView = () => {
               </span>
             </div>
 
-            <div className="flex-1 max-w-md mx-0 md:mx-4">
+            <div className="w-full flex-1 md:max-w-md mx-0 md:mx-4">
               <div className="relative">
                 <input
-                  type="text"
+                  type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                  }}
                   placeholder={isBn ? 'সার্চ করুন' : 'Search products or items...'}
-                  className="w-full bg-[#261b1e] border border-[#3a2a2e] rounded-xl pl-9 pr-8 py-2 text-xs font-medium text-[#fbf5ec] placeholder:text-[#bdb2b5] focus:outline-none focus:border-[#fb7185] focus:ring-1 focus:ring-[#fb7185]"
+                  className="w-full bg-[#261b1e] border border-[#3a2a2e] rounded-xl pl-9 pr-8 py-2 text-xs font-medium text-[#fbf5ec] placeholder:text-[#bdb2b5] focus:outline-none focus:border-[#fb7185] focus:ring-1 focus:ring-[#fb7185] [&::-webkit-search-cancel-button]:hidden"
                 />
                 <svg className="w-4 h-4 text-[#bdb2b5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />

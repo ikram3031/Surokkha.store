@@ -327,7 +327,7 @@ const AccountView = () => {
           </div>
         </div>
 
-        <main className="flex items-center justify-center p-1 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
+        <main className="flex items-center justify-center p-2 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
       <div className="w-full max-w-xl">
         {checking ? (
           <div className="flex justify-center py-20">

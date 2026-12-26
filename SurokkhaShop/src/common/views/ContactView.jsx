@@ -93,8 +93,10 @@ const ContactView = () => {
               className="block p-5 rounded-2xl bg-white border border-emerald-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition group"
             >
               <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-105 transition-transform">
-                  💬
+                <div className="w-10 h-10 rounded-xl bg-[#25D366]/15 text-[#25D366] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20.52 3.48A11.86 11.86 0 0012.06 0C5.47 0 .12 5.35.12 11.94c0 2.1.55 4.16 1.6 5.97L0 24l6.26-1.64a11.9 11.9 0 005.8 1.48h.01c6.59 0 11.94-5.35 11.94-11.94 0-3.19-1.24-6.19-3.49-8.42zM12.06 21.82h-.01a9.87 9.87 0 01-5.04-1.38l-.36-.21-3.72.97.99-3.62-.24-.37a9.86 9.86 0 01-1.52-5.27c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 012.9 7c0 5.46-4.44 9.9-9.9 9.9zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z" />
+                  </svg>
                 </div>
                 <div>
                   <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">সবচেয়ে দ্রুত উত্তর</span>
@@ -151,8 +153,10 @@ const ContactView = () => {
                   rel="noopener noreferrer"
                   className="flex items-center gap-2.5 text-white/90 hover:text-white transition group"
                 >
-                  <span className="w-6 h-6 rounded-lg bg-[#1877F2]/30 text-[#1877F2] flex items-center justify-center group-hover:bg-[#1877F2] group-hover:text-white transition">
-                    f
+                  <span className="w-7 h-7 rounded-lg bg-[#1877F2]/25 text-[#1877F2] flex items-center justify-center group-hover:bg-[#1877F2] group-hover:text-white transition">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M22.675 0h-21.35C.595 0 0 .595 0 1.325v21.351C0 23.405.595 24 1.325 24h11.495v-9.294H9.692v-3.622h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h6.116C23.405 24 24 23.405 24 22.676V1.325C24 .595 23.405 0 22.675 0z" />
+                    </svg>
                   </span>
                   <span>{facebookHandle}</span>
                 </a>
@@ -162,8 +166,12 @@ const ContactView = () => {
                   rel="noopener noreferrer"
                   className="flex items-center gap-2.5 text-white/90 hover:text-white transition group"
                 >
-                  <span className="w-6 h-6 rounded-lg bg-[#E4405F]/30 text-[#E4405F] flex items-center justify-center group-hover:bg-[#E4405F] group-hover:text-white transition">
-                    📸
+                  <span className="w-7 h-7 rounded-lg bg-[#E4405F]/25 text-[#E4405F] flex items-center justify-center group-hover:bg-[#E4405F] group-hover:text-white transition">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
+                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                    </svg>
                   </span>
                   <span>{instagramHandle}</span>
                 </a>
@@ -175,7 +183,7 @@ const ContactView = () => {
           {/* Right Column: Confidential Message Form (7 cols) */}
           <div className="lg:col-span-7">
             <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/90 shadow-sm">
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900">বার্তা পাঠান</h2>
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900">যোগাযোগ করুন</h2>
               <p className="text-xs text-black mt-1 mb-6">
                 আপনার তথ্য ও বার্তা সম্পূর্ণ গোপন রাখা হবে, কোনো তৃতীয় পক্ষের সাথে শেয়ার করা হয় না।
               </p>
@@ -277,7 +285,7 @@ const ContactView = () => {
                       disabled={isSubmitting}
                       className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-rose-900 to-rose-800 text-white font-bold text-xs hover:from-rose-800 hover:to-rose-700 transition cursor-pointer disabled:opacity-50"
                     >
-                      {isSubmitting ? 'বার্তা পাঠানো হচ্ছে...' : 'বার্তা পাঠান'}
+                      {isSubmitting ? 'বার্তা পাঠানো হচ্ছে...' : 'যোগাযোগ করুন'}
                     </button>
 
                     <button
@@ -285,7 +293,10 @@ const ContactView = () => {
                       onClick={handleWhatsAppDirect}
                       className="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#128C7E] font-bold text-xs transition border border-[#25D366]/40 cursor-pointer flex items-center justify-center gap-2"
                     >
-                      <span>💬</span> হোয়াটসঅ্যাপে পাঠান
+                      <svg className="w-4 h-4 text-[#25D366]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20.52 3.48A11.86 11.86 0 0012.06 0C5.47 0 .12 5.35.12 11.94c0 2.1.55 4.16 1.6 5.97L0 24l6.26-1.64a11.9 11.9 0 005.8 1.48h.01c6.59 0 11.94-5.35 11.94-11.94 0-3.19-1.24-6.19-3.49-8.42zM12.06 21.82h-.01a9.87 9.87 0 01-5.04-1.38l-.36-.21-3.72.97.99-3.62-.24-.37a9.86 9.86 0 01-1.52-5.27c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 012.9 7c0 5.46-4.44 9.9-9.9 9.9zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z" />
+                      </svg>
+                      <span>হোয়াটসঅ্যাপে পাঠান</span>
                     </button>
                   </div>
                 </form>

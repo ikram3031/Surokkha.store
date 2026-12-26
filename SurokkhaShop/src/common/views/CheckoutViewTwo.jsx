@@ -733,7 +733,7 @@ const CheckoutViewTwo = () => {
               return (
                 <div key={cartKey} className="checkout-v2-item">
                   <div className="checkout-v2-item-thumb overflow-hidden flex items-center justify-center">
-                    <ProductArtwork productKey={baseItem} customImageUrl={thumb} sizeClass="w-full h-full object-cover" />
+                    <ProductArtwork productKey={baseItem} customImageUrl={thumb} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover object-center rounded-none" roundedClass="rounded-none" />
                   </div>
                   <div className="checkout-v2-item-info">
                     <div className="checkout-v2-item-name">{itemName}</div>
@@ -956,7 +956,7 @@ const CheckoutViewTwo = () => {
                 {joinMember && (
                   <div className="mt-3">
                     <label className="checkout-v2-label" htmlFor="billingEmail">
-                      {t('checkout.email_address')} <span className="checkout-v2-opt">{isBn ? '(ঐচ্ছিক)' : '(optional)'}</span>
+                      {t('checkout.email_address')}
                     </label>
                     <input
                       type="email"

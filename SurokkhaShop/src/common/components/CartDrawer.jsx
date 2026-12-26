@@ -278,9 +278,9 @@ export default function CartDrawer() {
                       <button
                         type="button"
                         onClick={() => handleItemClick(slug)}
-                        className="w-16 h-18 bg-[#261b1e] md:bg-slate-50 rounded-xl p-1 flex items-center justify-center flex-shrink-0 border border-[#3a2a2e] md:border-slate-200/80 overflow-hidden cursor-pointer hover:opacity-90"
+                        className="w-[72px] h-[72px] bg-[#261b1e] md:bg-slate-50 rounded-xl flex items-center justify-center flex-shrink-0 border border-[#3a2a2e] md:border-slate-200/80 overflow-hidden cursor-pointer hover:opacity-90"
                       >
-                        <ProductArtwork productKey={item} customImageUrl={item?.imageUrl} sizeClass="w-full h-full" />
+                        <ProductArtwork productKey={item} customImageUrl={item?.imageUrl} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover object-center rounded-none" roundedClass="rounded-none" />
                       </button>
 
                       {/* Details */}
@@ -308,31 +308,38 @@ export default function CartDrawer() {
 
                         {/* Quantity Stepper & Subtotal in-row */}
                         <div className="flex items-center justify-between gap-2 mt-2">
-                          <div className="inline-flex items-center border border-emerald-500/30 rounded-xl bg-emerald-500/20 md:bg-emerald-50 shadow-2xs">
+                          <div className="inline-flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => setProductQty(cartKey, qty - 1)}
-                              className="px-2.5 py-1 text-emerald-300 md:text-emerald-800 hover:bg-emerald-500/30 rounded-l-xl font-bold text-sm cursor-pointer transition"
+                              className="w-7 h-7 flex items-center justify-center rounded-full bg-[#e11d48] hover:bg-[#be123c] text-white font-bold text-sm cursor-pointer transition active:scale-95"
                               aria-label="Decrease quantity"
                             >
                               -
                             </button>
-                            <span className="px-2.5 py-1 text-xs font-bold text-slate-900 bg-white font-mono min-w-[24px] text-center">
+                            <span className="text-sm font-extrabold text-white md:text-slate-900 font-mono min-w-[20px] text-center">
                               {formatNumber(qty)}
                             </span>
                             <button
                               type="button"
                               onClick={() => setProductQty(cartKey, Math.min(10, qty + 1))}
-                              className="px-2.5 py-1 text-emerald-300 md:text-emerald-800 hover:bg-emerald-500/30 rounded-r-xl font-bold text-sm cursor-pointer transition"
+                              className="w-7 h-7 flex items-center justify-center rounded-full bg-[#e11d48] hover:bg-[#be123c] text-white font-bold text-sm cursor-pointer transition active:scale-95"
                               aria-label="Increase quantity"
                             >
                               +
                             </button>
                           </div>
 
-                          <span className="text-base sm:text-lg font-extrabold text-white md:text-slate-900 font-mono">
-                            {formatPrice(lineTotal)}
-                          </span>
+                          <div className="flex items-baseline gap-1.5">
+                            <span className="text-base sm:text-lg font-extrabold text-white md:text-slate-900 font-mono">
+                              {formatPrice(lineTotal)}
+                            </span>
+                            {item.regularPrice > item.price && (
+                              <span className="text-xs text-[#bdb2b5] md:text-slate-500 line-through font-mono">
+                                {formatPrice(item.regularPrice * qty)}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
 
@@ -342,7 +349,7 @@ export default function CartDrawer() {
                         onClick={() => setProductQty(cartKey, 0)}
                         title={t('cart.remove', 'মুছে ফেলুন')}
                         aria-label={t('cart.remove', 'Remove Item')}
-                        className="absolute top-2.5 right-2.5 text-red-400 md:text-red-600 hover:text-red-300 md:hover:text-red-700 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 p-1.5 rounded-lg transition cursor-pointer shadow-2xs"
+                        className="absolute top-2.5 right-2.5 text-red-600 hover:text-red-700 bg-white hover:bg-red-50 border border-red-600 p-1.5 rounded-lg transition cursor-pointer shadow-2xs"
                       >
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
