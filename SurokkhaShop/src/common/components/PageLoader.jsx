@@ -1,14 +1,17 @@
 import React from 'react';
 import logoImg from '../asset/surokkha_logo_dark.png';
 
-// Renders a full-viewport dark and primary-tinted overlay loader with the Surokkha logo
-const PageLoader = () => {
+// Renders a full-viewport dark and primary-tinted overlay loader with smooth fade-out
+const PageLoader = ({ visible = true }) => {
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0b0a0e]/95 backdrop-blur-md select-none"
+      className={`fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#0b0a0e]/95 backdrop-blur-md select-none transition-opacity duration-300 ease-out ${
+        visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+      }`}
       role="status"
       aria-live="polite"
-      aria-busy="true"
+      aria-busy={visible}
+      aria-hidden={!visible}
       aria-label="Loading page content"
     >
       <span className="sr-only">Loading page content, please wait...</span>

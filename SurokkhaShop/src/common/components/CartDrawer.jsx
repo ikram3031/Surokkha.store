@@ -58,7 +58,7 @@ export default function CartDrawer() {
       setIsVisible(false);
       timeoutId = setTimeout(() => {
         setIsRendered(false);
-      }, 320); // 320ms transition duration
+      }, 470);
     }
 
     return () => {
@@ -147,7 +147,7 @@ export default function CartDrawer() {
 
   return (
     <div 
-      className={`fixed inset-0 z-[100] overflow-hidden select-none transition-colors duration-300 ${
+      className={`fixed inset-0 z-[100] overflow-hidden select-none ${
         isVisible ? 'pointer-events-auto' : 'pointer-events-none'
       }`} 
       role="dialog" 
@@ -156,7 +156,7 @@ export default function CartDrawer() {
       {/* Backdrop Overlay with Smooth Fade */}
       <div 
         onClick={closeCartDrawer}
-        className={`fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity duration-300 ease-in-out cursor-pointer ${
+        className={`fixed inset-0 bg-slate-950/60 transition-opacity duration-[450ms] ease-out cursor-pointer ${
           isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         aria-hidden="true"
@@ -166,7 +166,7 @@ export default function CartDrawer() {
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10 z-[101] pointer-events-none">
         <div 
           ref={drawerRef}
-          className={`w-screen max-w-md sm:max-w-lg bg-white shadow-2xl flex flex-col transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] border-l border-slate-200 pointer-events-auto ${
+          className={`w-screen max-w-md sm:max-w-lg bg-white shadow-2xl flex flex-col transform-gpu will-change-transform transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] border-l border-slate-200 pointer-events-auto ${
             isVisible ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
@@ -174,8 +174,10 @@ export default function CartDrawer() {
           {/* 1. DRAWER HEADER */}
           <div className="px-5 py-4 sm:py-5 border-b border-slate-200 bg-white flex items-center justify-between gap-3 flex-shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-700 border border-rose-200/80 flex items-center justify-center text-lg font-bold shadow-2xs">
-                🛒
+              <div className="w-9 h-9 rounded-xl bg-[#e11d48] text-white flex items-center justify-center shadow-xs">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                </svg>
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-heading font-extrabold text-slate-900 leading-tight">
@@ -189,7 +191,7 @@ export default function CartDrawer() {
               type="button"
               onClick={closeCartDrawer}
               aria-label="Close Cart Drawer"
-              className="p-2 rounded-xl text-black hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer border border-transparent hover:border-slate-200 active:scale-95 max-md:bg-rose-600 max-md:text-white max-md:hover:bg-rose-700 max-md:hover:text-white max-md:hover:border-transparent"
+              className="p-2 rounded-xl bg-red-600 text-white hover:bg-red-700 hover:text-white transition-colors cursor-pointer border border-transparent active:scale-95"
             >
               <svg className="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -416,39 +418,23 @@ export default function CartDrawer() {
           {/* 4. DRAWER FOOTER (Order Summary & Checkout Button) */}
           {cartKeys.length > 0 && (() => {
             const cartSubtotal = Math.max(0, (Number(totals.subtotal) || 0) - (Number(totals.groupDiscount) || 0) - (Number(totals.siteWideDiscount) || 0));
-            const selectedDistrict = (shippingInfo?.district || '').trim();
-            const estDelivery = totals.isFreeDelivery ? 0 : (selectedDistrict ? Number(totals.deliveryFee || 70) : 70);
-            const estTotal = cartSubtotal + estDelivery;
             return (
-              <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50/95 space-y-2.5 flex-shrink-0">
-                <div className="space-y-1 text-xs">
-                  <div className="flex justify-between items-center text-slate-700">
-                    <span>{isBn ? 'পণ্যের মূল্য' : 'Subtotal'}</span>
-                    <span className="font-bold text-slate-900 font-mono">{formatPrice(cartSubtotal)}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-slate-700">
-                    <span>{isBn ? 'ডেলিভারি চার্জ' : 'Delivery'}</span>
-                    {totals.isFreeDelivery ? (
-                      <span className="font-bold text-emerald-700">{isBn ? 'ফ্রি' : 'FREE'}</span>
-                    ) : selectedDistrict ? (
-                      <span className="font-bold text-slate-900 font-mono">{formatPrice(estDelivery)}</span>
-                    ) : (
-                      <span className="font-semibold text-slate-700">
-                        {isBn ? 'ঢাকা ৳৭০ · ঢাকার বাইরে ৳৯০–৳১২০' : 'Dhaka ৳70 · Outside ৳90–৳120'}
-                      </span>
-                    )}
-                  </div>
+              <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50/95 space-y-3 flex-shrink-0">
+                <div className="flex justify-between items-center text-sm font-bold text-slate-900">
+                  <span>{isBn ? 'মোট' : 'Total'}</span>
+                  <span className="font-mono">{formatPrice(cartSubtotal)}</span>
                 </div>
 
-                <div className="flex justify-between items-baseline border-t border-slate-200 pt-2">
-                  <span className="text-sm font-bold text-slate-900">
-                    {totals.isFreeDelivery || selectedDistrict
-                      ? (isBn ? 'সর্বমোট' : 'Total')
-                      : (isBn ? 'আনুমানিক মোট (ঢাকা)' : 'Est. Total (Dhaka)')}
-                  </span>
-                  <span className="text-xl sm:text-2xl font-black text-brand-800 font-mono">
-                    {formatPrice(estTotal)}
-                  </span>
+                <div className="flex justify-between items-start border-t border-slate-200 pt-2.5 text-sm font-semibold text-slate-900">
+                  <span>{isBn ? 'ডেলিভারি চার্জ' : 'Delivery'}</span>
+                  {totals.isFreeDelivery ? (
+                    <span className="text-emerald-700 font-bold">{isBn ? 'ফ্রি' : 'FREE'}</span>
+                  ) : (
+                    <div className="text-right space-y-0.5">
+                      <div>{isBn ? 'ঢাকার ভেতরে ৭০ টাকা' : 'Inside Dhaka 70 Taka'}</div>
+                      <div>{isBn ? 'ঢাকার বাইরে ১২০ টাকা' : 'Outside Dhaka 120 Taka'}</div>
+                    </div>
+                  )}
                 </div>
 
                 <button
@@ -456,11 +442,7 @@ export default function CartDrawer() {
                   onClick={handleCheckout}
                   className="w-full bg-gradient-to-r from-brand-700 via-rose-600 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-bold text-sm sm:text-base py-3.5 px-6 rounded-2xl shadow-lg hover:shadow-brand-800/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
                 >
-                  <span>
-                    {totals.isFreeDelivery || selectedDistrict
-                      ? `${isBn ? 'চেকআউট' : 'Checkout'} — ${formatPrice(estTotal)}`
-                      : `${isBn ? 'চেকআউট' : 'Checkout'} (${isBn ? 'আনুমানিক' : 'Est.'} ${formatPrice(estTotal)})`}
-                  </span>
+                  <span>{isBn ? 'অর্ডার করুন' : 'Order Now'}</span>
                 </button>
               </div>
             );

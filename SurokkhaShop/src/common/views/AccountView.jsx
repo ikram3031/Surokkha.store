@@ -81,19 +81,19 @@ const linkBtn = 'font-semibold text-rose-700 hover:underline cursor-pointer';
 // Bengali digits are common on phone keyboards here
 const toEnDigits = (s) => String(s).replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
 
-// Bangladeshi mobile in +8801XXXXXXXXX form (same rules as checkout), or '' when it is not one
+// Bangladeshi mobile in +8801XXXXXXXXX form, requiring exact 11-digit 01[3-9] or 13-digit 8801[3-9]
 const bdPhone = (value) => {
   const digits = toEnDigits(value || '').replace(/\D/g, '');
   let n = '';
-  if (digits.startsWith('8801') && digits.length >= 13) n = '+880' + digits.slice(3, 13);
-  else if (digits.startsWith('01') && digits.length >= 11) n = '+88' + digits.slice(0, 11);
-  else if (digits.startsWith('1') && digits.length === 10) n = '+880' + digits;
+  if (digits.startsWith('8801') && digits.length === 13) n = '+' + digits;
+  else if (digits.startsWith('01') && digits.length === 11) n = '+88' + digits;
   return /^\+8801[3-9]\d{8}$/.test(n) ? n : '';
 };
-// Local 01XXXXXXXXX form for anything pasted or typed (+880 1..., 8801..., 1...)
+// Local 01XXXXXXXXX form for pasted +8801.../8801... or typed digits (max 11 digits)
 const localPhone = (value) => {
-  const n = bdPhone(value);
-  return n ? '0' + n.slice(4) : toEnDigits(value || '').replace(/[^\d+]/g, '');
+  const digits = toEnDigits(value || '').replace(/\D/g, '');
+  if (digits.startsWith('8801') && digits.length === 13) return digits.slice(2);
+  return digits.slice(0, 11);
 };
 
 const Field = ({ label, hint, children }) => {
@@ -385,19 +385,22 @@ const AccountView = () => {
                 <Field label={t.phone}>
                   <input
                     value={phone}
-                    onChange={(e) => setPhone(toEnDigits(e.target.value).replace(/[^\d+]/g, '').slice(0, 14))}
-                    // Pasting +8801..., 8801... or 1... becomes the local 01XXXXXXXXX form
+                    maxLength={11}
+                    onChange={(e) => setPhone(toEnDigits(e.target.value).replace(/\D/g, '').slice(0, 11))}
                     onPaste={(e) => {
                       e.preventDefault();
                       setPhone(localPhone(e.clipboardData.getData('text')));
                     }}
                     onBlur={() => phone && setPhone(localPhone(phone))}
-                    inputMode="tel"
-                    autoComplete="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
                     placeholder="01XXXXXXXXX"
-                    className={`${inputClass} ${phone && !bdPhone(phone) ? 'border-rose-500' : ''}`}
+                    className={`${inputClass} font-mono ${phone && !bdPhone(phone) ? 'border-rose-500' : ''}`}
                     required
                   />
+                  {phone && !bdPhone(phone) && (
+                    <span className="block text-xs font-semibold text-rose-600">{t.errPhone}</span>
+                  )}
                 </Field>
                 <Field label={t.email}>
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className={inputClass} required />

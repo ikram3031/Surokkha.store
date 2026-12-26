@@ -207,13 +207,13 @@ const SurokkhaNavbar = () => {
       </header>
 
       {/* Left drawer (mobile) */}
-      <div className={`fixed inset-0 z-50 lg:hidden ${drawerOpen ? 'visible' : 'invisible'}`}>
+      <div className={`fixed inset-0 z-50 lg:hidden transition-[visibility] ${drawerOpen ? 'visible delay-0' : 'invisible delay-[450ms]'}`}>
         <div
           onClick={() => setDrawerOpen(false)}
-          className={`absolute inset-0 bg-black/60 transition-opacity duration-300 ${drawerOpen ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 bg-black/60 transition-opacity duration-[450ms] ease-out ${drawerOpen ? 'opacity-100' : 'opacity-0'}`}
         />
         <aside
-          className={`drawer-scroll absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col bg-[var(--header-bg)] text-slate-100 shadow-xl transition-transform duration-300 ${
+          className={`drawer-scroll absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col bg-[var(--header-bg)] text-slate-100 shadow-xl transform-gpu will-change-transform transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             drawerOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >

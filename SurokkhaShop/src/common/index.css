@@ -22,6 +22,7 @@ html {
      and the overscroll area past the page keeps the same colour */
   background-color: var(--page-surface);
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -183,6 +184,30 @@ body {
 }
 
 
+
+/* Smooth page & element entrance */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter,
+.animate-fade-in {
+  animation: pageEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-fade-in {
+    animation: none;
+  }
+}
 
 /* Mobile menu drawer: thin scrollbar in the brand rose on the dark drawer */
 .drawer-scroll { scrollbar-width: thin; scrollbar-color: #e11d48 #12060b; }

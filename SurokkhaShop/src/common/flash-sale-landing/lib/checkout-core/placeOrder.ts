@@ -90,8 +90,16 @@ export const placeOrder = async (input: PlaceOrderInput): Promise<PlaceOrderResu
   }
   try {
     const res = await minDelay(createOrder(payload, input.token))
-    const data = (res?.data || {}) as Record<string, unknown>
-    const orderNumber = String(data.orderNumber || data.id || '').trim()
+    const resObj = (res && typeof res === 'object' ? res : {}) as Record<string, unknown>
+    const data = (resObj.data && typeof resObj.data === 'object' ? resObj.data : {}) as Record<string, unknown>
+    const nestedOrder = (data.order && typeof data.order === 'object' ? data.order : {}) as Record<string, unknown>
+    const rawOrderNumber = data.orderNumber ?? resObj.orderNumber ?? nestedOrder.orderNumber
+    const orderNumber = typeof rawOrderNumber === 'string' || typeof rawOrderNumber === 'number'
+      ? String(rawOrderNumber).trim()
+      : ''
+    if (resObj.status === 'error' || resObj.success === false || !orderNumber) {
+      return { ok: false, reason: 'failed', message: String(resObj.message || 'Invalid server response') }
+    }
     const asLead = data.setNewOrderAsLead === true
     // Pixel value is the product money only; the delivery charge is the courier's, so Meta never sees it
     const trackValue = Math.max(0, input.subtotal - (input.discount || 0))

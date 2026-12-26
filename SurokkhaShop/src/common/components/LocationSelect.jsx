@@ -59,6 +59,7 @@ export default function LocationSelect({
   emptyText = 'No results',
   searchPlaceholder = 'খুঁজুন… (বাংলা বা English)',
   inputClassName = 'bg-zinc-50',
+  dark = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -116,19 +117,31 @@ export default function LocationSelect({
         aria-expanded={isOpen}
         aria-invalid={!!error}
         onClick={() => setOpen(!isOpen)}
-        className={`w-full flex items-center justify-between gap-2 text-left text-base border rounded-xl px-4 py-3 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 disabled:cursor-not-allowed disabled:opacity-60 ${inputClassName} ${
-          error ? 'border-rose-500' : isOpen ? 'border-brand-700 ring-2 ring-brand-700/30' : 'border-zinc-300'
+        className={`w-full flex items-center justify-between gap-2 text-left text-base border rounded-xl px-4 py-3 transition cursor-pointer focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+          dark
+            ? `bg-[#261b1e] text-[#fbf5ec] focus:ring-[#fb7185]/30 focus:border-[#fb7185] ${
+                error ? 'border-[#ff8a5c]' : isOpen ? 'border-[#fb7185] ring-2 ring-[#fb7185]/30' : 'border-[#3a2a2e]'
+              }`
+            : `${inputClassName} focus:ring-brand-700/30 focus:border-brand-700 ${
+                error ? 'border-rose-500' : isOpen ? 'border-brand-700 ring-2 ring-brand-700/30' : 'border-zinc-300'
+              }`
         }`}
       >
-        <span className={`truncate ${value ? 'font-semibold text-zinc-900' : 'text-black'}`}>{value ? label(value) : placeholder}</span>
-        <svg className={`w-5 h-5 shrink-0 text-black transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <span className={`truncate ${
+          dark
+            ? (value ? 'font-semibold text-[#fbf5ec]' : 'text-[#bdb2b5]')
+            : (value ? 'font-semibold text-zinc-900' : 'text-black')
+        }`}>{value ? label(value) : placeholder}</span>
+        <svg className={`w-5 h-5 shrink-0 transition-transform ${dark ? 'text-[#bdb2b5]' : 'text-black'} ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
         </svg>
       </button>
 
       {isOpen && !disabled && (
-        <div className="absolute left-0 right-0 z-[9999] mt-1 bg-white border border-zinc-200 rounded-xl shadow-2xl ring-1 ring-black/5 overflow-hidden">
-          <div className="p-2 border-b border-zinc-100">
+        <div className={`absolute left-0 right-0 z-[9999] mt-1 border rounded-xl shadow-2xl overflow-hidden ${
+          dark ? 'bg-[#1c1416] border-[#3a2a2e] ring-1 ring-black/40' : 'bg-white border-zinc-200 ring-1 ring-black/5'
+        }`}>
+          <div className={`p-2 border-b ${dark ? 'border-[#3a2a2e]' : 'border-zinc-100'}`}>
             <input
               ref={searchRef}
               type="text"
@@ -150,12 +163,16 @@ export default function LocationSelect({
                   setOpen(false);
                 }
               }}
-              className="w-full text-base bg-zinc-50 border border-zinc-300 rounded-lg px-3 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700"
+              className={`w-full text-base border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 ${
+                dark
+                  ? 'bg-[#261b1e] border-[#3a2a2e] text-[#fbf5ec] placeholder:text-[#bdb2b5] focus:border-[#fb7185] focus:ring-[#fb7185]/30'
+                  : 'bg-zinc-50 border-zinc-300 focus:bg-white focus:ring-brand-700/30 focus:border-brand-700'
+              }`}
             />
           </div>
           <div ref={listRef} role="listbox" className="max-h-64 overflow-y-auto overscroll-contain py-1">
             {filtered.length === 0 ? (
-              <div className="px-4 py-3 text-sm text-black">{emptyText}</div>
+              <div className={`px-4 py-3 text-sm ${dark ? 'text-[#bdb2b5]' : 'text-black'}`}>{emptyText}</div>
             ) : (
               filtered.map((option, i) => (
                 <button
@@ -167,18 +184,20 @@ export default function LocationSelect({
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(option)}
                   className={`w-full flex items-center justify-between text-left px-4 py-3 text-base transition cursor-pointer ${
-                    i === active ? 'bg-brand-50 text-brand-900' : 'text-zinc-800'
+                    dark
+                      ? (i === active ? 'bg-[#3a1520] text-[#ffb3c1]' : 'text-[#fbf5ec]')
+                      : (i === active ? 'bg-brand-50 text-brand-900' : 'text-zinc-800')
                   } ${option === value ? 'font-bold' : ''}`}
                 >
                   <span>{label(option)}</span>
-                  {option === value && <span className="text-brand-700">✓</span>}
+                  {option === value && <span className={dark ? 'text-[#fb7185]' : 'text-brand-700'}>✓</span>}
                 </button>
               ))
             )}
           </div>
         </div>
       )}
-      {error && <p className="mt-1 text-sm text-rose-600 font-semibold">{error}</p>}
+      {error && <p className={`mt-1 text-sm font-semibold ${dark ? 'text-[#ff8a5c]' : 'text-rose-600'}`}>{error}</p>}
     </div>
   );
 }

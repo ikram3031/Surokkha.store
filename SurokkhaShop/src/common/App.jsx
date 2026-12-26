@@ -38,7 +38,7 @@ export default function App() {
   useEffect(() => {
     setMinTimerDone(false);
     setSafetyDone(false);
-    const minTimer = setTimeout(() => setMinTimerDone(true), 1000);
+    const minTimer = setTimeout(() => setMinTimerDone(true), 500);
     const safetyTimer = setTimeout(() => setSafetyDone(true), 3000);
     return () => {
       clearTimeout(minTimer);
@@ -87,13 +87,14 @@ export default function App() {
   }, [navigateTo, openCartDrawer]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-page antialiased text-slate-800 pb-14 md:pb-0">
+    <div className={`min-h-screen flex flex-col antialiased ${currentView === 'checkout' ? 'bg-[#110d0f] pb-0' : 'bg-page text-slate-800 pb-14 md:pb-0'}`}>
       <SeoHead />
       <Navbar />
-      {routeLoading && <PageLoader />}
+      <PageLoader visible={routeLoading} />
 
       <main id="appContent" className="flex-grow">
-        <Suspense fallback={<PageLoader />}>
+        <div key={routeKey} className="animate-page-enter">
+          <Suspense fallback={<PageLoader />}>
           {currentView === 'home' && <HomeView />}
           {currentView === 'shop' && <ShopView />}
           {currentView === 'product' && <ProductDetailView />}
@@ -107,7 +108,8 @@ export default function App() {
           {currentView === 'contact' && <ContactView />}
           {currentView === 'account' && <AccountView />}
           {currentView === 'notfound' && <NotFoundView />}
-        </Suspense>
+          </Suspense>
+        </div>
       </main>
 
       <Footer />

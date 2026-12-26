@@ -30,7 +30,7 @@ const ContactView = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.phone.trim() || !formData.message.trim()) {
-      showToast('Please fill in your Name, Phone, and Message.');
+      showToast('অনুগ্রহ করে আপনার নাম, মোবাইল নম্বর এবং বার্তা লিখুন।');
       return;
     }
 
@@ -38,16 +38,16 @@ const ContactView = () => {
     setTimeout(() => {
       setIsSubmitting(false);
       setSubmitted(true);
-      showToast('Your message has been received! Our support team will contact you shortly.');
+      showToast('আপনার বার্তা পাওয়া গেছে! আমাদের সাপোর্ট টিম শীঘ্রই যোগাযোগ করবে।');
     }, 800);
   };
 
   const handleWhatsAppDirect = () => {
     const text = encodeURIComponent(
-      'Hello Surokkha Support,\n\nName: ' + (formData.name || 'Customer') +
-      '\nPhone: ' + (formData.phone || 'N/A') +
-      '\nSubject: ' + (formData.subject || 'General Inquiry') +
-      '\nMessage: ' + (formData.message || 'I have a question about Surokkha products.')
+      'হ্যালো সুরক্ষা সাপোর্ট,\n\nনাম: ' + (formData.name || 'কাস্টমার') +
+      '\nমোবাইল: ' + (formData.phone || 'প্রযোজ্য নয়') +
+      '\nবিষয়: ' + (formData.subject || 'সাধারণ জিজ্ঞাসা') +
+      '\nবার্তা: ' + (formData.message || 'সুরক্ষার প্রোডাক্ট সম্পর্কে আমার একটি প্রশ্ন আছে।')
     );
     window.open('https://wa.me/8801600905774?text=' + text, '_blank');
   };
@@ -63,17 +63,17 @@ const ContactView = () => {
           {/* Breadcrumb */}
           <div className="flex items-center justify-center gap-2 text-xs font-medium text-rose-200/70 mb-4">
             <button onClick={() => navigateTo('home')} className="hover:text-amber-400 transition cursor-pointer">
-              Home
+              হোম
             </button>
             <span>/</span>
-            <span className="text-amber-300">Contact Us</span>
+            <span className="text-amber-300">যোগাযোগ</span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight">
-            Contact & Support
+            যোগাযোগ ও সাপোর্ট
           </h1>
           <p className="mt-2 text-xs sm:text-sm text-rose-100/70 max-w-xl mx-auto">
-            We are here to assist you with order inquiries, product guidance, and delivery support.
+            অর্ডার সংক্রান্ত তথ্য, প্রোডাক্ট পরামর্শ এবং ডেলিভারি সাপোর্টের জন্য আমরা সবসময় আপনার পাশে আছি।
           </p>
         </div>
       </div>
@@ -97,9 +97,9 @@ const ContactView = () => {
                   💬
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Fastest Response</span>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">WhatsApp Support</h3>
-                  <p className="text-xs text-black mt-0.5">Instant chat assistance & order inquiries</p>
+                  <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">সবচেয়ে দ্রুত উত্তর</span>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">হোয়াটসঅ্যাপ সাপোর্ট</h3>
+                  <p className="text-xs text-black mt-0.5">তাৎক্ষণিক চ্যাট সহায়তা ও অর্ডার সংক্রান্ত তথ্য</p>
                   <p className="text-xs font-bold text-slate-800 mt-2 font-mono">01600-905774</p>
                 </div>
               </div>
@@ -115,9 +115,9 @@ const ContactView = () => {
                   📞
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">Helpline</span>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">Direct Phone Line</h3>
-                  <p className="text-xs text-black mt-0.5">Available 10:00 AM – 10:00 PM (Daily)</p>
+                  <span className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">হেল্পলাইন</span>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">সরাসরি ফোন লাইন</h3>
+                  <p className="text-xs text-black mt-0.5">প্রতিদিন সকাল ১০টা – রাত ১০টা পর্যন্ত খোলা</p>
                   <p className="text-xs font-bold text-slate-800 mt-2 font-mono">01600-905774</p>
                 </div>
               </div>
@@ -133,9 +133,9 @@ const ContactView = () => {
                   ✉️
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Email Inquiry</span>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">Customer Support</h3>
-                  <p className="text-xs text-black mt-0.5">Replies within 12 business hours</p>
+                  <span className="text-[11px] font-bold text-amber-600 uppercase tracking-wider">ইমেইল যোগাযোগ</span>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">কাস্টমার সাপোর্ট</h3>
+                  <p className="text-xs text-black mt-0.5">১২ কর্মঘণ্টার মধ্যে উত্তর দেওয়া হয়</p>
                   <p className="text-xs font-bold text-slate-800 mt-2">{supportEmail}</p>
                 </div>
               </div>
@@ -143,7 +143,7 @@ const ContactView = () => {
 
             {/* Social Media Card */}
             <div className="p-5 rounded-2xl bg-slate-900 text-white shadow-sm space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-rose-300">Official Social Media</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-rose-300">অফিশিয়াল সোশ্যাল মিডিয়া</h4>
               <div className="space-y-2 text-xs">
                 <a
                   href={facebookUrl}
@@ -175,9 +175,9 @@ const ContactView = () => {
           {/* Right Column: Confidential Message Form (7 cols) */}
           <div className="lg:col-span-7">
             <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/90 shadow-sm">
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900">Send a Message</h2>
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900">বার্তা পাঠান</h2>
               <p className="text-xs text-black mt-1 mb-6">
-                We will never share your inquiry with third parties.
+                আপনার তথ্য ও বার্তা সম্পূর্ণ গোপন রাখা হবে, কোনো তৃতীয় পক্ষের সাথে শেয়ার করা হয় না।
               </p>
 
               {submitted ? (
@@ -185,9 +185,9 @@ const ContactView = () => {
                   <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto">
                     ✓
                   </div>
-                  <h3 className="font-bold text-emerald-950 text-base">Message Sent Successfully!</h3>
+                  <h3 className="font-bold text-emerald-950 text-base">বার্তা সফলভাবে পাঠানো হয়েছে!</h3>
                   <p className="text-xs text-emerald-800 max-w-sm mx-auto">
-                    Thank you for reaching out. Our support agent will contact you via phone or WhatsApp shortly.
+                    যোগাযোগ করার জন্য ধন্যবাদ। আমাদের সাপোর্ট প্রতিনিধি শীঘ্রই ফোন বা হোয়াটসঅ্যাপে আপনার সাথে যোগাযোগ করবেন।
                   </p>
                   <button
                     onClick={() => {
@@ -196,7 +196,7 @@ const ContactView = () => {
                     }}
                     className="inline-block px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 transition cursor-pointer"
                   >
-                    Send Another Message
+                    আরেকটি বার্তা পাঠান
                   </button>
                 </div>
               ) : (
@@ -204,20 +204,20 @@ const ContactView = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block font-semibold text-black mb-1">
-                        Your Name <span className="text-rose-500">*</span>
+                        আপনার নাম <span className="text-rose-500">*</span>
                       </label>
                       <input
                         type="text"
                         required
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        placeholder="e.g. Tanvir Ahmed"
+                        placeholder="যেমন: তানভীর আহমেদ"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-rose-600 text-xs bg-slate-50/50"
                       />
                     </div>
                     <div>
                       <label className="block font-semibold text-black mb-1">
-                        Mobile Phone Number <span className="text-rose-500">*</span>
+                        মোবাইল নম্বর <span className="text-rose-500">*</span>
                       </label>
                       <input
                         type="tel"
@@ -233,7 +233,7 @@ const ContactView = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block font-semibold text-black mb-1">
-                        Email Address (Optional)
+                        ইমেইল ঠিকানা (ঐচ্ছিক)
                       </label>
                       <input
                         type="email"
@@ -245,13 +245,13 @@ const ContactView = () => {
                     </div>
                     <div>
                       <label className="block font-semibold text-black mb-1">
-                        Subject
+                        বিষয়
                       </label>
                       <input
                         type="text"
                         value={formData.subject}
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                        placeholder="e.g. Delivery Status, Product Query"
+                        placeholder="যেমন: ডেলিভারি স্ট্যাটাস, প্রোডাক্ট তথ্য"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-rose-600 text-xs bg-slate-50/50"
                       />
                     </div>
@@ -259,14 +259,14 @@ const ContactView = () => {
 
                   <div>
                     <label className="block font-semibold text-black mb-1">
-                      Your Message <span className="text-rose-500">*</span>
+                      আপনার বার্তা <span className="text-rose-500">*</span>
                     </label>
                     <textarea
                       required
                       rows={4}
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      placeholder="Write your question or request here..."
+                      placeholder="আপনার প্রশ্ন বা অনুরোধ এখানে লিখুন..."
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-rose-600 text-xs bg-slate-50/50 resize-none"
                     />
                   </div>
@@ -277,7 +277,7 @@ const ContactView = () => {
                       disabled={isSubmitting}
                       className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-rose-900 to-rose-800 text-white font-bold text-xs hover:from-rose-800 hover:to-rose-700 transition cursor-pointer disabled:opacity-50"
                     >
-                      {isSubmitting ? 'Sending Message...' : 'Submit Message'}
+                      {isSubmitting ? 'বার্তা পাঠানো হচ্ছে...' : 'বার্তা পাঠান'}
                     </button>
 
                     <button
@@ -285,7 +285,7 @@ const ContactView = () => {
                       onClick={handleWhatsAppDirect}
                       className="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#128C7E] font-bold text-xs transition border border-[#25D366]/40 cursor-pointer flex items-center justify-center gap-2"
                     >
-                      <span>💬</span> Send via WhatsApp
+                      <span>💬</span> হোয়াটসঅ্যাপে পাঠান
                     </button>
                   </div>
                 </form>

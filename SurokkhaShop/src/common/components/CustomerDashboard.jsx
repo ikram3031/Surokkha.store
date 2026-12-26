@@ -629,7 +629,7 @@ export const CustomerDashboard = ({ customer, onSignOut }) => {
               <button
                 type="button"
                 onClick={onSignOut}
-                className="hidden lg:flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold text-[#5E4E52] hover:bg-[#F4EDE3] hover:text-[#1C1215] transition cursor-pointer"
+                className="hidden lg:flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition cursor-pointer"
               >
                 <LogOutIcon />
                 <span>{L('Log out', 'লগ আউট')}</span>

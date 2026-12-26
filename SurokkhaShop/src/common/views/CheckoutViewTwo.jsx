@@ -1,0 +1,1121 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useStore, isGroupPieceKey } from '../store/useStore';
+import { DISTRICTS } from '../data/districts';
+import LocationSelect, { useThanas } from '../components/LocationSelect';
+import { trackInitiateCheckout, trackCheckoutClickedPurchase } from '../utils/analytics';
+import { useCheckoutLead, noteCheckoutAction } from '../checkout-core';
+import { useTranslation } from '../i18n/useTranslation';
+import { SITE_CONFIG } from '../config/siteConfig';
+import { fetchCheckoutDetails, getCustomerToken } from '../utils/customerAuth';
+import OrderVerifyModal, { WHATSAPP_NUMBER, buildWhatsAppOrderMessage } from '../components/OrderVerifyModal';
+import ProductArtwork from '../components/ProductArtwork';
+import './CheckoutViewTwo.css';
+
+// Checkout ViewTwo following the dark Surokkha Crimson single-column layout while preserving all existing validation and features
+const CheckoutViewTwo = () => {
+  const { t, isBn } = useTranslation();
+  const cart = useStore((state) => state.cart);
+  const products = useStore((state) => state.products);
+  const navigateTo = useStore((state) => state.navigateTo);
+  const openCartDrawer = useStore((state) => state.openCartDrawer);
+  const getCartTotals = useStore((state) => state.getCartTotals);
+  const submitOrder = useStore((state) => state.submitOrder);
+  useStore((state) => state.customer);
+  useStore((state) => state.siteWideOffers);
+
+  const [contactModal, setContactModal] = useState(null);
+  const [verifyModalOpen, setVerifyModalOpen] = useState(false);
+  const showToast = useStore((state) => state.showToast);
+
+  const shippingInfo = useStore((state) => state.shippingInfo);
+  const setShippingInfo = useStore((state) => state.setShippingInfo);
+  const shippingAddress = useStore((state) => state.shippingAddress);
+  const setShippingAddress = useStore((state) => state.setShippingAddress);
+  const sameAsBilling = useStore((state) => state.sameAsBilling);
+  const setSameAsBilling = useStore((state) => state.setSameAsBilling);
+
+  const storeAppliedCoupon = useStore((state) => state.appliedCoupon);
+  const couponCodeInput = useStore((state) => state.couponCodeInput);
+  const setCouponCodeInput = useStore((state) => state.setCouponCodeInput);
+  const couponError = useStore((state) => state.couponError);
+  const isApplyingCoupon = useStore((state) => state.isApplyingCoupon);
+  const applyCoupon = useStore((state) => state.applyCoupon);
+  const removeCoupon = useStore((state) => state.removeCoupon);
+
+  const [isProcessing, setIsProcessing] = useState(false);
+  const isSubmittingRef = useRef(false);
+  const phoneTimerRef = useRef(null);
+  const emailTimerRef = useRef(null);
+  const [isDistrictOpen, setIsDistrictOpen] = useState(false);
+  const [isThanaOpen, setIsThanaOpen] = useState(false);
+
+  const [emailError, setEmailError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+  const [shipPhoneError, setShipPhoneError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [isCouponOpen, setIsCouponOpen] = useState(() => Boolean(storeAppliedCoupon));
+  const [joinMember, setJoinMember] = useState(() => Boolean(shippingInfo?.email));
+  const [isSpamPhone, setIsSpamPhone] = useState(false);
+  const [isSpamEmail, setIsSpamEmail] = useState(false);
+  const isSpamUser = isSpamPhone || isSpamEmail;
+
+  const MOBILE_QUERY = '(max-width: 767px)';
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(MOBILE_QUERY).matches);
+
+  useEffect(() => {
+    if (!sameAsBilling) setSameAsBilling(true);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia(MOBILE_QUERY);
+    const onChange = (e) => setIsMobile(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const billingThanas = useThanas(shippingInfo.district);
+  const shippingThanas = useThanas(sameAsBilling ? '' : shippingAddress.district);
+
+  // Clears specified validation keys from fieldErrors state
+  const clearFieldError = (...keys) => {
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      keys.forEach((k) => delete next[k]);
+      return next;
+    });
+  };
+
+  const totals = getCartTotals();
+  const memberBonusPreview = Math.round((Number(totals.subtotal) || 0) * 0.05);
+  const appliedCoupon = totals.appliedCoupon || storeAppliedCoupon;
+
+  useEffect(() => {
+    if (appliedCoupon || couponError) setIsCouponOpen(true);
+  }, [appliedCoupon, couponError]);
+
+  useEffect(() => {
+    if (shippingInfo?.email) setJoinMember(true);
+  }, [shippingInfo?.email]);
+
+  const cartKeys = Object.keys(cart).filter((k) => cart[k] > 0);
+
+  // Formats numeric amount with localized Bengali or English digits
+  const formatPrice = (val) => {
+    const num = Number(val) || 0;
+    if (isBn) {
+      const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      return '৳' + String(num).replace(/[0-9]/g, (d) => bnDigits[d]);
+    }
+    return `৳${num}`;
+  };
+
+  useEffect(() => {
+    if (totals.itemCount > 0) {
+      noteCheckoutAction();
+      trackInitiateCheckout(cart, products, totals);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchCheckoutDetails().then((data) => {
+      if (cancelled || !data) return;
+      const b = data.billing || data;
+      const cur = useStore.getState().shippingInfo || {};
+      const patch = {};
+      if (!cur.fullName && b.fullName) patch.fullName = b.fullName;
+      if (!cur.phone && b.phone) patch.phone = b.phone;
+      if (!cur.email && b.email) patch.email = b.email;
+      if (!cur.address && b.address) patch.address = b.address;
+      if (!cur.district && b.district) patch.district = b.district;
+      if (!cur.thana && b.thana) patch.thana = b.thana;
+      if (Object.keys(patch).length > 0) setShippingInfo(patch);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const leadRef = useRef(null);
+
+  // Builds abandoned checkout lead payload from current form and cart state
+  const buildLead = () => ({
+    fullName: shippingInfo.fullName,
+    phone: shippingInfo.phone,
+    email: shippingInfo.email,
+    address: shippingInfo.address,
+    district: shippingInfo.district,
+    thana: shippingInfo.thana,
+    cartTotal: totals.grandTotal || totals.subtotal || 0,
+    items: cartKeys.map((cartKey) => {
+      const prod = products[cartKey.split(':::')[0]];
+      return { slug: cartKey, name: prod?.name || cartKey, quantity: cart[cartKey], unitPrice: Number(prod?.price) || 0 };
+    })
+  });
+
+  useCheckoutLead(() => leadRef.current(), [shippingInfo.fullName, shippingInfo.phone, shippingInfo.email, shippingInfo.address, shippingInfo.district, shippingInfo.thana, totals.grandTotal, cartKeys.join(',')], isSubmittingRef);
+  leadRef.current = buildLead;
+
+  const fetchProducts = useStore((state) => state.fetchProducts);
+
+  useEffect(() => {
+    cartKeys.forEach((cartKey) => {
+      const baseSlug = cartKey.split(':::')[0];
+      if (!products[baseSlug] && !isGroupPieceKey(baseSlug)) {
+        fetchProducts(baseSlug);
+      }
+    });
+  }, [cartKeys, products, fetchProducts]);
+
+  useEffect(() => {
+    if (!sameAsBilling) {
+      if (!shippingAddress.fullName && shippingInfo.fullName) {
+        setShippingAddress({
+          fullName: shippingInfo.fullName,
+          phone: shippingInfo.phone,
+          address: shippingInfo.address,
+          city: shippingInfo.city,
+          thana: shippingInfo.thana,
+          district: shippingInfo.district,
+          zip: shippingInfo.zip
+        });
+      }
+    }
+  }, [sameAsBilling]);
+
+  useEffect(() => {
+    if (totals.itemCount === 0) {
+      navigateTo('home');
+      openCartDrawer();
+    }
+  }, [totals.itemCount, navigateTo, openCartDrawer]);
+
+  if (totals.itemCount === 0) {
+    return null;
+  }
+
+  const DISTRICT_NAMES = DISTRICTS.map((d) => d.name).sort((a, b) => a.localeCompare(b));
+  const noMatchText = isBn ? 'কোনো মিল পাওয়া যায়নি' : 'No matching results';
+  const loadingText = isBn ? 'লোড হচ্ছে...' : 'Loading...';
+
+  // Checks if the selected district is Dhaka
+  const isDhakaDistrict = (d) => String(d || '').trim().toLowerCase() === 'dhaka';
+  const isBillingDhaka = isDhakaDistrict(shippingInfo.district);
+
+  // Validates selected district and Dhaka thana against available options
+  const getLocationErrors = () => {
+    const errs = {};
+    const districtMsg = isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার জেলা নির্বাচন করুন' : 'Please select your district from the list';
+    const dhakaThanaMsg = isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার থানা / এলাকা নির্বাচন করুন' : 'Please select your thana / area from the list';
+    const check = (district, thana, dKey, tKey, thanaOptions) => {
+      if (!district || !DISTRICT_NAMES.includes(district)) {
+        errs[dKey] = districtMsg;
+      } else if (isDhakaDistrict(district)) {
+        const cleanThana = String(thana || '').trim();
+        if (!cleanThana || (thanaOptions.length > 0 && !thanaOptions.includes(cleanThana))) {
+          errs[tKey] = dhakaThanaMsg;
+        }
+      }
+    };
+    check(shippingInfo.district, shippingInfo.thana, 'district', 'thana', billingThanas.options);
+    if (!sameAsBilling) {
+      check(shippingAddress.district, shippingAddress.thana, 'shipDistrict', 'shipThana', shippingThanas.options);
+    }
+    return errs;
+  };
+
+  const FIELD_IDS = { district: 'billingDistrict', thana: 'billingThana', shipDistrict: 'shipDistrict', shipThana: 'shipThana' };
+
+  // Smoothly scrolls the viewport to an invalid field
+  const scrollToField = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  // Converts Bengali numerals in a string to ASCII digits
+  const convertBnToEnDigits = (str) => {
+    if (!str) return '';
+    const bnToEn = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
+    return String(str).replace(/[০-৯]/g, (char) => bnToEn[char] || char);
+  };
+
+  // Validates optional email address format
+  const validateEmail = (value) => {
+    const trimmed = (value || '').trim();
+    if (!trimmed) return '';
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(trimmed) ? '' : t('checkout.error_email_invalid');
+  };
+
+  // Checks entered email against fake-order and spam lists
+  const checkBlockedEmail = async (value) => {
+    const trimmed = (value || '').trim().toLowerCase();
+    if (!trimmed || validateEmail(trimmed)) {
+      setIsSpamEmail(false);
+      return;
+    }
+    try {
+      const cleanBase = (SITE_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
+      const res = await fetch(`${cleanBase}/api/v1/orders/check-phone?email=${encodeURIComponent(trimmed)}`);
+      if (res.ok) {
+        const json = await res.json();
+        setIsSpamEmail(Boolean(json.isSpam));
+        if (json.isFake) setEmailError(json.message || (isBn ? 'অনুগ্রহ করে অন্য একটি ইমেইল ব্যবহার করুন।' : 'Please use a different email.'));
+      }
+    } catch (_) {}
+  };
+
+  // Normalizes phone input into +8801XXXXXXXXX format
+  const normalizePhoneValue = (value) => {
+    let raw = convertBnToEnDigits(value || '').trim();
+    if (!raw) return '';
+    raw = raw.replace(/[\s\-\(\)]/g, '');
+    const hasPlus = raw.startsWith('+');
+    const digits = raw.replace(/[^\d]/g, '');
+
+    if (digits.startsWith('8801') && digits.length === 13) {
+      return '+880' + digits.slice(3);
+    }
+    if (digits.startsWith('01') && digits.length === 11) {
+      return '+88' + digits;
+    }
+    if (digits.startsWith('1') && digits.length === 10) {
+      return '+880' + digits;
+    }
+    if (hasPlus) {
+      return '+' + digits;
+    }
+    return digits;
+  };
+
+  // Validates Bangladesh mobile phone number
+  const validatePhoneValue = (value) => {
+    if (!value || !value.trim()) return t('checkout.error_phone_required');
+    const normalized = normalizePhoneValue(value);
+    const phoneRegex = /^\+8801[3-9]\d{8}$/;
+    if (!phoneRegex.test(normalized)) {
+      return t('checkout.error_phone_invalid');
+    }
+    return '';
+  };
+
+  // Checks entered phone number against spam or fake-order lists
+  const checkFakePhone = async (phoneToCheck) => {
+    const raw = convertBnToEnDigits(phoneToCheck || '').trim();
+    const digits = raw.replace(/\D/g, '');
+    const corePhone = digits.length >= 10 ? digits.slice(-10) : digits;
+    if (corePhone.length < 10) {
+      setIsSpamPhone(false);
+      return;
+    }
+
+    try {
+      const cleanBase = (SITE_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
+      const res = await fetch(`${cleanBase}/api/v1/orders/check-phone?phone=${encodeURIComponent(corePhone)}`);
+      if (res.ok) {
+        const json = await res.json();
+        setIsSpamPhone(Boolean(json.isSpam));
+        if (json.isFake) {
+          const fakeMsg = json.isSpam && json.message ? json.message : isBn
+            ? 'অনুগ্রহ করে অন্য একটি বৈধ ফোন নম্বর ব্যবহার করুন।'
+            : 'Please use a different valid phone number.';
+          setPhoneError(fakeMsg);
+        }
+      }
+    } catch (_) {}
+  };
+
+  // Validates customer full name presence
+  const validateNameValue = (value) => ((value || '').trim() ? '' : (isBn ? 'অনুগ্রহ করে আপনার নাম লিখুন' : 'Please enter your name'));
+
+  // Validates delivery street address length
+  const validateAddressValue = (value) => {
+    const trimmed = (value || '').trim();
+    if (!trimmed) return isBn ? 'অনুগ্রহ করে আপনার সম্পূর্ণ ঠিকানা লিখুন' : 'Please enter your full address';
+    if (trimmed.length < 5) return isBn ? 'ঠিকানা আরেকটু বিস্তারিত লিখুন (বাসা, রোড, এলাকা)' : 'Please write a more detailed address (house, road, area)';
+    return '';
+  };
+
+  // Updates field error state live on mobile or after initial submit
+  const liveFieldError = (key, message) => {
+    if (!isMobile && !hasSubmitted) return;
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (message) next[key] = message; else delete next[key];
+      return next;
+    });
+  };
+
+  // Sanitizes typed or pasted Bangladesh mobile input into 11-digit 01XXXXXXXXX format
+  const sanitizeBdPhone = (raw) => {
+    let digits = convertBnToEnDigits(raw || '').replace(/\D/g, '');
+    if (digits.startsWith('8801')) digits = '0' + digits.slice(3);
+    else if (digits.startsWith('1') && digits.length === 10) digits = '0' + digits;
+    return digits.slice(0, 11);
+  };
+
+  // Updates billing phone state and schedules spam/fake-order check
+  const handleBillingPhoneChange = (value) => {
+    const cleaned = sanitizeBdPhone(value);
+    setShippingInfo({ phone: cleaned });
+    setIsSpamPhone(false);
+    clearTimeout(phoneTimerRef.current);
+    if (!cleaned) {
+      setPhoneError(hasSubmitted ? t('checkout.error_phone_required') : '');
+      return;
+    }
+    if (cleaned.length < 11 || !/^01[3-9]\d{8}$/.test(cleaned)) {
+      setPhoneError(isBn ? '১১ ডিজিটের সঠিক মোবাইল নম্বর লিখুন (যেমন: 01XXXXXXXXX)' : 'Enter a valid 11-digit number (e.g., 01XXXXXXXXX)');
+      return;
+    }
+    setPhoneError('');
+    phoneTimerRef.current = setTimeout(() => {
+      checkFakePhone(cleaned);
+    }, 600);
+  };
+
+  // Validates all checkout fields and opens verification modal on success
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (isSubmittingRef.current || isProcessing || isSpamUser) return;
+    setHasSubmitted(true);
+
+    let billingPh = shippingInfo.phone || '';
+    const shipPh = shippingAddress.phone || '';
+
+    if (!sameAsBilling) {
+      if (!billingPh.trim() && shipPh.trim()) {
+        billingPh = shipPh;
+        setShippingInfo({ phone: shipPh });
+      }
+      if (!shippingInfo.fullName?.trim() && shippingAddress.fullName?.trim()) {
+        setShippingInfo({ fullName: shippingAddress.fullName });
+      }
+      if (!shippingInfo.address?.trim() && shippingAddress.address?.trim()) {
+        setShippingInfo({ address: shippingAddress.address });
+      }
+    }
+
+    const emailErr = validateEmail(shippingInfo.email) || emailError;
+    const phErr = validatePhoneValue(billingPh) || (isSpamPhone ? phoneError : '');
+    const shipPhErr = !sameAsBilling ? validatePhoneValue(shipPh) : '';
+
+    const locationErrs = getLocationErrors();
+    const nameErr = validateNameValue(shippingInfo.fullName || (!sameAsBilling ? shippingAddress.fullName : ''));
+    if (nameErr) locationErrs.fullName = nameErr;
+    const addressErr = validateAddressValue(shippingInfo.address || (!sameAsBilling ? shippingAddress.address : ''));
+    if (addressErr) locationErrs.address = addressErr;
+
+    if (!sameAsBilling) {
+      if (!shippingAddress.fullName?.trim()) {
+        locationErrs.shipFullName = isBn ? 'প্রাপকের নাম লিখুন' : 'Please enter recipient name';
+      }
+      if (!shippingAddress.address?.trim()) {
+        locationErrs.shipAddress = isBn ? 'ডেলিভারি ঠিকানা লিখুন' : 'Please enter delivery address';
+      }
+    }
+
+    setEmailError(emailErr);
+    setPhoneError(phErr);
+    setShipPhoneError(shipPhErr);
+    setFieldErrors(locationErrs);
+
+    const hasAnyError = Boolean(
+      emailErr ||
+      phErr ||
+      shipPhErr ||
+      Object.keys(locationErrs).length > 0
+    );
+
+    if (hasAnyError) {
+      const summaryEl = document.getElementById('checkoutValidationSummary');
+      if (summaryEl) {
+        summaryEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        const firstInvalid =
+          (locationErrs.district && FIELD_IDS.district) ||
+          (locationErrs.thana && FIELD_IDS.thana) ||
+          (locationErrs.fullName && 'billingFullName') ||
+          (phErr && 'billingPhone') ||
+          (emailErr && 'billingEmail') ||
+          (locationErrs.address && 'billingAddress') ||
+          (shipPhErr && 'shipPhone') ||
+          (locationErrs.shipDistrict && FIELD_IDS.shipDistrict) ||
+          (locationErrs.shipThana && FIELD_IDS.shipThana);
+        if (firstInvalid) scrollToField(firstInvalid);
+      }
+      return;
+    }
+
+    if (totals.groupBlocked) {
+      const need = Math.max(0, Number(totals.groupBlocked.rule.minOrderAmount || 0) - totals.groupBlocked.subtotal);
+      showToast(isBn ? `${totals.groupBlocked.rule.name}: আরও ৳${need} এর পণ্য যোগ করুন` : `${totals.groupBlocked.rule.name}: add ৳${need} more`);
+      return;
+    }
+
+    setVerifyModalOpen(true);
+  };
+
+  // Submits verified order after email OTP confirmation
+  const executeVerifiedOrder = async (verifiedEmail) => {
+    setVerifyModalOpen(false);
+    if (verifiedEmail && verifiedEmail !== shippingInfo.email) {
+      setShippingInfo({ email: verifiedEmail });
+    }
+    trackCheckoutClickedPurchase(cart, products, totals, {
+      name: shippingInfo.fullName,
+      phone: shippingInfo.phone,
+      email: verifiedEmail || shippingInfo.email,
+      address: shippingInfo.address,
+      district: shippingInfo.district,
+      thana: shippingInfo.thana,
+    });
+
+    isSubmittingRef.current = true;
+    setIsProcessing(true);
+
+    try {
+      await submitOrder();
+    } catch (err) {
+      isSubmittingRef.current = false;
+      setIsProcessing(false);
+      if (err?.code === 'CONTACT_REQUIRED') {
+        if (err.reason === 'spam') setIsSpamPhone(true);
+        setContactModal({ reason: err.reason, message: err.message });
+        return;
+      }
+      const rawMsg = err?.message || '';
+      let userMsg = t('checkout.error_order_failed');
+      if (rawMsg.toLowerCase().includes('failed to fetch') || rawMsg.toLowerCase().includes('networkerror')) {
+        userMsg = t('checkout.error_network');
+      } else if (rawMsg) {
+        userMsg = rawMsg;
+      }
+      showToast(userMsg);
+    }
+  };
+
+  // Submits pending order as a lead when customer chooses WhatsApp confirmation
+  const executeWhatsAppOrder = async () => {
+    trackCheckoutClickedPurchase(cart, products, totals, {
+      name: shippingInfo.fullName,
+      phone: shippingInfo.phone,
+      email: shippingInfo.email,
+      address: shippingInfo.address,
+      district: shippingInfo.district,
+      thana: shippingInfo.thana,
+    });
+
+    isSubmittingRef.current = true;
+    setIsProcessing(true);
+
+    try {
+      const result = await submitOrder(null, { isLead: true });
+      setVerifyModalOpen(false);
+      return result;
+    } catch (err) {
+      isSubmittingRef.current = false;
+      setIsProcessing(false);
+      setVerifyModalOpen(false);
+      if (err?.code === 'CONTACT_REQUIRED') {
+        if (err.reason === 'spam') setIsSpamPhone(true);
+        setContactModal({ reason: err.reason, message: err.message });
+        return null;
+      }
+      const rawMsg = err?.message || '';
+      let userMsg = t('checkout.error_order_failed');
+      if (rawMsg.toLowerCase().includes('failed to fetch') || rawMsg.toLowerCase().includes('networkerror')) {
+        userMsg = t('checkout.error_network');
+      } else if (rawMsg) {
+        userMsg = rawMsg;
+      }
+      showToast(userMsg);
+      return null;
+    }
+  };
+
+  const activeDistrict = (sameAsBilling ? (shippingInfo.district || '') : (shippingAddress.district || '')).trim().toLowerCase();
+  const payableTotal = activeDistrict
+    ? totals.grandTotal
+    : Math.max(0, (totals.grandTotal || 0) - (totals.isFreeDelivery ? 0 : (totals.deliveryFee || 0)));
+
+  const isNearbyDistrict = activeDistrict === 'gazipur' || activeDistrict === 'narayanganj';
+  const isDhakaSuburb = isBillingDhaka && Boolean(shippingInfo.thana) && !totals.isFreeDelivery && Number(totals.deliveryFee) > 70;
+
+  const validationSummary = [
+    fieldErrors.district && { id: FIELD_IDS.district, message: fieldErrors.district },
+    fieldErrors.thana && { id: FIELD_IDS.thana, message: fieldErrors.thana },
+    fieldErrors.fullName && { id: 'billingFullName', message: fieldErrors.fullName },
+    phoneError && { id: 'billingPhone', message: phoneError },
+    emailError && { id: 'billingEmail', message: emailError },
+    fieldErrors.address && { id: 'billingAddress', message: fieldErrors.address },
+    shipPhoneError && { id: 'shipPhone', message: shipPhoneError },
+    fieldErrors.shipDistrict && { id: FIELD_IDS.shipDistrict, message: fieldErrors.shipDistrict },
+    fieldErrors.shipThana && { id: FIELD_IDS.shipThana, message: fieldErrors.shipThana },
+  ].filter(Boolean);
+
+  return (
+    <div className="checkout-v2 animate-fade-in text-left">
+      <OrderVerifyModal
+        open={verifyModalOpen}
+        isBn={isBn}
+        shippingInfo={shippingInfo}
+        shippingAddress={shippingAddress}
+        sameAsBilling={sameAsBilling}
+        cart={cart}
+        products={products}
+        totals={totals}
+        onClose={() => setVerifyModalOpen(false)}
+        onEmailVerified={executeVerifiedOrder}
+        onWhatsAppConfirm={executeWhatsAppOrder}
+      />
+
+      {contactModal && createPortal(
+        <div className="fixed inset-0 z-[2147483647] flex items-center justify-center bg-black/85 px-4">
+          <div className="relative w-full max-w-sm rounded-2xl bg-[#1c1416] border border-[#3a2a2e] p-6 text-center shadow-2xl text-[#fbf5ec]">
+            <button
+              type="button"
+              onClick={() => setContactModal(null)}
+              aria-label="Close"
+              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-[#ff8a5c] hover:bg-[#2e140c] cursor-pointer"
+            >
+              ✕
+            </button>
+            <h3 className="mb-2 text-lg font-bold text-[#fbf5ec]">
+              {contactModal.reason === 'spam' ? 'Sorry!' : 'Contact Us'}
+            </h3>
+            <p className="mb-5 text-sm text-[#d9cfd2]">{contactModal.message}</p>
+            <a
+              href={`https://wa.me/8801600905774?text=${encodeURIComponent('Hello Surokkha, I want to place an order.')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full items-center justify-center rounded-xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-[#110d0f] hover:opacity-90"
+            >
+              Contact on WhatsApp
+            </a>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      <div className="checkout-v2-main">
+        <div className="checkout-v2-back-row">
+          <button type="button" onClick={openCartDrawer} className="checkout-v2-back-btn">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>{isBn ? 'কার্টে ফিরুন' : 'Back to cart'}</span>
+          </button>
+        </div>
+
+        <h1 className="checkout-v2-title">{isBn ? 'চেকআউট' : 'Checkout'}</h1>
+
+        <div className="checkout-v2-trust">
+          <span>
+            <svg viewBox="0 0 24 24">
+              <rect x="4" y="10" width="16" height="12" rx="3" />
+              <path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2" />
+            </svg>
+            {isBn ? 'গোপনীয় প্যাকেজিং' : 'Discreet Packaging'}
+          </span>
+          <span>
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <circle cx="12" cy="12" r="3" />
+              <path d="M5 12h1m12 0h1" />
+            </svg>
+            {isBn ? 'ক্যাশ অন ডেলিভারি' : 'Cash on Delivery'}
+          </span>
+        </div>
+
+        <section className="checkout-v2-card">
+          <div className="checkout-v2-summary-head">
+            <span className="checkout-v2-summary-title">{t('checkout.order_items', { n: totals.itemCount })}</span>
+            <button type="button" onClick={openCartDrawer} className="checkout-v2-edit-btn">
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+              <span>{t('checkout.edit_cart')}</span>
+            </button>
+          </div>
+
+          <div className="checkout-v2-items">
+            {cartKeys.map((cartKey) => {
+              const parts = cartKey.split(':::');
+              const baseSlug = parts[0];
+              const variantName = parts[1];
+              const baseItem = products[baseSlug] || { name: baseSlug, price: 0 };
+              const variant = variantName && baseItem.variants ? baseItem.variants.find((v) => v.size === variantName) : null;
+
+              let itemPrice = baseItem.price;
+              if (variant) {
+                itemPrice = Number(variant.offerPrice > 0 ? variant.offerPrice : (variant.price || variant.regularPrice || 0));
+              } else if (baseItem.offerPrice > 0) {
+                itemPrice = baseItem.offerPrice;
+              }
+
+              let regularPrice = baseItem.regularPrice;
+              if (variant) {
+                regularPrice = Number(variant.regularPrice > 0 ? variant.regularPrice : (variant.price || 0));
+              }
+
+              const itemName = variant ? `${baseItem.name} (${variantName})` : baseItem.name;
+              const qty = cart[cartKey];
+              const thumb = variant?.imageUrl || baseItem.imageUrl || baseItem.image || (Array.isArray(baseItem.images) ? baseItem.images[0] : '');
+
+              return (
+                <div key={cartKey} className="checkout-v2-item">
+                  <div className="checkout-v2-item-thumb overflow-hidden p-1 flex items-center justify-center">
+                    <ProductArtwork productKey={baseItem} customImageUrl={thumb} sizeClass="w-full h-full object-contain" />
+                  </div>
+                  <div className="checkout-v2-item-info">
+                    <div className="checkout-v2-item-name">{itemName}</div>
+                    <small className="checkout-v2-item-qty">
+                      {isBn ? `পরিমাণ ${formatPrice(qty).replace(/^৳/, '')}টি` : `Qty: ${qty}`}
+                    </small>
+                  </div>
+                  <div className="checkout-v2-item-price">
+                    <span className="checkout-v2-price">{formatPrice(itemPrice * qty)}</span>
+                    {regularPrice > itemPrice && (
+                      <span className="checkout-v2-price-old">{formatPrice(regularPrice * qty)}</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="checkout-v2-charges">{isBn ? 'ডেলিভারি চার্জ' : 'Delivery Charge'}</div>
+          {totals.isFreeDelivery ? (
+            <div className="mt-2 text-sm font-bold text-[#4ade80]">
+              {isBn ? '✓ এই অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য' : '✓ Free delivery unlocked on this order'}
+            </div>
+          ) : (
+            <div className="checkout-v2-zones">
+              <div>
+                {isBn ? 'ঢাকার ভেতরে ' : 'Inside Dhaka '}
+                <b>{formatPrice(70)}</b>
+                <small>{isBn ? '২৪–৪৮ ঘণ্টায় ডেলিভারি' : 'Delivery in 24–48 hours'}</small>
+              </div>
+              <div>
+                {isBn ? 'ঢাকার বাইরে ' : 'Outside Dhaka '}
+                <b>{formatPrice(120)}</b>
+                <small>{isBn ? '৪৮–৭২ ঘণ্টায় ডেলিভারি' : 'Delivery in 48–72 hours'}</small>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <form id="checkoutForm" onSubmit={handleSubmit} noValidate>
+          <section className={`checkout-v2-card relative ${isDistrictOpen || isThanaOpen ? 'z-30' : 'z-10'}`}>
+            <h2>
+              <svg viewBox="0 0 24 24">
+                <path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span>{isBn ? 'ডেলিভারির তথ্য' : t('checkout.billing_title')}</span>
+            </h2>
+
+            {hasSubmitted && validationSummary.length > 0 && (
+              <div id="checkoutValidationSummary" role="alert" className="checkout-v2-alert">
+                <p className="text-sm font-bold flex items-center gap-2 mb-2">
+                  <span>⚠</span>
+                  <span>
+                    {isBn
+                      ? `অর্ডার সম্পন্ন করতে নিচের ${validationSummary.length}টি তথ্য দিন:`
+                      : `Please fix ${validationSummary.length} required ${validationSummary.length === 1 ? 'field' : 'fields'} below:`}
+                  </span>
+                </p>
+                <ul className="list-disc list-inside space-y-1">
+                  {validationSummary.map((err) => (
+                    <li key={err.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          scrollToField(err.id);
+                          const el = document.getElementById(err.id);
+                          if (el && typeof el.focus === 'function') el.focus();
+                        }}
+                        className="checkout-v2-alert-link"
+                      >
+                        {err.message}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="checkout-v2-field">
+              <label className="checkout-v2-label" htmlFor="billingFullName">
+                {t('checkout.full_name')} <span className="checkout-v2-req">*</span>
+              </label>
+              <input
+                type="text"
+                id="billingFullName"
+                name="name"
+                autoComplete="name"
+                required
+                value={shippingInfo.fullName || ''}
+                onChange={(e) => { setShippingInfo({ fullName: e.target.value }); clearFieldError('fullName'); }}
+                onBlur={(e) => liveFieldError('fullName', validateNameValue(e.target.value))}
+                placeholder={t('checkout.full_name_placeholder')}
+                className={`checkout-v2-input ${fieldErrors.fullName ? 'is-error' : ''}`}
+              />
+              {fieldErrors.fullName && <p className="checkout-v2-field-error">{fieldErrors.fullName}</p>}
+            </div>
+
+            <div className="checkout-v2-field">
+              <label className="checkout-v2-label" htmlFor="billingPhone">
+                {t('checkout.mobile_phone')} <span className="checkout-v2-req">*</span>
+              </label>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={14}
+                id="billingPhone"
+                name="tel"
+                autoComplete="tel-national"
+                required
+                value={shippingInfo.phone || ''}
+                onChange={(e) => handleBillingPhoneChange(e.target.value)}
+                onBlur={(e) => {
+                  if (hasSubmitted || e.target.value.trim()) {
+                    setPhoneError(validatePhoneValue(shippingInfo.phone));
+                  }
+                }}
+                placeholder="01XXXXXXXXX"
+                className={`checkout-v2-input font-mono ${phoneError ? 'is-error' : ''}`}
+              />
+              {phoneError && <p className="checkout-v2-field-error">{phoneError}</p>}
+            </div>
+
+            <div className="checkout-v2-field">
+              <label className="checkout-v2-label" htmlFor="billingAddress">
+                {t('checkout.street_address')} <span className="checkout-v2-req">*</span>
+              </label>
+              <textarea
+                id="billingAddress"
+                name="street-address"
+                autoComplete="street-address"
+                required
+                rows={2}
+                value={shippingInfo.address || ''}
+                onChange={(e) => {
+                  setShippingInfo({ address: e.target.value });
+                  if (isMobile || hasSubmitted) liveFieldError('address', e.target.value.trim() ? validateAddressValue(e.target.value) : (hasSubmitted ? validateAddressValue('') : ''));
+                  else clearFieldError('address');
+                }}
+                onBlur={(e) => liveFieldError('address', validateAddressValue(e.target.value))}
+                placeholder={t('checkout.street_placeholder')}
+                className={`checkout-v2-textarea ${fieldErrors.address ? 'is-error' : ''}`}
+              />
+              {fieldErrors.address && <p className="checkout-v2-field-error">{fieldErrors.address}</p>}
+            </div>
+
+            <div className="checkout-v2-field">
+              <label className="checkout-v2-label" htmlFor="billingDistrict">
+                {t('checkout.district')} <span className="checkout-v2-req">*</span>
+              </label>
+              <LocationSelect
+                id="billingDistrict"
+                value={shippingInfo.district || ''}
+                options={DISTRICT_NAMES}
+                onSelect={(name) => {
+                  const patch = { district: name };
+                  if (name !== shippingInfo.district) patch.thana = '';
+                  setShippingInfo(patch);
+                  clearFieldError('district', 'thana');
+                  if (!name) liveFieldError('district', isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার জেলা নির্বাচন করুন' : 'Please select your district from the list');
+                }}
+                onOpenChange={setIsDistrictOpen}
+                placeholder={t('checkout.district_placeholder')}
+                error={fieldErrors.district}
+                emptyText={noMatchText}
+                dark
+              />
+            </div>
+
+            {isBillingDhaka && (
+              <div className="checkout-v2-field">
+                <label className="checkout-v2-label" htmlFor="billingThana">
+                  {t('checkout.thana')} <span className="checkout-v2-req">*</span>
+                </label>
+                <LocationSelect
+                  id="billingThana"
+                  value={shippingInfo.thana || ''}
+                  options={billingThanas.options}
+                  onSelect={(name) => {
+                    setShippingInfo({ thana: name });
+                    clearFieldError('thana');
+                  }}
+                  onOpenChange={setIsThanaOpen}
+                  placeholder={billingThanas.loading ? loadingText : (isBn ? 'থানা / এলাকা নির্বাচন করুন' : 'Select thana / area')}
+                  error={fieldErrors.thana}
+                  emptyText={noMatchText}
+                  dark
+                />
+              </div>
+            )}
+
+            {(isDhakaSuburb || isNearbyDistrict) && !totals.isFreeDelivery && (
+              <div className="checkout-v2-next">
+                {isDhakaSuburb
+                  ? (isBn ? `ঢাকার উপশহরে ডেলিভারি · ${formatPrice(totals.deliveryFee)}` : `Dhaka suburb delivery · ${formatPrice(totals.deliveryFee)}`)
+                  : (isBn
+                    ? `${activeDistrict === 'gazipur' ? 'গাজীপুর' : 'নারায়ণগঞ্জ'} জেলায় ডেলিভারি · ${formatPrice(totals.deliveryFee)}`
+                    : `${activeDistrict === 'gazipur' ? 'Gazipur' : 'Narayanganj'} delivery · ${formatPrice(totals.deliveryFee)}`)}
+              </div>
+            )}
+
+            {!getCustomerToken() && memberBonusPreview > 0 && (
+              <div className="checkout-v2-offer">
+                <label className="checkout-v2-offer-toggle">
+                  <input
+                    type="checkbox"
+                    checked={joinMember}
+                    onChange={(e) => setJoinMember(e.target.checked)}
+                    className="checkout-v2-offer-checkbox"
+                  />
+                  <span className="checkout-v2-offer-text">
+                    {isBn ? (
+                      <>সদস্য হোন আর পান <strong>অতিরিক্ত ৫% ছাড়</strong></>
+                    ) : (
+                      <>Join membership & get <strong>extra 5% off</strong></>
+                    )}
+                  </span>
+                  <span className="checkout-v2-chip">
+                    {isBn ? `সাশ্রয় ${formatPrice(memberBonusPreview)}` : `Save ${formatPrice(memberBonusPreview)}`}
+                  </span>
+                </label>
+
+                {joinMember && (
+                  <div className="mt-3">
+                    <label className="checkout-v2-label" htmlFor="billingEmail">
+                      {t('checkout.email_address')} <span className="checkout-v2-opt">{isBn ? '(ঐচ্ছিক)' : '(optional)'}</span>
+                    </label>
+                    <input
+                      type="email"
+                      id="billingEmail"
+                      value={shippingInfo.email || ''}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setShippingInfo({ email: value });
+                        setEmailError('');
+                        setIsSpamEmail(false);
+                        clearTimeout(emailTimerRef.current);
+                        emailTimerRef.current = setTimeout(() => {
+                          setEmailError(validateEmail(value));
+                          checkBlockedEmail(value);
+                        }, 1000);
+                      }}
+                      onBlur={(e) => {
+                        clearTimeout(emailTimerRef.current);
+                        setEmailError(validateEmail(e.target.value));
+                        checkBlockedEmail(e.target.value);
+                      }}
+                      placeholder={t('checkout.email_placeholder')}
+                      className={`checkout-v2-input ${emailError ? 'is-error' : ''}`}
+                    />
+                    {emailError && <p className="checkout-v2-field-error">{emailError}</p>}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="checkout-v2-coupon-box">
+              {!appliedCoupon && !isCouponOpen ? (
+                <button type="button" onClick={() => setIsCouponOpen(true)} className="checkout-v2-coupon-trigger">
+                  <span>🏷️</span>
+                  <span>{isBn ? 'কুপন কোড আছে?' : 'Have a coupon?'}</span>
+                </button>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-[#d9cfd2]">
+                    <span className="flex items-center gap-1.5">
+                      <span>🏷️</span>
+                      <span>{t('checkout.coupon_label', 'কুপন কোড / Promo Code')}</span>
+                    </span>
+                    {appliedCoupon && (
+                      <span className="text-[11px] font-bold text-[#4ade80] bg-[#0e2418] border border-[#1f5c3c] px-2 py-0.5 rounded-full">
+                        ✓ {appliedCoupon.discountType === 'free_shipping'
+                          ? (isBn ? 'ফ্রি ডেলিভারি' : 'Free Delivery')
+                          : (appliedCoupon.discountType === 'percentage'
+                            ? `${appliedCoupon.discountValue}% OFF`
+                            : `৳${appliedCoupon.discountValue} OFF`)}
+                      </span>
+                    )}
+                  </div>
+
+                  {appliedCoupon ? (
+                    <div className="checkout-v2-coupon-applied">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-[#4ade80] tracking-wider">{appliedCoupon.code}</span>
+                        <span className="text-xs text-[#d9cfd2]">
+                          {appliedCoupon.discountType === 'free_shipping'
+                            ? `(${isBn ? 'ফ্রি ডেলিভারি' : 'Free Delivery'})`
+                            : `(-${formatPrice(totals.discountAmount)})`}
+                        </span>
+                      </div>
+                      <button type="button" onClick={removeCoupon} className="checkout-v2-coupon-remove">
+                        {t('checkout.remove_coupon', 'মুছুন')}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={couponCodeInput}
+                          onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              applyCoupon();
+                            }
+                          }}
+                          placeholder={t('checkout.coupon_placeholder', 'কুপন কোড লিখুন')}
+                          className="checkout-v2-input font-mono uppercase tracking-wider flex-1"
+                        />
+                        <button
+                          type="button"
+                          disabled={isApplyingCoupon || !couponCodeInput.trim()}
+                          onClick={() => applyCoupon()}
+                          className="checkout-v2-coupon-apply"
+                        >
+                          {isApplyingCoupon ? (
+                            <span className="inline-block w-4 h-4 border-2 border-[#e6c27a]/30 border-t-[#e6c27a] rounded-full animate-spin" />
+                          ) : (
+                            <span>{t('checkout.apply_coupon', 'প্রয়োগ করুন')}</span>
+                          )}
+                        </button>
+                      </div>
+                      {couponError && <p className="checkout-v2-field-error">{couponError}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 pt-2 border-t border-[#3a2a2e]">
+              <div className="checkout-v2-row">
+                <span>{t('checkout.subtotal')}</span>
+                <b>{formatPrice(totals.subtotal)}</b>
+              </div>
+
+              {totals.groupDiscount > 0 && (
+                <div className="checkout-v2-row checkout-v2-row-saving">
+                  <span>{isBn ? 'গ্রুপ অফার ডিসকাউন্ট' : 'Group Offer Discount'}</span>
+                  <b>−{formatPrice(totals.groupDiscount)}</b>
+                </div>
+              )}
+
+              {totals.siteWideDiscount > 0 && (
+                <div className="checkout-v2-row checkout-v2-row-saving">
+                  <span>{totals.siteWideOfferName || (isBn ? 'অফার ডিসকাউন্ট' : 'Offer Discount')}</span>
+                  <b>−{formatPrice(totals.siteWideDiscount)}</b>
+                </div>
+              )}
+
+              {totals.couponDiscount > 0 && (
+                <div className="checkout-v2-row checkout-v2-row-saving">
+                  <span>{t('checkout.coupon_discount', 'কুপন ডিসকাউন্ট')} {appliedCoupon?.code ? `(${appliedCoupon.code})` : ''}</span>
+                  <b>−{formatPrice(totals.couponDiscount)}</b>
+                </div>
+              )}
+
+              <div className="checkout-v2-row">
+                <span>{activeDistrict ? t('checkout.delivery_charge', { area: activeDistrict.toUpperCase() }) : (isBn ? 'ডেলিভারি চার্জ' : 'Delivery Charge')}</span>
+                {totals.isFreeDelivery ? (
+                  <b style={{ color: 'var(--success)' }}>{isBn ? 'ফ্রি' : 'FREE'}</b>
+                ) : !activeDistrict ? (
+                  <span className="text-xs text-[#bdb2b5]">{isBn ? 'জেলা নির্বাচনের পর যোগ হবে' : 'Added after selecting district'}</span>
+                ) : (
+                  <b>{formatPrice(totals.deliveryFee)}</b>
+                )}
+              </div>
+
+              <div className="checkout-v2-row checkout-v2-total" aria-live="polite">
+                <span>{t('checkout.grand_total')}</span>
+                <b>{formatPrice(payableTotal)}</b>
+              </div>
+            </div>
+
+            {isSpamUser ? (
+              <a
+                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="checkout-v2-wa-btn"
+              >
+                <span>{isBn ? 'WhatsApp-এ অর্ডার করুন' : 'Order via WhatsApp'}</span>
+              </a>
+            ) : (
+              <button type="submit" disabled={isProcessing} className="checkout-v2-submit">
+                {isProcessing ? (
+                  <>
+                    <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                    </svg>
+                    <span>{t('checkout.placing_order')}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{isBn ? `অর্ডার করুন · ${formatPrice(payableTotal)}` : `Confirm COD · ${formatPrice(payableTotal)}`}</span>
+                    <svg viewBox="0 0 24 24">
+                      <path d="M4 12h16m-7-7 7 7-7 7" />
+                    </svg>
+                  </>
+                )}
+              </button>
+            )}
+
+            <p className="checkout-v2-note">
+              {isBn ? 'পণ্য হাতে পেয়ে দাম পরিশোধ করুন।' : 'Pay cash when you receive your package.'}
+            </p>
+          </section>
+        </form>
+      </div>
+
+      <div className="checkout-v2-sticky-bar">
+        <div className="min-w-0">
+          <div className="text-[11px] font-semibold text-[#bdb2b5] leading-tight">
+            {activeDistrict
+              ? (isBn ? 'সর্বমোট (COD)' : 'Total (COD)')
+              : (isBn ? 'ডেলিভারি ছাড়া মোট' : 'Subtotal (excl. delivery)')}
+          </div>
+          <div className="text-lg font-bold text-[#fda4af] font-mono leading-tight">
+            {formatPrice(payableTotal)}
+          </div>
+        </div>
+        {isSpamUser ? (
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 bg-[#25D366] text-[#110d0f] font-bold text-sm py-3 px-4 rounded-xl text-center"
+          >
+            {isBn ? 'WhatsApp-এ অর্ডার করুন' : 'Order via WhatsApp'}
+          </a>
+        ) : (
+          <button
+            type="submit"
+            form="checkoutForm"
+            disabled={isProcessing}
+            className="flex-1 bg-[#e11d48] hover:bg-[#be123c] disabled:opacity-60 text-white font-bold text-sm py-3 px-4 rounded-xl transition cursor-pointer truncate"
+          >
+            {isProcessing
+              ? t('checkout.placing_order')
+              : (isBn ? `অর্ডার করুন · ${formatPrice(payableTotal)}` : `Confirm COD · ${formatPrice(payableTotal)}`)}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default CheckoutViewTwo;
