@@ -34,7 +34,7 @@
         "description": "বাংলাদেশে প্রিমিয়াম স্বাস্থ্য, সুস্থতা ও পার্সোনাল কেয়ার পণ্যের অনলাইন শপ।",
         "url": "https://surokkha.shop/",
         "logo": "https://surokkha.shop/fav.png",
-        "contactPoint": { "@type": "ContactPoint", "telephone": "+8801600905774", "contactType": "customer service", "areaServed": "BD", "availableLanguage": ["bn", "en"] }
+        "contactPoint": { "@type": "ContactPoint", "telephone": "+8801857245857", "contactType": "customer service", "areaServed": "BD", "availableLanguage": ["bn", "en"] }
       },
       {
         "@type": "WebSite",
@@ -142,9 +142,14 @@
       var ds = (localStorage.getItem('_sk_user_district') || '').toLowerCase().replace(/[^a-z]/g, '');
       if (ds) { am.ct = ds; am.st = ds; }
     } catch (e) {}
-    var skPvId = 'pv_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+    var isProductRoute = /^\/(product|item)(\/|$)/.test(window.location.pathname || '');
     fbq('init', '2225748248325264', am);
-    fbq('track', 'PageView', {}, { eventID: skPvId });
+    if (!isProductRoute) {
+      var skPvId = 'pv_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+      window.__skInitialPvPath = window.location.pathname;
+      window.__skInitialPvId = skPvId;
+      fbq('track', 'PageView', {}, { eventID: skPvId });
+    }
     }
   </script>
   <!-- End Meta Pixel Code -->

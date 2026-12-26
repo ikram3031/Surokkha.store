@@ -572,12 +572,23 @@ export const trackSitePage = (pageType = 'home') => {
   }, 800);
 };
 
-/**
- * 1. Track a page change: our Pages report and GA4. Meta gets its one PageView from index.html on entry, not on every page change.
- */
+// Tracks SPA and initial page views for Dashboard, GA4, and Meta Pixel + CAPI PageView on non-product routes
 export const trackPageView = (pageName = 'home', path = '/') => {
   if (isDuplicateEvent(`PageView|${path}`)) return;
   trackSitePage(pageName);
+  if (pageName !== 'product' && pageName !== 'item') {
+    const currentPath = isBrowser ? window.location.pathname : path;
+    if (isBrowser && window.__skInitialPvPath && window.__skInitialPvPath === currentPath) {
+      const initialPvId = window.__skInitialPvId || generateEventId('pv');
+      window.__skInitialPvPath = null;
+      window.__skInitialPvId = null;
+      sendCapiEvent('page-view', { eventId: initialPvId });
+    } else {
+      const pvId = generateEventId('pv');
+      fbqTrack('PageView', {}, pvId);
+      sendCapiEvent('page-view', { eventId: pvId });
+    }
+  }
   gtagEvent('page_view', {
     page_title: `${SITE_CONFIG.brandName} - ${pageName}`,
     page_location: isBrowser ? window.location.href : '',
@@ -861,11 +872,13 @@ export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => 
     .sort()
     .join('|');
   const checkoutSessionId = getCheckoutSessionId();
-  const sessionKey = `${checkoutSessionId}|${grandTotal}|${allItemCount}|${cartIdentity}`;
-  if (firedCheckoutSessions.has(sessionKey) || isDuplicateEvent(`InitiateCheckout|${grandTotal}|${allItemCount}|${cartIdentity}`)) {
-    return;
-  }
-  firedCheckoutSessions.add(sessionKey);
+  const icStorageKey = `_sk_ic_${checkoutSessionId}`;
+  if (firedCheckoutSessions.has(checkoutSessionId)) return;
+  try {
+    if (isBrowser && window.sessionStorage.getItem(icStorageKey)) return;
+    if (isBrowser) window.sessionStorage.setItem(icStorageKey, '1');
+  } catch (_) {}
+  firedCheckoutSessions.add(checkoutSessionId);
 
   const checkoutLines = new Map();
   allCartEntries.forEach(([key, qty]) => {
@@ -884,12 +897,7 @@ export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => 
   });
   trackProductEvents([...checkoutLines.values()]);
 
-  const cartEntries = allCartEntries.filter(([slug]) => {
-    const baseSlug = slug.split(':::')[0];
-    const p = products[baseSlug];
-    if (p && (p.itemType === 'item' || p.type === 'item')) return false;
-    return true;
-  });
+  const cartEntries = allCartEntries;
   if (cartEntries.length === 0) return;
 
   const eventId = `ic_${checkoutSessionId}`;

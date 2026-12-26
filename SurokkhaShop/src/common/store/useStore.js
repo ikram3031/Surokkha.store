@@ -507,6 +507,7 @@ export const useStore = create((set, get) => ({
     const targetPath = cat === 'all' ? '/shop' : `/shop/${cat}`;
     if (window.location.pathname !== targetPath) {
       window.history.replaceState({ view: 'shop', param: cat }, '', targetPath);
+      trackPageView('shop', targetPath);
     }
   },
 

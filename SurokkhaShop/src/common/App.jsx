@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useStore, parseRouteFromLocation } from './store/useStore';
-import { trackSitePage } from './utils/analytics';
+import { trackPageView } from './utils/analytics';
 import Navbar from './components/SurokkhaNavbar';
 import Footer from './components/Footer';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
@@ -57,7 +57,7 @@ export default function App() {
     if (fetchCategories) fetchCategories();
     if (fetchPopularity) fetchPopularity();
     const initial = parseRouteFromLocation();
-    trackSitePage(initial.view);
+    trackPageView(initial.view, typeof window !== 'undefined' ? window.location.pathname : '/');
     // /item/:slug and /items are served by the product and shop views, so the initial route has to be applied
     if (initial.view === 'item' || initial.view === 'items') navigateTo(initial.view, initial.slug, true);
     if (initial.openCart) {

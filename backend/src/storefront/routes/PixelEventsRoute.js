@@ -1,7 +1,10 @@
 import { Router } from 'express';
-import { trackAddToCart, trackViewContent, trackAddPaymentInfo } from '../controllers/PixelEventsController.js';
+import { trackAddToCart, trackViewContent, trackAddPaymentInfo, trackPageViewEvent } from '../controllers/PixelEventsController.js';
 
 const pixelEventsRouter = Router();
+
+// POST /api/v1/events/page-view : Server-side Meta CAPI PageView event
+pixelEventsRouter.post('/page-view', trackPageViewEvent);
 
 // POST /api/v1/events/add-to-cart : Server-side Meta CAPI + TikTok AddToCart event using product.did
 pixelEventsRouter.post('/add-to-cart', trackAddToCart);

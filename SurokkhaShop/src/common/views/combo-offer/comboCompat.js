@@ -12,7 +12,7 @@ export { forgotPassword, verifyEmail } from '../../utils/customerAuth';
 
 export const pixelTrack = (event, data, eventId) => fbqTrack(event, data, eventId);
 
-export const STORE_WHATSAPP_NUMBER = `88${String(SITE_CONFIG.whatsappNumber || '01600905774').replace(/^\+?88/, '')}`;
+export const STORE_WHATSAPP_NUMBER = `88${String(SITE_CONFIG.whatsappNumber || '01857245857').replace(/^\+?88/, '')}`;
 
 /** Converts Bangla digits in a value to Western digits. */
 export const toEnDigits = (value) => String(value).replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));

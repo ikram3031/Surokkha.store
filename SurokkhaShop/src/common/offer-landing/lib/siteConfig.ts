@@ -1,9 +1,9 @@
 import { api } from '@offer/lib/api/client'
 
-export const STORE_WHATSAPP_NUMBER = `88${String(import.meta.env.VITE_WHATSAPP_NUMBER || '01600905774').replace(/^\+?88/, '')}`
+export const STORE_WHATSAPP_NUMBER = `88${String(import.meta.env.VITE_WHATSAPP_NUMBER || '01857245857').replace(/^\+?88/, '')}`
 export const STORE_WHATSAPP_URL = `https://wa.me/${STORE_WHATSAPP_NUMBER}`
 /** The same number written out for people to read and dial, as the footer shows it. */
-export const STORE_WHATSAPP_DISPLAY = '+880 1600-905774'
+export const STORE_WHATSAPP_DISPLAY = '01857245857'
 
 /** CMS-driven data the storefront needs before it first renders (GET /store/v1/site-config). */
 export interface SiteConfig {

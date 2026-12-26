@@ -15,8 +15,8 @@ const ADDON_SLUGS = ['care-bundle'];
 const FREE_DELIVERY_SLUGS = new Set(['sm-18']);
 const MAX_ADDON = 5;
 const FREE_DELIVERY_MIN = 1500;
-const WHATSAPP = '8801600905774';
-const PHONE_DISPLAY = '01600-905774';
+const WHATSAPP = '8801857245857';
+const PHONE_DISPLAY = '01857245857';
 const DISTRICT_NAMES = DISTRICTS.map((d) => d.name).sort((a, b) => a.localeCompare(b));
 
 // Resolves a product image path from the API into an absolute URL
@@ -724,7 +724,7 @@ const SpecialOfferView = () => {
                   </button>
                 )}
                 <div className={`form-err${failed ? ' show' : ''}`}>দুঃখিত, অর্ডার পাঠানো যায়নি। আবার চেষ্টা করুন, অথবা <a href={failed || '#'} target="_blank" rel="noopener noreferrer">WhatsApp-এ অর্ডার দিন</a>।</div>
-                <p className="form-foot">অর্ডার করতে সমস্যা? কল বা WhatsApp করুন: <a href="tel:+8801600905774"><b>{PHONE_DISPLAY}</b></a></p>
+                <p className="form-foot">অর্ডার করতে সমস্যা? কল বা WhatsApp করুন: <a href="tel:+8801857245857"><b>{PHONE_DISPLAY}</b></a></p>
               </form>
             </div>
           </div>
@@ -761,7 +761,7 @@ const SpecialOfferView = () => {
       <footer>
         <div className="container">
           <b>Surokkha<span>.</span></b>
-          <span>কল / WhatsApp: <a href="tel:+8801600905774">{PHONE_DISPLAY}</a></span>
+          <span>কল / WhatsApp: <a href="tel:+8801857245857">{PHONE_DISPLAY}</a></span>
           <span>© {bn(new Date().getFullYear())} Surokkha. সর্বস্বত্ব সংরক্ষিত।</span>
         </div>
       </footer>

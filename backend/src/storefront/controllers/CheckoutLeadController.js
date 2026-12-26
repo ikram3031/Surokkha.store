@@ -181,7 +181,7 @@ export const saveCheckoutLead = async (req, res) => {
       }
     }
 
-    if (phoneKey && !lead.metaSent) {
+    if (phoneKey && !lead.metaSent && (isLeadEvent || body.skipMetaInitiateCheckout !== true)) {
       const claimed = await CheckoutLeadModel.findOneAndUpdate(
         { _id: lead._id, metaSent: false },
         { $set: { metaSent: true } }

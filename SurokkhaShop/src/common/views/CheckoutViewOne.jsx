@@ -104,10 +104,19 @@ const CheckoutViewOne = () => {
     return `৳${num}`;
   };
 
+  const hasTriggeredIcRef = useRef(false);
+
+  // Fires InitiateCheckout once per checkout session on first customer form input
+  const triggerInitiateCheckoutOnce = () => {
+    if (hasTriggeredIcRef.current || totals.itemCount <= 0) return;
+    hasTriggeredIcRef.current = true;
+    noteCheckoutAction();
+    trackInitiateCheckout(cart, products, totals);
+  };
+
   useEffect(() => {
     if (totals.itemCount > 0) {
       noteCheckoutAction();
-      trackInitiateCheckout(cart, products, totals);
     }
   }, []);
 
@@ -141,6 +150,7 @@ const CheckoutViewOne = () => {
     address: shippingInfo.address,
     district: shippingInfo.district,
     thana: shippingInfo.thana,
+    skipMetaInitiateCheckout: !hasTriggeredIcRef.current,
     cartTotal: totals.grandTotal || totals.subtotal || 0,
     items: cartKeys.map((cartKey) => {
       const prod = products[cartKey.split(':::')[0]];
@@ -347,6 +357,7 @@ const CheckoutViewOne = () => {
   const handleBillingPhoneChange = (value) => {
     const cleaned = sanitizeBdPhone(value);
     setShippingInfo({ phone: cleaned });
+    if (cleaned) triggerInitiateCheckoutOnce();
     setIsSpamPhone(false);
     clearTimeout(phoneTimerRef.current);
     if (!cleaned) {
@@ -768,7 +779,12 @@ const CheckoutViewOne = () => {
                     autoComplete="name"
                     required 
                     value={shippingInfo.fullName || ''}
-                    onChange={(e) => { setShippingInfo({ fullName: e.target.value }); clearFieldError('fullName'); }}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setShippingInfo({ fullName: val });
+                      clearFieldError('fullName');
+                      if (val.trim()) triggerInitiateCheckoutOnce();
+                    }}
                     onBlur={(e) => liveFieldError('fullName', validateNameValue(e.target.value))}
                     placeholder={t('checkout.full_name_placeholder')} 
                     className={`w-full text-base bg-zinc-50 border ${fieldErrors.fullName ? 'border-rose-500' : 'border-zinc-300'} rounded-xl px-4 py-3 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700/30 focus:border-brand-700 transition`} 

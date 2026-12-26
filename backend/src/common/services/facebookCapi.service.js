@@ -1100,6 +1100,9 @@ const sendServerCheckoutFunnelEvent = async ({ eventName = 'InitiateCheckout', c
   }
 };
 
+// Sends server-side PageView event to Meta Conversions API
+export const sendServerPageViewEvent = (params = {}) => sendServerCheckoutFunnelEvent({ ...params, eventName: 'PageView' });
+
 // Sends server-side InitiateCheckout event to Meta Conversions API
 export const sendServerInitiateCheckoutEvent = (params = {}) => sendServerCheckoutFunnelEvent({ ...params, eventName: 'InitiateCheckout' });
 

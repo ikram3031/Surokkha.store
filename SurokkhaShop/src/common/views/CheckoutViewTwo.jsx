@@ -114,10 +114,19 @@ const CheckoutViewTwo = () => {
     return `৳${num}`;
   };
 
+  const hasTriggeredIcRef = useRef(false);
+
+  // Fires InitiateCheckout once per checkout session on first customer form input
+  const triggerInitiateCheckoutOnce = () => {
+    if (hasTriggeredIcRef.current || totals.itemCount <= 0) return;
+    hasTriggeredIcRef.current = true;
+    noteCheckoutAction();
+    trackInitiateCheckout(cart, products, totals);
+  };
+
   useEffect(() => {
     if (totals.itemCount > 0) {
       noteCheckoutAction();
-      trackInitiateCheckout(cart, products, totals);
     }
   }, []);
 
@@ -151,6 +160,7 @@ const CheckoutViewTwo = () => {
     address: shippingInfo.address,
     district: shippingInfo.district,
     thana: shippingInfo.thana,
+    skipMetaInitiateCheckout: !hasTriggeredIcRef.current,
     cartTotal: totals.grandTotal || totals.subtotal || 0,
     items: cartKeys.map((cartKey) => {
       const prod = products[cartKey.split(':::')[0]];
@@ -363,6 +373,7 @@ const CheckoutViewTwo = () => {
   const handleBillingPhoneChange = (value) => {
     const cleaned = sanitizeBdPhone(value);
     setShippingInfo({ phone: cleaned });
+    if (cleaned) triggerInitiateCheckoutOnce();
     setIsSpamPhone(false);
     clearTimeout(phoneTimerRef.current);
     if (!cleaned) {
@@ -870,7 +881,12 @@ const CheckoutViewTwo = () => {
                 autoComplete="name"
                 required
                 value={shippingInfo.fullName || ''}
-                onChange={(e) => { setShippingInfo({ fullName: e.target.value }); clearFieldError('fullName'); }}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setShippingInfo({ fullName: val });
+                  clearFieldError('fullName');
+                  if (val.trim()) triggerInitiateCheckoutOnce();
+                }}
                 onBlur={(e) => liveFieldError('fullName', validateNameValue(e.target.value))}
                 placeholder={t('checkout.full_name_placeholder')}
                 className={`checkout-v2-input ${fieldErrors.fullName ? 'is-error' : ''}`}
@@ -915,8 +931,10 @@ const CheckoutViewTwo = () => {
                 rows={2}
                 value={shippingInfo.address || ''}
                 onChange={(e) => {
-                  setShippingInfo({ address: e.target.value });
-                  if (isMobile || hasSubmitted) liveFieldError('address', e.target.value.trim() ? validateAddressValue(e.target.value) : (hasSubmitted ? validateAddressValue('') : ''));
+                  const val = e.target.value;
+                  setShippingInfo({ address: val });
+                  if (val.trim()) triggerInitiateCheckoutOnce();
+                  if (isMobile || hasSubmitted) liveFieldError('address', val.trim() ? validateAddressValue(val) : (hasSubmitted ? validateAddressValue('') : ''));
                   else clearFieldError('address');
                 }}
                 onBlur={(e) => liveFieldError('address', validateAddressValue(e.target.value))}
@@ -938,6 +956,7 @@ const CheckoutViewTwo = () => {
                   const patch = { district: name };
                   if (name !== shippingInfo.district) patch.thana = '';
                   setShippingInfo(patch);
+                  if (name) triggerInitiateCheckoutOnce();
                   clearFieldError('district', 'thana');
                   if (!name) liveFieldError('district', isBn ? 'অনুগ্রহ করে তালিকা থেকে আপনার জেলা নির্বাচন করুন' : 'Please select your district from the list');
                 }}

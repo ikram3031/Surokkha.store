@@ -1,7 +1,7 @@
 // Normalizes a phone number to local 01XXXXXXXXX Bangladeshi format
 export const formatLocalPhone = (phone) => {
   const digits = String(phone || '').replace(/\D/g, '');
-  if (!digits) return '01600905774';
+  if (!digits) return '01857245857';
   if (digits.startsWith('8801')) return digits.slice(2);
   if (digits.startsWith('1') && digits.length === 10) return `0${digits}`;
   return digits;
@@ -43,9 +43,9 @@ export const getSiteConfig = () => {
 
   const supportEmail = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPPORT_EMAIL) || 'support@surokkha.shop';
 
-  const supportPhone = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPPORT_PHONE) || '01600905774';
+  const supportPhone = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPPORT_PHONE) || '01857245857';
 
-  const whatsappNumber = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_WHATSAPP_NUMBER) || '01600905774';
+  const whatsappNumber = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_WHATSAPP_NUMBER) || '01857245857';
 
   const facebookUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FACEBOOK_URL) || 'https://www.facebook.com/plexivia.online.bd';
 
