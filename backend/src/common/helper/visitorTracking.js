@@ -63,5 +63,6 @@ export const buildOrderTracking = (req, payload = {}) => {
     // Cut-short click ids are what Meta flags as modified, so leave plenty of room
     fbc: str(payload.fbc, 512),
     pageUrl: str(payload.eventSourceUrl || payload.pageUrl || req?.headers?.referer, 400),
+    checkoutSessionId: str(payload.checkoutSessionId || payload.tracking?.checkoutSessionId, 120),
   };
 };

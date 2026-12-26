@@ -391,12 +391,16 @@ const ComboOfferView = () => {
       items: buildLeadItems(),
       clientSignals: collectClientSignals(''),
     };
-    fetch(`${base}/api/v1/orders/new-order`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      keepalive: true,
-      body: JSON.stringify(body),
-    }).catch(() => {});
+    const isLocalHost = typeof window !== 'undefined' && (/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(window.location.hostname) || window.location.hostname.endsWith('.local'));
+    const isLocalApi = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(base);
+    if (!isLocalHost || isLocalApi) {
+      fetch(`${base}/api/v1/orders/new-order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        keepalive: true,
+        body: JSON.stringify(body),
+      }).catch(() => {});
+    }
     resetCheckoutSession();
   };
 

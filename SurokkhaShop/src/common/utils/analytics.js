@@ -447,7 +447,7 @@ export const trackProductEvents = (events = []) => {
 // identifiers and the same eventId the pixel used so Meta counts the pair once.
 // path: 'view-content' | 'add-to-cart' | 'add-payment-info'
 export const sendCapiEvent = (path, payload = {}) => {
-  if (!isLiveDomain()) return;
+  if (!isLiveDomain() || SITE_CONFIG.excludeMetaTracking) return;
   try {
     fetch(`${API_BASE_URL}/api/v1/events/${path}`, {
       method: 'POST',
@@ -552,7 +552,7 @@ const SKIPPED_PAGE_TYPES = ['product', 'checkout'];
 
 // First-party page view for the dashboard Pages report (never sent to Meta); product and checkout pages are counted by the product funnel
 export const trackSitePage = (pageType = 'home') => {
-  if (!isBrowser || SKIPPED_PAGE_TYPES.includes(pageType)) return;
+  if (!isLiveDomain() || SKIPPED_PAGE_TYPES.includes(pageType)) return;
   let landing = false;
   try {
     landing = !window.sessionStorage.getItem('_sk_landed');
@@ -585,9 +585,7 @@ export const trackPageView = (pageName = 'home', path = '/') => {
   });
 };
 
-/**
- * 2. Track ViewContent (Pixel + Backend CAPI + GA4)
- */
+// Tracks ViewContent across Pixel, backend CAPI, and GA4
 export const trackViewContent = (product) => {
   if (!product) return;
   trackProductView(product);
@@ -617,32 +615,33 @@ export const trackViewContent = (product) => {
   syncMetaUserProperties();
   fbqTrack('ViewContent', customData, eventId);
 
-  // Dispatch to backend CAPI proxy with full advanced matching user payload
-  const user = getStoredUserData();
-  const fbp = getFbp();
-  const fbc = getFbc();
-  const fbLoginId = getFbLoginId();
-  try {
-    fetch(`${API_BASE_URL}/api/v1/events/view-content`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        site: SITE_CONFIG.siteKey,
-        productDid: catalogId,
-        productName: contentName,
-        price: value,
-        category: product.brand || 'Personal Wellness',
-        fbp,
-        fbc,
-        fb_login_id: fbLoginId || undefined,
-        externalId: getExternalId(),
-        eventId,
-        eventSourceUrl: isBrowser ? window.location.href : '',
-        user
-      }),
-      keepalive: true
-    }).catch(() => {});
-  } catch (_) {}
+  if (isLiveDomain() && !SITE_CONFIG.excludeMetaTracking) {
+    const user = getStoredUserData();
+    const fbp = getFbp();
+    const fbc = getFbc();
+    const fbLoginId = getFbLoginId();
+    try {
+      fetch(`${API_BASE_URL}/api/v1/events/view-content`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          site: SITE_CONFIG.siteKey,
+          productDid: catalogId,
+          productName: contentName,
+          price: value,
+          category: product.brand || 'Personal Wellness',
+          fbp,
+          fbc,
+          fb_login_id: fbLoginId || undefined,
+          externalId: getExternalId(),
+          eventId,
+          eventSourceUrl: isBrowser ? window.location.href : '',
+          user
+        }),
+        keepalive: true
+      }).catch(() => {});
+    } catch (_) {}
+  }
 
   gtagEvent('view_item', {
     currency: 'BDT',
@@ -660,11 +659,16 @@ export const trackViewContent = (product) => {
   });
 };
 
-/**
- * 3. Track AddToCart (Pixel + Backend CAPI + GA4)
- */
+// Tracks AddToCart across Pixel, backend CAPI, and GA4
 export const trackAddToCart = (product, quantity = 1) => {
   if (!product) return;
+
+  const unitPrice = Number(product.price) || 400;
+  const totalPrice = unitPrice * quantity;
+  const catalogId = resolveCatalogId(product);
+  const contentName = product.name || 'MO Wellness Product';
+  if (isDuplicateEvent(`AddToCart|${catalogId}|${quantity}|${totalPrice}`)) return;
+
   if (productKeyOf(product)) {
     trackProductEvents([{
       eventType: 'add_to_cart',
@@ -678,11 +682,6 @@ export const trackAddToCart = (product, quantity = 1) => {
   const isItem = product.itemType === 'item' || product.type === 'item';
   if (isItem) return;
 
-  const unitPrice = Number(product.price) || 400;
-  const totalPrice = unitPrice * quantity;
-  const catalogId = resolveCatalogId(product);
-  const contentName = product.name || 'MO Wellness Product';
-  if (isDuplicateEvent(`AddToCart|${catalogId}|${quantity}|${totalPrice}`)) return;
   const eventId = generateEventId(`atc_${catalogId}`);
   const customData = {
     content_name: contentName,
@@ -703,34 +702,35 @@ export const trackAddToCart = (product, quantity = 1) => {
   syncMetaUserProperties();
   fbqTrack('AddToCart', customData, eventId);
 
-  // Dispatch to backend CAPI proxy with full advanced matching user payload
-  const user = getStoredUserData();
-  const fbp = getFbp();
-  const fbc = getFbc();
-  const fbLoginId = getFbLoginId();
-  try {
-    fetch(`${API_BASE_URL}/api/v1/events/add-to-cart`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        site: SITE_CONFIG.siteKey,
-        productDid: catalogId,
-        productName: contentName,
-        price: unitPrice,
-        quantity,
-        currency: 'BDT',
-        category: product.brand || 'Personal Wellness',
-        fbp,
-        fbc,
-        fb_login_id: fbLoginId || undefined,
-        externalId: getExternalId(),
-        eventId,
-        eventSourceUrl: isBrowser ? window.location.href : '',
-        user
-      }),
-      keepalive: true
-    }).catch(() => {});
-  } catch (_) {}
+  if (isLiveDomain() && !SITE_CONFIG.excludeMetaTracking) {
+    const user = getStoredUserData();
+    const fbp = getFbp();
+    const fbc = getFbc();
+    const fbLoginId = getFbLoginId();
+    try {
+      fetch(`${API_BASE_URL}/api/v1/events/add-to-cart`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          site: SITE_CONFIG.siteKey,
+          productDid: catalogId,
+          productName: contentName,
+          price: unitPrice,
+          quantity,
+          currency: 'BDT',
+          category: product.brand || 'Personal Wellness',
+          fbp,
+          fbc,
+          fb_login_id: fbLoginId || undefined,
+          externalId: getExternalId(),
+          eventId,
+          eventSourceUrl: isBrowser ? window.location.href : '',
+          user
+        }),
+        keepalive: true
+      }).catch(() => {});
+    } catch (_) {}
+  }
 
   gtagEvent('add_to_cart', {
     currency: 'BDT',
@@ -747,11 +747,9 @@ export const trackAddToCart = (product, quantity = 1) => {
   });
 };
 
-/**
- * 4. Track Add Combo 26 to Cart (Pixel + Backend CAPI + GA4)
- */
+// Tracks combo AddToCart across Pixel, backend CAPI, and GA4
 export const trackAddComboToCart = (products = {}, productKeys = [], price = 800) => {
-  const comboCatalogId = '3c9a5f2e8b1d704e'; // MO Ultimate 3-in-1 Combo
+  const comboCatalogId = '3c9a5f2e8b1d704e';
   if (isDuplicateEvent(`AddToCart|${comboCatalogId}|1|${price}`)) return;
   const eventId = generateEventId('atc_combo');
 
@@ -774,33 +772,35 @@ export const trackAddComboToCart = (products = {}, productKeys = [], price = 800
   syncMetaUserProperties();
   fbqTrack('AddToCart', customData, eventId);
 
-  const user = getStoredUserData();
-  const fbp = getFbp();
-  const fbc = getFbc();
-  const fbLoginId = getFbLoginId();
-  try {
-    fetch(`${API_BASE_URL}/api/v1/events/add-to-cart`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        site: SITE_CONFIG.siteKey,
-        productDid: comboCatalogId,
-        productName: 'MO Ultimate 3-in-1 Wellness Pack (30 Pcs Combo)',
-        price: price,
-        quantity: 1,
-        currency: 'BDT',
-        category: 'Personal Wellness',
-        fbp,
-        fbc,
-        fb_login_id: fbLoginId || undefined,
-        externalId: getExternalId(),
-        eventId,
-        eventSourceUrl: isBrowser ? window.location.href : '',
-        user
-      }),
-      keepalive: true
-    }).catch(() => {});
-  } catch (_) {}
+  if (isLiveDomain() && !SITE_CONFIG.excludeMetaTracking) {
+    const user = getStoredUserData();
+    const fbp = getFbp();
+    const fbc = getFbc();
+    const fbLoginId = getFbLoginId();
+    try {
+      fetch(`${API_BASE_URL}/api/v1/events/add-to-cart`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          site: SITE_CONFIG.siteKey,
+          productDid: comboCatalogId,
+          productName: 'MO Ultimate 3-in-1 Wellness Pack (30 Pcs Combo)',
+          price: price,
+          quantity: 1,
+          currency: 'BDT',
+          category: 'Personal Wellness',
+          fbp,
+          fbc,
+          fb_login_id: fbLoginId || undefined,
+          externalId: getExternalId(),
+          eventId,
+          eventSourceUrl: isBrowser ? window.location.href : '',
+          user
+        }),
+        keepalive: true
+      }).catch(() => {});
+    } catch (_) {}
+  }
 
   gtagEvent('add_to_cart', {
     currency: 'BDT',
@@ -848,23 +848,27 @@ export const trackableValue = (totals = {}) => {
   return Math.max(0, subtotal - (Number(totals.discountAmount || 0) || 0));
 };
 
-export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => {
-  const cartEntries = Object.entries(cart).filter(([slug, qty]) => {
-    if (qty <= 0) return false;
-    const baseSlug = slug.split(':::')[0];
-    const p = products[baseSlug];
-    if (p && (p.itemType === 'item' || p.type === 'item')) return false;
-    return true;
-  });
+const firedCheckoutSessions = new Set();
 
-  if (cartEntries.length === 0) return;
+export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => {
+  const allCartEntries = Object.entries(cart).filter(([, qty]) => qty > 0);
+  if (allCartEntries.length === 0) return;
 
   const grandTotal = trackableValue(totals);
-  const itemCount = cartEntries.reduce((sum, [_, q]) => sum + q, 0);
-  if (isDuplicateEvent(`InitiateCheckout|${grandTotal}|${itemCount}`)) return;
+  const allItemCount = allCartEntries.reduce((sum, [_, q]) => sum + q, 0);
+  const cartIdentity = allCartEntries
+    .map(([slug, qty]) => `${slug}:${qty}`)
+    .sort()
+    .join('|');
+  const checkoutSessionId = getCheckoutSessionId();
+  const sessionKey = `${checkoutSessionId}|${grandTotal}|${allItemCount}|${cartIdentity}`;
+  if (firedCheckoutSessions.has(sessionKey) || isDuplicateEvent(`InitiateCheckout|${grandTotal}|${allItemCount}|${cartIdentity}`)) {
+    return;
+  }
+  firedCheckoutSessions.add(sessionKey);
 
   const checkoutLines = new Map();
-  cartEntries.forEach(([key, qty]) => {
+  allCartEntries.forEach(([key, qty]) => {
     const baseSlug = key.split(':::')[0];
     const p = products[baseSlug];
     const line = checkoutLines.get(baseSlug) || {
@@ -879,8 +883,16 @@ export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => 
     checkoutLines.set(baseSlug, line);
   });
   trackProductEvents([...checkoutLines.values()]);
-  // Same id on the server InitiateCheckout (sent with the saved checkout lead) so Meta merges the pair
-  const eventId = `ic_${getCheckoutSessionId()}`;
+
+  const cartEntries = allCartEntries.filter(([slug]) => {
+    const baseSlug = slug.split(':::')[0];
+    const p = products[baseSlug];
+    if (p && (p.itemType === 'item' || p.type === 'item')) return false;
+    return true;
+  });
+  if (cartEntries.length === 0) return;
+
+  const eventId = `ic_${checkoutSessionId}`;
 
   // Variant cart keys ("slug:::size") must resolve through the base product to match the catalog
   const byCatalogId = new Map();
@@ -897,6 +909,7 @@ export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => 
   });
   const contents = [...byCatalogId.values()];
   const catalogIds = contents.map((c) => c.id);
+  const metaItemCount = cartEntries.reduce((sum, [_, q]) => sum + q, 0);
 
   const customData = {
     content_ids: catalogIds,
@@ -904,7 +917,7 @@ export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => 
     content_type: 'product',
     value: grandTotal,
     currency: 'BDT',
-    num_items: itemCount
+    num_items: metaItemCount
   };
   lastInitiateCheckoutData = customData;
 
@@ -1184,12 +1197,9 @@ export const trackCompleteRegistration = (user = {}) => {
 };
 
 
-/**
- * Save what the customer has typed at checkout so an abandoned checkout is kept in the database and
- * (once a phone number is known) Meta gets one InitiateCheckout carrying the customer data.
- */
+// Saves abandoned checkout lead details to the backend on live domains
 export const saveCheckoutLead = (details = {}, keepalive = false) => {
-  if (!isBrowser) return;
+  if (!isLiveDomain()) return;
   try {
     const base = (SITE_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
     fetch(`${base}/api/v1/checkout-leads`, {

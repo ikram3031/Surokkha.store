@@ -1,4 +1,4 @@
-import { CatalogCollection, getBrowserTenantDomain } from '../config/tenants';
+import { CatalogCollection, getBrowserTenantDomain, isLiveHost } from '../config/tenants';
 
 export const API_BASE_URL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
@@ -205,8 +205,25 @@ export const apiGetCategories = async (skip = 0, limit = 24) => {
   return res.json();
 };
 
+// Returns true when the configured API base URL points to a local host
+const isLocalApiBase = (baseUrl: string): boolean => {
+  try {
+    const parsed = new URL(baseUrl);
+    return !isLiveHost(parsed.hostname);
+  } catch {
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(baseUrl);
+  }
+};
+
 // Submits a new customer checkout order to backend API
 export const apiCreateOrder = async (payload: CreateOrderPayload) => {
+  if (
+    typeof window !== 'undefined' &&
+    !isLiveHost(window.location.hostname) &&
+    !isLocalApiBase(API_BASE_URL)
+  ) {
+    throw new Error('Blocked production order submission from localhost');
+  }
   const res = await fetch(`${API_BASE_URL}/api/v1/orders/new-order`, {
     method: 'POST',
     headers: getTenantHeaders({ 'Content-Type': 'application/json' }),
@@ -214,7 +231,13 @@ export const apiCreateOrder = async (payload: CreateOrderPayload) => {
   });
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data.message || data.error || 'Failed to place order');
+    throw new Error(data?.message || data?.error || 'Failed to place order');
+  }
+  const resolvedOrderNumber = String(
+    data?.orderNumber || data?.data?.orderNumber || data?.order?.orderNumber || data?.data?.order?.orderNumber || ''
+  ).trim();
+  if (!data || typeof data !== 'object' || data.status === 'error' || data.success === false || !resolvedOrderNumber) {
+    throw new Error(data?.message || data?.error || 'Invalid order response from server');
   }
   return data;
 };

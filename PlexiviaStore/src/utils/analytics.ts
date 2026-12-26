@@ -5,7 +5,20 @@ import { CartItem, PageView, Product } from '../types';
 const isBrowser = typeof window !== 'undefined';
 const FBC_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const VIEW_REPEAT_WINDOW_MS = 30 * 60 * 1000;
+const EVENT_DEDUPE_WINDOW_MS = 2000;
+const recentEventTimestamps = new Map<string, number>();
 let hasTrackedLandingPage = false;
+
+// Returns true if the same analytics event key was fired within the dedupe window
+const isDuplicateEvent = (key: string): boolean => {
+  const now = Date.now();
+  const lastFired = recentEventTimestamps.get(key);
+  if (lastFired !== undefined && now - lastFired < EVENT_DEDUPE_WINDOW_MS) {
+    return true;
+  }
+  recentEventTimestamps.set(key, now);
+  return false;
+};
 
 // Resolves the active storefront slug from runtime site config or tenant fallback
 const getActiveSiteSlug = (): string => {
@@ -314,6 +327,7 @@ export const trackPageView = (page?: PageView, skipPixel = false): void => {
 // Tracks a product view in Meta Pixel, CAPI, and Dashboard Analytics
 export const trackViewContent = (product: Product): void => {
   if (!product?.id) return;
+  if (isDuplicateEvent(`vc:${product.id}`)) return;
   const eventId = createEventId('vc');
   const productKey = product.id;
 
@@ -361,6 +375,7 @@ export const trackViewContent = (product: Product): void => {
 // Tracks an add-to-cart action in Meta Pixel, CAPI, and Dashboard Analytics
 export const trackAddToCart = (product: Product, quantity = 1): void => {
   if (!product?.id) return;
+  if (isDuplicateEvent(`atc:${product.id}:${quantity}`)) return;
   const eventId = createEventId('atc');
   const productKey = product.id;
   const value = product.price * quantity;
@@ -403,6 +418,8 @@ export const trackAddToCart = (product: Product, quantity = 1): void => {
 export const trackInitiateCheckout = (items: CartItem[], total: number): void => {
   if (!items.length) return;
   const sid = getCheckoutSessionId();
+  const contentIdsKey = items.map((item) => `${item.product.id}:${item.quantity}`).join(',');
+  if (isDuplicateEvent(`ic:${sid}:${contentIdsKey}:${total}`)) return;
   const eventId = `ic_${sid}`;
   const contentIds = items.map((item) => item.product.id);
   const contents = items.map((item) => ({

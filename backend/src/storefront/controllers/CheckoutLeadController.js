@@ -103,12 +103,15 @@ export const saveCheckoutLead = async (req, res) => {
       }
     }
 
-    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 30).map((i) => ({
-      slug: str(i?.slug, 120),
-      name: str(i?.name, 200),
-      quantity: Math.max(1, Math.min(999, Number(i?.quantity) || 1)),
-      unitPrice: Math.max(0, Number(i?.unitPrice) || 0),
-    }));
+    const hasItems = Array.isArray(body.items) && body.items.length > 0;
+    const items = hasItems
+      ? body.items.slice(0, 30).map((i) => ({
+          slug: str(i?.slug, 120),
+          name: str(i?.name, 200),
+          quantity: Math.max(1, Math.min(999, Number(i?.quantity) || 1)),
+          unitPrice: Math.max(0, Number(i?.unitPrice) || 0),
+        }))
+      : [];
 
     const set = {
       fullName,
@@ -118,7 +121,7 @@ export const saveCheckoutLead = async (req, res) => {
       address: str(body.address, 400),
       district: str(body.district, 80),
       thana: str(body.thana, 80),
-      items,
+      ...(hasItems ? { items } : {}),
       cartTotal: Math.max(0, Number(body.cartTotal) || 0),
       fbp: str(body.fbp, 120),
       fbc: str(body.fbc, 512),
@@ -133,7 +136,13 @@ export const saveCheckoutLead = async (req, res) => {
 
     const lead = await CheckoutLeadModel.findOneAndUpdate(
       { sessionId },
-      { $set: set, $setOnInsert: { status: isLeadEvent ? "converted" : "open" } },
+      {
+        $set: set,
+        $setOnInsert: {
+          status: isLeadEvent ? "converted" : "open",
+          ...(hasItems ? {} : { items: [] }),
+        },
+      },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 

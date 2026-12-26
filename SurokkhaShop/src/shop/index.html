@@ -109,6 +109,7 @@
 
   <!-- Meta Pixel Code -->
   <script>
+    if (typeof window !== 'undefined' && !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(window.location.hostname) && !window.location.hostname.endsWith('.local')) {
     !function (f, b, e, v, n, t, s) {
       if (f.fbq) return; n = f.fbq = function () {
         n.callMethod ?
@@ -144,6 +145,7 @@
     var skPvId = 'pv_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
     fbq('init', '2225748248325264', am);
     fbq('track', 'PageView', {}, { eventID: skPvId });
+    }
   </script>
   <!-- End Meta Pixel Code -->
 

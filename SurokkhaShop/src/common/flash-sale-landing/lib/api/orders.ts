@@ -1,4 +1,4 @@
-import { api } from '@flashSale/lib/api/client'
+import { API_ORIGIN, api } from '@flashSale/lib/api/client'
 
 export interface OrderItemInput {
   productId?: string
@@ -75,6 +75,13 @@ export interface CreateOrderResponse {
 
 /** POST /store/v1/orders/new-order */
 export function createOrder(payload: NewOrderPayload, token?: string | null) {
+  if (typeof window !== 'undefined') {
+    const isLocalHost = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(window.location.hostname) || window.location.hostname.endsWith('.local')
+    const isLocalApi = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(API_ORIGIN)
+    if (isLocalHost && !isLocalApi) {
+      return Promise.reject(new Error('Local order submission to production API is blocked.'))
+    }
+  }
   return api.post<CreateOrderResponse>('/orders/new-order', payload, token ? { token } : undefined)
 }
 

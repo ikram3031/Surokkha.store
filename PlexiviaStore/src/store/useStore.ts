@@ -197,7 +197,7 @@ interface StoreState {
     success: boolean;
     orderId?: string;
     message?: string;
-  }>;
+  } | null>;
 
   // Contact Form Submission
   isSubmittingContact: boolean;
@@ -470,7 +470,9 @@ export const useStore = create<StoreState>((set, get) => ({
   // Checkout & Orders
   isPlacingOrder: false,
   orders: INITIAL_ORDERS,
+  // Submits a checkout order while preventing concurrent duplicate submissions
   submitOrder: async (formData: CheckoutFormData) => {
+    if (get().isPlacingOrder) return null;
     const { cart, getCartSubtotal } = get();
     const subtotal = getCartSubtotal();
     const shippingCost =
@@ -528,11 +530,12 @@ export const useStore = create<StoreState>((set, get) => ({
     set({ isPlacingOrder: true });
     try {
       const res = await apiCreateOrder(payload);
-      const orderId =
-        res.data?.orderNumber ||
-        res.data?._id ||
-        res.orderNumber ||
-        `${activeOrderPrefix || 'ORD'}-${Math.floor(10000 + Math.random() * 90000)}`;
+      const orderId = String(
+        res.data?.orderNumber || res.orderNumber || res.data?.order?.orderNumber || ''
+      ).trim();
+      if (!orderId) {
+        throw new Error('Order number missing from server response');
+      }
 
       trackOrdered(orderId, cart, total);
       resetCheckoutSession();

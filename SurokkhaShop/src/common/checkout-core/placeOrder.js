@@ -1,6 +1,6 @@
 import { SITE_CONFIG } from '../config/siteConfig';
 import { getCustomerToken } from '../utils/customerAuth';
-import { getCheckoutSessionId, resetCheckoutSession, getFbp, getFbc, getExternalId, getFbLoginId } from '../utils/analytics';
+import { isLiveDomain, getCheckoutSessionId, resetCheckoutSession, getFbp, getFbc, getExternalId, getFbLoginId } from '../utils/analytics';
 import { collectClientSignals, minDelay } from './botGuard';
 import { ORDER_PREFIX, PAYMENT_METHOD } from './config';
 
@@ -45,6 +45,17 @@ export const sendOrder = async (payload, { honeypot = '', withToken = false } = 
   };
   const token = withToken ? getCustomerToken() : null;
   const base = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.shop').replace(/\/$/, '');
+  const isLocalApi = (() => {
+    try {
+      const host = new URL(base).hostname.toLowerCase();
+      return host === 'localhost' || host === '127.0.0.1';
+    } catch (_) {
+      return false;
+    }
+  })();
+  if (!isLiveDomain() && !isLocalApi) {
+    return { ok: false, status: 403, message: 'Local order submission to production API is blocked.' };
+  }
   try {
     const res = await minDelay(fetch(`${base}/api/v1/orders/new-order`, {
       method: 'POST',
@@ -59,7 +70,12 @@ export const sendOrder = async (payload, { honeypot = '', withToken = false } = 
       return { ok: false, reason: 'failed', code: json?.code, message: json?.errors?.join(', ') || json?.message || `Server returned error ${res.status}` };
     }
     const data = json?.data || {};
-    const orderNumber = String(data.orderNumber || data.id || json?.orderNumber || '').trim();
+    const orderNumber = String(
+      data.orderNumber || json?.orderNumber || json?.order?.orderNumber || data?.order?.orderNumber || ''
+    ).trim();
+    if (!json || json.status === 'error' || json.success === false || !orderNumber) {
+      return { ok: false, status: res.status, message: json?.message || 'Invalid server response' };
+    }
     resetCheckoutSession();
     return { ok: true, orderNumber, asLead: data.setNewOrderAsLead === true, data, payload: body };
   } catch (_) {

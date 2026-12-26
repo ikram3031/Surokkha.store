@@ -68,12 +68,11 @@ export const trackViewContent = (line) => {
   sendCapiEvent('view-content', { productDid: line.id, productName: line.name, price: line.price, eventId });
 };
 
-// Sends AddToCart once per product per page session, counting every click for the bot signals.
-// Pixel and Conversions API share one event id so Meta de-duplicates the pair.
+// Sends AddToCart once per product per page session, counting every click for bot signals
 export const trackAddToCart = (line) => {
   noteAction('cart');
-  trackProductEvents([{ eventType: 'add_to_cart', productKey: line.slug || line.id, productName: line.name, quantity: line.qty || 1, value: line.price * (line.qty || 1) }]);
   if (!firstTime(`atc:${line.id}`)) return;
+  trackProductEvents([{ eventType: 'add_to_cart', productKey: line.slug || line.id, productName: line.name, quantity: line.qty || 1, value: line.price * (line.qty || 1) }]);
   const eventId = generateEventId(`atc_${line.id}`);
   syncMetaUserProperties();
   fbqTrack('AddToCart', {
@@ -88,13 +87,11 @@ export const trackAddToCart = (line) => {
   sendCapiEvent('add-to-cart', { productDid: line.id, productName: line.name, price: line.price, quantity: line.qty || 1, eventId });
 };
 
-// Sends InitiateCheckout once per checkout session with the ic_<sessionId> event id the server dedupes on.
-// The lead POST is what makes the server send its half of the pair; it saves no row until a name or phone is typed.
-// `total` is the product money only: the delivery charge is the courier's money, not a sale.
+// Sends InitiateCheckout once per checkout session with the ic_<sessionId> event id
 export const trackInitiateCheckout = (lines, total) => {
   noteAction('checkout');
-  trackProductEvents(lines.map((l) => ({ eventType: 'checkout', productKey: l.slug || l.id, productName: l.name, quantity: l.qty, value: l.price * l.qty })));
   if (!firstTime('ic')) return;
+  trackProductEvents(lines.map((l) => ({ eventType: 'checkout', productKey: l.slug || l.id, productName: l.name, quantity: l.qty, value: l.price * l.qty })));
   const customData = cartCustomData(lines, total);
   setLastInitiateCheckoutData(customData);
   syncMetaUserProperties();

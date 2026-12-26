@@ -210,6 +210,7 @@ const orderSchema = new Schema(
           fbp: { type: String, default: "" },
           fbc: { type: String, default: "" },
           pageUrl: { type: String, default: "" },
+          checkoutSessionId: { type: String, default: "" },
         },
         { _id: false },
       ),

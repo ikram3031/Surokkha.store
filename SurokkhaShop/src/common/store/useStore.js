@@ -266,6 +266,7 @@ export const useStore = create((set, get) => ({
   hasFetchedPromo: false,
   customer: null,
   lastOrder: null,
+  isPlacingOrder: false,
   // Email carried from the confirmation page into the account page's "claim your bonus" step
   accountPrefillEmail: '',
   toast: { show: false, message: '' },
@@ -1416,125 +1417,135 @@ export const useStore = create((set, get) => ({
 
   // Order submission with exact Decantre-compatible Payload & live backend API dispatch
   submitOrder: async (customPayload = null, options = {}) => {
-    const totals = get().getCartTotals();
-    const appliedCoupon = totals.appliedCoupon || get().appliedCoupon;
-    const cart = get().cart;
-    const shippingInfo = get().shippingInfo;
-    const shippingAddress = get().shippingAddress;
-    const sameAsBilling = get().sameAsBilling;
-    const orderNotes = get().orderNotes;
-    const products = get().products;
-    const nowIso = new Date().toISOString();
-
-    const orderPayload = customPayload || {
-      ...(options?.isLead ? { isLead: true, setNewOrderAsLead: true } : {}),
-      billingInfo: {
-        fullName: (shippingInfo.fullName || '').trim(),
-        phone: (shippingInfo.phone || '').trim(),
-        email: (shippingInfo.email || '').trim(),
-        address: (shippingInfo.address || '').trim(),
-        city: (shippingInfo.city || shippingInfo.district || 'Dhaka').trim(),
-        thana: (shippingInfo.thana || '').trim(),
-        district: (shippingInfo.district || 'Dhaka').trim(),
-        state: (shippingInfo.division || shippingInfo.district || 'Dhaka').trim(),
-        division: (shippingInfo.division || shippingInfo.district || 'Dhaka').trim(),
-        zip: (shippingInfo.zip || '').trim()
-      },
-      shippingInfo: !sameAsBilling ? {
-        fullName: (shippingAddress.fullName || '').trim(),
-        phone: (shippingAddress.phone || '').trim(),
-        address: (shippingAddress.address || '').trim(),
-        city: (shippingAddress.city || shippingAddress.district || 'Dhaka').trim(),
-        thana: (shippingAddress.thana || '').trim(),
-        district: (shippingAddress.district || 'Dhaka').trim(),
-        state: (shippingAddress.division || shippingAddress.district || 'Dhaka').trim(),
-        division: (shippingAddress.division || shippingAddress.district || 'Dhaka').trim(),
-        zip: (shippingAddress.zip || '').trim()
-      } : null,
-      shipToDifferentAddress: !sameAsBilling,
-      orderNotes: (orderNotes || '').trim(),
-      subtotal: totals.subtotal,
-      shippingFee: totals.deliveryFee,
-      shippingTotalAmount: totals.deliveryFee,
-      discountTotalAmount: totals.discountAmount || 0,
-      couponCode: appliedCoupon ? String(appliedCoupon.code).trim().toUpperCase() : null,
-      total: totals.grandTotal,
-      items: Object.entries(cart)
-        .filter(([_, qty]) => qty > 0)
-        .map(([cartKey, qty]) => {
-          const [slug, variantSize] = cartKey.split(':::');
-          const prod = products[slug];
-          const variant = variantSize && prod?.variants ? prod.variants.find(v => v.size === variantSize) : null;
-          const rawId = prod?.mongoId || prod?._id || prod?.id || undefined;
-          const itemType = prod?.itemType || (prod?.type === 'item' ? 'item' : 'product');
-          return {
-            productId: itemType !== 'item' ? rawId : undefined,
-            itemId: itemType === 'item' ? rawId : undefined,
-            itemType: itemType,
-            productDid: prod?.did || slug,
-            name: prod?.name || slug,
-            sku: variant?.sku || prod?.sku || '',
-            image: variant?.imageUrl || prod?.imageUrl || prod?.image || '',
-            quantity: qty,
-            unitPrice: variant?.price || prod?.price || (cartKey.includes('combo') ? 900 : 0),
-            size: prod?.groupOffer ? `Group Offer: ${prod.groupOffer.name}` : (variant?.size || variantSize || prod?.size || 'Standard Pack')
-          };
-        })
-    };
-
-    // Sent through the shared checkout core: common fields, bot signals, session reset
-    const result = await sendOrder(orderPayload, { withToken: !!orderPayload.promo });
-    if (!result.ok) {
-      const error = new Error(result.message || 'Failed to reach order server. Please check your connection.');
-      if (result.code) {
-        error.code = result.code;
-        error.reason = result.contactReason;
-      }
-      throw error;
+    if (get().isPlacingOrder) {
+      return { ok: false, message: 'Order submission already in progress' };
     }
-    const sentPayload = result.payload;
-    const resolvedOrderNumber = result.orderNumber || ('SS-' + Math.floor(100000 + Math.random() * 900000));
+    set({ isPlacingOrder: true });
+    try {
+      const totals = get().getCartTotals();
+      const appliedCoupon = totals.appliedCoupon || get().appliedCoupon;
+      const cart = get().cart;
+      const shippingInfo = get().shippingInfo;
+      const shippingAddress = get().shippingAddress;
+      const sameAsBilling = get().sameAsBilling;
+      const orderNotes = get().orderNotes;
+      const products = get().products;
+      const nowIso = new Date().toISOString();
 
-    const newOrder = {
-      orderId: resolvedOrderNumber,
-      orderNumber: resolvedOrderNumber,
-      date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-      timestamp: nowIso,
-      customer: {
-        name: orderPayload.billingInfo.fullName,
-        mobile: orderPayload.billingInfo.phone,
-        email: orderPayload.billingInfo.email,
-        address: orderPayload.billingInfo.address,
-        district: orderPayload.billingInfo.district,
-        thana: orderPayload.billingInfo.thana
-      },
-      shippingRecipient: orderPayload.shippingInfo ? {
-        name: orderPayload.shippingInfo.fullName,
-        mobile: orderPayload.shippingInfo.phone,
-        address: orderPayload.shippingInfo.address,
-        district: orderPayload.shippingInfo.district,
-        thana: orderPayload.shippingInfo.thana
-      } : null,
-      shipToDifferentAddress: orderPayload.shipToDifferentAddress,
-      orderNotes: orderPayload.orderNotes,
-      payload: sentPayload,
-      items: { ...get().cart },
-      totals,
-      serverData: result.data || null
-    };
+      const orderPayload = customPayload || {
+        ...(options?.isLead ? { isLead: true, setNewOrderAsLead: true } : {}),
+        billingInfo: {
+          fullName: (shippingInfo.fullName || '').trim(),
+          phone: (shippingInfo.phone || '').trim(),
+          email: (shippingInfo.email || '').trim(),
+          address: (shippingInfo.address || '').trim(),
+          city: (shippingInfo.city || shippingInfo.district || 'Dhaka').trim(),
+          thana: (shippingInfo.thana || '').trim(),
+          district: (shippingInfo.district || 'Dhaka').trim(),
+          state: (shippingInfo.division || shippingInfo.district || 'Dhaka').trim(),
+          division: (shippingInfo.division || shippingInfo.district || 'Dhaka').trim(),
+          zip: (shippingInfo.zip || '').trim()
+        },
+        shippingInfo: !sameAsBilling ? {
+          fullName: (shippingAddress.fullName || '').trim(),
+          phone: (shippingAddress.phone || '').trim(),
+          address: (shippingAddress.address || '').trim(),
+          city: (shippingAddress.city || shippingAddress.district || 'Dhaka').trim(),
+          thana: (shippingAddress.thana || '').trim(),
+          district: (shippingAddress.district || 'Dhaka').trim(),
+          state: (shippingAddress.division || shippingAddress.district || 'Dhaka').trim(),
+          division: (shippingAddress.division || shippingAddress.district || 'Dhaka').trim(),
+          zip: (shippingAddress.zip || '').trim()
+        } : null,
+        shipToDifferentAddress: !sameAsBilling,
+        orderNotes: (orderNotes || '').trim(),
+        subtotal: totals.subtotal,
+        shippingFee: totals.deliveryFee,
+        shippingTotalAmount: totals.deliveryFee,
+        discountTotalAmount: totals.discountAmount || 0,
+        couponCode: appliedCoupon ? String(appliedCoupon.code).trim().toUpperCase() : null,
+        total: totals.grandTotal,
+        items: Object.entries(cart)
+          .filter(([_, qty]) => qty > 0)
+          .map(([cartKey, qty]) => {
+            const [slug, variantSize] = cartKey.split(':::');
+            const prod = products[slug];
+            const variant = variantSize && prod?.variants ? prod.variants.find(v => v.size === variantSize) : null;
+            const rawId = prod?.mongoId || prod?._id || prod?.id || undefined;
+            const itemType = prod?.itemType || (prod?.type === 'item' ? 'item' : 'product');
+            return {
+              productId: itemType !== 'item' ? rawId : undefined,
+              itemId: itemType === 'item' ? rawId : undefined,
+              itemType: itemType,
+              productDid: prod?.did || slug,
+              name: prod?.name || slug,
+              sku: variant?.sku || prod?.sku || '',
+              image: variant?.imageUrl || prod?.imageUrl || prod?.image || '',
+              quantity: qty,
+              unitPrice: variant?.price || prod?.price || (cartKey.includes('combo') ? 900 : 0),
+              size: prod?.groupOffer ? `Group Offer: ${prod.groupOffer.name}` : (variant?.size || variantSize || prod?.size || 'Standard Pack')
+            };
+          })
+      };
 
-    trackOrderPlaced(newOrder, get().products, result.asLead);
+      const result = await sendOrder(orderPayload, { withToken: !!orderPayload.promo });
+      if (!result.ok) {
+        const error = new Error(result.message || 'Failed to reach order server. Please check your connection.');
+        if (result.code) {
+          error.code = result.code;
+          error.reason = result.contactReason;
+        }
+        throw error;
+      }
+      const sentPayload = result.payload;
+      const resolvedOrderNumber = String(result.orderNumber || '').trim();
+      if (!resolvedOrderNumber) {
+        throw new Error('Order number missing from server response.');
+      }
 
-    set({
-      lastOrder: newOrder,
-      cart: {},
-      appliedCoupon: null,
-      couponCodeInput: '',
-      couponError: ''
-    });
+      const newOrder = {
+        orderId: resolvedOrderNumber,
+        orderNumber: resolvedOrderNumber,
+        date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+        timestamp: nowIso,
+        customer: {
+          name: orderPayload.billingInfo.fullName,
+          mobile: orderPayload.billingInfo.phone,
+          email: orderPayload.billingInfo.email,
+          address: orderPayload.billingInfo.address,
+          district: orderPayload.billingInfo.district,
+          thana: orderPayload.billingInfo.thana
+        },
+        shippingRecipient: orderPayload.shippingInfo ? {
+          name: orderPayload.shippingInfo.fullName,
+          mobile: orderPayload.shippingInfo.phone,
+          address: orderPayload.shippingInfo.address,
+          district: orderPayload.shippingInfo.district,
+          thana: orderPayload.shippingInfo.thana
+        } : null,
+        shipToDifferentAddress: orderPayload.shipToDifferentAddress,
+        orderNotes: orderPayload.orderNotes,
+        payload: sentPayload,
+        items: { ...get().cart },
+        totals,
+        serverData: result.data || null
+      };
 
-    get().navigateTo('confirmation');
-    return { success: true, orderNumber: resolvedOrderNumber, data: result.data };
+      trackOrderPlaced(newOrder, get().products, result.asLead);
+
+      set({
+        lastOrder: newOrder,
+        cart: {},
+        appliedCoupon: null,
+        couponCodeInput: '',
+        couponError: ''
+      });
+
+      get().navigateTo('confirmation');
+      return { success: true, orderNumber: resolvedOrderNumber, data: result.data };
+    } finally {
+      set({ isPlacingOrder: false });
+    }
   }
 }));
 

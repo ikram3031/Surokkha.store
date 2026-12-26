@@ -1,5 +1,6 @@
-import { sendServerAddToCartEvent, sendServerViewContentEvent, sendServerAddPaymentInfoEvent } from '../../common/services/facebookCapi.service.js';
+import { sendServerAddToCartEvent, sendServerViewContentEvent, sendServerAddPaymentInfoEvent, extractClientIp } from '../../common/services/facebookCapi.service.js';
 import { sendTikTokServerAddToCartEvent } from '../../common/services/tiktokEventsApi.service.js';
+import { isIpExcluded } from '../../common/services/capiSettings.service.js';
 import { seenRecently } from '../../common/utils/recentEvents.js';
 
 // Preserves Express request getters (headers, ip, socket, originalUrl) while attaching enriched body and cookies
@@ -29,6 +30,9 @@ const buildEnrichedReq = (req, { fbp, fbc, resolvedFbLoginId }) => {
 // Dispatches server-side AddToCart CAPI event for Meta and TikTok using product.did as content ID
 export const trackAddToCart = async (req, res) => {
   try {
+    if (await isIpExcluded(extractClientIp(req))) {
+      return res.json({ status: 'success', skipped: true });
+    }
     const {
       productDid,
       productId,
@@ -106,6 +110,9 @@ export const trackAddToCart = async (req, res) => {
 // Dispatches server-side ViewContent CAPI event for Meta using product.did as content ID
 export const trackViewContent = async (req, res) => {
   try {
+    if (await isIpExcluded(extractClientIp(req))) {
+      return res.json({ status: 'success', skipped: true });
+    }
     const {
       productDid,
       productId,
@@ -165,6 +172,9 @@ export const trackViewContent = async (req, res) => {
 // with a payment method chosen. The browser pixel sends the same eventId, so Meta counts the pair once.
 export const trackAddPaymentInfo = async (req, res) => {
   try {
+    if (await isIpExcluded(extractClientIp(req))) {
+      return res.json({ status: 'success', skipped: true });
+    }
     const { customData, paymentType = 'Cash on Delivery', fbp, fbc, fb_login_id, fbLoginId, eventId, eventSourceUrl, user = {} } = req.body || {};
     if (!customData || typeof customData !== 'object') {
       return res.status(400).json({ status: 'error', message: 'customData is required to track this event.' });

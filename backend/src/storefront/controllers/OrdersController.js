@@ -27,11 +27,89 @@ import { LogModel } from '../../common/models/log.model.js';
 import { broadcastLiveNotification } from '../../common/websocket.js';
 import { sendPushToAdmins } from '../../common/services/webPush.service.js';
 import { upsertCustomerFromOrder } from '../../common/services/customer.service.js';
+import { resolveStorefrontSiteKey } from '../../common/utils/storefrontPublicPayload.js';
 
 const { Types } = mongoose;
 
+const ORDER_DEDUP_WINDOW_MS = 60 * 1000;
+const recentSessionOrders = new Map();
+const inflightOrderCreations = new Map();
+
+// Resolve the expected order total from the checkout payload before building the order document
+const resolveExpectedOrderTotal = (payload = {}) => {
+  const explicitTotal = payload.total ?? payload.totalAmount ?? payload.totals?.total;
+  if (explicitTotal !== undefined && explicitTotal !== null && explicitTotal !== '') {
+    return Number(explicitTotal);
+  }
+  const subtotal = Number(payload.subtotal || payload.subTotal || 0);
+  const shippingFee = Number(payload.shippingFee || payload.shippingTotalAmount || payload.shipping || 0);
+  const discount = Number(payload.discountTotalAmount || 0);
+  return subtotal + shippingFee - discount;
+};
+
+// Builds a deterministic sorted signature of cart items, variants, and quantities for duplicate order comparison
+const buildItemsSignature = (items = []) => {
+  if (!Array.isArray(items) || items.length === 0) return '';
+  return items
+    .map((item) => {
+      const id = String(item?.productDid || item?.itemId || item?.productId || item?.slug || item?.name || '').trim().toLowerCase();
+      const variant = String(item?.size || item?.variant || '').trim().toLowerCase();
+      const qty = Number(item?.quantity || item?.qty || 1);
+      return `${id}@${variant}:${qty}`;
+    })
+    .filter(Boolean)
+    .sort()
+    .join('|');
+};
+
+// Look up a recently created non-cancelled, non-fake order matching the session or site, phone, total, and items
+const findRecentDuplicateOrder = async ({ checkoutSessionId, normalizedPhone, expectedTotal, siteKey, itemsSignature }) => {
+  const now = Date.now();
+  for (const [key, entry] of recentSessionOrders.entries()) {
+    if (entry.expiresAt <= now) {
+      recentSessionOrders.delete(key);
+    }
+  }
+  const scopedSessionKey = checkoutSessionId ? `${siteKey || 'default'}:${checkoutSessionId}:${itemsSignature}` : '';
+  if (scopedSessionKey) {
+    const cached = recentSessionOrders.get(scopedSessionKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.order;
+    }
+  }
+  const dedupSince = new Date(now - ORDER_DEDUP_WINDOW_MS);
+  const baseFilter = {
+    createdAt: { $gte: dedupSince },
+    status: { $nin: ['cancelled', 'fake'] },
+    ...(siteKey ? { siteKey } : {}),
+  };
+  if (checkoutSessionId) {
+    const bySession = await OrderModel.findOne({
+      ...baseFilter,
+      $or: [{ checkoutSessionId }, { 'tracking.checkoutSessionId': checkoutSessionId }],
+    }).sort({ createdAt: -1 });
+    if (bySession && (!itemsSignature || buildItemsSignature(bySession.items) === itemsSignature)) {
+      return bySession;
+    }
+  }
+  if (normalizedPhone && Number.isFinite(expectedTotal)) {
+    const candidates = await OrderModel.find({
+      ...baseFilter,
+      'billingInfo.phone': { $in: [normalizedPhone, `+88${normalizedPhone}`, `88${normalizedPhone}`] },
+      'totals.total': expectedTotal,
+    })
+      .sort({ createdAt: -1 })
+      .limit(5);
+    if (!itemsSignature) return candidates[0] || null;
+    return candidates.find((doc) => buildItemsSignature(doc.items) === itemsSignature) || null;
+  }
+  return null;
+};
+
 // Create a new order from checkout payload and sync related payment/member data
 export const createOrder = async (req, res, next) => {
+  let dedupKey = '';
+  let rejectInflight = null;
   try {
     const payload = req.body ?? {};
 
@@ -184,11 +262,60 @@ export const createOrder = async (req, res, next) => {
       });
     }
 
+    const siteKey = (await resolveStorefrontSiteKey(req, payload.siteKey)) || '';
+    const checkoutSessionId = String(payload.checkoutSessionId || payload.tracking?.checkoutSessionId || '').trim();
+    const expectedTotal = resolveExpectedOrderTotal(payload);
+    const itemsSignature = buildItemsSignature(payload.items);
+    const existingDuplicate = await findRecentDuplicateOrder({
+      checkoutSessionId,
+      normalizedPhone: normalizedBdPhone,
+      expectedTotal,
+      siteKey,
+      itemsSignature,
+    });
+    if (existingDuplicate) {
+      return res.status(200).json({
+        status: 'success',
+        duplicate: true,
+        data: existingDuplicate,
+      });
+    }
+
+    dedupKey = checkoutSessionId
+      ? `session:${siteKey || 'default'}:${checkoutSessionId}:${itemsSignature}`
+      : `phone:${siteKey || 'default'}:${normalizedBdPhone}:${expectedTotal}:${itemsSignature}`;
+    if (inflightOrderCreations.has(dedupKey)) {
+      const inflightOrder = await inflightOrderCreations.get(dedupKey).catch(() => null);
+      if (inflightOrder) {
+        return res.status(200).json({
+          status: 'success',
+          duplicate: true,
+          data: inflightOrder,
+        });
+      }
+    }
+
+    let resolveInflight;
+    const inflightPromise = new Promise((resolve, reject) => {
+      resolveInflight = resolve;
+      rejectInflight = reject;
+    });
+    inflightPromise.catch(() => {});
+    inflightOrderCreations.set(dedupKey, inflightPromise);
+
     const orderData = await buildOrderDocument(payload, req);
     // Keep the customer's IP so marking the order fake later blocks the customer, not the admin
     orderData.ipAddress = clientIp;
     orderData.tracking = buildOrderTracking(req, payload);
     const createdOrder = await OrderModel.create(orderData);
+    if (checkoutSessionId) {
+      recentSessionOrders.set(`${siteKey || 'default'}:${checkoutSessionId}:${itemsSignature}`, {
+        order: createdOrder,
+        expiresAt: Date.now() + ORDER_DEDUP_WINDOW_MS,
+      });
+    }
+    resolveInflight(createdOrder);
+    inflightOrderCreations.delete(dedupKey);
 
     if (!createdOrder.isLead) {
       await syncOrderStock(createdOrder, { init: true, actor: "storefront_checkout" });
@@ -270,6 +397,8 @@ export const createOrder = async (req, res, next) => {
       data: createdOrder,
     });
   } catch (error) {
+    if (rejectInflight) rejectInflight(error);
+    if (dedupKey) inflightOrderCreations.delete(dedupKey);
     next(error);
   }
 };

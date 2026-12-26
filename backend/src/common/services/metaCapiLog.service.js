@@ -1,3 +1,4 @@
+import https from "https";
 import { MetaCapiEventModel } from "../models/metaCapiEvent.model.js";
 import { notifyOwners, buildNotificationHtml, rowsToText, formatWhen } from "./notification.service.js";
 import { isIpExcluded } from "./capiSettings.service.js";
@@ -82,6 +83,38 @@ export const recordCapiSkip = async ({ eventName, eventId, orderNumber, site, pi
   if (record && alert) await alertCapiProblem(record, { title: `Meta ${eventName} was not sent`, reason, hint: reason });
 };
 
+// Posts JSON to Meta Graph API over IPv4 with a 10s timeout to avoid Docker IPv6/undici socket drops
+const postMetaJson = (url, body) =>
+  new Promise((resolve, reject) => {
+    const req = https.request(
+      url,
+      {
+        method: "POST",
+        family: 4,
+        timeout: 10000,
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(body),
+        },
+      },
+      (res) => {
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          resolve({
+            status: res.statusCode || 0,
+            ok: (res.statusCode || 0) >= 200 && (res.statusCode || 0) < 300,
+            bodyText: Buffer.concat(chunks).toString("utf8"),
+          });
+        });
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error("Request timeout after 10000ms")));
+    req.on("error", reject);
+    req.write(body);
+    req.end();
+  });
+
 // Posts one saved event to Meta and stores the outcome; failures are queued for retry or alerted when final
 export const attemptCapiSend = async (record, { pixelId, accessToken }) => {
   const attempts = (record.attempts || 0) + 1;
@@ -89,29 +122,36 @@ export const attemptCapiSend = async (record, { pixelId, accessToken }) => {
   let httpStatus = null;
   let failure = null;
   let metaResponse = null;
-  try {
-    const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${pixelId}/events?access_token=${accessToken}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(record.requestBody),
-    });
-    httpStatus = res.status;
-    const bodyText = await res.text();
-    if (res.ok) {
-      ok = true;
-      metaResponse = (() => {
-        try {
-          return JSON.parse(bodyText);
-        } catch {
-          return bodyText.slice(0, 500);
-        }
-      })();
-    } else {
-      failure = { ...parseMetaError(bodyText), retryable: res.status >= 500 || res.status === 429 };
-      if ([4, 17, 32, 613].includes(failure.code)) failure.retryable = true;
+  const endpoint = `https://graph.facebook.com/${GRAPH_VERSION}/${pixelId}/events?access_token=${accessToken}`;
+  const payload = JSON.stringify(record.requestBody);
+
+  for (let pass = 0; pass < 2; pass += 1) {
+    try {
+      const res = await postMetaJson(endpoint, payload);
+      httpStatus = res.status;
+      const bodyText = res.bodyText;
+      if (res.ok) {
+        ok = true;
+        metaResponse = (() => {
+          try {
+            return JSON.parse(bodyText);
+          } catch {
+            return bodyText.slice(0, 500);
+          }
+        })();
+      } else {
+        failure = { ...parseMetaError(bodyText), retryable: res.status >= 500 || res.status === 429 };
+        if ([4, 17, 32, 613].includes(failure.code)) failure.retryable = true;
+      }
+      break;
+    } catch (err) {
+      const code = err?.code || err?.cause?.code || "";
+      const detail = code ? `${err.message} (${code})` : err.message;
+      failure = { message: `Network error: ${detail}`, code: null, hint: "", retryable: true };
+      if (pass === 0) {
+        await new Promise((r) => setTimeout(r, 500));
+      }
     }
-  } catch (err) {
-    failure = { message: `Network error: ${err.message}`, code: null, hint: "", retryable: true };
   }
 
   if (ok) {
@@ -156,7 +196,6 @@ export const attemptCapiSend = async (record, { pixelId, accessToken }) => {
 export const dispatchCapiEvent = async ({ eventName, eventId, orderNumber, site, pixelId, accessToken, requestBody }) => {
   const clientIp = requestBody?.data?.[0]?.user_data?.client_ip_address || "";
   if (clientIp && await isIpExcluded(clientIp)) {
-    await recordCapiSkip({ eventName, eventId, orderNumber, site, pixelId, reason: `excluded_ip:${clientIp}`, alert: false });
     return false;
   }
   const record = await MetaCapiEventModel.create({ eventName, eventId, orderNumber, site, pixelId, requestBody, status: "pending" }).catch((err) => {

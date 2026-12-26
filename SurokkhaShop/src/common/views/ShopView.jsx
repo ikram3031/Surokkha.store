@@ -304,7 +304,7 @@ const ShopView = () => {
           {/* Desktop Sidebar Filters (SoulCove Dynamic Sidebar Structure) */}
           <aside
             className={`lg:block ${mobileFilterOpen
-                ? 'fixed inset-0 z-50 bg-[#FAF8F5] p-6 overflow-y-auto block'
+                ? 'fixed inset-0 z-[60] bg-[#FAF8F5] p-6 overflow-y-auto block'
                 : 'hidden lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto'
               } lg:relative lg:p-0 space-y-6`}
           >
@@ -313,13 +313,23 @@ const ShopView = () => {
                 <h3 className="font-heading font-bold text-lg text-slate-900">
                   {'Filters'}
                 </h3>
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white cursor-pointer"
-                >
-                  {'Reset'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white cursor-pointer"
+                  >
+                    {'Reset'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFilterOpen(false)}
+                    aria-label="Close filters"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-red-300 bg-red-50 text-red-600 hover:bg-red-100 text-sm font-bold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
             )}
 
