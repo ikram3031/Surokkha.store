@@ -628,6 +628,11 @@ const storeSettingsSchema = new Schema(
         default: [],
       },
     },
+    webPush: {
+      publicKey: { type: String, default: "", trim: true },
+      privateKey: { type: String, default: "", trim: true },
+      subject: { type: String, default: "mailto:admin@surokkha.shop", trim: true },
+    },
     updatedBy: {
       type: Schema.Types.ObjectId,
       ref: "User",

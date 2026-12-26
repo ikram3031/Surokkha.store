@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  BellRing,
   Building2,
   HardDrive,
   LayoutTemplate,
@@ -92,6 +93,12 @@ const useSettingsNav = () => {
           active: pathname.startsWith('/settings/smtp'),
           icon: Mail,
           label: t('nav.email_server_setup', 'Mail (SMTP & IMAP)'),
+        },
+        can('settings.smtp') && {
+          to: '/settings/web-push',
+          active: pathname.startsWith('/settings/web-push'),
+          icon: BellRing,
+          label: t('nav.web_push', 'Web Push (VAPID)'),
         },
         can('settings.r2-storage') && {
           to: '/settings/r2-storage',

@@ -37,6 +37,7 @@ import PathaoCourierPage from './pages/dashboard/settings/pathaoCourier';
 import CouriersSettingsPage from './pages/dashboard/settings/couriers';
 import RedxCourierSettingsPage from './pages/dashboard/settings/redxCourier';
 import SmtpSettingsPage from './pages/dashboard/settings/smtpSettings';
+import WebPushSettingsPage from './pages/dashboard/settings/webPushSettings';
 import BusinessSettingsPage from './pages/dashboard/settings/businessSettings';
 import SitesOverviewPage from './pages/sites/SitesOverviewPage';
 import SiteDetailPage from './pages/sites/SiteDetailPage';
@@ -1023,6 +1024,14 @@ const settingsRoutes = [
     element: (
       <RoleGuard menuKey="settings.smtp">
         <SmtpSettingsPage />
+      </RoleGuard>
+    ),
+  },
+  {
+    path: 'web-push',
+    element: (
+      <RoleGuard menuKey="settings.smtp">
+        <WebPushSettingsPage />
       </RoleGuard>
     ),
   },

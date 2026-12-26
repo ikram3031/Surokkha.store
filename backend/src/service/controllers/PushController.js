@@ -1,6 +1,9 @@
 import {
   isWebPushConfigured,
   getVapidPublicKey,
+  getWebPushSettings,
+  updateWebPushSettings,
+  regenerateWebPushKeys,
   savePushSubscription,
   removePushSubscription,
   sendPushToAdmins,
@@ -9,9 +12,13 @@ import {
 // Returns Web Push configuration status and VAPID public key
 export const getVapidKey = async (_req, res, next) => {
   try {
+    const [configured, publicKey] = await Promise.all([
+      isWebPushConfigured(),
+      getVapidPublicKey(),
+    ]);
     return res.json({
-      configured: isWebPushConfigured(),
-      publicKey: getVapidPublicKey(),
+      configured,
+      publicKey,
     });
   } catch (error) {
     return next(error);
@@ -58,6 +65,40 @@ export const sendTestPush = async (_req, res, next) => {
       tag: "test-push",
     });
     return res.json(result);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+// Returns DB-backed Web Push VAPID settings for the admin settings page
+export const getPushSettings = async (_req, res, next) => {
+  try {
+    const data = await getWebPushSettings();
+    return res.json({ status: "success", data });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+// Updates DB-backed Web Push VAPID settings from the admin settings page
+export const updatePushSettings = async (req, res, next) => {
+  try {
+    const { publicKey, privateKey, subject } = req.body || {};
+    const data = await updateWebPushSettings({ publicKey, privateKey, subject });
+    return res.json({ status: "success", data });
+  } catch (error) {
+    if (error?.message?.includes("required")) {
+      return res.status(400).json({ status: "error", message: error.message });
+    }
+    return next(error);
+  }
+};
+
+// Regenerates fresh DB-backed VAPID keys for Web Push notifications
+export const regeneratePushSettings = async (_req, res, next) => {
+  try {
+    const data = await regenerateWebPushKeys();
+    return res.json({ status: "success", data });
   } catch (error) {
     return next(error);
   }

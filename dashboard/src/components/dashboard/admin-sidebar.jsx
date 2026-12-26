@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import {
   LayoutDashboard,
+  BellRing,
   ShoppingBag,
   Users,
   CreditCard,
@@ -572,6 +573,18 @@ export const AdminSidebar = ({ ...props }) => {
                     >
                       <Mail className="h-3.5 w-3.5 text-primary" />
                       <span>{t("nav.email_server_setup", "Mail (SMTP & IMAP)")}</span>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                  )}
+
+                  {isAllowed("settings.smtp") && (
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton
+                      isActive={pathname.startsWith("/settings/web-push")}
+                      render={<Link to="/settings/web-push" />}
+                    >
+                      <BellRing className="h-3.5 w-3.5 text-primary" />
+                      <span>{t("nav.web_push", "Web Push (VAPID)")}</span>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
                   )}
