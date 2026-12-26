@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from '../i18n/useTranslation';
+import { getSiteWhatsappUrl } from '../config/siteConfig';
 
-const WHATSAPP_NUMBER = '8801600905774'; // Surokkha WhatsApp Support
-
-export default function FloatingWhatsApp() {
+// Renders a floating WhatsApp support button after scrolling past the first viewport
+const FloatingWhatsApp = () => {
   const [isVisible, setIsVisible] = useState(false);
   const { t } = useTranslation();
 
   useEffect(() => {
     const handleScroll = () => {
-      // Show after scrolling past 100vh (first viewport height)
       const threshold = window.innerHeight || 600;
       if (window.scrollY > threshold) {
         setIsVisible(true);
@@ -19,7 +18,6 @@ export default function FloatingWhatsApp() {
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    // Check initial position
     handleScroll();
 
     return () => {
@@ -30,7 +28,7 @@ export default function FloatingWhatsApp() {
   if (!isVisible) return null;
 
   const inquiryMessage = t('whatsapp.inquiry_msg') || 'Hello Surokkha, I have an inquiry about MO products.';
-  const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(inquiryMessage)}`;
+  const whatsappUrl = getSiteWhatsappUrl(inquiryMessage);
 
   return (
     <div id="floatingWhatsAppContainer" className="hidden md:block lock-gap-shift fixed bottom-6 left-5 z-50 transition-opacity duration-300">
@@ -55,4 +53,6 @@ export default function FloatingWhatsApp() {
       </a>
     </div>
   );
-}
+};
+
+export default FloatingWhatsApp;

@@ -1,9 +1,12 @@
 import React, { useEffect } from 'react';
 import { useStore } from '../store/useStore';
+import { SITE_CONFIG, getSiteWhatsappUrl, getSitePhoneDisplay } from '../config/siteConfig';
 
 // Privacy Policy view outlining user data protection and order handling guarantees
 const PrivacyView = () => {
   const navigateTo = useStore((state) => state.navigateTo);
+
+  const supportEmail = SITE_CONFIG?.supportEmail || 'support@surokkha.shop';
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -11,7 +14,7 @@ const PrivacyView = () => {
 
   return (
     <div className="bg-gradient-to-b from-[#faf5f6]/50 via-white to-[#faf5f6]/40 min-h-screen text-slate-800 pb-16">
-      <div className="max-md:hidden bg-gradient-to-r from-[#200b14] via-[#15050d] to-[#200b14] text-white py-12 sm:py-16 border-b border-rose-950/80 relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#200b14] via-[#15050d] to-[#200b14] text-white py-8 sm:py-14 border-b border-rose-950/80 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-rose-600/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -36,8 +39,8 @@ const PrivacyView = () => {
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-        <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-sm space-y-8 text-sm leading-relaxed text-black">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+        <div className="bg-white rounded-2xl p-5 sm:p-10 border border-slate-200/80 shadow-sm space-y-8 text-sm leading-relaxed text-black break-words">
 
           <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 flex items-start gap-3">
             <span className="text-xl">🛡️</span>
@@ -122,9 +125,9 @@ const PrivacyView = () => {
             <p>
               For any questions or data deletion requests regarding your personal information, reach out to:
             </p>
-            <div className="flex flex-wrap gap-4 text-xs font-semibold text-rose-700">
-              <a href="mailto:support@surokkha.shop" className="hover:underline">📧 support@surokkha.shop</a>
-              <a href="https://wa.me/8801600905774" target="_blank" rel="noopener noreferrer" className="hover:underline">💬 WhatsApp: 01600-905774</a>
+            <div className="flex flex-wrap gap-3 sm:gap-4 text-xs font-semibold text-rose-700">
+              <a href={`mailto:${supportEmail}`} className="hover:underline break-all">📧 {supportEmail}</a>
+              <a href={getSiteWhatsappUrl()} target="_blank" rel="noopener noreferrer" className="hover:underline">💬 WhatsApp: {getSitePhoneDisplay()}</a>
             </div>
           </section>
 

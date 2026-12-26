@@ -6,9 +6,9 @@ import LocationSelect, { useThanas } from '../components/LocationSelect';
 import { trackInitiateCheckout, trackCheckoutClickedPurchase, saveCheckoutLead } from '../utils/analytics';
 import { useCheckoutLead, noteCheckoutAction } from '../checkout-core';
 import { useTranslation } from '../i18n/useTranslation';
-import { SITE_CONFIG } from '../config/siteConfig';
+import { SITE_CONFIG, getSiteWhatsappUrl, getSitePhoneDisplay } from '../config/siteConfig';
 import { fetchCheckoutDetails, getCustomerToken } from '../utils/customerAuth';
-import OrderVerifyModal, { WHATSAPP_NUMBER, buildWhatsAppOrderMessage } from '../components/OrderVerifyModal';
+import OrderVerifyModal, { buildWhatsAppOrderMessage } from '../components/OrderVerifyModal';
 import ProductArtwork from '../components/ProductArtwork';
 import './CheckoutViewTwo.css';
 
@@ -64,6 +64,7 @@ const CheckoutViewTwo = () => {
 
   const MOBILE_QUERY = '(max-width: 767px)';
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(MOBILE_QUERY).matches);
+  const [isSummaryExpanded, setIsSummaryExpanded] = useState(() => !(typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(MOBILE_QUERY).matches));
 
   useEffect(() => {
     if (!sameAsBilling) setSameAsBilling(true);
@@ -519,7 +520,7 @@ const CheckoutViewTwo = () => {
     }
     saveCheckoutLead(buildLead(), true);
     const waText = buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals });
-    const webUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+    const webUrl = getSiteWhatsappUrl(waText);
     const win = window.open(webUrl, '_blank', 'noopener,noreferrer');
     if (!win) window.location.href = webUrl;
     setLeadSubmitted(true);
@@ -586,7 +587,7 @@ const CheckoutViewTwo = () => {
 
   if (leadSubmitted) {
     const waText = buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals });
-    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+    const waUrl = getSiteWhatsappUrl(waText);
     return (
       <div className="checkout-v2 text-left">
         <div className="checkout-v2-main">
@@ -659,12 +660,12 @@ const CheckoutViewTwo = () => {
             </h3>
             <p className="mb-5 text-sm text-[#d9cfd2]">{contactModal.message}</p>
             <a
-              href={`https://wa.me/8801600905774?text=${encodeURIComponent('Hello Surokkha, I want to place an order.')}`}
+              href={getSiteWhatsappUrl('Hello Surokkha, I want to place an order.')}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex w-full items-center justify-center rounded-xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-[#110d0f] hover:opacity-90"
             >
-              Contact on WhatsApp
+              {`Contact on WhatsApp (${getSitePhoneDisplay()})`}
             </a>
           </div>
         </div>,
@@ -688,16 +689,60 @@ const CheckoutViewTwo = () => {
             <rect x="4" y="10" width="16" height="12" rx="3" />
             <path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2" />
           </svg>
-          <span>
+          <span className="sm:hidden">
+            {isBn
+              ? '১০০% গোপনীয় প্যাকেজিং ও ক্যাশ অন ডেলিভারি'
+              : '100% discreet packaging & Cash on Delivery'}
+          </span>
+          <span className="hidden sm:inline">
             {isBn
               ? 'সম্পূর্ণ গোপনীয় প্যাকেজিং এবং ক্যাশ অন ডেলিভারিতে অর্ডার করুন। প্যাকেজিং সম্পূর্ণ গোপনীয়ভাবে করা হবে।'
               : 'Order with 100% discreet packaging and Cash on Delivery. Your package is packed completely confidentially.'}
           </span>
         </div>
 
-        <section className="checkout-v2-card">
-          <div className="checkout-v2-summary-head">
-            <span className="checkout-v2-summary-title">{t('checkout.order_items', { n: totals.itemCount })}</span>
+        <section className={`checkout-v2-card ${!isSummaryExpanded ? 'checkout-v2-card-summary-collapsed' : ''}`}>
+          <div className={`checkout-v2-summary-head ${!isSummaryExpanded ? 'checkout-v2-summary-head-collapsed' : ''}`}>
+            <button
+              type="button"
+              onClick={() => setIsSummaryExpanded((prev) => !prev)}
+              aria-expanded={isSummaryExpanded}
+              className="checkout-v2-summary-toggle"
+            >
+              {!isSummaryExpanded && (
+                <span className="checkout-v2-mini-thumbs" aria-hidden="true">
+                  {cartKeys.slice(0, 3).map((cartKey) => {
+                    const parts = cartKey.split(':::');
+                    const baseSlug = parts[0];
+                    const variantName = parts[1];
+                    const baseItem = products[baseSlug] || { name: baseSlug };
+                    const variant = variantName && baseItem.variants ? baseItem.variants.find((v) => v.size === variantName) : null;
+                    const thumb = variant?.imageUrl || baseItem.imageUrl || baseItem.image || (Array.isArray(baseItem.images) ? baseItem.images[0] : '');
+                    return (
+                      <span key={cartKey} className="checkout-v2-mini-thumb">
+                        <ProductArtwork productKey={baseItem} customImageUrl={thumb} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover object-center rounded-none" roundedClass="rounded-none" />
+                      </span>
+                    );
+                  })}
+                </span>
+              )}
+              <span className="checkout-v2-summary-meta">
+                <span className="checkout-v2-summary-title">{t('checkout.order_items', { n: totals.itemCount })}</span>
+                {!isSummaryExpanded && (
+                  <span className="checkout-v2-summary-inline-total">
+                    <b>{formatPrice(payableTotal)}</b>
+                    {totals.isFreeDelivery && (
+                      <span className="checkout-v2-summary-free-tag">
+                        {isBn ? 'ফ্রি ডেলিভারি' : 'Free Delivery'}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </span>
+              <svg className={`w-4 h-4 shrink-0 text-[#d9cfd2] transition-transform duration-200 ${isSummaryExpanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
             <button type="button" onClick={openCartDrawer} className="checkout-v2-edit-btn">
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
@@ -706,67 +751,71 @@ const CheckoutViewTwo = () => {
             </button>
           </div>
 
-          <div className="checkout-v2-items">
-            {cartKeys.map((cartKey) => {
-              const parts = cartKey.split(':::');
-              const baseSlug = parts[0];
-              const variantName = parts[1];
-              const baseItem = products[baseSlug] || { name: baseSlug, price: 0 };
-              const variant = variantName && baseItem.variants ? baseItem.variants.find((v) => v.size === variantName) : null;
+          {isSummaryExpanded && (
+            <>
+              <div className="checkout-v2-items">
+                {cartKeys.map((cartKey) => {
+                  const parts = cartKey.split(':::');
+                  const baseSlug = parts[0];
+                  const variantName = parts[1];
+                  const baseItem = products[baseSlug] || { name: baseSlug, price: 0 };
+                  const variant = variantName && baseItem.variants ? baseItem.variants.find((v) => v.size === variantName) : null;
 
-              let itemPrice = baseItem.price;
-              if (variant) {
-                itemPrice = Number(variant.offerPrice > 0 ? variant.offerPrice : (variant.price || variant.regularPrice || 0));
-              } else if (baseItem.offerPrice > 0) {
-                itemPrice = baseItem.offerPrice;
-              }
+                  let itemPrice = baseItem.price;
+                  if (variant) {
+                    itemPrice = Number(variant.offerPrice > 0 ? variant.offerPrice : (variant.price || variant.regularPrice || 0));
+                  } else if (baseItem.offerPrice > 0) {
+                    itemPrice = baseItem.offerPrice;
+                  }
 
-              let regularPrice = baseItem.regularPrice;
-              if (variant) {
-                regularPrice = Number(variant.regularPrice > 0 ? variant.regularPrice : (variant.price || 0));
-              }
+                  const itemName = variant ? `${baseItem.name} (${variantName})` : baseItem.name;
+                  const qty = cart[cartKey];
+                  const thumb = variant?.imageUrl || baseItem.imageUrl || baseItem.image || (Array.isArray(baseItem.images) ? baseItem.images[0] : '');
 
-              const itemName = variant ? `${baseItem.name} (${variantName})` : baseItem.name;
-              const qty = cart[cartKey];
-              const thumb = variant?.imageUrl || baseItem.imageUrl || baseItem.image || (Array.isArray(baseItem.images) ? baseItem.images[0] : '');
-
-              return (
-                <div key={cartKey} className="checkout-v2-item">
-                  <div className="checkout-v2-item-thumb overflow-hidden flex items-center justify-center">
-                    <ProductArtwork productKey={baseItem} customImageUrl={thumb} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover object-center rounded-none" roundedClass="rounded-none" />
-                  </div>
-                  <div className="checkout-v2-item-info">
-                    <div className="checkout-v2-item-name">{itemName}</div>
-                    <small className="checkout-v2-item-qty">
-                      {isBn ? `পরিমাণ ${formatPrice(qty).replace(/^৳/, '')}টি` : `Qty: ${qty}`}
-                    </small>
-                    <div className="checkout-v2-item-price">
-                      <span className="checkout-v2-price">{formatPrice(itemPrice * qty)}</span>
+                  return (
+                    <div key={cartKey} className="checkout-v2-item">
+                      <div className="checkout-v2-item-thumb overflow-hidden flex items-center justify-center">
+                        <ProductArtwork productKey={baseItem} customImageUrl={thumb} sizeClass="w-full h-full" imgClassName="w-full h-full object-cover object-center rounded-none" roundedClass="rounded-none" />
+                      </div>
+                      <div className="checkout-v2-item-info">
+                        <div className="checkout-v2-item-name">{itemName}</div>
+                        <small className="checkout-v2-item-qty">
+                          {isBn ? `পরিমাণ ${formatPrice(qty).replace(/^৳/, '')}টি` : `Qty: ${qty}`}
+                        </small>
+                        <div className="checkout-v2-item-price">
+                          <span className="checkout-v2-price">{formatPrice(itemPrice * qty)}</span>
+                        </div>
+                      </div>
                     </div>
+                  );
+                })}
+              </div>
+
+              <div className="checkout-v2-charges">{isBn ? 'ডেলিভারি চার্জ' : 'Delivery Charge'}</div>
+              {totals.isFreeDelivery ? (
+                <div className="mt-2 text-sm font-bold text-[#4ade80]">
+                  {isBn ? '✓ এই অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য' : '✓ Free delivery unlocked on this order'}
+                </div>
+              ) : (
+                <div className="checkout-v2-zones">
+                  <div>
+                    {isBn ? 'ঢাকা সিটি ' : 'Dhaka City '}
+                    <b>{formatPrice(70)}</b>
+                    <small>{isBn ? '২৪–৪৮ ঘণ্টায় ডেলিভারি' : '24–48 hours'}</small>
+                  </div>
+                  <div>
+                    {isBn ? 'ঢাকা সিটির বাইরে ' : 'Dhaka Suburbs '}
+                    <b>{formatPrice(90)}</b>
+                    <small>{isBn ? '২৪–৪৮ ঘণ্টায় ডেলিভারি' : '24–48 hours'}</small>
+                  </div>
+                  <div>
+                    {isBn ? 'ঢাকার বাইরে ' : 'Outside Dhaka '}
+                    <b>{formatPrice(120)}</b>
+                    <small>{isBn ? '৪৮–৭২ ঘণ্টায় ডেলিভারি' : '48–72 hours'}</small>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-
-          <div className="checkout-v2-charges">{isBn ? 'ডেলিভারি চার্জ' : 'Delivery Charge'}</div>
-          {totals.isFreeDelivery ? (
-            <div className="mt-2 text-sm font-bold text-[#4ade80]">
-              {isBn ? '✓ এই অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য' : '✓ Free delivery unlocked on this order'}
-            </div>
-          ) : (
-            <div className="checkout-v2-zones">
-              <div>
-                {isBn ? 'ঢাকার ভেতরে ' : 'Inside Dhaka '}
-                <b>{formatPrice(70)}</b>
-                <small>{isBn ? '২৪–৪৮ ঘণ্টায় ডেলিভারি' : 'Delivery in 24–48 hours'}</small>
-              </div>
-              <div>
-                {isBn ? 'ঢাকার বাইরে ' : 'Outside Dhaka '}
-                <b>{formatPrice(120)}</b>
-                <small>{isBn ? '৪৮–৭২ ঘণ্টায় ডেলিভারি' : 'Delivery in 48–72 hours'}</small>
-              </div>
-            </div>
+              )}
+            </>
           )}
         </section>
 
@@ -982,6 +1031,11 @@ const CheckoutViewTwo = () => {
                       className={`checkout-v2-input ${emailError ? 'is-error' : ''}`}
                     />
                     {emailError && <p className="checkout-v2-field-error">{emailError}</p>}
+                    <p className="mt-1.5 text-xs text-[#d9cfd2] leading-relaxed">
+                      {isBn
+                        ? 'অর্ডার করার পর ইমেইলে পাঠানো OTP দিয়ে সদস্যপদ নিশ্চিত করলে এই অর্ডারে ছাড় পাবেন। অর্ডার পেন্ডিং থাকতেই যাচাই সম্পন্ন করুন।'
+                        : 'Verify your membership via the email OTP sent after ordering while the order is still pending to receive this 5% discount.'}
+                    </p>
                   </div>
                 )}
               </div>
@@ -1108,7 +1162,7 @@ const CheckoutViewTwo = () => {
             <div className="hidden md:block">
               {isSpamUser ? (
                 <a
-                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
+                  href={getSiteWhatsappUrl(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="checkout-v2-wa-btn"

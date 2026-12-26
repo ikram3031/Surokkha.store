@@ -5,7 +5,8 @@ import ProductArtwork from '../components/ProductArtwork';
 import ProductCard from '../components/ProductCard';
 import ProductDetailSkeleton from '../components/ProductDetailSkeleton';
 import { trackViewContent } from '../utils/analytics';
-import { SITE_CONFIG } from '../config/siteConfig';
+import { SITE_CONFIG, getSiteWhatsappUrl } from '../config/siteConfig';
+import { hasProductVariants, getEffectiveUnitPrice, isVariantOutOfStock } from '../utils/pricing';
 
 const API_BASE_URL = SITE_CONFIG.apiBaseUrl;
 
@@ -43,6 +44,10 @@ const ProductDetailView = () => {
   const [selectedImage, setSelectedImage] = useState(null);
   const [isFetchingDetail, setIsFetchingDetail] = useState(false);
   const [detailedProduct, setDetailedProduct] = useState(null);
+  const [variationError, setVariationError] = useState('');
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  const variationSectionRef = useRef(null);
+  const purchaseActionsRef = useRef(null);
   const baseProduct = products[selectedSlug] ||
     (selectedSlug && Object.values(products).find(p => p.slug === selectedSlug || p.did === selectedSlug || p.id === selectedSlug || p._id === selectedSlug)) ||
     (!selectedSlug && productKeys.length > 0 && products[productKeys[0]]) ||
@@ -62,7 +67,7 @@ const ProductDetailView = () => {
       }
     : baseProduct;
 
-  const hasVariants = Boolean(product?.type === 'variant' || product?.type === 'variable' || (Array.isArray(product?.variants) && product.variants.length > 0));
+  const hasVariants = hasProductVariants(product);
 
   const isOutOfStock = Boolean(
     product?.isOutOfStock ||
@@ -100,8 +105,8 @@ const ProductDetailView = () => {
         totalSelectedQuantity += q;
         const v = product?.variants?.find(va => va.size === size);
         if (v) {
-          const vOffer = Number(v.offerPrice > 0 ? v.offerPrice : (v.price || v.regularPrice || 0));
-          const vReg = Number(v.regularPrice > 0 ? v.regularPrice : (v.price || 0));
+          const vOffer = getEffectiveUnitPrice(v, currentOfferPrice);
+          const vReg = Number(v.regularPrice > 0 ? v.regularPrice : (v.price || vOffer));
           totalSelectedPrice += vOffer * q;
           totalSelectedRegularPrice += vReg * q;
         }
@@ -114,10 +119,11 @@ const ProductDetailView = () => {
       displayHasDiscount = displayRegularPrice > displayOfferPrice;
       isRange = false;
     } else {
-      const prices = product?.variants?.map(v => Number(v.offerPrice > 0 ? v.offerPrice : (v.price || v.regularPrice || 0))).filter(p => p > 0) || [];
-      if (prices.length > 0) {
-        minPrice = Math.min(...prices);
-        maxPrice = Math.max(...prices);
+      const prices = product?.variants?.filter(v => !isVariantOutOfStock(v)).map(v => getEffectiveUnitPrice(v, currentOfferPrice)).filter(p => p > 0) || [];
+      const fallbackPrices = prices.length > 0 ? prices : (product?.variants?.map(v => getEffectiveUnitPrice(v, currentOfferPrice)).filter(p => p > 0) || []);
+      if (fallbackPrices.length > 0) {
+        minPrice = Math.min(...fallbackPrices);
+        maxPrice = Math.max(...fallbackPrices);
         if (minPrice !== maxPrice) isRange = true;
       }
     }
@@ -195,8 +201,25 @@ const ProductDetailView = () => {
       setQuantity(1);
       setVariantQuantities({});
       setSelectedVariant(null);
+      setVariationError('');
     }
   }, [product?.id]);
+
+  useEffect(() => {
+    const el = purchaseActionsRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShowStickyBar(false);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowStickyBar(!entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [product?.id, isOutOfStock]);
 
   const resolveImgUrl = (img) => {
     if (!img || typeof img !== 'string') return null;
@@ -246,15 +269,18 @@ const ProductDetailView = () => {
     return !isOut;
   }).slice(0, 8); // best sellers first (productKeys are sorted by order count): 2 rows of 4
 
+  // Validates variation selection and navigates to checkout with selected items
   const handleBuyNow = () => {
     if (isOutOfStock) return;
     const cartProductKey = product.slug || product.id;
     if (hasVariants) {
       const selectedVariants = Object.entries(variantQuantities).filter(([_, q]) => q > 0);
       if (selectedVariants.length === 0) {
-        alert(isBn ? 'অনুগ্রহ করে অন্তত একটি ভেরিয়েশনের পরিমাণ নির্বাচন করুন' : 'Please select quantity for at least one variation');
+        setVariationError(isBn ? 'অনুগ্রহ করে অন্তত একটি ভেরিয়েশনের পরিমাণ নির্বাচন করুন' : 'Please select quantity for at least one variation');
+        variationSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
+      setVariationError('');
       const variantsData = selectedVariants.map(([size, q]) => {
         const v = product.variants.find(va => va.size === size);
         return { variant: v, quantity: q };
@@ -266,15 +292,18 @@ const ProductDetailView = () => {
     navigateTo('checkout');
   };
 
+  // Validates variation selection and adds selected items to cart drawer
   const handleAddToCart = () => {
     if (isOutOfStock) return;
     const cartProductKey = product.slug || product.id;
     if (hasVariants) {
       const selectedVariants = Object.entries(variantQuantities).filter(([_, q]) => q > 0);
       if (selectedVariants.length === 0) {
-        alert(isBn ? 'অনুগ্রহ করে অন্তত একটি ভেরিয়েশনের পরিমাণ নির্বাচন করুন' : 'Please select quantity for at least one variation');
+        setVariationError(isBn ? 'অনুগ্রহ করে অন্তত একটি ভেরিয়েশনের পরিমাণ নির্বাচন করুন' : 'Please select quantity for at least one variation');
+        variationSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
+      setVariationError('');
       const variantsData = selectedVariants.map(([size, q]) => {
         const v = product.variants.find(va => va.size === size);
         return { variant: v, quantity: q };
@@ -347,7 +376,7 @@ const ProductDetailView = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-6 space-y-3 sm:space-y-7">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5 pb-24 sm:py-6 space-y-3 sm:space-y-7 overflow-x-hidden">
 
       {product.freeDelivery && (
         <div className="flex items-start gap-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 px-4 py-3">
@@ -541,51 +570,79 @@ const ProductDetailView = () => {
 
           {/* Variations Selection & Quantity */}
           {hasVariants ? (
-            <div className="pt-2 pb-1 border-t border-slate-100 space-y-3">
+            <div ref={variationSectionRef} className="pt-2 pb-1 border-t border-slate-100 space-y-3">
               <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-800 mb-2">
                 {isBn ? 'ভেরিয়েশন ও পরিমাণ নির্বাচন করুন' : 'Select Variations & Quantity'}
               </h3>
+              {variationError && (
+                <div role="alert" className="bg-rose-50 border border-rose-300 text-rose-700 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl flex items-center gap-2">
+                  <span>⚠</span>
+                  <span>{variationError}</span>
+                </div>
+              )}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {product.variants.map((v, i) => {
                   const qty = variantQuantities[v.size] || 0;
-                  const isSelected = qty > 0 || selectedVariant?.size === v.size;
+                  const vOutOfStock = isOutOfStock || isVariantOutOfStock(v);
+                  const vPrice = getEffectiveUnitPrice(v, currentOfferPrice);
+                  const vReg = Number(v.regularPrice > 0 ? v.regularPrice : (v.price || 0));
+                  const isSelected = !vOutOfStock && (qty > 0 || selectedVariant?.size === v.size);
                   return (
                     <div
                       key={i}
                       onClick={() => {
+                        if (vOutOfStock) return;
                         setSelectedVariant(v);
                         if (v.imageUrl) {
                           const resolved = resolveImgUrl(v.imageUrl);
                           if (resolved) setSelectedImage(resolved);
                         }
                       }}
-                      className={`flex flex-col items-center justify-between p-2 sm:p-3 rounded-xl border transition-all cursor-pointer text-center gap-2 ${isSelected
-                          ? 'border-brand-600 bg-brand-50 shadow-xs ring-1 ring-brand-600/30'
-                          : 'border-slate-200 bg-white hover:border-brand-300 hover:bg-slate-50'
+                      className={`relative flex flex-col items-center justify-between p-2 sm:p-3 rounded-xl border transition-all text-center gap-1.5 ${vOutOfStock
+                          ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
+                          : isSelected
+                            ? 'border-brand-600 bg-brand-50 shadow-xs ring-1 ring-brand-600/30 cursor-pointer'
+                            : 'border-slate-200 bg-white hover:border-brand-300 hover:bg-slate-50 cursor-pointer'
                         }`}
                     >
-                      <div className="w-full aspect-square bg-white rounded-lg overflow-hidden border border-slate-100 flex items-center justify-center p-1 mb-1">
+                      {vOutOfStock && (
+                        <span className="absolute top-1.5 right-1.5 z-10 bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
+                          {isBn ? 'স্টক শেষ' : 'Out of Stock'}
+                        </span>
+                      )}
+                      <div className="w-full aspect-square bg-white rounded-lg overflow-hidden border border-slate-100 flex items-center justify-center p-1 mb-0.5">
                         {v.imageUrl ? (
                           <img src={resolveImgUrl(v.imageUrl)} alt={v.size} className="w-full h-full object-contain" />
                         ) : (
                           <div className="text-slate-300 text-3xl">📦</div>
                         )}
                       </div>
-                      
-                      <div className="w-full flex-1 flex flex-col justify-center min-h-[2.5rem]">
-                        <span className="font-bold text-slate-800 text-xs sm:text-sm leading-tight line-clamp-2">
+
+                      <div className="w-full flex-1 flex flex-col justify-center min-h-[2.25rem] min-w-0">
+                        <span className="font-bold text-slate-800 text-xs sm:text-sm leading-tight line-clamp-2 break-words">
                           {v.size}
                         </span>
+                      </div>
+
+                      <div className="flex items-baseline justify-center gap-1.5 font-mono">
+                        <span className="text-xs sm:text-sm font-extrabold text-[#E11D48]">
+                          {formatPrice(vPrice)}
+                        </span>
+                        {vReg > vPrice && (
+                          <span className="text-[11px] text-slate-400 line-through">
+                            {formatPrice(vReg)}
+                          </span>
+                        )}
                       </div>
 
                       <div className="w-full flex justify-center mt-auto pt-1 pb-1">
                         <div className="flex items-center justify-between w-full max-w-[120px] px-1 py-0.5 border border-slate-200 bg-white rounded-lg shadow-sm" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
-                            disabled={isOutOfStock}
+                            disabled={vOutOfStock}
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (isOutOfStock) return;
+                              if (vOutOfStock) return;
                               setVariantQuantities(prev => ({
                                 ...prev,
                                 [v.size]: Math.max(0, (prev[v.size] || 0) - 1)
@@ -596,17 +653,18 @@ const ProductDetailView = () => {
                                 if (resolved) setSelectedImage(resolved);
                               }
                             }}
-                            className={`w-7 h-7 flex items-center justify-center rounded-md font-extrabold text-base transition-colors ${isOutOfStock ? 'text-slate-400 cursor-not-allowed' : 'text-[#E11D48] hover:bg-rose-50 hover:text-[#BE123C]'}`}
+                            className={`w-7 h-7 flex items-center justify-center rounded-md font-extrabold text-base transition-colors ${vOutOfStock ? 'text-slate-400 cursor-not-allowed' : 'text-[#E11D48] hover:bg-rose-50 hover:text-[#BE123C]'}`}
                           >
                             -
                           </button>
                           <span className="w-6 text-center font-extrabold text-slate-900 text-sm">{qty}</span>
                           <button
                             type="button"
-                            disabled={isOutOfStock}
+                            disabled={vOutOfStock}
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (isOutOfStock) return;
+                              if (vOutOfStock) return;
+                              setVariationError('');
                               setVariantQuantities(prev => ({
                                 ...prev,
                                 [v.size]: (prev[v.size] || 0) + 1
@@ -617,7 +675,7 @@ const ProductDetailView = () => {
                                 if (resolved) setSelectedImage(resolved);
                               }
                             }}
-                            className={`w-7 h-7 flex items-center justify-center rounded-md font-extrabold text-base transition-colors ${isOutOfStock ? 'text-slate-400 cursor-not-allowed' : 'text-[#E11D48] hover:bg-rose-50 hover:text-[#BE123C]'}`}
+                            className={`w-7 h-7 flex items-center justify-center rounded-md font-extrabold text-base transition-colors ${vOutOfStock ? 'text-slate-400 cursor-not-allowed' : 'text-[#E11D48] hover:bg-rose-50 hover:text-[#BE123C]'}`}
                           >
                             +
                           </button>
@@ -664,9 +722,32 @@ const ProductDetailView = () => {
             </div>
           )}
 
-          <div className="pt-1">
+          <div ref={purchaseActionsRef} className="pt-1 space-y-2.5">
+            {hasVariants && anySelected && (
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-900">
+                  <span>
+                    {isBn
+                      ? `নির্বাচিত আইটেম: ${formatNumber(totalSelectedQuantity)}টি`
+                      : `Selected: ${totalSelectedQuantity} item${totalSelectedQuantity > 1 ? 's' : ''}`}
+                  </span>
+                  <span className="text-[#E11D48] font-extrabold font-mono">
+                    {isBn ? `মোট: ${formatPrice(displayOfferPrice)}` : `Total: ${formatPrice(displayOfferPrice)}`}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-[11px] text-slate-700">
+                  {Object.entries(variantQuantities)
+                    .filter(([_, q]) => q > 0)
+                    .map(([size, q]) => (
+                      <span key={size} className="bg-white border border-slate-200 rounded-md px-2 py-0.5 font-semibold break-words">
+                        {size} × {formatNumber(q)}
+                      </span>
+                    ))}
+                </div>
+              </div>
+            )}
 
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-1">
               <button
                 type="button"
                 disabled={isOutOfStock}
@@ -714,14 +795,19 @@ const ProductDetailView = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
               </svg>
             </div>
-            <div className="space-y-0.5 leading-relaxed">
+            <div className="space-y-0.5 leading-relaxed min-w-0">
               <div className="text-sm sm:text-base font-bold text-slate-900">
                 {isBn ? 'ডেলিভারি চার্জ ও সময়' : 'Delivery Charge & Time'}
               </div>
-              <div>
+              <div className="text-xs sm:text-sm break-words">
                 {isBn
-                  ? 'ঢাকার ভেতরে ৭০ টাকা, ঢাকার বাইরে ১২০ টাকা। ২৪–৭২ ঘণ্টার মধ্যে হোম ডেলিভারি।'
-                  : 'Inside Dhaka ৳70, outside Dhaka ৳120. Home delivery within 24–72 hours.'}
+                  ? 'ঢাকা সিটি - ৳৭০ · ঢাকা সিটির বাইরে - ৳৯০ · ঢাকার বাইরে - ৳১২০'
+                  : 'Dhaka City - ৳70 · Dhaka Suburbs - ৳90 · Outside Dhaka - ৳120'}
+              </div>
+              <div className="text-xs sm:text-sm font-semibold text-emerald-700">
+                {isBn
+                  ? '৳১০০০+ অর্ডারে ফ্রি ডেলিভারি! ২৪–৭২ ঘণ্টার মধ্যে হোম ডেলিভারি।'
+                  : '৳1000+ Free Delivery! Home delivery within 24–72 hours.'}
               </div>
             </div>
           </div>
@@ -929,6 +1015,45 @@ const ProductDetailView = () => {
         </div>
       )}
 
+      {showStickyBar && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2.5 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] flex items-center gap-2">
+          <a
+            href={getSiteWhatsappUrl(isBn ? `হ্যালো, আমি ${localizedName} সম্পর্কে জানতে চাই` : `Hello, I want to ask about ${localizedName}`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="WhatsApp"
+            className="w-12 h-11 shrink-0 rounded-xl bg-[#25D366] hover:bg-[#1fb858] text-[#110d0f] flex items-center justify-center shadow-sm transition"
+          >
+            <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+            </svg>
+          </a>
+          <button
+            type="button"
+            disabled={isOutOfStock}
+            onClick={handleAddToCart}
+            style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
+            className={`flex-1 min-w-0 h-11 text-xs font-bold px-2 rounded-xl border transition flex items-center justify-center gap-1 whitespace-nowrap ${isOutOfStock
+                ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                : 'bg-[#E11D48] hover:bg-[#BE123C] text-white border-[#E11D48] shadow-sm cursor-pointer'
+              }`}
+          >
+            <span>{isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'কার্টে রাখুন' : 'Add to Cart')}</span>
+          </button>
+          <button
+            type="button"
+            disabled={isOutOfStock}
+            onClick={handleBuyNow}
+            style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
+            className={`flex-1 min-w-0 h-11 text-xs font-bold px-2 rounded-xl transition flex items-center justify-center gap-1 whitespace-nowrap ${isOutOfStock
+                ? 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300'
+                : 'bg-[#6B0F1A] hover:bg-[#4A0A12] text-white shadow-sm cursor-pointer'
+              }`}
+          >
+            <span>{isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'অর্ডার করুন' : 'Buy Now')}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };

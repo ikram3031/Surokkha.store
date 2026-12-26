@@ -185,6 +185,14 @@ export const createOrder = async (req, res, next) => {
 
     // Order items
     const items = Array.isArray(payload.items) ? payload.items : [];
+    const hasInvalidItem = items.some((item) => {
+      const qty = Number(item?.quantity ?? 1);
+      const price = Number(item?.unitPrice ?? item?.price ?? 0);
+      return !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price < 0;
+    });
+    if (hasInvalidItem) {
+      validationErrors.push('Order contains invalid item quantity or price');
+    }
 
     // Block bulk/troll orders: cap total quantity per order
     const MAX_QTY_PER_ORDER = 20;

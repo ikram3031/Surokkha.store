@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useStore } from '../store/useStore';
-import { SITE_CONFIG } from '../config/siteConfig';
+import { SITE_CONFIG, getSiteWhatsappUrl, getSiteTelUrl, getSitePhoneDisplay } from '../config/siteConfig';
 
 // Contact view providing customer support channels and confidential inquiry form
 const ContactView = () => {
@@ -42,20 +42,20 @@ const ContactView = () => {
     }, 800);
   };
 
+  // Opens WhatsApp directly with pre-filled inquiry details from the form
   const handleWhatsAppDirect = () => {
-    const text = encodeURIComponent(
+    const message =
       'হ্যালো সুরক্ষা সাপোর্ট,\n\nনাম: ' + (formData.name || 'কাস্টমার') +
       '\nমোবাইল: ' + (formData.phone || 'প্রযোজ্য নয়') +
       '\nবিষয়: ' + (formData.subject || 'সাধারণ জিজ্ঞাসা') +
-      '\nবার্তা: ' + (formData.message || 'সুরক্ষার প্রোডাক্ট সম্পর্কে আমার একটি প্রশ্ন আছে।')
-    );
-    window.open('https://wa.me/8801600905774?text=' + text, '_blank');
+      '\nবার্তা: ' + (formData.message || 'সুরক্ষার প্রোডাক্ট সম্পর্কে আমার একটি প্রশ্ন আছে।');
+    window.open(getSiteWhatsappUrl(message), '_blank');
   };
 
   return (
     <div className="bg-gradient-to-b from-[#faf5f6]/50 via-white to-[#faf5f6]/40 min-h-screen text-slate-800 pb-16">
       {/* Header Banner */}
-      <div className="max-md:hidden bg-gradient-to-r from-[#200b14] via-[#15050d] to-[#200b14] text-white py-12 sm:py-16 border-b border-rose-950/80 relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#200b14] via-[#15050d] to-[#200b14] text-white py-8 md:py-16 border-b border-rose-950/80 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-rose-600/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -87,7 +87,7 @@ const ContactView = () => {
             
             {/* WhatsApp Card */}
             <a
-              href="https://wa.me/8801600905774"
+              href={getSiteWhatsappUrl()}
               target="_blank"
               rel="noopener noreferrer"
               className="block p-5 rounded-2xl bg-white border border-emerald-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition group"
@@ -102,14 +102,14 @@ const ContactView = () => {
                   <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">সবচেয়ে দ্রুত উত্তর</span>
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">হোয়াটসঅ্যাপ সাপোর্ট</h3>
                   <p className="text-xs text-black mt-0.5">তাৎক্ষণিক চ্যাট সহায়তা ও অর্ডার সংক্রান্ত তথ্য</p>
-                  <p className="text-xs font-bold text-slate-800 mt-2 font-mono">01600-905774</p>
+                  <p className="text-xs font-bold text-slate-800 mt-2 font-mono">{getSitePhoneDisplay()}</p>
                 </div>
               </div>
             </a>
 
             {/* Phone Card */}
             <a
-              href="tel:+8801600905774"
+              href={getSiteTelUrl()}
               className="block p-5 rounded-2xl bg-white border border-rose-100 shadow-sm hover:shadow-md hover:border-rose-300 transition group"
             >
               <div className="flex items-start gap-4">
@@ -120,7 +120,7 @@ const ContactView = () => {
                   <span className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">হেল্পলাইন</span>
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">সরাসরি ফোন লাইন</h3>
                   <p className="text-xs text-black mt-0.5">প্রতিদিন সকাল ১০টা – রাত ১০টা পর্যন্ত খোলা</p>
-                  <p className="text-xs font-bold text-slate-800 mt-2 font-mono">01600-905774</p>
+                  <p className="text-xs font-bold text-slate-800 mt-2 font-mono">{getSitePhoneDisplay()}</p>
                 </div>
               </div>
             </a>

@@ -1,12 +1,13 @@
 import React from 'react';
 import { useStore } from '../store/useStore';
+import { getSiteWhatsappUrl } from '../config/siteConfig';
 
-export default function MobileBottomNav() {
+// Renders the fixed mobile bottom navigation bar
+const MobileBottomNav = () => {
   const currentView = useStore((state) => state.currentView);
   const navigateTo = useStore((state) => state.navigateTo);
 
-  // Checkout gets the whole screen: no stray tap on Home/Shop pulls the customer out of the form
-  if (currentView === 'checkout') return null;
+  if (currentView === 'checkout' || currentView === 'product') return null;
 
   return (
     <div className="lock-gap-pad md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#12060b] border-t border-rose-950 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] pb-safe">
@@ -73,7 +74,7 @@ export default function MobileBottomNav() {
 
         {/* 4. WhatsApp */}
         <a
-          href="https://wa.me/8801600905774"
+          href={getSiteWhatsappUrl()}
           target="_blank"
           rel="noopener noreferrer"
           className="flex flex-col items-center justify-center gap-0.5 w-full h-full text-white font-bold transition-colors cursor-pointer select-none active:scale-95"
@@ -89,4 +90,6 @@ export default function MobileBottomNav() {
       </div>
     </div>
   );
-}
+};
+
+export default MobileBottomNav;

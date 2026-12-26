@@ -1,3 +1,28 @@
+// Normalizes a phone number to local 01XXXXXXXXX Bangladeshi format
+export const formatLocalPhone = (phone) => {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '01600905774';
+  if (digits.startsWith('8801')) return digits.slice(2);
+  if (digits.startsWith('1') && digits.length === 10) return `0${digits}`;
+  return digits;
+};
+
+// Builds a normalized WhatsApp URL with country code 88 added once
+export const getWhatsappUrl = (phone, text) => {
+  const local = formatLocalPhone(phone);
+  const base = `https://wa.me/88${local}`;
+  if (typeof text === 'string' && text.length > 0) {
+    return `${base}?text=${encodeURIComponent(text)}`;
+  }
+  return base;
+};
+
+// Builds a normalized telephone link with +88 country code
+export const getTelUrl = (phone) => {
+  const local = formatLocalPhone(phone);
+  return `tel:+88${local}`;
+};
+
 // Resolves site configuration for Surokkha Shop with health and wellness defaults
 export const getSiteConfig = () => {
   const siteKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SITE_KEY) || 'ssh';
@@ -81,6 +106,15 @@ export const getSiteConfig = () => {
 
 export const SITE_CONFIG = getSiteConfig();
 
+// Returns the active site support phone number in local 01XXXXXXXXX display format
+export const getSitePhoneDisplay = () => formatLocalPhone(SITE_CONFIG.supportPhone || SITE_CONFIG.whatsappNumber);
+
+// Returns the active site WhatsApp URL with optional pre-filled message text
+export const getSiteWhatsappUrl = (text) => getWhatsappUrl(SITE_CONFIG.whatsappNumber || SITE_CONFIG.supportPhone, text);
+
+// Returns the active site telephone link URL
+export const getSiteTelUrl = () => getTelUrl(SITE_CONFIG.supportPhone || SITE_CONFIG.whatsappNumber);
+
 // Merges runtime storefront configuration from the backend into the active SITE_CONFIG object
 export const updateSiteConfig = (remote) => {
   if (!remote || typeof remote !== 'object') return SITE_CONFIG;
@@ -105,10 +139,10 @@ export const updateSiteConfig = (remote) => {
       SITE_CONFIG.supportEmail = remote.contact.email.trim();
     }
     if (typeof remote.contact.phone === 'string' && remote.contact.phone.trim()) {
-      SITE_CONFIG.supportPhone = remote.contact.phone.trim();
+      SITE_CONFIG.supportPhone = formatLocalPhone(remote.contact.phone.trim());
     }
     if (typeof remote.contact.whatsappNumber === 'string' && remote.contact.whatsappNumber.trim()) {
-      SITE_CONFIG.whatsappNumber = remote.contact.whatsappNumber.trim();
+      SITE_CONFIG.whatsappNumber = formatLocalPhone(remote.contact.whatsappNumber.trim());
     }
     if (typeof remote.contact.facebookUrl === 'string' && remote.contact.facebookUrl.trim()) {
       SITE_CONFIG.facebookUrl = remote.contact.facebookUrl.trim();

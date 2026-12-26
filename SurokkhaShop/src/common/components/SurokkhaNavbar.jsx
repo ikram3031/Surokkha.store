@@ -94,8 +94,7 @@ const SurokkhaNavbar = () => {
 
   return (
     <>
-      {/* Offer ticker above the header */}
-      <AnnouncementMarquee />
+      {currentView !== 'checkout' && <AnnouncementMarquee />}
       <header className="sticky top-0 z-40 bg-[var(--header-bg)] text-slate-100 border-b border-white/10">
         <div className="relative mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:gap-8 lg:px-8 lg:py-0">
           {/* Hamburger (mobile, left) */}

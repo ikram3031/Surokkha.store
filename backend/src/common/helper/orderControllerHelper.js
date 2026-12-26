@@ -72,9 +72,28 @@ const normalizeCustomPieces = (pieces) => {
   return clean.length > 0 ? { pieces: clean } : {};
 };
 
-// Normalize checkout items into the order schema shape expected by the database.
-// Supports both 'Product' and 'Item' collections, variant sizes, skus, and IDs seamlessly.
-export const normalizeOrderItems = async (items = []) => {
+// Resolves the effective catalog selling price for a product or variant document
+const resolveCatalogEffectivePrice = (entity, fallback = 0) => {
+  if (!entity || typeof entity !== 'object') return Number(fallback) || 0;
+  const base = Number(entity.regularPrice || entity.price || 0);
+  const offer = Number(entity.offerPrice);
+  if (Number.isFinite(offer) && offer > 0 && (!base || offer < base)) {
+    return offer;
+  }
+  const direct = Number(entity.price || entity.regularPrice || 0);
+  return Number.isFinite(direct) && direct > 0 ? direct : (Number(fallback) || 0);
+};
+
+// Finds a matching variant in a catalog product's variants array by size, id, or name
+const resolveCatalogVariant = (doc, sizeKey) => {
+  if (!doc || !Array.isArray(doc.variants) || doc.variants.length === 0 || !sizeKey) return null;
+  const key = String(sizeKey).trim();
+  return doc.variants.find((v) => v && (String(v.size || '').trim() === key || String(v._id || v.id || v.name || '').trim() === key)) || null;
+};
+
+// Normalizes checkout items into the order schema shape and optionally reconciles catalog unit prices
+export const normalizeOrderItems = async (items = [], options = {}) => {
+  const { siteKey = '', reconcileCatalogPrices = false } = options || {};
   const normalized = (items || []).map((item) => {
     const rawRef = item.productId || item.itemId || item.id || item._id || item.productDid || '';
     const itemType = item.itemType || (item.itemId ? 'item' : item.productId ? 'product' : 'product');
@@ -94,13 +113,17 @@ export const normalizeOrderItems = async (items = []) => {
     };
   });
 
-  // Custom lines with picked inventory pieces stay custom, even when their name matches a catalog product
-  const needsResolution = normalized.filter((item) => !item.pieces && (!item.productDid || item.productDid.length !== 16));
-  if (needsResolution.length > 0) {
-    const refs = needsResolution.map((i) => i.productId || i.itemId || i.productDid).filter(Boolean);
+  const needsLookup = normalized.filter((item) => {
+    if (item.pieces || item.itemType === 'custom') return false;
+    if (reconcileCatalogPrices) return true;
+    return !item.productDid || item.productDid.length !== 16;
+  });
+
+  if (needsLookup.length > 0) {
+    const refs = needsLookup.map((i) => i.productId || i.itemId || i.productDid).filter(Boolean);
     const objectIds = refs.filter((id) => Types.ObjectId.isValid(id)).map((id) => new Types.ObjectId(id));
     const slugs = refs;
-    const names = needsResolution.map((i) => i.name).filter(Boolean);
+    const names = needsLookup.map((i) => i.name).filter(Boolean);
 
     const lookupQuery = {
       $or: [
@@ -110,12 +133,26 @@ export const normalizeOrderItems = async (items = []) => {
         { name: { $in: names } },
       ],
     };
-    const [foundProds, foundPlexiProds, foundStoreProds, foundItems] = await Promise.all([
-      ProductModel.find(lookupQuery, '_id did slug name sku type').lean(),
-      PlexiProductModel.find(lookupQuery, '_id did slug name sku type').lean(),
-      StoreProductModel.find(lookupQuery, '_id did slug name sku type').lean(),
-      ItemModel.find(lookupQuery, '_id did slug name sku type').lean(),
+    const projection = '_id did slug name sku type price regularPrice offerPrice variants';
+    const cleanSite = normalizeText(siteKey).toLowerCase();
+    const productQueries =
+      cleanSite === 'store' || cleanSite === 'sst'
+        ? [StoreProductModel.find(lookupQuery, projection).lean()]
+        : cleanSite === 'plexivia' || cleanSite === 'plx'
+        ? [PlexiProductModel.find(lookupQuery, projection).lean()]
+        : cleanSite === 'shop' || cleanSite === 'ssh'
+        ? [ProductModel.find(lookupQuery, projection).lean()]
+        : [
+            ProductModel.find(lookupQuery, projection).lean(),
+            PlexiProductModel.find(lookupQuery, projection).lean(),
+            StoreProductModel.find(lookupQuery, projection).lean(),
+          ];
+
+    const [foundItems, ...prodResults] = await Promise.all([
+      ItemModel.find(lookupQuery, projection).lean(),
+      ...productQueries,
     ]);
+    const foundProds = prodResults.flat();
 
     const buildLookupMaps = (docs, defaultType) => {
       const byId = new Map();
@@ -123,7 +160,7 @@ export const normalizeOrderItems = async (items = []) => {
       const bySlug = new Map();
       const byName = new Map();
       for (const d of docs) {
-        const info = { did: d.did, id: d._id.toString(), sku: d.sku || '', type: defaultType };
+        const info = { did: d.did, id: d._id.toString(), sku: d.sku || '', type: defaultType, doc: d };
         byId.set(d._id.toString(), info);
         if (d.did) byDid.set(d.did, info);
         if (d.slug) bySlug.set(d.slug, info);
@@ -132,17 +169,19 @@ export const normalizeOrderItems = async (items = []) => {
       return { byId, byDid, bySlug, byName };
     };
 
-    const prodMaps = buildLookupMaps([...foundProds, ...foundPlexiProds, ...foundStoreProds], 'product');
+    const prodMaps = buildLookupMaps(foundProds, 'product');
     const itemMaps = buildLookupMaps(foundItems, 'item');
 
-    for (const item of needsResolution) {
+    for (const item of needsLookup) {
       const key = item.productId || item.itemId || item.productDid;
-      const resolved = 
+      const resolved =
         prodMaps.byId.get(key) || prodMaps.byDid.get(key) || prodMaps.bySlug.get(key) || prodMaps.byName.get(item.name) ||
         itemMaps.byId.get(key) || itemMaps.byDid.get(key) || itemMaps.bySlug.get(key) || itemMaps.byName.get(item.name);
 
       if (resolved) {
-        item.productDid = resolved.did;
+        if (!item.productDid || item.productDid.length !== 16) {
+          item.productDid = resolved.did;
+        }
         if (resolved.type === 'item') {
           item.itemId = resolved.id;
           item.itemType = 'item';
@@ -152,6 +191,16 @@ export const normalizeOrderItems = async (items = []) => {
         }
         if (!item.sku && resolved.sku) {
           item.sku = resolved.sku;
+        }
+        const isGroupOfferItem = String(item.size || '').startsWith('Group Offer:');
+        if (reconcileCatalogPrices && !isGroupOfferItem && resolved.doc) {
+          const matchedVariant = resolveCatalogVariant(resolved.doc, item.size);
+          const catalogPrice = matchedVariant
+            ? resolveCatalogEffectivePrice(matchedVariant, resolveCatalogEffectivePrice(resolved.doc))
+            : resolveCatalogEffectivePrice(resolved.doc);
+          if (catalogPrice > 0) {
+            item.unitPrice = catalogPrice;
+          }
         }
       }
     }
@@ -247,7 +296,23 @@ export const buildOrderDocument = async (payload, req = null) => {
     useCustomPrefix,
   } = await resolveOrderSiteContext(payload, req, isCustom, isInstore);
 
-  const calculatedTotal = Number(payload.total || payload.totalAmount || (Number(payload.subtotal || 0) + Number(payload.shippingFee || payload.shippingTotalAmount || 0) - Number(payload.discountTotalAmount || 0)));
+  const isCatalogOrder = !isCustom && !isInstore;
+  const normalizedItems = await normalizeOrderItems(payload.items, {
+    siteKey: resolvedSiteKey,
+    reconcileCatalogPrices: isCatalogOrder,
+  });
+  const itemsSubtotal = normalizedItems.reduce(
+    (sum, it) => sum + Number(it.unitPrice || 0) * Math.max(1, Number(it.quantity || 1)),
+    0
+  );
+  const resolvedSubtotal = isCatalogOrder && itemsSubtotal > 0
+    ? itemsSubtotal
+    : Number(payload.subtotal || payload.subTotal || 0);
+  const shippingFee = Number(payload.shippingFee || payload.shippingTotalAmount || payload.shipping || 0);
+  const discountTotal = Number(payload.discountTotalAmount || 0);
+  const calculatedTotal = isCatalogOrder && itemsSubtotal > 0
+    ? Math.max(0, resolvedSubtotal + shippingFee - discountTotal)
+    : Number(payload.total || payload.totalAmount || (Number(payload.subtotal || 0) + Number(payload.shippingFee || payload.shippingTotalAmount || 0) - discountTotal));
   const rawMethod = normalizeText(payload.paymentMethod).toLowerCase();
   const isCash = rawMethod === 'cash' || rawMethod === 'instore';
   const hasExplicitPaid = payload.paidAmount !== undefined && payload.paidAmount !== null && payload.paidAmount !== '';
@@ -291,10 +356,10 @@ export const buildOrderDocument = async (payload, req = null) => {
     reportToMeta: isCustom && payload.reportToMeta === true,
     metaSite: normalizedMetaSite,
     setNewOrderAsLead: payload.setNewOrderAsLead === true && (isCustom ? payload.reportToMeta === true : !isInstore),
-    items: await normalizeOrderItems(payload.items),
+    items: normalizedItems,
     totals: {
-      subtotal: Number(payload.subtotal || payload.subTotal || 0),
-      shippingFee: Number(payload.shippingFee || payload.shippingTotalAmount || payload.shipping || 0),
+      subtotal: resolvedSubtotal,
+      shippingFee,
       tax: Number(payload.tax || 0),
       total: calculatedTotal,
     },

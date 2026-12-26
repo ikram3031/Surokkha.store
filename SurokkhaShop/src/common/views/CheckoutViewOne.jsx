@@ -6,9 +6,9 @@ import LocationSelect, { useThanas } from '../components/LocationSelect';
 import { trackInitiateCheckout, trackCheckoutClickedPurchase } from '../utils/analytics';
 import { useCheckoutLead, noteCheckoutAction } from '../checkout-core';
 import { useTranslation } from '../i18n/useTranslation';
-import { SITE_CONFIG } from '../config/siteConfig';
+import { SITE_CONFIG, getSiteWhatsappUrl } from '../config/siteConfig';
 import { fetchCheckoutDetails, getCustomerToken } from '../utils/customerAuth';
-import OrderVerifyModal, { WHATSAPP_NUMBER, buildWhatsAppOrderMessage } from '../components/OrderVerifyModal';
+import OrderVerifyModal, { buildWhatsAppOrderMessage } from '../components/OrderVerifyModal';
 
 // Checkout ViewOne (legacy light theme) handling customer details, shipping address, coupon codes, and order placement
 const CheckoutViewOne = () => {
@@ -588,7 +588,7 @@ const CheckoutViewOne = () => {
             </h3>
             <p className="mb-5 text-sm text-black">{contactModal.message}</p>
             <a
-              href={`https://wa.me/8801600905774?text=${encodeURIComponent('Hello Surokkha, I want to place an order.')}`}
+              href={getSiteWhatsappUrl('Hello Surokkha, I want to place an order.')}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex w-full items-center justify-center rounded-xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-white hover:opacity-90"
@@ -1072,7 +1072,7 @@ const CheckoutViewOne = () => {
               <div className="pt-2 border-t border-zinc-200 space-y-3">
                 {isSpamUser ? (
                   <a
-                    href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
+                    href={getSiteWhatsappUrl(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full bg-[#25D366] hover:bg-[#1fb858] text-white font-bold text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg transition flex items-center justify-center gap-2.5 cursor-pointer"
@@ -1151,7 +1151,7 @@ const CheckoutViewOne = () => {
         </div>
         {isSpamUser ? (
           <a
-            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}`}
+            href={getSiteWhatsappUrl(buildWhatsAppOrderMessage({ shippingInfo, shippingAddress, sameAsBilling, cart, products, totals }))}
             target="_blank"
             rel="noopener noreferrer"
             className="flex-1 bg-[#25D366] hover:bg-[#1fb858] text-white font-bold text-sm py-3 px-4 rounded-xl shadow-md text-center"

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useStore } from '../store/useStore';
+import { getSiteWhatsappUrl, getSitePhoneDisplay } from '../config/siteConfig';
 
 // FAQ view providing answers to delivery, payment, quality, and return inquiries
 const FaqView = () => {
@@ -60,7 +61,7 @@ const FaqView = () => {
     {
       category: 'returns',
       question: 'Can I cancel or modify my order after placing it?',
-      answer: 'Yes, you can cancel or update your order before it is dispatched by sending a quick WhatsApp message to 01600-905774 with your order phone number.'
+      answer: `Yes, you can cancel or update your order before it is dispatched by sending a quick WhatsApp message to ${getSitePhoneDisplay()} with your order phone number.`
     }
   ];
 
@@ -160,7 +161,7 @@ const FaqView = () => {
           </p>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <a
-              href="https://wa.me/8801600905774"
+              href={getSiteWhatsappUrl()}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#25D366] text-slate-950 font-bold text-xs hover:bg-[#20ba59] transition shadow-sm"

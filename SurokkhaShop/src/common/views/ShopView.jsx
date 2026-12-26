@@ -6,6 +6,7 @@ import ProductCardSkeleton from '../components/ProductCardSkeleton';
 import PromoComboBanner from '../components/PromoComboBanner';
 import TestimonialCarousel from '../components/TestimonialCarousel';
 import { setBodyScrollLocked } from '../utils/scrollLock';
+import { getProductMinMaxEffectivePrice } from '../utils/pricing';
 
 const CATEGORY_BN_FALLBACK = {
   wellness: 'ওয়েলনেস',
@@ -87,13 +88,8 @@ const ShopView = () => {
     [storeCategories, activeProducts]
   );
 
-  // Selling price used by the price filter
-  const sellingPrice = (p) => {
-    if (!p) return 0;
-    const reg = Number(p.price != null ? p.price : (p.regularPrice || 0));
-    const offer = Number(p.offerPrice);
-    return offer > 0 && offer < reg ? offer : reg;
-  };
+  // Selling price used by the price filter and sorting
+  const sellingPrice = (p) => (p ? getProductMinMaxEffectivePrice(p).min : 0);
 
   // Slider bounds come from the catalog's cheapest and dearest products
   const priceBounds = useMemo(() => {
@@ -168,17 +164,7 @@ const ShopView = () => {
       // Category filter
       if (category !== 'all' && !matchesShopCategory(prod, category, storeCategories || [])) return false;
 
-      // Price filter helper to get effective selling price
-      const getSellingPrice = (p) => {
-        if (!p) return 0;
-        const reg = Number(p.price != null ? p.price : (p.regularPrice || 0));
-        if (p.offerPrice != null && !isNaN(Number(p.offerPrice)) && Number(p.offerPrice) > 0 && Number(p.offerPrice) < reg) {
-          return Number(p.offerPrice);
-        }
-        return reg;
-      };
-
-      const price = getSellingPrice(prod);
+      const price = sellingPrice(prod);
       if (minPrice !== undefined && price < minPrice) return false;
       if (maxPrice !== undefined && price > maxPrice) return false;
 
@@ -194,16 +180,8 @@ const ShopView = () => {
     list.sort((a, b) => {
       const pA = products[a];
       const pB = products[b];
-      const getSellingPrice = (p) => {
-        if (!p) return 0;
-        const reg = Number(p.price != null ? p.price : (p.regularPrice || 0));
-        if (p.offerPrice != null && !isNaN(Number(p.offerPrice)) && Number(p.offerPrice) > 0 && Number(p.offerPrice) < reg) {
-          return Number(p.offerPrice);
-        }
-        return reg;
-      };
-      const priceA = getSellingPrice(pA);
-      const priceB = getSellingPrice(pB);
+      const priceA = sellingPrice(pA);
+      const priceB = sellingPrice(pB);
       switch (sortBy) {
         case 'price-asc':
           return priceA - priceB;

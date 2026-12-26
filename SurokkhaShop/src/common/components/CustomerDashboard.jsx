@@ -4,6 +4,7 @@ import { DISTRICTS } from '../data/districts';
 import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 import { fetchMyAddresses, fetchMyOrders, saveMyAddresses } from '../utils/customerAuth';
+import { getSiteWhatsappUrl, getSiteTelUrl } from '../config/siteConfig';
 
 const DISTRICT_NAMES = DISTRICTS.map((d) => d.name);
 
@@ -642,7 +643,7 @@ export const CustomerDashboard = ({ customer, onSignOut }) => {
                 {L('Our team is available 10 AM – 10 PM, every day.', 'আমাদের টিম প্রতিদিন সকাল ১০টা – রাত ১০টা পর্যন্ত আছে।')}
               </p>
               <a
-                href="https://wa.me/8801700000000"
+                href={getSiteWhatsappUrl()}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#E9D9BC] hover:text-white"
@@ -835,7 +836,7 @@ export const CustomerDashboard = ({ customer, onSignOut }) => {
                             <div className="flex gap-2">
                               {o.status === 'pending' && (
                                 <a
-                                  href={`https://wa.me/8801700000000?text=${encodeURIComponent(`I want to cancel order #${o.id}`)}`}
+                                  href={getSiteWhatsappUrl(`I want to cancel order #${o.id}`)}
                                   target="_blank"
                                   rel="noreferrer"
                                   className="px-4 py-2 rounded-xl border border-red-200 text-red-700 text-sm font-semibold hover:bg-red-50 cursor-pointer"
@@ -1038,7 +1039,7 @@ export const CustomerDashboard = ({ customer, onSignOut }) => {
                               </p>
                             </div>
                             <a
-                              href="tel:+8801700000000"
+                              href={getSiteTelUrl()}
                               className="w-10 h-10 rounded-full bg-[#6B1028] text-[#FAF6F0] grid place-items-center hover:bg-[#4E0B1D]"
                               aria-label={L('Call support', 'সাপোর্টে কল করুন')}
                             >

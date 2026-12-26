@@ -154,9 +154,57 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 14px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
+}
+
+.checkout-v2-summary-head-collapsed {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.checkout-v2-summary-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.checkout-v2-mini-thumbs {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.checkout-v2-mini-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  flex: none;
+}
+
+.checkout-v2-mini-thumb + .checkout-v2-mini-thumb {
+  margin-left: -6px;
+}
+
+.checkout-v2-summary-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
 }
 
 .checkout-v2-summary-title {
@@ -164,6 +212,34 @@
   font-weight: 700;
   color: var(--text-secondary);
   letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+
+.checkout-v2-summary-inline-total {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.checkout-v2-summary-inline-total b {
+  color: var(--price);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.checkout-v2-summary-free-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--success);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-pill);
+  padding: 1px 7px;
+  white-space: nowrap;
 }
 
 .checkout-v2-edit-btn {
@@ -260,17 +336,17 @@
 
 .checkout-v2-zones {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   margin-top: 10px;
   gap: 10px;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .checkout-v2-zones > div + div {
   border-left: 1px solid var(--border);
-  padding-left: 12px;
+  padding-left: 10px;
 }
 
 .checkout-v2-zones b {
@@ -630,36 +706,61 @@
 
 @media (max-width: 767px) {
   .checkout-v2-main {
-    padding: 10px 0 88px;
+    padding: 8px 0 84px;
   }
 
   .checkout-v2-back-row {
     margin-bottom: 4px;
   }
 
+  .checkout-v2-back-btn {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
   .checkout-v2-title {
-    font-size: 26px;
-    margin: 2px 0 8px;
+    font-size: 22px;
+    line-height: 1.2;
+    margin: 2px 0 6px;
   }
 
   .checkout-v2-trust {
-    margin-bottom: 12px;
-    font-size: 12px;
-  }
-
-  .checkout-v2-trust span {
-    padding: 0 12px;
+    padding: 6px 10px;
+    margin-bottom: 10px;
+    font-size: 11.5px;
+    line-height: 1.3;
     gap: 6px;
   }
 
+  .checkout-v2-trust svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .checkout-v2-trust span {
+    padding: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .checkout-v2-card {
-    padding: 14px 16px;
-    margin-bottom: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+
+  .checkout-v2-card-summary-collapsed {
+    padding: 10px 12px;
   }
 
   .checkout-v2-summary-head {
     margin-bottom: 10px;
     padding-bottom: 8px;
+  }
+
+  .checkout-v2-summary-head-collapsed {
+    margin-bottom: 0;
+    padding-bottom: 0;
   }
 
   .checkout-v2-items {
@@ -678,12 +779,36 @@
   }
 
   .checkout-v2-zones {
-    margin-top: 4px;
+    grid-template-columns: 1fr;
+    margin-top: 6px;
+    gap: 6px;
     font-size: 12px;
   }
 
+  .checkout-v2-zones > div + div {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding-left: 0;
+    padding-top: 6px;
+  }
+
   .checkout-v2-card h2 {
-    font-size: 19px;
-    margin-bottom: 12px;
+    font-size: 18px;
+    margin-bottom: 10px;
+  }
+
+  .checkout-v2-field {
+    margin-bottom: 10px;
+  }
+
+  .checkout-v2-label {
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+
+  .checkout-v2-input,
+  .checkout-v2-textarea {
+    padding: 10px 12px;
+    font-size: 15px;
   }
 }

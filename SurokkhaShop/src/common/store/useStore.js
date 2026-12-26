@@ -9,6 +9,12 @@ import {
 } from '../utils/analytics';
 import { sendOrder, trackOrderPlaced, noteCartAction } from '../checkout-core';
 import { fetchCurrentCustomer, getCustomerToken, SESSION_EVENT } from '../utils/customerAuth';
+import {
+  hasProductVariants,
+  getEffectiveUnitPrice,
+  resolveVariant,
+  isVariantOutOfStock,
+} from '../utils/pricing';
 
 const API_BASE_URL = SITE_CONFIG.apiBaseUrl;
 
@@ -232,6 +238,28 @@ export const getFeaturedCombo = (products) => {
 const missingSingleSlugs = new Set();
 
 const CART_STORAGE_KEY = '_sk_shop_cart';
+
+// Sanitizes cart items against loaded products, dropping invalid or out-of-stock variations
+const sanitizeCartWithProducts = (cart, products, partialLoad = false) => {
+  const nextCart = {};
+  for (const [cartKey, qty] of Object.entries(cart || {})) {
+    if (!(Number(qty) > 0)) continue;
+    const [baseSlug, variantKey] = cartKey.split(':::');
+    const prod = products[baseSlug];
+    if (!prod) {
+      if (partialLoad) nextCart[cartKey] = qty;
+      continue;
+    }
+    const prodOut = Boolean(prod.isOutOfStock || prod.stockStatus === 'outofstock' || prod.stockStatus === 'out_of_stock' || prod.stockAmount === 0);
+    if (prodOut) continue;
+    if (hasProductVariants(prod)) {
+      const resolved = resolveVariant(prod, variantKey);
+      if (!resolved || isVariantOutOfStock(resolved)) continue;
+    }
+    nextCart[cartKey] = qty;
+  }
+  return nextCart;
+};
 
 // Loads persisted cart map from localStorage safely
 const loadSavedCart = () => {
@@ -841,7 +869,7 @@ export const useStore = create((set, get) => ({
             featuredImage: p.featuredImage || p.featured_image || null,
             images: Array.isArray(p.images) ? p.images : [],
             gallery: Array.isArray(p.gallery) ? p.gallery : [],
-            packSize: p.packSize || (key.includes('30pcs') ? '30 Pieces (3 Boxes)' : (key.includes('20pcs') ? '20 Pieces (2 Boxes)' : '10 Pieces / Box')),
+            packSize: p.packSize || (key.includes('30pcs') ? '30 Pieces (3 Boxes)' : (key.includes('20pcs') ? '20 Pieces (2 Boxes)' : (key.includes('10pcs') ? '10 Pieces / Box' : ''))),
             packSize_bn: itemBn.packSize || p.packSize || p.packSize_bn || "",
             packageContents: p.packageContents || '',
             packageContents_bn: itemBn.packageContents || p.packageContents || '',
@@ -908,13 +936,14 @@ export const useStore = create((set, get) => ({
 
         set((state) => {
           const newProducts = singleSlug ? { ...state.products, ...normalized } : { ...normalized };
-          // Out-of-stock products stay in `products` (direct links/cart) but are hidden from every listing
           const isOut = (p) => !p || p.isOutOfStock || p.stockStatus === 'outofstock' || p.stockStatus === 'out_of_stock' || p.stockAmount === 0;
           const allKeys = singleSlug ? Array.from(new Set([...state.productKeys, ...keys])) : keys;
           const newKeys = sortKeysByPopularity(allKeys.filter((k) => !isOut(newProducts[k])), newProducts, state.popularity);
+          const sanitizedCart = sanitizeCartWithProducts(state.cart, newProducts, Boolean(singleSlug));
           return {
             products: newProducts,
             productKeys: newKeys,
+            cart: sanitizedCart,
             isLoadingProducts: false,
             selectedProductSlug: finalSelectedSlug
           };
@@ -1033,24 +1062,41 @@ export const useStore = create((set, get) => ({
     }, 2500);
   },
 
-  // Cart actions
+  // Adds a product or validated variant to the cart with stock and variation guards
   addToCart: (slug, quantity = 1, showToastNotification = true, variant = null) => {
     const { products } = get();
     const prod = products[slug];
     if (!prod) return;
+    const isBn = get().language === 'bn';
 
     const isOutOfStock = Boolean(prod.isOutOfStock || prod.stockStatus === 'outofstock' || prod.stockStatus === 'out_of_stock' || prod.stockAmount === 0);
     if (isOutOfStock) {
-      const isBn = get().language === 'bn';
       get().showToast(isBn ? `দুঃখিত, "${prod.name_bn || prod.name}" বর্তমানে আউট অব স্টক রয়েছে!` : `Sorry, "${prod.name}" is currently out of stock!`);
       return;
     }
 
-    const cartKey = variant ? `${slug}:::${variant.size}` : slug;
+    let resolvedVariant = null;
+    if (hasProductVariants(prod)) {
+      const variantKey = variant && typeof variant === 'object'
+        ? (variant.size || variant._id || variant.id || variant.name)
+        : variant;
+      resolvedVariant = resolveVariant(prod, variantKey);
+      if (!resolvedVariant) {
+        get().showToast(isBn ? 'অনুগ্রহ করে একটি ভ্যারিয়েন্ট বাছাই করুন' : 'Please select a variation');
+        return;
+      }
+      if (isVariantOutOfStock(resolvedVariant)) {
+        get().showToast(isBn ? `দুঃখিত, "${prod.name_bn || prod.name}"-এর এই ভ্যারিয়েন্টটি আউট অব স্টক!` : `Sorry, this variation of "${prod.name}" is out of stock!`);
+        return;
+      }
+    } else if (variant && typeof variant === 'object') {
+      resolvedVariant = variant;
+    }
+
+    const cartKey = resolvedVariant ? `${slug}:::${resolvedVariant.size || resolvedVariant._id || resolvedVariant.id || resolvedVariant.name}` : slug;
 
     if (isSingleQtyItem(prod)) {
       if (get().cart[cartKey] > 0) {
-        const isBn = get().language === 'bn';
         get().showToast(isBn ? `"${prod.name_bn || prod.name}" ইতিমধ্যে কার্টে আছে` : `"${prod.name}" is already in cart`);
         return;
       }
@@ -1066,33 +1112,52 @@ export const useStore = create((set, get) => ({
     noteCartAction();
     trackAddToCart(prod, quantity);
     if (showToastNotification) {
-      const isBn = get().language === 'bn';
       get().showToast(isBn ? `${prod.name_bn || prod.name} কার্টে যোগ করা হয়েছে` : `Added ${prod.name} to cart`);
     }
   },
 
+  // Adds multiple validated variants of a product to the cart
   addMultipleToCart: (slug, variantsData, showToastNotification = true) => {
     const { products } = get();
     const prod = products[slug];
     if (!prod) return;
+    const isBn = get().language === 'bn';
 
     const isOutOfStock = Boolean(prod.isOutOfStock || prod.stockStatus === 'outofstock' || prod.stockStatus === 'out_of_stock' || prod.stockAmount === 0);
     if (isOutOfStock) {
-      const isBn = get().language === 'bn';
       get().showToast(isBn ? `দুঃখিত, "${prod.name_bn || prod.name}" বর্তমানে আউট অব স্টক রয়েছে!` : `Sorry, "${prod.name}" is currently out of stock!`);
       return;
     }
 
     let totalQuantity = 0;
     const cartUpdates = {};
-    
-    variantsData.forEach(({ variant, quantity }) => {
-      const cartKey = variant ? `${slug}:::${variant.size}` : slug;
-      cartUpdates[cartKey] = quantity;
-      totalQuantity += quantity;
+    const requiresVariant = hasProductVariants(prod);
+
+    (variantsData || []).forEach(({ variant, quantity }) => {
+      const qty = Number(quantity || 0);
+      if (qty <= 0) return;
+      if (requiresVariant) {
+        const variantKey = variant && typeof variant === 'object'
+          ? (variant.size || variant._id || variant.id || variant.name)
+          : variant;
+        const resolved = resolveVariant(prod, variantKey);
+        if (!resolved || isVariantOutOfStock(resolved)) return;
+        const cartKey = `${slug}:::${resolved.size || resolved._id || resolved.id || resolved.name}`;
+        cartUpdates[cartKey] = (cartUpdates[cartKey] || 0) + qty;
+        totalQuantity += qty;
+      } else {
+        const cartKey = variant ? `${slug}:::${variant.size}` : slug;
+        cartUpdates[cartKey] = (cartUpdates[cartKey] || 0) + qty;
+        totalQuantity += qty;
+      }
     });
 
-    if (totalQuantity === 0) return;
+    if (totalQuantity === 0) {
+      if (requiresVariant) {
+        get().showToast(isBn ? 'অনুগ্রহ করে স্টকে থাকা একটি ভ্যারিয়েন্ট বাছাই করুন' : 'Please select an in-stock variation');
+      }
+      return;
+    }
 
     set((state) => {
       const newCart = { ...state.cart };
@@ -1104,9 +1169,8 @@ export const useStore = create((set, get) => ({
 
     noteCartAction();
     trackAddToCart(prod, totalQuantity);
-    
+
     if (showToastNotification) {
-      const isBn = get().language === 'bn';
       get().showToast(isBn ? `${prod.name_bn || prod.name} কার্টে যোগ করা হয়েছে` : `Added ${prod.name} to cart`);
     }
   },
@@ -1148,12 +1212,17 @@ export const useStore = create((set, get) => ({
     get().openCartDrawer();
   },
 
+  // Direct checkout action that redirects variant products to their detail page first
   buyNowDirect: (slug) => {
     const { products } = get();
     const prod = products[slug];
     if (prod && (prod.isOutOfStock || prod.stockStatus === 'outofstock' || prod.stockStatus === 'out_of_stock' || prod.stockAmount === 0)) {
       const isBn = get().language === 'bn';
       get().showToast(isBn ? `দুঃখিত, এই পণ্যটি বর্তমানে আউট অব স্টক!` : `Sorry, this product is currently out of stock!`);
+      return;
+    }
+    if (prod && hasProductVariants(prod)) {
+      get().navigateTo('product', prod.slug || slug);
       return;
     }
     get().addToCart(slug, 1, false);
@@ -1270,15 +1339,10 @@ export const useStore = create((set, get) => ({
       
       let itemPrice = 0;
       if (prod) {
-        if (variantSize && prod.variants) {
-          const variant = prod.variants.find(v => v.size === variantSize);
-          if (variant) {
-            itemPrice = Number(variant.offerPrice > 0 ? variant.offerPrice : (variant.price || variant.regularPrice || 0));
-          }
-        }
-        if (!itemPrice) {
-          itemPrice = Number(prod.offerPrice > 0 ? prod.offerPrice : (prod.price || prod.regularPrice || 0));
-        }
+        const variant = variantSize ? resolveVariant(prod, variantSize) : null;
+        itemPrice = variant
+          ? getEffectiveUnitPrice(variant, getEffectiveUnitPrice(prod))
+          : getEffectiveUnitPrice(prod);
       } else {
         itemPrice = cartKey.includes('combo') ? 900 : 0;
       }
@@ -1298,10 +1362,15 @@ export const useStore = create((set, get) => ({
     // Group Offers: each group is discounted on its own pieces total
     const groupMap = new Map();
     Object.entries(cart).forEach(([k, q]) => {
-      const prod = products[k.split(':::')[0]];
+      const [slugKey, variantSize] = k.split(':::');
+      const prod = products[slugKey];
       if (!(q > 0) || !prod?.groupOffer) return;
+      const variant = variantSize ? resolveVariant(prod, variantSize) : null;
+      const unitPrice = variant
+        ? getEffectiveUnitPrice(variant, getEffectiveUnitPrice(prod))
+        : getEffectiveUnitPrice(prod);
       const g = groupMap.get(prod.groupOffer.id) || { rule: prod.groupOffer, subtotal: 0 };
-      g.subtotal += Number(prod.price || 0) * q;
+      g.subtotal += unitPrice * q;
       groupMap.set(prod.groupOffer.id, g);
     });
     const groups = [...groupMap.values()].map((g) => ({ ...g, ...groupOfferDiscount(g.rule, g.subtotal) }));
@@ -1324,17 +1393,15 @@ export const useStore = create((set, get) => ({
       let discountableSubtotal = 0;
       Object.entries(cart).forEach(([k, q]) => {
         if (!(q > 0)) return;
-        const slugKey = k.split(':::')[0];
+        const [slugKey, variantId] = k.split(':::');
         const prod = products[slugKey];
         if (!prod) return;
         const keys = [prod._id, prod.id, prod.did, slugKey].filter(Boolean).map(String);
         if (keys.some((id) => excluded.has(id))) return;
-        const variantId = k.includes(':::') ? k.split(':::')[1] : null;
-        let price = Number(prod.offerPrice || prod.price || 0);
-        if (variantId && Array.isArray(prod.variants)) {
-          const v = prod.variants.find((vr) => String(vr._id || vr.id || vr.name) === variantId);
-          if (v) price = Number(v.offerPrice || v.price || price);
-        }
+        const variant = variantId ? resolveVariant(prod, variantId) : null;
+        const price = variant
+          ? getEffectiveUnitPrice(variant, getEffectiveUnitPrice(prod))
+          : getEffectiveUnitPrice(prod);
         eligibleSubtotal += price * q;
         if (!prod.directOffer && !prod.groupOffer) discountableSubtotal += price * q;
       });
@@ -1432,6 +1499,24 @@ export const useStore = create((set, get) => ({
       const products = get().products;
       const nowIso = new Date().toISOString();
 
+      const isBn = get().language === 'bn';
+      if (!customPayload) {
+        for (const [cartKey, qty] of Object.entries(cart)) {
+          if (!(qty > 0)) continue;
+          const [slug, variantSize] = cartKey.split(':::');
+          const prod = products[slug];
+          if (prod && hasProductVariants(prod)) {
+            const variant = resolveVariant(prod, variantSize);
+            if (!variant) {
+              throw new Error(isBn ? 'অনুগ্রহ করে পণ্যের সঠিক ভ্যারিয়েন্ট নির্বাচন করুন।' : 'Please select a valid variation for all variant products.');
+            }
+            if (isVariantOutOfStock(variant)) {
+              throw new Error(isBn ? `"${prod.name_bn || prod.name}"-এর নির্বাচিত ভ্যারিয়েন্টটি আউট অব স্টক।` : `Selected variation for "${prod.name}" is out of stock.`);
+            }
+          }
+        }
+      }
+
       const orderPayload = customPayload || {
         ...(options?.isLead ? { isLead: true, setNewOrderAsLead: true } : {}),
         billingInfo: {
@@ -1470,9 +1555,12 @@ export const useStore = create((set, get) => ({
           .map(([cartKey, qty]) => {
             const [slug, variantSize] = cartKey.split(':::');
             const prod = products[slug];
-            const variant = variantSize && prod?.variants ? prod.variants.find(v => v.size === variantSize) : null;
+            const variant = variantSize ? resolveVariant(prod, variantSize) : null;
             const rawId = prod?.mongoId || prod?._id || prod?.id || undefined;
             const itemType = prod?.itemType || (prod?.type === 'item' ? 'item' : 'product');
+            const unitPrice = variant
+              ? getEffectiveUnitPrice(variant, getEffectiveUnitPrice(prod))
+              : getEffectiveUnitPrice(prod, cartKey.includes('combo') ? 900 : 0);
             return {
               productId: itemType !== 'item' ? rawId : undefined,
               itemId: itemType === 'item' ? rawId : undefined,
@@ -1482,7 +1570,7 @@ export const useStore = create((set, get) => ({
               sku: variant?.sku || prod?.sku || '',
               image: variant?.imageUrl || prod?.imageUrl || prod?.image || '',
               quantity: qty,
-              unitPrice: variant?.price || prod?.price || (cartKey.includes('combo') ? 900 : 0),
+              unitPrice,
               size: prod?.groupOffer ? `Group Offer: ${prod.groupOffer.name}` : (variant?.size || variantSize || prod?.size || 'Standard Pack')
             };
           })

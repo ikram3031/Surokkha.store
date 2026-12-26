@@ -1,10 +1,11 @@
 import React from 'react';
 import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
-import { SITE_CONFIG } from '../config/siteConfig';
+import { SITE_CONFIG, getSiteWhatsappUrl } from '../config/siteConfig';
 import logoV2 from '../asset/surokkha_logo_dark.png';
 
-export default function Footer() {
+// Renders the desktop site footer with navigation links and social channels
+const Footer = () => {
   const navigateTo = useStore((state) => state.navigateTo);
   const { t, isBn } = useTranslation();
   
@@ -12,7 +13,7 @@ export default function Footer() {
 
   const facebookUrl = SITE_CONFIG?.facebookUrl || 'https://www.facebook.com/plexivia.online.bd';
   const instagramUrl = SITE_CONFIG?.instagramUrl || 'https://instagram.com/surokkha.shop';
-  const whatsappUrl = `https://wa.me/88${SITE_CONFIG?.whatsappNumber || '01600905774'}`;
+  const whatsappUrl = getSiteWhatsappUrl();
 
   return (
     <footer className="hidden md:block bg-gradient-to-b from-[#0b0a0e] via-[#18050e] to-[#0b0a0e] text-white pt-12 pb-12 border-t border-rose-950/80 mt-16 text-sm text-left">
@@ -187,4 +188,6 @@ export default function Footer() {
       </div>
     </footer>
   );
-}
+};
+
+export default Footer;

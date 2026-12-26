@@ -2,14 +2,15 @@ import React from 'react';
 import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
 import ProductArtwork from './ProductArtwork';
+import { hasProductVariants, getEffectiveUnitPrice, getProductMinMaxEffectivePrice } from '../utils/pricing';
 
-export default function ProductCard({ productKey, className = '' }) {
+// Renders a responsive product card with variant-safe cart and buy-now actions
+const ProductCard = ({ productKey, className = '' }) => {
   const products = useStore((state) => state.products);
   const cart = useStore((state) => state.cart);
   const addToCart = useStore((state) => state.addToCart);
   const openCartDrawer = useStore((state) => state.openCartDrawer);
   const buyNowDirect = useStore((state) => state.buyNowDirect);
-  const setProductQty = useStore((state) => state.setProductQty);
   const openProduct = useStore((state) => state.openProduct);
   const { isBn, formatNumber } = useTranslation();
 
@@ -18,29 +19,19 @@ export default function ProductCard({ productKey, className = '' }) {
 
   const isOutOfStock = Boolean(prod.isOutOfStock || prod.stockStatus === 'outofstock' || prod.stockStatus === 'out_of_stock' || prod.stockAmount === 0);
 
-  const stockAmount = Number(prod.stockAmount != null ? prod.stockAmount : (prod.stock != null ? prod.stock : 50));
-  const isLowStock = !isOutOfStock && stockAmount > 0 && stockAmount <= 10;
+  const currentCartQty = Object.entries(cart || {}).reduce((sum, [k, q]) => {
+    if (k === productKey || k.startsWith(`${productKey}:::`)) return sum + (Number(q) || 0);
+    return sum;
+  }, 0);
 
-  const currentCartQty = cart[productKey] || 0;
-  // `price` is already the selling (offer) price, so compare against regularPrice
+  const hasVariants = hasProductVariants(prod);
   const currentRegularPrice = Number(prod.regularPrice || prod.price || 0);
-  const hasOfferPrice = prod.offerPrice != null && !isNaN(Number(prod.offerPrice)) && Number(prod.offerPrice) > 0 && Number(prod.offerPrice) < currentRegularPrice;
-  const currentOfferPrice = hasOfferPrice ? Number(prod.offerPrice) : currentRegularPrice;
-
-  const hasDiscount = hasOfferPrice;
+  const currentOfferPrice = getEffectiveUnitPrice(prod);
+  const hasDiscount = !hasVariants && currentRegularPrice > 0 && currentOfferPrice > 0 && currentOfferPrice < currentRegularPrice;
   const savingsAmount = hasDiscount ? currentRegularPrice - currentOfferPrice : 0;
   const discountPercent = hasDiscount && currentRegularPrice > 0 ? Math.round((savingsAmount / currentRegularPrice) * 100) : 0;
 
-  const hasVariants = prod.type === 'variant' && Array.isArray(prod.variants) && prod.variants.length > 0;
-  let minPrice = currentOfferPrice;
-  let maxPrice = currentOfferPrice;
-  if (hasVariants && prod.variants) {
-    const prices = prod.variants.map(v => Number(v.price || v.regularPrice || 0)).filter(p => p > 0);
-    if (prices.length > 0) {
-      minPrice = Math.min(...prices);
-      maxPrice = Math.max(...prices);
-    }
-  }
+  const { min: minPrice, max: maxPrice } = getProductMinMaxEffectivePrice(prod);
 
   const formatPrice = (val) => {
     const num = Number(val) || 0;
@@ -52,28 +43,35 @@ export default function ProductCard({ productKey, className = '' }) {
   };
 
   const localizedName = isBn ? (prod.name_bn || prod.name) : (prod.name || prod.title);
+  const rawPackLabel = isBn ? (prod.packSize_bn || prod.packSize) : (prod.packSize || prod.packSize_bn);
+  const packLabel = (() => {
+    const cleanPack = String(rawPackLabel || '').trim();
+    if (!cleanPack || /à¦|à§|â€/.test(cleanPack)) return '';
+    const namePieceMatch = String(localizedName || '').match(/(\d+)\s*(?:pieces?|pcs|পিস|টি)\b/i);
+    const packPieceMatch = cleanPack.match(/(\d+)\s*(?:pieces?|pcs|পিস|টি)\b/i);
+    if (namePieceMatch && packPieceMatch && Number(namePieceMatch[1]) !== Number(packPieceMatch[1])) return '';
+    return cleanPack;
+  })();
 
-  // Combo badge only for Products in the "Combo" category
   const isProduct = prod.itemType !== 'item' && prod.type !== 'item';
   const isCombo = isProduct && String(prod.categorySlug || '').toLowerCase() === 'combo';
 
   return (
-    <div 
-      className={`group bg-white rounded-2xl border transition-all duration-300 flex flex-col justify-between overflow-hidden relative shadow-2xs hover:shadow-lg hover:-translate-y-0.5 ${
+    <div
+      className={`group bg-white rounded-2xl border transition-all duration-300 flex flex-col justify-between overflow-hidden relative shadow-2xs hover:shadow-lg hover:-translate-y-0.5 min-w-0 ${
         isOutOfStock
           ? 'border-slate-200 opacity-90'
           : isCombo
-          ? 'border-amber-300/80 hover:border-amber-400 ring-1 ring-amber-100/60' 
+          ? 'border-amber-300/80 hover:border-amber-400 ring-1 ring-amber-100/60'
           : 'border-slate-200/90 hover:border-brand-500/60'
       } ${currentCartQty > 0 ? 'ring-2 ring-brand-600/30 border-brand-600' : ''} ${className}`}
     >
-      {/* Visual Product Showcase - 1:1 Aspect Ratio Full Width */}
-      <div 
-        onClick={() => openProduct(productKey)} 
+      <div
+        onClick={() => openProduct(productKey)}
         className="cursor-pointer relative overflow-hidden bg-white w-full aspect-square flex items-center justify-center"
       >
-        <ProductArtwork 
-          productKey={productKey} 
+        <ProductArtwork
+          productKey={productKey}
           customImageUrl={prod?.featuredImage || prod?.featured_image || prod?.imageUrl || prod?.image_url || prod?.product_image || (Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : null) || (Array.isArray(prod?.gallery) && prod.gallery.length > 0 ? prod.gallery[0] : null)}
           sizeClass="w-full h-full aspect-square"
           imgClassName="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
@@ -83,11 +81,11 @@ export default function ProductCard({ productKey, className = '' }) {
 
         {hasDiscount && discountPercent > 0 && (
           <div
-            className="absolute top-2.5 left-2.5 z-20 pointer-events-none select-none"
+            className="absolute top-2 left-2 z-20 pointer-events-none select-none"
             title={`${discountPercent}% Discount`}
           >
             <span
-              className="inline-flex items-center justify-center bg-emerald-600 text-white text-sm sm:text-base font-black px-3 py-1 rounded-xl shadow-lg border border-emerald-400/60 leading-none"
+              className="inline-flex items-center justify-center bg-emerald-600 text-white text-xs sm:text-sm font-black px-2.5 py-1 rounded-xl shadow-md border border-emerald-400/60 leading-none"
               style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif", fontVariantNumeric: 'lining-nums tabular-nums' }}
             >
               -{formatNumber(discountPercent)}%
@@ -104,7 +102,6 @@ export default function ProductCard({ productKey, className = '' }) {
           </div>
         )}
 
-        {/* Free delivery only while a dashboard Direct Offer gives it to this product */}
         {prod?.freeDelivery && (
           <div className="absolute bottom-2 left-2 z-20 pointer-events-none select-none">
             <span className="inline-flex items-center gap-1 bg-emerald-600 text-white text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full shadow-md">
@@ -114,7 +111,6 @@ export default function ProductCard({ productKey, className = '' }) {
           </div>
         )}
 
-        {/* Out of Stock Visual Overlay */}
         {isOutOfStock ? (
           <div className="absolute inset-0 bg-slate-900/35 flex items-center justify-center pointer-events-none z-10">
             <span className="bg-rose-600 text-white text-[11px] sm:text-xs font-black px-3 py-1 rounded-full shadow-md uppercase tracking-wider">
@@ -122,7 +118,6 @@ export default function ProductCard({ productKey, className = '' }) {
             </span>
           </div>
         ) : (
-          /* Quick View Floating Hint */
           <div className="absolute inset-0 bg-slate-900/5 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
             <span className="bg-white/95 text-slate-900 text-[11px] font-bold px-3 py-1 rounded-full shadow-xs border border-slate-200 backdrop-blur-xs">
               {isBn ? 'বিস্তারিত দেখুন' : 'Quick View'}
@@ -131,21 +126,23 @@ export default function ProductCard({ productKey, className = '' }) {
         )}
       </div>
 
-      {/* Compact Info Section */}
-      <div className="p-2.5 pt-2 sm:p-3 sm:pt-2 flex flex-col flex-grow justify-between bg-white">
-        
-        <div>
-          <h3 
+      <div className="p-2.5 sm:p-3 flex flex-col flex-grow justify-between bg-white min-w-0">
+        <div className="min-w-0">
+          <h3
             onClick={() => openProduct(productKey)}
-            className="text-[13px] sm:text-base font-extrabold text-slate-900 hover:text-brand-700 transition cursor-pointer line-clamp-1 leading-snug font-heading"
+            className="text-[13px] sm:text-[15px] font-extrabold text-slate-900 hover:text-brand-700 transition cursor-pointer line-clamp-2 break-words leading-snug font-heading"
             title={localizedName}
           >
             {localizedName}
           </h3>
+          {packLabel && (
+            <p className="text-[11px] font-medium text-slate-500 mt-0.5 truncate">
+              {packLabel}
+            </p>
+          )}
         </div>
 
-        <div className="mt-1">
-          
+        <div className="mt-1.5">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="min-w-0">
               <div className="flex items-baseline gap-1.5 flex-wrap">
@@ -172,7 +169,7 @@ export default function ProductCard({ productKey, className = '' }) {
               </span>
             ) : hasDiscount && savingsAmount > 0 ? (
               <span
-                className="shrink-0 text-right text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg whitespace-nowrap"
+                className="shrink-0 text-right text-[11px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-lg whitespace-nowrap"
                 style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif", fontVariantNumeric: 'lining-nums tabular-nums' }}
               >
                 {isBn ? `${formatPrice(savingsAmount)} ছাড়` : `${formatPrice(savingsAmount)} OFF`}
@@ -180,9 +177,7 @@ export default function ProductCard({ productKey, className = '' }) {
             ) : null}
           </div>
 
-          {/* Interactive Sales Buttons: 1-Click Buy Now & Cart Controls */}
           <div className="flex items-center gap-1.5">
-            {/* Primary High-Conversion 1-Click Direct Buy Now Button */}
             <button
               type="button"
               disabled={isOutOfStock}
@@ -215,29 +210,31 @@ export default function ProductCard({ productKey, className = '' }) {
               type="button"
               disabled={isOutOfStock}
               onClick={() => {
-                if (!isOutOfStock) {
-                  addToCart(productKey, 1, true);
-                  openCartDrawer();
+                if (isOutOfStock) return;
+                if (hasVariants) {
+                  openProduct(productKey);
+                  return;
                 }
+                addToCart(productKey, 1, true);
+                openCartDrawer();
               }}
               className={`p-2 shrink-0 rounded-xl transition flex items-center justify-center ${
                 isOutOfStock
                   ? 'border border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed'
                   : 'border border-brand-200/90 bg-brand-50 hover:bg-brand-100 text-brand-800 hover:text-brand-900 active:scale-95 cursor-pointer shadow-2xs'
               }`}
-              title={isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'কার্টে যোগ করুন' : 'Add to Cart')}
-              aria-label={isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : (isBn ? 'কার্টে যোগ করুন' : 'Add to Cart')}
+              title={isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : hasVariants ? (isBn ? 'ভ্যারিয়েন্ট বাছাই করুন' : 'Select Variation') : (isBn ? 'কার্টে যোগ করুন' : 'Add to Cart')}
+              aria-label={isOutOfStock ? (isBn ? 'স্টক শেষ' : 'Out of Stock') : hasVariants ? (isBn ? 'ভ্যারিয়েন্ট বাছাই করুন' : 'Select Variation') : (isBn ? 'কার্টে যোগ করুন' : 'Add to Cart')}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </button>
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
-}
+};
+
+export default ProductCard;

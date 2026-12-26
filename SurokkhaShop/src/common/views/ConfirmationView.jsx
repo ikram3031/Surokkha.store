@@ -1,8 +1,9 @@
 import React from 'react';
 import { useStore } from '../store/useStore';
 import { useTranslation } from '../i18n/useTranslation';
+import { getSiteWhatsappUrl, getSitePhoneDisplay } from '../config/siteConfig';
 
-// Order confirmation view displaying order summary, delivery details, and packaging reassurance
+// Order confirmation view displaying order number, summary, membership claim, and next steps
 const ConfirmationView = () => {
   const { t, isBn } = useTranslation();
   const lastOrder = useStore((state) => state.lastOrder);
@@ -25,9 +26,12 @@ const ConfirmationView = () => {
     );
   }
 
+  const orderNumber = lastOrder.serverData?.orderNumber || lastOrder.orderId;
+  const whatsappHelpUrl = getSiteWhatsappUrl(`Hello Surokkha, I have a question about order #${orderNumber}`);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 animate-fade-in">
-      <div className="max-w-2xl mx-auto text-center space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 animate-fade-in">
+      <div className="max-w-2xl mx-auto text-center space-y-6 sm:space-y-8">
       
       <div className="w-16 h-16 bg-brand-50 text-brand-800 rounded-3xl flex items-center justify-center mx-auto shadow-xs border border-brand-100">
         <svg className="w-8 h-8 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -41,20 +45,27 @@ const ConfirmationView = () => {
         <p className="text-xs sm:text-sm text-black max-w-md mx-auto leading-relaxed">
           {t('confirmation.description')}
         </p>
+        {orderNumber && (
+          <div className="pt-1">
+            <span className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-1.5 text-xs sm:text-sm font-bold text-slate-900">
+              <span>{isBn ? 'অর্ডার নম্বর:' : 'Order #'}</span>
+              <span className="font-mono text-brand-800 break-all">{orderNumber}</span>
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* Membership bonus: the order had an email, so log in (set a password with an emailed code) for the discount */}
       {lastOrder.serverData?.memberBonus?.status === 'pending' && lastOrder.serverData.memberBonus.amount > 0 && (
         <div className="bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-5 sm:p-6 text-center space-y-3">
-          <p className="text-lg sm:text-xl font-extrabold text-emerald-800">
+          <p className="text-base sm:text-xl font-extrabold text-emerald-800">
             {isBn
               ? `অতিরিক্ত ৳${lastOrder.serverData.memberBonus.amount} ছাড় পেতে আপনার অ্যাকাউন্টে লগ ইন করুন`
               : `Log in to your account to get an extra ৳${lastOrder.serverData.memberBonus.amount} off`}
           </p>
-          <p className="text-sm sm:text-base text-emerald-900">
+          <p className="text-xs sm:text-base text-emerald-900 break-words">
             {isBn
-              ? `${lastOrder.customer?.email} ঠিকানায় একটি কোড পাঠানো হবে। কোড দিয়ে পাসওয়ার্ড সেট করলেই এই অর্ডারের মোট থেকে ছাড়টি কেটে নেওয়া হবে।`
-              : `We'll send a code to ${lastOrder.customer?.email}. Set a password with it and the discount comes off this order's total.`}
+              ? `${lastOrder.customer?.email} ঠিকানায় একটি OTP কোড পাঠানো হবে। কোড দিয়ে পাসওয়ার্ড সেট করলেই এই অর্ডারের মোট থেকে ছাড়টি কেটে নেওয়া হবে।`
+              : `We'll send an OTP code to ${lastOrder.customer?.email}. Set a password with it and the discount comes off this order's total.`}
           </p>
           <button
             type="button"
@@ -62,20 +73,19 @@ const ConfirmationView = () => {
               useStore.setState({ accountPrefillEmail: lastOrder.customer?.email || '' });
               navigateTo('account', 'claim');
             }}
-            className="w-full sm:w-auto inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base px-6 py-3.5 rounded-2xl shadow-md transition cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base px-6 py-3.5 rounded-2xl shadow-md transition cursor-pointer"
           >
             {isBn ? `লগ ইন করে ৳${lastOrder.serverData.memberBonus.amount} ছাড় নিন` : `Log in & get ৳${lastOrder.serverData.memberBonus.amount} off`}
           </button>
         </div>
       )}
 
-      {/* Order Summary Card */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 text-left shadow-xs space-y-6">
+      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 text-left shadow-xs space-y-6">
         
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-2">
-          <div>
+          <div className="min-w-0">
             <span className="text-[10px] text-black font-bold uppercase tracking-wider block">{t('confirmation.order_reference')}</span>
-            <span className="text-base font-bold text-slate-900 font-mono">{lastOrder.orderId}</span>
+            <span className="text-base font-bold text-slate-900 font-mono break-all">{orderNumber}</span>
             <span className="text-[10px] text-black block font-mono mt-0.5">{lastOrder.timestamp || lastOrder.date}</span>
           </div>
           <div className="sm:text-right">
@@ -84,7 +94,6 @@ const ConfirmationView = () => {
           </div>
         </div>
 
-        {/* Ordered Products */}
         <div>
           <h4 className="text-xs font-bold text-black uppercase tracking-wider mb-3">{t('confirmation.ordered_items')}</h4>
           <div className="space-y-2.5">
@@ -92,9 +101,9 @@ const ConfirmationView = () => {
               const p = products[slug] || { name: slug, price: 0 };
               const q = lastOrder.items[slug];
               return (
-                <div key={slug} className="flex justify-between items-baseline text-xs py-1 border-b border-slate-50">
-                  <span className="text-slate-800 font-medium">{p.name} × {q}</span>
-                  <div className="flex items-baseline gap-1.5 font-mono">
+                <div key={slug} className="flex justify-between items-baseline text-xs py-1 border-b border-slate-50 gap-2">
+                  <span className="text-slate-800 font-medium break-words">{p.name} × {q}</span>
+                  <div className="flex items-baseline gap-1.5 font-mono shrink-0">
                     <span className="font-bold text-slate-900">৳{p.price * q}</span>
                     {p.regularPrice > p.price && (
                       <span className="text-[11px] text-black line-through font-medium">৳{p.regularPrice * q}</span>
@@ -106,7 +115,6 @@ const ConfirmationView = () => {
           </div>
         </div>
 
-        {/* Total Amount */}
         <div className="border-t border-slate-200 pt-3 space-y-1.5 text-xs">
           <div className="flex justify-between text-black font-medium">
             <span>{t('confirmation.subtotal')}</span>
@@ -122,21 +130,18 @@ const ConfirmationView = () => {
           </div>
         </div>
 
-        {/* Billing & Destination Recap */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-          {/* Billing Details */}
-          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs text-slate-800 space-y-1">
+          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs text-slate-800 space-y-1 break-words">
             <span className="font-bold text-slate-900 block mb-1 uppercase tracking-wider text-[11px]">{t('confirmation.billing_details')}</span>
             <p><strong>{t('confirmation.name')}</strong> {lastOrder.customer?.name}</p>
             <p><strong>{t('confirmation.mobile')}</strong> <span className="font-mono">{lastOrder.customer?.mobile}</span></p>
-            {lastOrder.customer?.email && <p><strong>{t('confirmation.email')}</strong> {lastOrder.customer?.email}</p>}
+            {lastOrder.customer?.email && <p className="break-all"><strong>{t('confirmation.email')}</strong> {lastOrder.customer?.email}</p>}
             <p><strong>{t('confirmation.address')}</strong> {lastOrder.customer?.address}</p>
             <p><strong>{t('confirmation.district')}</strong> {lastOrder.customer?.district} {lastOrder.customer?.thana ? `(${lastOrder.customer.thana})` : ''}</p>
           </div>
 
-          {/* Shipping Recipient Details (if different) */}
           {lastOrder.shipToDifferentAddress && lastOrder.shippingRecipient ? (
-            <div className="bg-brand-50/50 rounded-2xl p-4 border border-brand-200/80 text-xs text-slate-800 space-y-1">
+            <div className="bg-brand-50/50 rounded-2xl p-4 border border-brand-200/80 text-xs text-slate-800 space-y-1 break-words">
               <span className="font-bold text-brand-900 block mb-1 uppercase tracking-wider text-[11px]">{t('confirmation.shipping_destination')}</span>
               <p><strong>{t('confirmation.recipient')}</strong> {lastOrder.shippingRecipient.name}</p>
               <p><strong>{t('confirmation.phone')}</strong> <span className="font-mono">{lastOrder.shippingRecipient.mobile}</span></p>
@@ -151,14 +156,28 @@ const ConfirmationView = () => {
           )}
         </div>
 
-        {/* Order Notes if provided */}
         {lastOrder.orderNotes && (
-          <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-xs text-slate-800">
+          <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-xs text-slate-800 break-words">
             <strong className="text-slate-900">{t('confirmation.order_note')}</strong> {lastOrder.orderNotes}
           </div>
         )}
 
-        {/* Secure packaging note */}
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-800 space-y-2">
+          <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px]">
+            {isBn ? 'পরবর্তী ধাপসমূহ' : 'Next Steps'}
+          </h4>
+          <ul className="list-disc list-inside space-y-1 text-slate-700">
+            <li>{isBn ? 'আমাদের টিম শীঘ্রই আপনার অর্ডার যাচাই করে কুরিয়ারে পাঠাবে।' : 'Our team will verify your order and dispatch it via courier shortly.'}</li>
+            <li>{isBn ? 'ডেলিভারি সময়: ঢাকা ১–২ দিন, ঢাকার বাইরে ২–৪ দিন।' : 'Estimated delivery: 1–2 days inside Dhaka, 2–4 days outside Dhaka.'}</li>
+            <li>
+              {isBn ? 'যেকোনো সহায়তার জন্য WhatsApp করুন: ' : 'Need help? Message us on WhatsApp: '}
+              <a href={whatsappHelpUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-emerald-700 hover:underline font-mono">
+                {getSitePhoneDisplay()}
+              </a>
+            </li>
+          </ul>
+        </div>
+
         <div className="bg-brand-50/70 border border-brand-200/80 rounded-2xl p-4 text-xs text-brand-950 flex items-start gap-3">
           <span className="text-brand-800 font-bold text-sm">📦</span>
           <p className="leading-relaxed">

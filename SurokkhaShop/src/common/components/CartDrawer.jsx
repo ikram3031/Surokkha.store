@@ -454,14 +454,20 @@ export default function CartDrawer() {
                   <span className="text-base sm:text-lg font-extrabold font-mono text-white md:text-slate-900">{formatPrice(cartSubtotal)}</span>
                 </div>
 
-                <div className="flex justify-between items-start border-t border-white/10 md:border-slate-200 pt-2.5 text-sm font-semibold text-[#d9cfd2] md:text-slate-900">
-                  <span>{isBn ? 'ডেলিভারি চার্জ' : 'Delivery'}</span>
-                  {totals.isFreeDelivery ? (
-                    <span className="text-[#4ade80] md:text-emerald-700 font-bold">{isBn ? 'ফ্রি' : 'FREE'}</span>
-                  ) : (
-                    <div className="text-right space-y-0.5">
-                      <div>{isBn ? 'ঢাকার ভেতরে ৭০ টাকা' : 'Inside Dhaka 70 Taka'}</div>
-                      <div>{isBn ? 'ঢাকার বাইরে ১২০ টাকা' : 'Outside Dhaka 120 Taka'}</div>
+                <div className="border-t border-white/10 md:border-slate-200 pt-2.5 text-sm font-semibold text-[#d9cfd2] md:text-slate-900 space-y-1">
+                  <div className="flex justify-between items-center gap-2">
+                    <span className="shrink-0">{isBn ? 'ডেলিভারি চার্জ' : 'Delivery'}</span>
+                    {totals.isFreeDelivery ? (
+                      <span className="text-[#4ade80] md:text-emerald-700 font-bold">{isBn ? 'ফ্রি' : 'FREE'}</span>
+                    ) : (
+                      <span className="text-xs text-[#4ade80] md:text-emerald-700 font-bold">{isBn ? '৳১০০০+ ফ্রি ডেলিভারি' : '৳1000+ Free Delivery'}</span>
+                    )}
+                  </div>
+                  {!totals.isFreeDelivery && (
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] leading-snug text-[#c9bfc2] md:text-slate-600">
+                      <span>{isBn ? 'ঢাকা সিটি - ৳৭০' : 'Dhaka City - ৳70'}</span>
+                      <span>{isBn ? 'ঢাকা সিটির বাইরে - ৳৯০' : 'Dhaka Suburbs - ৳90'}</span>
+                      <span>{isBn ? 'ঢাকার বাইরে - ৳১২০' : 'Outside Dhaka - ৳120'}</span>
                     </div>
                   )}
                 </div>
