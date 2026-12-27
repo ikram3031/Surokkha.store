@@ -45,8 +45,7 @@ import { StatusChip } from './StatusChip';
 const COLUMNS = [
   { key: 'select', className: 'w-12' },
   { key: 'id', className: 'w-[140px]' },
-  { key: 'view', className: 'w-16' },
-  { key: 'customer', className: 'w-[220px]' },
+  { key: 'customer', className: 'w-[240px]' },
   { key: 'notes', className: '' },
   { key: 'amount', className: 'w-[130px]' },
   { key: 'date', className: 'w-[130px]' },
@@ -267,7 +266,7 @@ function NotesCell({ order, list }) {
   );
 }
 
-// View2 orders table: fixed columns, primary-tinted header, separate View column, row click = quick view
+// View2 orders table: fixed columns, primary-tinted header, row click = quick view
 export function OrdersTableV2({ list }) {
   const { t } = useTranslation();
   const { data, selection, orderActions, isReadOnly, sort } = list;
@@ -326,7 +325,6 @@ export function OrdersTableV2({ list }) {
               )}
             </button>
           </TableHead>
-          <TableHead className="text-center">{t('common.view', 'View')}</TableHead>
           <TableHead>{t('orders.customer', 'Customer')}</TableHead>
           <TableHead>{t('orders.order_notes', 'Order Notes')}</TableHead>
           <TableHead className="text-right">{t('orders.amount', 'Amount')}</TableHead>
@@ -343,7 +341,6 @@ export function OrdersTableV2({ list }) {
             <TableRow key={i}>
               <TableCell className="pl-4"><Skeleton className="size-4 rounded" /></TableCell>
               <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-              <TableCell><Skeleton className="mx-auto size-6 rounded-md" /></TableCell>
               <TableCell><Skeleton className="h-4 w-36" /><Skeleton className="mt-1.5 h-3 w-24" /></TableCell>
               <TableCell><Skeleton className="h-3 w-40" /></TableCell>
               <TableCell><Skeleton className="ml-auto h-4 w-16" /></TableCell>
@@ -403,30 +400,26 @@ export function OrdersTableV2({ list }) {
                   )}
                 </TableCell>
 
-                <TableCell className="text-center" onClick={stop}>
-                  <button
-                    type="button"
-                    onClick={() => orderActions.openQuickView(order)}
-                    className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                    title={t('orders.quick_view', 'Quick view')}
-                    aria-label={t('orders.quick_view', 'Quick view')}
-                  >
-                    <Eye className="size-4" />
-                  </button>
-                </TableCell>
-
                 <TableCell className="overflow-hidden">
-                  <span className="block truncate font-medium text-foreground" title={order.customerName}>
-                    {order.customerName}
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={cn(
+                        'truncate font-medium text-foreground',
+                        order.isReturningCustomer ? 'max-w-[70%]' : 'w-full'
+                      )}
+                      title={order.customerName}
+                    >
+                      {order.customerName}
+                    </span>
                     {order.isReturningCustomer && (
                       <span
-                        className="ml-1.5 inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0 text-[10px] font-semibold text-emerald-700 align-middle"
+                        className="inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0 text-[10px] font-semibold text-emerald-700"
                         title={t('orders.returning_customer_hint', '{{count}} delivered order(s) before this one', { count: order.previousDeliveredOrders })}
                       >
                         {t('orders.returning_customer', 'Returning')} · {order.previousDeliveredOrders}
                       </span>
                     )}
-                  </span>
+                  </div>
                   {phone && <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">{phone}</span>}
                 </TableCell>
 
