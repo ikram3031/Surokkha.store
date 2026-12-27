@@ -18,9 +18,11 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from '@/components/ui/page-header';
 
-export default function SystemLogs() {
+// Displays real-time API request logs and separated administrative actions
+const SystemLogs = () => {
   const { user } = useAuth();
   const [logs, setLogs] = useState([]);
   const [filter, setFilter] = useState("");
@@ -206,51 +208,31 @@ export default function SystemLogs() {
   return (
     <div className="page-container flex-1 space-y-4 p-2 sm:p-3 md:p-4">
       <PageHeader
+        back={false}
         title="System Logs"
-        badge={<><Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Live Stream
-            </Badge></>}
+        badge={
+          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 flex items-center gap-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Live Stream
+          </Badge>
+        }
         actions={
-          <>
-            <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsPaused(!isPaused)}
-            className="shadow-2xs text-xs"
-          >
-            {isPaused ? <Play className="h-3.5 w-3.5 mr-1.5 text-primary" /> : <Pause className="h-3.5 w-3.5 mr-1.5 text-primary" />}
-            {isPaused ? "Resume Live" : "Pause Stream"}
-          </Button>
-
-          <Button
-            variant="cancel"
-            size="sm"
-            onClick={() => setLogs([])}
-            className="shadow-2xs text-xs"
-          >
-            <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-            Clear
-          </Button>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleDownloadBackup}
-            disabled={isDownloading}
-            className="shadow-2xs text-xs font-medium"
-          >
-            <Database className={`h-3.5 w-3.5 mr-1.5 text-primary ${isDownloading ? "animate-spin" : ""}`} />
-            {isDownloading ? "Downloading..." : "Database Backup"}
-          </Button>
-        </div>
-          </>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsPaused(!isPaused)}
+              className="shadow-2xs text-xs"
+            >
+              {isPaused ? <Play className="h-3.5 w-3.5 mr-1.5 text-primary" /> : <Pause className="h-3.5 w-3.5 mr-1.5 text-primary" />}
+              {isPaused ? "Resume Live" : "Pause Stream"}
+            </Button>
+          </div>
         }
       />
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div className="flex flex-1 items-center space-x-2 w-full sm:max-w-md relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
@@ -261,14 +243,14 @@ export default function SystemLogs() {
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="flex items-center rounded-lg border bg-card p-0.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center rounded-lg border bg-card p-1 gap-0.5 text-xs">
             {["ALL", "GET", "POST", "PUT", "DELETE"].map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMethodFilter(m)}
-                className={`px-2.5 py-1 rounded-md font-mono text-[11px] transition-all ${
+                className={`min-h-8 px-3 py-1 rounded-md font-mono text-xs transition-all cursor-pointer ${
                   methodFilter === m
                     ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -283,7 +265,7 @@ export default function SystemLogs() {
             variant={autoScroll ? "default" : "outline"}
             size="sm"
             onClick={() => setAutoScroll(!autoScroll)}
-            className="h-8 text-xs shrink-0"
+            className="h-9 text-xs shrink-0"
             title="Auto-scroll to latest log"
           >
             <ArrowDown className="h-3.5 w-3.5 mr-1" />
@@ -314,15 +296,15 @@ export default function SystemLogs() {
               <span>Waiting for API requests and server events...</span>
             </div>
           ) : (
-            <table className="w-full table-fixed border-collapse text-left text-[11px]">
+            <table className="w-full border-collapse text-left text-[11px]">
               <thead className="sticky top-0 z-10 bg-zinc-900/95 border-b border-zinc-800 text-[10px] uppercase tracking-wider text-zinc-400">
                 <tr>
-                  <th className="w-[82px] px-2.5 py-2 font-semibold">Time</th>
-                  <th className="w-[58px] px-2 py-2 font-semibold">Method</th>
-                  <th className="px-2 py-2 font-semibold">Endpoint / Message</th>
-                  <th className="w-[52px] px-2 py-2 font-semibold text-right">Status</th>
-                  <th className="w-[62px] px-2 py-2 font-semibold text-right">Latency</th>
-                  <th className="w-[116px] px-2.5 py-2 font-semibold text-right">IP</th>
+                  <th className="px-2.5 py-2 font-semibold whitespace-nowrap">Time</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">Method</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">Status</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap text-right">Latency</th>
+                  <th className="px-2.5 py-2 font-semibold whitespace-nowrap">IP</th>
+                  <th className="w-full px-2 py-2 font-semibold">Endpoint / Message</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-900">
@@ -330,9 +312,9 @@ export default function SystemLogs() {
                   if (typeof log === "string") {
                     return (
                       <tr key={index} className="hover:bg-zinc-900/60">
-                        <td className="px-2.5 py-1.5 text-zinc-500">#{index + 1}</td>
-                        <td className="px-2 py-1.5">{getMethodBadge("LOG")}</td>
-                        <td colSpan={4} className="px-2 py-1.5 text-zinc-300 truncate" title={log}>
+                        <td className="px-2.5 py-1.5 text-zinc-500 whitespace-nowrap">#{index + 1}</td>
+                        <td className="px-2 py-1.5 whitespace-nowrap">{getMethodBadge("LOG")}</td>
+                        <td colSpan={4} className="px-2 py-1.5 text-zinc-300 break-all" title={log}>
                           {log}
                         </td>
                       </tr>
@@ -346,22 +328,19 @@ export default function SystemLogs() {
 
                   return (
                     <tr key={index} className="hover:bg-zinc-900/60 transition-colors">
-                      <td className="px-2.5 py-1.5 text-zinc-400 whitespace-nowrap truncate" title={time}>
+                      <td className="px-2.5 py-1.5 text-zinc-400 whitespace-nowrap" title={time}>
                         {time}
                       </td>
                       <td className="px-2 py-1.5 whitespace-nowrap">
                         {getMethodBadge(log.method || log.layer)}
                       </td>
-                      <td className="px-2 py-1.5 text-zinc-200 truncate" title={pathText}>
-                        {pathText}
-                      </td>
-                      <td className="px-2 py-1.5 text-right whitespace-nowrap">
+                      <td className="px-2 py-1.5 whitespace-nowrap">
                         {log.status ? getStatusBadge(log.status) : <span className="text-zinc-600">—</span>}
                       </td>
                       <td className="px-2 py-1.5 text-right whitespace-nowrap text-zinc-400">
                         {durationVal !== undefined ? `${durationVal}ms` : "—"}
                       </td>
-                      <td className="px-2.5 py-1.5 text-right whitespace-nowrap truncate" title={ipVal}>
+                      <td className="px-2.5 py-1.5 whitespace-nowrap" title={ipVal}>
                         {ipVal ? (
                           <span className="text-amber-400/95">
                             {ipVal}
@@ -371,6 +350,9 @@ export default function SystemLogs() {
                           <span className="text-zinc-600">—</span>
                         )}
                       </td>
+                      <td className="px-2 py-1.5 text-zinc-200 max-w-0 truncate" title={pathText}>
+                        {pathText}
+                      </td>
                     </tr>
                   );
                 })}
@@ -379,6 +361,42 @@ export default function SystemLogs() {
           )}
         </div>
       </div>
+
+      <Card className="border-border/70">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            Administrative Actions
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Manage the local log buffer or download a compressed MongoDB snapshot.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant="cancel"
+            size="sm"
+            onClick={() => setLogs([])}
+            className="h-9 text-xs"
+          >
+            <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+            Clear Buffer
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleDownloadBackup}
+            disabled={isDownloading}
+            className="h-9 text-xs font-medium"
+          >
+            <Database className={`h-3.5 w-3.5 mr-1.5 text-primary ${isDownloading ? "animate-spin" : ""}`} />
+            {isDownloading ? "Downloading..." : "Database Backup"}
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
-}
+};
+
+export default SystemLogs;

@@ -30,8 +30,10 @@ import { toast } from 'sonner';
 import { formatDateTime } from '@/utils/dateHelper';
 import PathaoWebhookCard from './PathaoWebhookCard';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 
-export default function PathaoCourierSettingsPage() {
+// Pathao Courier integration settings and live rate calculator
+const PathaoCourierSettingsPage = () => {
   const queryClient = useQueryClient();
 
   // Settings state
@@ -284,45 +286,55 @@ export default function PathaoCourierSettingsPage() {
   const isConnected = configData?.lastTestStatus === 'connected';
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Header */}
+    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6 pb-24 md:pb-8">
       <PageHeader
-              icon={<Truck />}
-              title="Pathao Courier Integration"
-              description="Connect your Pathao Merchant account to automate order dispatches, consignment generation, and live delivery tracking."
-              actions={
-                <>
-                  <div className="flex items-center gap-2">
-          <Button
+        back={false}
+        icon={<Truck />}
+        title="Pathao Courier Integration"
+        badge={
+          <Badge
             variant="outline"
-            onClick={() => testMutation.mutate()}
-            disabled={testMutation.isPending || isLoading}
-            className="gap-2"
+            className={
+              isConnected
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
+            }
           >
-            {testMutation.isPending ? (
-              <RefreshCw className="h-4 w-4 animate-spin" />
-            ) : (
-              <Activity className="h-4 w-4 text-primary" />
-            )}
-            Test Connection
-          </Button>
+            {isConnected ? 'Connected' : configData?.lastTestStatus === 'failed' ? 'Failed' : 'Not Verified'}
+          </Badge>
+        }
+        description="Connect your Pathao Merchant account to automate order dispatches, consignment generation, and live delivery tracking."
+        actions={
+          <div className="hidden md:flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => testMutation.mutate()}
+              disabled={testMutation.isPending || isLoading}
+              className="gap-2"
+            >
+              {testMutation.isPending ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <Activity className="h-4 w-4 text-primary" />
+              )}
+              Test Connection
+            </Button>
 
-          <Button
-            onClick={() => saveMutation.mutate()}
-            disabled={saveMutation.isPending || isLoading}
-            className="gap-2 shadow-sm"
-          >
-            {saveMutation.isPending ? (
-              <RefreshCw className="h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
-            Save Configuration
-          </Button>
-        </div>
-                </>
-              }
-            />
+            <Button
+              onClick={() => saveMutation.mutate()}
+              disabled={saveMutation.isPending || isLoading}
+              className="gap-2 shadow-sm"
+            >
+              {saveMutation.isPending ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              Save Configuration
+            </Button>
+          </div>
+        }
+      />
 
       {/* Connection Status Banner */}
       <Card className={`border ${isConnected ? 'bg-emerald-500/5 border-emerald-500/30' : 'bg-amber-500/5 border-amber-500/30'}`}>
@@ -818,6 +830,30 @@ export default function PathaoCourierSettingsPage() {
           </Card>
         </div>
       </div>
+
+      <MobileActionBar>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => testMutation.mutate()}
+          disabled={testMutation.isPending || isLoading}
+          className="flex-1 text-xs gap-1.5"
+        >
+          {testMutation.isPending ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Activity className="h-3.5 w-3.5 text-primary" />}
+          Test
+        </Button>
+        <Button
+          type="button"
+          onClick={() => saveMutation.mutate()}
+          disabled={saveMutation.isPending || isLoading}
+          className="flex-[1.5] text-xs gap-1.5"
+        >
+          {saveMutation.isPending ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+          Save Configuration
+        </Button>
+      </MobileActionBar>
     </div>
   );
-}
+};
+
+export default PathaoCourierSettingsPage;

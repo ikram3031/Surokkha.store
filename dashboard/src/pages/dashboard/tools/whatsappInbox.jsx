@@ -138,7 +138,7 @@ const ContactAvatar = ({ avatarUrl, name, phone, sizeClass = 'h-10 w-10' }) => (
 // Renders the WhatsApp-style Inbox with live customer search, tags, and QR pairing
 const WhatsappInbox = () => {
   const { user } = useAuth();
-  const isAdmin = ['Owner', 'Admin'].includes(user?.role);
+  const isAdmin = ['owner', 'admin'].includes(String(user?.role || '').toLowerCase());
 
   const [waStatus, setWaStatus] = useState({
     status: 'disconnected',
@@ -734,7 +734,7 @@ const WhatsappInbox = () => {
 
       <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 rounded-xl border bg-card overflow-hidden shadow-sm">
         <div
-          className={`md:col-span-4 lg:col-span-4 border-r flex-col min-h-0 ${
+          className={`md:col-span-4 lg:col-span-4 border-r flex-col min-h-0 min-w-0 ${
             selectedJid ? 'hidden md:flex' : 'flex'
           }`}
         >
@@ -803,7 +803,7 @@ const WhatsappInbox = () => {
                   className="h-8 px-2.5 text-xs bg-[#00a884] hover:bg-[#008f72] text-white gap-1"
                 >
                   <QrCode className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{connecting ? 'Starting...' : 'Connect'}</span>
+                  <span>{connecting ? 'Starting...' : 'Connect'}</span>
                 </Button>
               )}
               {isAdmin && waStatus.status === 'connected' && (

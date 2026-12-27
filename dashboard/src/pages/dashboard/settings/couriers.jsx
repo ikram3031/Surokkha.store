@@ -6,9 +6,10 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { useCourierProviders, useUpdateCourierProviders } from '@/hooks/use-couriers';
+import { PageHeader } from '@/components/ui/page-header';
 
 // Owner picks which courier integrations are active for the store
-export default function CouriersSettingsPage() {
+const CouriersSettingsPage = () => {
   const { data, isLoading } = useCourierProviders();
   const update = useUpdateCourierProviders();
   const [enabled, setEnabled] = useState([]);
@@ -37,13 +38,20 @@ export default function CouriersSettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6">
+      <PageHeader
+        back={false}
+        icon={<Truck />}
+        title="Couriers"
+        description="Choose which couriers are active. A disabled courier can't take new dispatches; orders already sent keep syncing."
+      />
+
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Truck className="size-5" /> Couriers
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Truck className="size-4" /> Courier Providers
           </CardTitle>
           <CardDescription>
-            Choose which couriers are active. A disabled courier can't take new dispatches; orders already sent keep syncing.
+            Enable or disable individual courier integrations and open their API credentials.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -53,7 +61,7 @@ export default function CouriersSettingsPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2 font-medium">
                   {c.name}
-                                    {enabled.includes(c.key) && <Badge>Active</Badge>}
+                  {enabled.includes(c.key) && <Badge>Active</Badge>}
                 </div>
                 {c.settingsPath && (
                   <Link to={c.settingsPath} className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
@@ -73,4 +81,6 @@ export default function CouriersSettingsPage() {
       </Card>
     </div>
   );
-}
+};
+
+export default CouriersSettingsPage;

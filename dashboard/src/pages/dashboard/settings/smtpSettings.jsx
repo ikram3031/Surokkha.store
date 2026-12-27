@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 
 // Unified Mail Settings: single SMTP server (all outgoing system emails) and single IMAP mailbox (Webmail)
 const EmailServerSettingsPage = () => {
@@ -192,10 +193,24 @@ const EmailServerSettingsPage = () => {
   const isSmtpConnected = smtpTestStatus === 'connected';
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6 max-w-4xl">
+    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6 pb-24 md:pb-8 max-w-4xl">
       <PageHeader
+        back={false}
         icon={<Mail />}
         title="Mail Settings"
+        badge={
+          isSmtpConnected ? (
+            <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 px-2.5 py-0.5">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              SMTP Verified
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="text-muted-foreground flex items-center gap-1.5 px-2.5 py-0.5">
+              <Activity className="h-3.5 w-3.5 text-primary" />
+              {smtpTestStatus === 'failed' ? 'SMTP Failed' : 'SMTP Untested'}
+            </Badge>
+          )
+        }
         description="Configure the outgoing SMTP server for all system emails (store, shop, and dashboard) and the incoming IMAP mailbox for Webmail. Changes take effect immediately without a restart or deploy."
       />
 
@@ -462,6 +477,28 @@ const EmailServerSettingsPage = () => {
           </form>
         </CardContent>
       </Card>
+
+      <MobileActionBar>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleTestSmtpConnection}
+          disabled={testSmtpMutation.isPending || !canTestSmtp}
+          className="flex-1 text-xs gap-1.5"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${testSmtpMutation.isPending ? 'animate-spin' : ''}`} />
+          Test SMTP
+        </Button>
+        <Button
+          type="button"
+          onClick={() => saveSmtpMutation.mutate()}
+          disabled={saveSmtpMutation.isPending || smtpLoading}
+          className="flex-[1.5] text-xs gap-1.5 font-semibold"
+        >
+          <Save className="h-3.5 w-3.5" />
+          Save SMTP
+        </Button>
+      </MobileActionBar>
     </div>
   );
 };

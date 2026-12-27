@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Select,
   SelectContent,
@@ -8,6 +9,7 @@ import {
 } from '@/components/ui/select';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Clock3,
@@ -153,6 +155,7 @@ const MarketingCampaignsPage = () => {
 
   const campaigns = useMemo(() => campaignsQuery.data?.campaigns || [], [campaignsQuery.data]);
   const waInfo = campaignsQuery.data?.whatsapp || { status: 'disconnected', connectedPhone: '' };
+  const isWaConnected = waInfo.status === 'connected';
   const anyRunning = campaigns.some((c) => c.status === 'running');
 
   useEffect(() => {
@@ -288,13 +291,31 @@ const MarketingCampaignsPage = () => {
               type="button"
               size="sm"
               onClick={() => saveMutation.mutate()}
-              disabled={saveMutation.isPending || !form.name.trim() || !form.messageTemplate.trim() || (!editingId && selectedMap.size === 0)}
+              disabled={!isWaConnected || saveMutation.isPending || !form.name.trim() || !form.messageTemplate.trim() || (!editingId && selectedMap.size === 0)}
+              title={!isWaConnected ? 'Connect WhatsApp first to create or save a campaign' : undefined}
             >
               <Send className="mr-1.5 h-3.5 w-3.5" />
               {saveMutation.isPending ? 'Saving...' : editingId ? `Save & Append (${selectedMap.size})` : `Create Campaign (${selectedMap.size})`}
             </Button>
           }
         />
+
+        {!isWaConnected && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-semibold text-destructive">WhatsApp is disconnected</p>
+                <p className="text-muted-foreground">
+                  Creating or starting a campaign is disabled until a WhatsApp sender is connected.
+                </p>
+              </div>
+            </div>
+            <Button type="button" size="sm" nativeButton={false} render={<Link to="/dashboard/tools/whatsapp" />}>
+              Connect WhatsApp
+            </Button>
+          </div>
+        )}
 
         <Card>
           <CardHeader className="pb-3">
@@ -503,7 +524,12 @@ const MarketingCampaignsPage = () => {
           actions={
             <>
               {detailCampaign.status !== 'running' && detailCampaign.pendingCount > 0 && (
-                <Button size="sm" onClick={() => actionMutation.mutate({ id: detailCampaign.id, action: 'start' })}>
+                <Button
+                  size="sm"
+                  disabled={!isWaConnected || actionMutation.isPending}
+                  title={!isWaConnected ? 'Connect WhatsApp first to start or resume this campaign' : undefined}
+                  onClick={() => actionMutation.mutate({ id: detailCampaign.id, action: 'start' })}
+                >
                   <Play className="mr-1.5 h-3.5 w-3.5" />
                   {detailCampaign.sentCount > 0 ? 'Resume' : 'Start'}
                 </Button>
@@ -631,11 +657,12 @@ const MarketingCampaignsPage = () => {
   return (
     <div className="space-y-5">
       <PageHeader
+        back={false}
         title="Marketing Campaigns"
         badge={
-          <Badge variant="outline" className={waInfo.status === 'connected' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400' : 'border-rose-500/40 bg-rose-500/10 text-rose-400'}>
+          <Badge variant="outline" className={isWaConnected ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400' : 'border-destructive/40 bg-destructive/10 text-destructive'}>
             <Smartphone className="mr-1.5 h-3.5 w-3.5" />
-            {waInfo.status === 'connected' ? `Active Sender: ${waInfo.connectedPhone || 'Connected'}` : 'WhatsApp Disconnected'}
+            {isWaConnected ? `Active Sender: ${waInfo.connectedPhone || 'Connected'}` : 'WhatsApp Disconnected'}
           </Badge>
         }
         description="Create, monitor and manage WhatsApp campaigns from one place."
@@ -645,13 +672,36 @@ const MarketingCampaignsPage = () => {
               <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
               Refresh
             </Button>
-            <Button type="button" size="lg" onClick={openNewCampaign}>
+            <Button
+              type="button"
+              size="lg"
+              disabled={!isWaConnected}
+              title={!isWaConnected ? 'Connect WhatsApp before creating a new campaign' : 'Create a new campaign'}
+              onClick={openNewCampaign}
+            >
               <Plus className="mr-1.5 h-4 w-4" />
               New Campaign
             </Button>
           </>
         }
       />
+
+      {!isWaConnected && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="font-semibold text-destructive">WhatsApp sender is disconnected</p>
+              <p className="text-muted-foreground">
+                Connect a WhatsApp account in the Inbox to enable New Campaign, Create Campaign, and Start controls.
+              </p>
+            </div>
+          </div>
+          <Button type="button" size="sm" nativeButton={false} render={<Link to="/dashboard/tools/whatsapp" />}>
+            Connect WhatsApp
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
@@ -703,7 +753,12 @@ const MarketingCampaignsPage = () => {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {c.status !== 'running' && c.pendingCount > 0 && (
-                      <Button size="sm" onClick={() => actionMutation.mutate({ id: c.id, action: 'start' })}>
+                      <Button
+                        size="sm"
+                        disabled={!isWaConnected || actionMutation.isPending}
+                        title={!isWaConnected ? 'Connect WhatsApp first to start or resume this campaign' : undefined}
+                        onClick={() => actionMutation.mutate({ id: c.id, action: 'start' })}
+                      >
                         <Play className="mr-1 h-3.5 w-3.5" />
                         {c.sentCount > 0 ? 'Resume' : 'Start'}
                       </Button>

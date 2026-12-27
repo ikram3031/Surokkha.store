@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { apiClient } from '@/lib/api-client';
 import { formatDateTime } from '@/utils/dateHelper';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 
 const SCHEDULE_PRESETS = [
   { label: 'Daily 3:00 AM', cron: '0 3 * * *' },
@@ -142,24 +143,27 @@ const R2StorageSettingsPage = () => {
   const BackupIcon = backupBadge.icon;
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6 pb-24 md:pb-8">
       <PageHeader
+        back={false}
         icon={<HardDrive />}
         title="R2 Storage"
+        badge={
+          isConnected ? (
+            <Badge className="bg-[#052E16] text-[#4ADE80] border border-[#166534] flex items-center gap-1.5 px-2.5 py-0.5">
+              <CheckCircle2 className="h-3.5 w-3.5" /> Connected
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="text-muted-foreground flex items-center gap-1.5 px-2.5 py-0.5">
+              <Activity className="h-3.5 w-3.5 text-primary" />
+              {data?.lastTestStatus === 'failed' ? 'Connection failed' : 'Untested'}
+            </Badge>
+          )
+        }
         description="Cloudflare R2 bucket for automatic database and uploads backups."
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        {isConnected ? (
-          <Badge className="bg-[#052E16] text-[#4ADE80] border border-[#166534] flex items-center gap-1.5 px-3 py-1">
-            <CheckCircle2 className="h-3.5 w-3.5" /> Bucket connected
-          </Badge>
-        ) : (
-          <Badge variant="outline" className="text-muted-foreground flex items-center gap-1.5 px-3 py-1">
-            <Activity className="h-3.5 w-3.5 text-primary" />
-            {data?.lastTestStatus === 'failed' ? 'Connection failed' : 'Untested'}
-          </Badge>
-        )}
         <Badge className={`border flex items-center gap-1.5 px-3 py-1 ${backupBadge.cls}`}>
           <BackupIcon className={`h-3.5 w-3.5 ${data?.lastBackupStatus === 'running' ? 'animate-spin' : ''}`} />
           {backupBadge.text}
@@ -351,12 +355,23 @@ const R2StorageSettingsPage = () => {
           </CardContent>
         </Card>
 
-        <div className="lg:col-span-2 flex justify-end">
+        <div className="hidden md:flex lg:col-span-2 justify-end">
           <Button type="submit" size="lg" className="h-9 px-5" disabled={saveMutation.isPending || isLoading}>
             <Save className="mr-2 h-4 w-4" />
             {saveMutation.isPending ? 'Saving…' : 'Save Settings'}
           </Button>
         </div>
+
+        <MobileActionBar>
+          <Button type="button" variant="outline" onClick={() => testMutation.mutate()} disabled={testMutation.isPending || isLoading} className="flex-1 text-xs">
+            <PlugZap className="mr-1.5 h-3.5 w-3.5" />
+            {testMutation.isPending ? 'Testing…' : 'Test'}
+          </Button>
+          <Button type="submit" className="flex-[1.5] text-xs" disabled={saveMutation.isPending || isLoading}>
+            <Save className="mr-1.5 h-3.5 w-3.5" />
+            {saveMutation.isPending ? 'Saving…' : 'Save Settings'}
+          </Button>
+        </MobileActionBar>
       </form>
     </div>
   );

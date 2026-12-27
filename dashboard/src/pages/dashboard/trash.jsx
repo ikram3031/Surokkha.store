@@ -48,6 +48,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { formatDate, formatDateTime } from '@/utils/dateHelper';
 import { StatusChip } from '@/pages/dashboard/orders/orderList/view2/StatusChip';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 import { useProductCollections, ITEMS_COLLECTION_CONFIG } from '@/config/productCollections';
 
 const formatTime = (value) => {
@@ -129,6 +130,7 @@ const TrashPage = () => {
     data: productsData,
     isLoading: isProductsLoading,
     isError: isProductsError,
+    refetch: refetchProducts,
   } = useQuery({
     queryKey: [
       'trash-products',
@@ -154,6 +156,7 @@ const TrashPage = () => {
     data: ordersData,
     isLoading: isOrdersLoading,
     isError: isOrdersError,
+    refetch: refetchOrders,
   } = useQuery({
     queryKey: [
       'trash-orders',
@@ -296,26 +299,39 @@ const TrashPage = () => {
 
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center">
-            <Trash2 className="h-5 w-5" />
-          </div>
-          <PageHeader
-            title="Trash & Inactive Archive"
-            description="Restore or permanently remove deleted (inactive) products, items and orders."
-          />
-        </div>
+      <PageHeader
+        back={false}
+        title="Trash & Inactive Archive"
+        description="Restore or permanently remove deleted (inactive) products, items and orders."
+        actions={
+          <div className="flex flex-wrap items-center gap-1 bg-muted/60 p-1.5 rounded-xl border border-border">
+            {catalogTabs.map((tab) => (
+              <label
+                key={tab.value}
+                onClick={() => handleTypeSwitch(tab.value)}
+                className={`flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+                  trashType === tab.value
+                    ? 'bg-background text-foreground shadow-xs border border-border'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="trashType"
+                  value={tab.value}
+                  checked={trashType === tab.value}
+                  onChange={() => handleTypeSwitch(tab.value)}
+                  className="sr-only"
+                />
+                <Package className="h-3.5 w-3.5 text-primary" />
+                <span>{tab.label}</span>
+              </label>
+            ))}
 
-        {/* Radio Selector for Trash Type */}
-        <div className="flex flex-wrap items-center gap-1 bg-muted/60 p-1.5 rounded-xl border border-border">
-          {catalogTabs.map((tab) => (
             <label
-              key={tab.value}
-              onClick={() => handleTypeSwitch(tab.value)}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
-                trashType === tab.value
+              onClick={() => handleTypeSwitch('orders')}
+              className={`flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+                trashType === 'orders'
                   ? 'bg-background text-foreground shadow-xs border border-border'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
@@ -323,37 +339,17 @@ const TrashPage = () => {
               <input
                 type="radio"
                 name="trashType"
-                value={tab.value}
-                checked={trashType === tab.value}
-                onChange={() => handleTypeSwitch(tab.value)}
+                value="orders"
+                checked={trashType === 'orders'}
+                onChange={() => handleTypeSwitch('orders')}
                 className="sr-only"
               />
-              <Package className="h-3.5 w-3.5 text-primary" />
-              <span>{tab.label}</span>
+              <ShoppingBag className="h-3.5 w-3.5 text-primary" />
+              <span>Deleted Orders</span>
             </label>
-          ))}
-
-          <label
-            onClick={() => handleTypeSwitch('orders')}
-            className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
-              trashType === 'orders'
-                ? 'bg-background text-foreground shadow-xs border border-border'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <input
-              type="radio"
-              name="trashType"
-              value="orders"
-              checked={trashType === 'orders'}
-              onChange={() => handleTypeSwitch('orders')}
-              className="sr-only"
-            />
-            <ShoppingBag className="h-3.5 w-3.5 text-primary" />
-            <span>Deleted Orders</span>
-          </label>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {/* Filter Toolbar */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -449,21 +445,20 @@ const TrashPage = () => {
         )}
       </div>
 
-      {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 animate-in fade-in">
-          <span className="text-xs font-semibold text-primary">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 animate-in fade-in">
+          <span className="text-xs font-semibold text-primary tabular-nums">
             {selectedIds.length} item{selectedIds.length > 1 ? 's' : ''} selected
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
               variant="outline"
               onClick={() => setBulkActionTarget('restore')}
               disabled={isProcessing}
-              className="h-8 text-xs font-semibold flex items-center gap-1.5"
+              className="h-8 text-xs font-semibold flex items-center gap-1.5 text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
             >
-              <RotateCcw className="h-3.5 w-3.5 text-primary" />
+              <RotateCcw className="h-3.5 w-3.5" />
               Restore Selected
             </Button>
             <Button
@@ -480,334 +475,431 @@ const TrashPage = () => {
         </div>
       )}
 
-      {/* 1. PRODUCTS TABLE VIEW */}
       {isCatalog && (
-        <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-12 text-center">
+        <ResponsiveDataTable
+          rows={products}
+          isLoading={isProductsLoading}
+          isError={isProductsError}
+          errorTitle={`Failed to load deleted ${catalogPath}.`}
+          onRetry={refetchProducts}
+          emptyTitle="Trash is empty"
+          emptyDescription={`There are no deleted ${catalogPath} right now.`}
+          renderMobileCard={(product) => {
+            const id = product.id || product._id;
+            const isSelected = selectedIds.includes(id);
+            const img = product.imageUrl || product.thumbnailUrl;
+            const price = product.price || product.basePrice || product.variants?.[0]?.price || '—';
+
+            return (
+              <MobileRecordCard key={id} selected={isSelected}>
+                <div className="flex items-start gap-3">
                   <input
                     type="checkbox"
-                    className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                    checked={products.length > 0 && selectedIds.length === products.length}
-                    onChange={(e) => handleSelectAll(e.target.checked, products)}
+                    className="mt-1 rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer shrink-0"
+                    checked={isSelected}
+                    onChange={() => handleToggleSelect(id)}
                   />
-                </TableHead>
-                <TableHead className="w-16">Image</TableHead>
-                <TableHead>{catalogNoun} Name</TableHead>
-                <TableHead className="hidden md:table-cell">SKU</TableHead>
-                <TableHead className="hidden sm:table-cell">Type</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead className="hidden lg:table-cell">{hasBrand ? 'Category & Brand' : 'Category'}</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isProductsLoading ? (
-                Array.from({ length: 6 }).map((_, idx) => (
-                  <TableRow key={idx}>
-                    <TableCell><Skeleton className="h-4 w-4 mx-auto" /></TableCell>
-                    <TableCell><Skeleton className="h-10 w-10 rounded-md" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-40" /></TableCell>
-                    <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-20" /></TableCell>
-                    <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell className="hidden lg:table-cell"><Skeleton className="h-4 w-28" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
-                    <TableCell className="text-right"><Skeleton className="h-8 w-20 ml-auto" /></TableCell>
-                  </TableRow>
-                ))
-              ) : isProductsError ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="text-center py-12 text-destructive">
-                    <AlertCircle className="h-6 w-6 mx-auto mb-2" />
-                    Failed to load deleted {catalogPath}.
-                  </TableCell>
-                </TableRow>
-              ) : products.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <CheckCircle2 className="h-8 w-8 text-emerald-500/70" />
-                      <p className="font-semibold text-sm">Trash is empty</p>
-                      <p className="text-xs">There are no deleted {catalogPath} right now.</p>
+                  <div className="h-12 w-12 rounded-md border bg-muted/40 flex items-center justify-center overflow-hidden shrink-0">
+                    {img ? (
+                      <img src={resolveImageUrl(img)} alt={product.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <ImageIcon className="h-4 w-4 text-muted-foreground/40" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-foreground truncate">{product.name}</p>
+                      <Badge variant="destructive" className="text-[10px] uppercase font-bold shrink-0">
+                        Inactive
+                      </Badge>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                products.map((product) => {
-                  const id = product.id || product._id;
-                  const isSelected = selectedIds.includes(id);
-                  const img = product.imageUrl || product.thumbnailUrl;
+                    <p className="text-[11px] text-muted-foreground font-mono truncate">/{product.slug}</p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-semibold tabular-nums">৳{price}</span>
+                      <Badge variant="outline" className="capitalize text-[10px]">
+                        {product.type || 'simple'}
+                      </Badge>
+                      {product.sku && (
+                        <span className="text-[11px] font-mono text-muted-foreground">SKU: {product.sku}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-border/60">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setRestoreTarget(product)}
+                    className="h-8 px-3 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                    Restore
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => setDeleteTarget(product)}
+                    className="h-8 px-3 text-xs cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                    Delete Permanently
+                  </Button>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <div className="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12 text-center">
+                      <input
+                        type="checkbox"
+                        className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                        checked={products.length > 0 && selectedIds.length === products.length}
+                        onChange={(e) => handleSelectAll(e.target.checked, products)}
+                      />
+                    </TableHead>
+                    <TableHead className="w-16">Image</TableHead>
+                    <TableHead>{catalogNoun} Name</TableHead>
+                    <TableHead className="hidden md:table-cell">SKU</TableHead>
+                    <TableHead className="hidden sm:table-cell">Type</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead className="hidden lg:table-cell">{hasBrand ? 'Category & Brand' : 'Category'}</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {products.map((product) => {
+                    const id = product.id || product._id;
+                    const isSelected = selectedIds.includes(id);
+                    const img = product.imageUrl || product.thumbnailUrl;
 
-                  return (
-                    <TableRow
-                      key={id}
-                      className={isSelected ? 'bg-muted/40' : 'hover:bg-muted/20'}
-                    >
-                      <TableCell className="text-center">
-                        <input
-                          type="checkbox"
-                          className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                          checked={isSelected}
-                          onChange={() => handleToggleSelect(id)}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="h-10 w-10 rounded-md border bg-muted/40 flex items-center justify-center overflow-hidden shrink-0">
-                          {img ? (
-                            <img src={resolveImageUrl(img)} alt={product.name} className="h-full w-full object-cover" />
-                          ) : (
-                            <ImageIcon className="h-4 w-4 text-muted-foreground/40" />
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-0.5">
-                          <p className="text-xs font-semibold text-foreground truncate max-w-[220px]">
-                            {product.name}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground font-mono">
-                            /{product.slug}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell text-xs font-mono text-muted-foreground">
-                        {product.sku || '—'}
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        <Badge variant="outline" className="capitalize text-[10px]">
-                          {product.type || 'simple'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs font-semibold">
-                        ৳{product.price || product.basePrice || (product.variants?.[0]?.price) || '—'}
-                      </TableCell>
-                      <TableCell className="hidden lg:table-cell text-xs text-muted-foreground">
-                        <div className="space-y-0.5">
-                          <p className="font-medium truncate max-w-[150px]">
-                            📁 {getCategoryName(product.category || product.categories?.[0], categories)}
-                          </p>
-                          {hasBrand && (
-                            <p className="text-[11px] truncate max-w-[150px]">
-                              🏷️ {getBrandName(product.brand || product.brands?.[0], brands)}
+                    return (
+                      <TableRow
+                        key={id}
+                        className={isSelected ? 'bg-muted/40' : 'hover:bg-muted/20'}
+                      >
+                        <TableCell className="text-center">
+                          <input
+                            type="checkbox"
+                            className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                            checked={isSelected}
+                            onChange={() => handleToggleSelect(id)}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="h-10 w-10 rounded-md border bg-muted/40 flex items-center justify-center overflow-hidden shrink-0">
+                            {img ? (
+                              <img src={resolveImageUrl(img)} alt={product.name} className="h-full w-full object-cover" />
+                            ) : (
+                              <ImageIcon className="h-4 w-4 text-muted-foreground/40" />
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-0.5">
+                            <p className="text-xs font-semibold text-foreground truncate max-w-[220px]">
+                              {product.name}
                             </p>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="destructive" className="text-[10px] uppercase font-bold">
-                          Inactive
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setRestoreTarget(product)}
-                            title={`Restore ${catalogNoun} (Set Active)`}
-                            className="h-8 px-2.5 text-xs text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
-                          >
-                            <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                            Restore
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="cancel"
-                            onClick={() => setDeleteTarget(product)}
-                            title={`Permanently Delete ${catalogNoun}`}
-                            className="h-8 px-2 text-xs cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                            <p className="text-[10px] text-muted-foreground font-mono">
+                              /{product.slug}
+                            </p>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden md:table-cell text-xs font-mono text-muted-foreground">
+                          {product.sku || '—'}
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell">
+                          <Badge variant="outline" className="capitalize text-[10px]">
+                            {product.type || 'simple'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs font-semibold tabular-nums">
+                          ৳{product.price || product.basePrice || (product.variants?.[0]?.price) || '—'}
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell text-xs text-muted-foreground">
+                          <div className="space-y-0.5">
+                            <p className="font-medium truncate max-w-[150px]">
+                              📁 {getCategoryName(product.category || product.categories?.[0], categories)}
+                            </p>
+                            {hasBrand && (
+                              <p className="text-[11px] truncate max-w-[150px]">
+                                🏷️ {getBrandName(product.brand || product.brands?.[0], brands)}
+                              </p>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="destructive" className="text-[10px] uppercase font-bold">
+                            Inactive
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setRestoreTarget(product)}
+                              title={`Restore ${catalogNoun} (Set Active)`}
+                              className="h-8 px-2.5 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                              Restore
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="cancel"
+                              onClick={() => setDeleteTarget(product)}
+                              title={`Permanently Delete ${catalogNoun}`}
+                              className="h-8 px-2 text-xs cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        />
       )}
 
-      {/* 2. ORDERS TABLE VIEW */}
       {trashType === 'orders' && (
-        <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-12 text-center">
+        <ResponsiveDataTable
+          rows={orders}
+          isLoading={isOrdersLoading}
+          isError={isOrdersError}
+          errorTitle="Failed to load deleted orders."
+          onRetry={refetchOrders}
+          emptyTitle="No deleted orders"
+          emptyDescription="There are no soft-deleted orders in the archive."
+          renderMobileCard={(order) => {
+            const id = order.id || order._id;
+            const isSelected = selectedIds.includes(id);
+            const customer = order.billingInfo || order.shippingInfo || {};
+            const courier = order.courier || {};
+            const hasConsignment = Boolean(courier.consignmentId);
+
+            return (
+              <MobileRecordCard
+                key={id}
+                selected={isSelected}
+                onClick={() => navigate(`/dashboard/orders/${id}`)}
+              >
+                <div className="flex items-start gap-3">
                   <input
                     type="checkbox"
-                    className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                    checked={orders.length > 0 && selectedIds.length === orders.length}
-                    onChange={(e) => handleSelectAll(e.target.checked, orders)}
+                    className="mt-1 rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer shrink-0"
+                    checked={isSelected}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={() => handleToggleSelect(id)}
                   />
-                </TableHead>
-                <TableHead>Order #</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>Date & Time</TableHead>
-                <TableHead className="hidden sm:table-cell">Items</TableHead>
-                <TableHead>Total Amount</TableHead>
-                <TableHead className="hidden lg:table-cell">Courier</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isOrdersLoading ? (
-                Array.from({ length: 6 }).map((_, idx) => (
-                  <TableRow key={idx}>
-                    <TableCell><Skeleton className="h-4 w-4 mx-auto" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                    <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-12" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell className="hidden lg:table-cell"><Skeleton className="h-5 w-24 rounded-full" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
-                    <TableCell className="text-right"><Skeleton className="h-8 w-28 ml-auto" /></TableCell>
-                  </TableRow>
-                ))
-              ) : isOrdersError ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="text-center py-12 text-destructive">
-                    <AlertCircle className="h-6 w-6 mx-auto mb-2" />
-                    Failed to load deleted orders.
-                  </TableCell>
-                </TableRow>
-              ) : orders.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <CheckCircle2 className="h-8 w-8 text-emerald-500/70" />
-                      <p className="font-semibold text-sm">No deleted orders</p>
-                      <p className="text-xs">There are no soft-deleted orders in the archive.</p>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-primary">
+                        #{order.orderNumber || id.slice(-6)}
+                      </span>
+                      <StatusChip kind="order" status={order.status || 'cancelled'} />
                     </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                orders.map((order) => {
-                  const id = order.id || order._id;
-                  const isSelected = selectedIds.includes(id);
-                  const customer = order.billingInfo || order.shippingInfo || {};
-                  const courier = order.courier || {};
-                  const hasConsignment = Boolean(courier.consignmentId);
-
-                  return (
-                    <TableRow
-                      key={id}
-                      onClick={() => navigate(`/dashboard/orders/${id}`)}
-                      className={`cursor-pointer ${isSelected ? 'bg-muted/40' : 'hover:bg-muted/20'}`}
-                    >
-                      <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                          checked={isSelected}
-                          onChange={() => handleToggleSelect(id)}
-                        />
-                      </TableCell>
-                      <TableCell className="font-mono text-xs font-bold text-foreground">
-                        <Link
-                          to={`/dashboard/orders/${id}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="text-primary hover:underline"
-                        >
-                          #{order.orderNumber || id.slice(-6)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-0.5">
-                          <p className="text-xs font-medium text-foreground">
-                            {customer.fullName || 'Anonymous'}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground">
-                            {customer.phone || customer.email || '—'}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell
-                        className="text-xs text-muted-foreground whitespace-nowrap"
-                        title={order.createdAt ? formatDateTime(order.createdAt) : ''}
-                      >
-                        {order.createdAt ? (
-                          <div className="space-y-0.5">
-                            <span className="block text-foreground font-medium">{formatDate(order.createdAt)}</span>
-                            <span className="block text-[11px] text-muted-foreground">{formatTime(order.createdAt)}</span>
-                          </div>
-                        ) : (
-                          '—'
-                        )}
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell text-xs font-semibold">
-                        {order.items?.length || 1} item(s)
-                      </TableCell>
-                      <TableCell className="text-xs font-bold tabular-nums">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">
+                          {customer.fullName || 'Anonymous'}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground truncate">
+                          {customer.phone || customer.email || '—'}
+                        </p>
+                      </div>
+                      <span className="text-sm font-bold tabular-nums shrink-0">
                         ৳{order.totals?.total ?? order.total ?? 0}
-                      </TableCell>
-                      <TableCell className="hidden lg:table-cell">
-                        {hasConsignment ? (
-                          <div className="space-y-1">
-                            <span
-                              className="inline-flex items-center gap-1 rounded-full bg-[#082F49] px-2 py-0.5 text-[10px] font-semibold text-[#38BDF8] ring-1 ring-[#0369A1] ring-inset"
-                              title={`Pathao consignment: ${courier.consignmentId}`}
-                            >
-                              <Truck className="size-2.5" />
-                              {courier.provider ? courier.provider.toUpperCase() : 'PATHAO'}
-                              {courier.orderStatus ? ` · ${courier.orderStatus}` : ''}
-                            </span>
-                            <p className="text-[10px] font-mono text-muted-foreground truncate max-w-[140px]">
-                              {courier.consignmentId}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground tabular-nums">
+                      <span>{order.createdAt ? `${formatDate(order.createdAt)} · ${formatTime(order.createdAt)}` : '—'}</span>
+                      <span>{order.items?.length || 1} item(s)</span>
+                    </div>
+                    {hasConsignment && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#082F49] px-2 py-0.5 text-[10px] font-semibold text-[#38BDF8]">
+                        <Truck className="size-2.5" />
+                        {courier.provider ? courier.provider.toUpperCase() : 'PATHAO'} · {courier.consignmentId}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div
+                  className="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-border/60"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => navigate(`/dashboard/orders/${id}`)}
+                    className="h-8 px-3 text-xs cursor-pointer"
+                  >
+                    <Eye className="h-3.5 w-3.5 mr-1.5" />
+                    View
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setRestoreTarget(order)}
+                    className="h-8 px-3 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                    Restore
+                  </Button>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <div className="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12 text-center">
+                      <input
+                        type="checkbox"
+                        className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                        checked={orders.length > 0 && selectedIds.length === orders.length}
+                        onChange={(e) => handleSelectAll(e.target.checked, orders)}
+                      />
+                    </TableHead>
+                    <TableHead>Order #</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Date & Time</TableHead>
+                    <TableHead className="hidden sm:table-cell">Items</TableHead>
+                    <TableHead>Total Amount</TableHead>
+                    <TableHead className="hidden lg:table-cell">Courier</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {orders.map((order) => {
+                    const id = order.id || order._id;
+                    const isSelected = selectedIds.includes(id);
+                    const customer = order.billingInfo || order.shippingInfo || {};
+                    const courier = order.courier || {};
+                    const hasConsignment = Boolean(courier.consignmentId);
+
+                    return (
+                      <TableRow
+                        key={id}
+                        onClick={() => navigate(`/dashboard/orders/${id}`)}
+                        className={`cursor-pointer ${isSelected ? 'bg-muted/40' : 'hover:bg-muted/20'}`}
+                      >
+                        <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                            checked={isSelected}
+                            onChange={() => handleToggleSelect(id)}
+                          />
+                        </TableCell>
+                        <TableCell className="font-mono text-xs font-bold text-foreground">
+                          <Link
+                            to={`/dashboard/orders/${id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-primary hover:underline"
+                          >
+                            #{order.orderNumber || id.slice(-6)}
+                          </Link>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-0.5">
+                            <p className="text-xs font-medium text-foreground">
+                              {customer.fullName || 'Anonymous'}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {customer.phone || customer.email || '—'}
                             </p>
                           </div>
-                        ) : courier.provider ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground capitalize">
-                            <Truck className="size-2.5" />
-                            {courier.provider} · Not dispatched
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <StatusChip kind="order" status={order.status || 'cancelled'} />
-                      </TableCell>
-                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => navigate(`/dashboard/orders/${id}`)}
-                            title="View Order Details"
-                            className="h-8 px-2.5 text-xs hover:bg-muted cursor-pointer"
-                          >
-                            <Eye className="h-3.5 w-3.5 mr-1" />
-                            View
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setRestoreTarget(order)}
-                            title="Restore Order"
-                            className="h-8 px-2.5 text-xs text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
-                          >
-                            <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                            Restore
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                        </TableCell>
+                        <TableCell
+                          className="text-xs text-muted-foreground whitespace-nowrap tabular-nums"
+                          title={order.createdAt ? formatDateTime(order.createdAt) : ''}
+                        >
+                          {order.createdAt ? (
+                            <div className="space-y-0.5">
+                              <span className="block text-foreground font-medium">{formatDate(order.createdAt)}</span>
+                              <span className="block text-[11px] text-muted-foreground">{formatTime(order.createdAt)}</span>
+                            </div>
+                          ) : (
+                            '—'
+                          )}
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell text-xs font-semibold tabular-nums">
+                          {order.items?.length || 1} item(s)
+                        </TableCell>
+                        <TableCell className="text-xs font-bold tabular-nums">
+                          ৳{order.totals?.total ?? order.total ?? 0}
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">
+                          {hasConsignment ? (
+                            <div className="space-y-1">
+                              <span
+                                className="inline-flex items-center gap-1 rounded-full bg-[#082F49] px-2 py-0.5 text-[10px] font-semibold text-[#38BDF8] ring-1 ring-[#0369A1] ring-inset"
+                                title={`Pathao consignment: ${courier.consignmentId}`}
+                              >
+                                <Truck className="size-2.5" />
+                                {courier.provider ? courier.provider.toUpperCase() : 'PATHAO'}
+                                {courier.orderStatus ? ` · ${courier.orderStatus}` : ''}
+                              </span>
+                              <p className="text-[10px] font-mono text-muted-foreground truncate max-w-[140px]">
+                                {courier.consignmentId}
+                              </p>
+                            </div>
+                          ) : courier.provider ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground capitalize">
+                              <Truck className="size-2.5" />
+                              {courier.provider} · Not dispatched
+                            </span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <StatusChip kind="order" status={order.status || 'cancelled'} />
+                        </TableCell>
+                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => navigate(`/dashboard/orders/${id}`)}
+                              title="View Order Details"
+                              className="h-8 px-2.5 text-xs hover:bg-muted cursor-pointer"
+                            >
+                              <Eye className="h-3.5 w-3.5 mr-1" />
+                              View
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setRestoreTarget(order)}
+                              title="Restore Order"
+                              className="h-8 px-2.5 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                              Restore
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        />
       )}
 
       {/* Pagination */}

@@ -6,7 +6,15 @@ import { SystemUsersTable } from '@/components/dashboard/system-users-table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Search, UserPlus, Trash2, X } from 'lucide-react';
+import { Search, UserPlus, Trash2, X, Mail, Pencil, KeyRound, ShieldCheck } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useSystemUsers } from '@/hooks/use-users';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
+import { ResetPasswordDialog } from '@/components/dashboard/reset-password-dialog';
+import { EditUserDialog } from '@/components/dashboard/edit-user-dialog';
+import { UserAccessDialog } from '@/components/dashboard/user-access-dialog';
+import { formatDateTime } from '@/utils/dateHelper';
 import {
   Select,
   SelectContent,
@@ -66,7 +74,110 @@ const UsersPage = () => {
   const [newUserRole, setNewUserRole] = useState(isOwner ? 'Admin' : 'Manager');
   const [newUserGetMail, setNewUserGetMail] = useState(false);
 
+  const [toggling, setToggling] = useState(null);
+  const [togglingMail, setTogglingMail] = useState(null);
+  const [resendingInvite, setResendingInvite] = useState(null);
+  const [resetPasswordTarget, setResetPasswordTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
+  const [accessTarget, setAccessTarget] = useState(null);
+  const [singleRevokeTarget, setSingleRevokeTarget] = useState(null);
+  const [isRevokingSingle, setIsRevokingSingle] = useState(false);
+
   const queryClient = useQueryClient();
+
+  const { data: usersData, isLoading: isUsersLoading, isError: isUsersError, refetch: refetchUsers } = useSystemUsers({
+    search: debouncedSearch,
+    role: roleFilter !== 'All' ? roleFilter : undefined,
+    page: currentPage,
+    limit: 15,
+  });
+
+  const usersList = usersData?.data ?? [];
+
+  // Mirrors backend permission hierarchy for staff actions
+  const canManageStaff = (target) =>
+    currentUser?.role === 'Owner' || (currentUser?.role === 'Admin' && !['Owner', 'Admin'].includes(target.role));
+
+  // Toggles a staff user's active status
+  const handleToggleStaffStatus = async (id, currentStatus) => {
+    setToggling(id);
+    const newActive = currentStatus !== 'Active';
+    try {
+      await apiClient.put(`/api/v1/users/${id}`, { isActive: newActive });
+      toast.success(`User status updated to ${newActive ? 'Active' : 'Inactive'}.`);
+      queryClient.invalidateQueries({ queryKey: ['system-users'] });
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update user status.'));
+    } finally {
+      setToggling(null);
+    }
+  };
+
+  // Toggles email notification flag for a staff user
+  const handleToggleStaffMail = async (id, currentVal) => {
+    setTogglingMail(id);
+    const newVal = !currentVal;
+    try {
+      await apiClient.put(`/api/v1/users/${id}`, { receiveEmailNotifications: newVal });
+      toast.success(`Email notification ${newVal ? 'activated' : 'deactivated'}.`);
+      queryClient.invalidateQueries({ queryKey: ['system-users'] });
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update email notification settings.'));
+    } finally {
+      setTogglingMail(null);
+    }
+  };
+
+  // Resends account invitation email to a pending staff user
+  const handleResendStaffInvite = async (id, name) => {
+    setResendingInvite(id);
+    try {
+      const res = await apiClient.post(`/api/v1/users/${id}/resend-invite`, {
+        domain: window.location.origin,
+      });
+      toast.success(res.data?.message || `Invitation email resent to ${name}.`);
+      queryClient.invalidateQueries({ queryKey: ['system-users'] });
+    } catch (err) {
+      toast.error(err.response?.data?.message || `Failed to resend invitation to ${name}.`);
+    } finally {
+      setResendingInvite(null);
+    }
+  };
+
+  // Revokes access for a single staff user from mobile cards
+  const handleRevokeSingle = async () => {
+    if (!singleRevokeTarget) return;
+    setIsRevokingSingle(true);
+    try {
+      await apiClient.delete(`/api/v1/users/${singleRevokeTarget.id}`);
+      toast.success(`Access revoked for ${singleRevokeTarget.name}.`);
+      queryClient.invalidateQueries({ queryKey: ['system-users'] });
+      setSelectedIds((prev) => prev.filter((id) => id !== singleRevokeTarget.id));
+      setSingleRevokeTarget(null);
+    } catch {
+      toast.error('Failed to revoke access.');
+    } finally {
+      setIsRevokingSingle(false);
+    }
+  };
+
+  // Renders role badge styling for staff cards
+  const renderRoleBadge = (role) => {
+    switch (role) {
+      case 'Owner':
+        return <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">{role}</Badge>;
+      case 'Admin':
+        return <Badge variant="default">{role}</Badge>;
+      case 'Manager':
+        return <Badge variant="secondary">{role}</Badge>;
+      case 'Accountant':
+        return <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25">{role}</Badge>;
+      case 'Marketing Expert':
+        return <Badge variant="outline" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25">{role}</Badge>;
+      default:
+        return <Badge variant="outline">{role}</Badge>;
+    }
+  };
 
   const updateParams = (updates) => {
     setSearchParams((prev) => {
@@ -172,6 +283,7 @@ const UsersPage = () => {
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <PageHeader
+        back={false}
         title={t('admin.system_users')}
         actions={
           <>
@@ -282,7 +394,8 @@ const UsersPage = () => {
             <button
               type="button"
               onClick={() => setSearchInput('')}
-              className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
+              aria-label="Clear search"
+              className="absolute right-2.5 top-2.5 text-destructive hover:opacity-80 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -300,7 +413,7 @@ const UsersPage = () => {
             </Button>
           )}
           <Select value={roleFilter} onValueChange={handleRoleFilter}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-full sm:w-[180px]">
               <SelectValue placeholder={t('admin.user_role')} />
             </SelectTrigger>
             <SelectContent>
@@ -316,87 +429,213 @@ const UsersPage = () => {
       </div>
       
       <div className={styles.table.wrapper}>
-        <div className="overflow-x-auto">
-          <SystemUsersTable
-            searchQuery={debouncedSearch}
-            roleFilter={roleFilter}
-            page={currentPage}
-            onTotalPagesChange={setTotalPages}
-            selectedIds={selectedIds}
-            onSelectedIdsChange={setSelectedIds}
-          />
-
-          {totalPages > 1 && (
-            <div className="py-3">
-              <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (currentPage > 1) {
-                          handlePageChange(currentPage - 1);
-                        }
+        <ResponsiveDataTable
+          rows={usersList}
+          isLoading={isUsersLoading}
+          isError={isUsersError}
+          errorTitle="Failed to fetch system users"
+          onRetry={refetchUsers}
+          emptyTitle="No system users found"
+          emptyDescription="No staff accounts match your current search or role filter."
+          emptyFiltered={Boolean(debouncedSearch || roleFilter !== 'All')}
+          onResetFilters={() => {
+            setSearchInput('');
+            updateParams({ q: '', role: 'All', page: 1 });
+          }}
+          renderMobileCard={(staff) => {
+            const isInactive = staff.isActive === false || staff.status !== 'Active';
+            const mailEnabled = !isInactive && Boolean(staff.receiveEmailNotifications);
+            const canToggleMail = !isInactive && (canManageStaff(staff) || staff.id === currentUser?.id);
+            const checked = selectedIds.includes(staff.id);
+            return (
+              <MobileRecordCard key={staff.id} selected={checked}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      className="mt-1 rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 shrink-0 cursor-pointer"
+                      checked={checked}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedIds([...selectedIds, staff.id]);
+                        else setSelectedIds(selectedIds.filter((id) => id !== staff.id));
                       }}
-                      aria-disabled={currentPage === 1}
-                      className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
                     />
-                  </PaginationItem>
+                    <Avatar className="h-9 w-9 shrink-0">
+                      <AvatarImage src={staff.avatar} alt={staff.name} />
+                      <AvatarFallback>{staff.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-foreground truncate">{staff.name}</div>
+                      <p className="text-xs text-muted-foreground truncate">{staff.email}</p>
+                    </div>
+                  </div>
+                  {renderRoleBadge(staff.role)}
+                </div>
 
-                  {Array.from({ length: totalPages }).map((_, i) => {
-                    const pageNum = i + 1;
-                    const showPage =
-                      pageNum === 1 ||
-                      pageNum === totalPages ||
-                      Math.abs(pageNum - currentPage) <= 1;
-
-                    if (!showPage) {
-                      if (pageNum === 2 || pageNum === totalPages - 1) {
-                        return (
-                          <PaginationItem key={`ellipsis-${pageNum}`}>
-                            <PaginationEllipsis />
-                          </PaginationItem>
-                        );
-                      }
-                      return null;
-                    }
-
-                    return (
-                      <PaginationItem key={pageNum}>
-                        <PaginationLink
-                          href="#"
-                          isActive={currentPage === pageNum}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            handlePageChange(pageNum);
-                          }}
-                          className="cursor-pointer"
-                        >
-                          {pageNum}
-                        </PaginationLink>
-                      </PaginationItem>
-                    );
-                  })}
-
-                  <PaginationItem>
-                    <PaginationNext
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (currentPage < totalPages) {
-                          handlePageChange(currentPage + 1);
-                        }
-                      }}
-                      aria-disabled={currentPage === totalPages}
-                      className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Active</span>
+                    <Switch
+                      checked={staff.status === 'Active'}
+                      onCheckedChange={() => handleToggleStaffStatus(staff.id, staff.status)}
+                      disabled={toggling === staff.id || !canManageStaff(staff) || staff.id === currentUser?.id}
                     />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Get Mail</span>
+                    <Switch
+                      checked={mailEnabled}
+                      onCheckedChange={() => !isInactive && handleToggleStaffMail(staff.id, mailEnabled)}
+                      disabled={togglingMail === staff.id || !canToggleMail}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-border/60">
+                  <span className="text-[11px] text-muted-foreground">{formatDateTime(staff.lastLogin)}</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {staff.status !== 'Active' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 px-2 text-xs"
+                        disabled={resendingInvite === staff.id}
+                        onClick={() => handleResendStaffInvite(staff.id, staff.name)}
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        Invite
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2 text-xs"
+                      disabled={!canManageStaff(staff) && staff.id !== currentUser?.id}
+                      onClick={() => setEditTarget(staff)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit
+                    </Button>
+                    {currentUser?.role === 'Owner' && !['Owner', 'Admin'].includes(staff.role) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 px-2 text-xs"
+                        onClick={() => setAccessTarget(staff)}
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Access
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2 text-xs"
+                      disabled={!canManageStaff(staff)}
+                      onClick={() => setResetPasswordTarget(staff)}
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      Reset
+                    </Button>
+                    <Button
+                      variant="cancel"
+                      size="icon"
+                      className="h-8 w-8"
+                      disabled={!canManageStaff(staff) || staff.id === currentUser?.id}
+                      onClick={() => setSingleRevokeTarget(staff)}
+                      title="Revoke Access"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <div className="overflow-x-auto">
+              <SystemUsersTable
+                searchQuery={debouncedSearch}
+                roleFilter={roleFilter}
+                page={currentPage}
+                onTotalPagesChange={setTotalPages}
+                selectedIds={selectedIds}
+                onSelectedIdsChange={setSelectedIds}
+              />
             </div>
           )}
-        </div>
+        />
+
+        {totalPages > 1 && (
+          <div className="py-3 border-t">
+            <Pagination>
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (currentPage > 1) {
+                        handlePageChange(currentPage - 1);
+                      }
+                    }}
+                    aria-disabled={currentPage === 1}
+                    className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                  />
+                </PaginationItem>
+
+                {Array.from({ length: totalPages }).map((_, i) => {
+                  const pageNum = i + 1;
+                  const showPage =
+                    pageNum === 1 ||
+                    pageNum === totalPages ||
+                    Math.abs(pageNum - currentPage) <= 1;
+
+                  if (!showPage) {
+                    if (pageNum === 2 || pageNum === totalPages - 1) {
+                      return (
+                        <PaginationItem key={`ellipsis-${pageNum}`}>
+                          <PaginationEllipsis />
+                        </PaginationItem>
+                      );
+                    }
+                    return null;
+                  }
+
+                  return (
+                    <PaginationItem key={pageNum}>
+                      <PaginationLink
+                        href="#"
+                        isActive={currentPage === pageNum}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handlePageChange(pageNum);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        {pageNum}
+                      </PaginationLink>
+                    </PaginationItem>
+                  );
+                })}
+
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (currentPage < totalPages) {
+                        handlePageChange(currentPage + 1);
+                      }
+                    }}
+                    aria-disabled={currentPage === totalPages}
+                    className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+        )}
       </div>
 
       <ConfirmDeleteDialog
@@ -406,6 +645,34 @@ const UsersPage = () => {
         isDeleting={isBulkDeleting}
         title={t('common.delete')}
         description={`${t('common.confirm_delete')} (${selectedIds.length})`}
+      />
+
+      <ConfirmDeleteDialog
+        open={Boolean(singleRevokeTarget)}
+        onOpenChange={(open) => !open && setSingleRevokeTarget(null)}
+        onConfirm={handleRevokeSingle}
+        isDeleting={isRevokingSingle}
+        title="Revoke Access"
+        description={`Are you sure you want to revoke access for ${singleRevokeTarget?.name ?? ''}?`}
+      />
+      <EditUserDialog
+        open={Boolean(editTarget)}
+        onOpenChange={(open) => !open && setEditTarget(null)}
+        user={editTarget}
+        currentUser={currentUser}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['system-users'] })}
+      />
+      <UserAccessDialog
+        open={Boolean(accessTarget)}
+        onOpenChange={(open) => !open && setAccessTarget(null)}
+        user={accessTarget}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['system-users'] })}
+      />
+      <ResetPasswordDialog
+        open={Boolean(resetPasswordTarget)}
+        onOpenChange={(open) => !open && setResetPasswordTarget(null)}
+        user={resetPasswordTarget}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['system-users'] })}
       />
     </div>
   );

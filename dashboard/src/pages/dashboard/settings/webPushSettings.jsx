@@ -4,6 +4,7 @@ import { BellRing, Copy, Eye, EyeOff, KeyRound, Loader2, RefreshCw, Save, Send, 
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api-client';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -105,8 +106,9 @@ const WebPushSettingsPage = () => {
   const serverConfigured = Boolean(settingsQuery.data?.configured);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-24 md:pb-6">
       <PageHeader
+        back={false}
         title="Web Push (VAPID)"
         badge={
           <Badge variant="outline" className={serverConfigured ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400' : 'border-rose-500/40 bg-rose-500/10 text-rose-400'}>
@@ -115,7 +117,7 @@ const WebPushSettingsPage = () => {
         }
         description="Manage Web Push VAPID keys in MongoDB without any .env configuration."
         actions={
-          <>
+          <div className="hidden md:flex items-center gap-2">
             <Button
               type="button"
               variant="secondary"
@@ -135,7 +137,7 @@ const WebPushSettingsPage = () => {
               {saveMutation.isPending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
               Save Settings
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -246,6 +248,28 @@ const WebPushSettingsPage = () => {
           </CardContent>
         </Card>
       </div>
+
+      <MobileActionBar>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={regenerateMutation.isPending || settingsQuery.isLoading}
+          onClick={() => regenerateMutation.mutate()}
+          className="flex-1 text-xs"
+        >
+          {regenerateMutation.isPending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1.5 h-3.5 w-3.5" />}
+          Regenerate
+        </Button>
+        <Button
+          type="button"
+          disabled={saveMutation.isPending || !form.publicKey.trim()}
+          onClick={() => saveMutation.mutate()}
+          className="flex-[1.5] text-xs"
+        >
+          {saveMutation.isPending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
+          Save Settings
+        </Button>
+      </MobileActionBar>
     </div>
   );
 };
