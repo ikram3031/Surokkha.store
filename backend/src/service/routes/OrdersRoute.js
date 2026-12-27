@@ -5,6 +5,7 @@ import {
   getOrderById,
   getOrderTracking,
   getOrderInvoiceView,
+  getOrderInvoiceImage,
   sendOrderInvoiceEmail,
   listOrders,
   updateOrder,
@@ -47,6 +48,14 @@ ordersRouter.delete(
 
 // Public printable / download invoice PDF view endpoint for order emails
 ordersRouter.get("/:orderId/invoice", getOrderInvoiceView);
+
+// Generates and downloads a PNG invoice image for a specific order (Dashboard/Admin only)
+ordersRouter.get(
+  "/:orderId/invoice-image",
+  authenticateToken,
+  authorizeRoles(OPERATORS),
+  getOrderInvoiceImage
+);
 
 // Dispatches order invoice email (Dashboard/Admin only)
 ordersRouter.post(
