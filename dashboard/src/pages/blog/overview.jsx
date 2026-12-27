@@ -27,7 +27,7 @@ const BlogOverview = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Blog Overview" description="Performance of your articles at a glance.">
+      <PageHeader back={false} title="Blog Overview" description="Performance of your articles at a glance.">
         <Link to="/blog/posts/new" className={buttonVariants()}><Plus />New Post</Link>
       </PageHeader>
 
@@ -39,33 +39,33 @@ const BlogOverview = () => {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 min-w-0">
           <CardHeader>
             <CardTitle>Views by Day</CardTitle>
             <CardDescription>Blog traffic, last 14 days</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="flex h-48 items-end gap-2">
+          <CardContent className="min-w-0">
+            <div className="flex h-48 items-end gap-1.5 sm:gap-2 overflow-x-auto">
               {overview.dailyViews.map((day) => (
-                <div key={day.day} className="flex flex-1 flex-col items-center justify-end gap-1" title={`${day.day}: ${day.count} views`}>
+                <div key={day.day} className="flex flex-1 min-w-3 flex-col items-center justify-end gap-1" title={`${day.day}: ${day.count} views`}>
                   <div className="w-full rounded-t bg-primary/70 transition-all hover:bg-primary" style={{ height: `${Math.max(2, (day.count / maxViews) * 100)}%` }} />
-                  <span className="text-[10px] text-muted-foreground">{day.day.slice(8)}</span>
+                  <span className="text-[10px] tabular-nums text-muted-foreground">{day.day.slice(8)}</span>
                 </div>
               ))}
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader><CardTitle>Top Posts</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3 min-w-0">
             {overview.topPosts.length === 0 && <p className="text-sm text-muted-foreground">No views recorded yet.</p>}
             {overview.topPosts.map((post, i) => (
               <div key={post.id} className="flex items-center gap-3">
-                <span className={`flex h-6 w-6 items-center justify-center rounded text-xs font-bold ${i < 3 ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{i + 1}</span>
+                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded text-xs font-bold tabular-nums ${i < 3 ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <Link to={`/blog/posts/${post.id}`} className="block truncate text-sm font-medium hover:text-primary">{post.title}</Link>
-                  <p className="text-xs text-muted-foreground">{post.views.toLocaleString()} views</p>
+                  <p className="text-xs tabular-nums text-muted-foreground">{post.views.toLocaleString()} views</p>
                 </div>
               </div>
             ))}
@@ -74,39 +74,43 @@ const BlogOverview = () => {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 min-w-0">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Recent Activity</CardTitle>
             <Link to="/blog/posts" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>View all<ArrowRight /></Link>
           </CardHeader>
-          {overview.recent.length === 0 ? (
-            <EmptyState>No posts yet. Write your first one.</EmptyState>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow><TableHead>Post</TableHead><TableHead>Author</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Updated</TableHead></TableRow>
-              </TableHeader>
-              <TableBody>
-                {overview.recent.map((post) => (
-                  <TableRow key={post.id}>
-                    <TableCell className="font-medium"><Link to={`/blog/posts/${post.id}`} className="hover:text-primary">{post.title}</Link></TableCell>
-                    <TableCell className="text-muted-foreground">{post.authorName || '—'}</TableCell>
-                    <TableCell><ToneBadge tone={STATUS_TONE[post.status]} className="capitalize">{post.status}</ToneBadge></TableCell>
-                    <TableCell className="text-right text-muted-foreground">{timeAgo(post.updatedAt)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <CardContent className="p-0 min-w-0">
+            {overview.recent.length === 0 ? (
+              <EmptyState>No posts yet. Write your first one.</EmptyState>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow><TableHead>Post</TableHead><TableHead>Author</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Updated</TableHead></TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {overview.recent.map((post) => (
+                      <TableRow key={post.id}>
+                        <TableCell className="font-medium max-w-[220px] truncate"><Link to={`/blog/posts/${post.id}`} className="hover:text-primary">{post.title}</Link></TableCell>
+                        <TableCell className="text-muted-foreground whitespace-nowrap">{post.authorName || '—'}</TableCell>
+                        <TableCell><ToneBadge tone={STATUS_TONE[post.status]} className="capitalize">{post.status}</ToneBadge></TableCell>
+                        <TableCell className="text-right whitespace-nowrap text-muted-foreground">{timeAgo(post.updatedAt)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader><CardTitle>Content Pipeline</CardTitle></CardHeader>
-          <CardContent className="space-y-3 text-sm">
+          <CardContent className="space-y-3 text-sm min-w-0">
             {PIPELINE.map((row) => (
               <div key={row.key} className="flex items-center justify-between">
                 <span className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${row.dot}`} />{row.label}</span>
-                <b>{overview.counts[row.key] || 0}</b>
+                <b className="tabular-nums">{overview.counts[row.key] || 0}</b>
               </div>
             ))}
           </CardContent>

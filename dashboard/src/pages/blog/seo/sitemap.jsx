@@ -34,15 +34,15 @@ const SeoSitemap = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Sitemap & Robots" description="Help crawlers discover and index your blog content." />
+      <PageHeader back={false} title="Sitemap & Robots" description="Help crawlers discover and index your blog content." />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+        <Card className="min-w-0">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2"><Map className="h-4 w-4 text-primary" />XML Sitemap</CardTitle>
             <ToneBadge tone="green">Active</ToneBadge>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3 min-w-0">
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
               <span className="min-w-0 flex-1 truncate font-mono text-xs">{info.url}</span>
               <Button variant="ghost" size="icon" title="Copy" onClick={copyUrl}><Copy /></Button>

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowRight, Globe, Store } from 'lucide-react';
+import { ArrowRight, Globe, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { useSitesData } from '@/pages/sites/useSitesData';
@@ -32,16 +32,11 @@ const AnalyticsCapiDrip = () => {
   return (
     <div className="space-y-4">
       <PageHeader
+        back="/analytics/capi"
         title={t('analytics.capi_drip', 'One-Time Drip')}
         description={t('analytics.capi_drip_desc', 'Configure random Lead and Purchase gaps, tweak catalog product mapping, and control storefront drips.')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link to="/analytics/capi">
-                <ArrowLeft className="mr-1.5 h-4 w-4" />
-                {t('analytics.capi', 'Meta Events')}
-              </Link>
-            </Button>
             <Button asChild size="sm" variant="outline">
               <Link to="/analytics/capi/logs">
                 {t('analytics.capi_logs', 'Events Log')}
@@ -53,7 +48,7 @@ const AnalyticsCapiDrip = () => {
       />
 
       {activeSites.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/25 p-1 w-fit">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border bg-muted/25 p-1 w-full sm:w-fit min-w-0">
           {activeSites.map((s, idx) => {
             const Icon = idx === 0 ? Store : Globe;
             const iconColor = idx === 0 ? 'text-emerald-400' : 'text-sky-400';
@@ -62,12 +57,12 @@ const AnalyticsCapiDrip = () => {
                 key={s._id || s.slug}
                 type="button"
                 onClick={() => setActiveTarget(s.slug)}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                className={`flex min-w-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   activeTarget === s.slug ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 ${iconColor}`} />
-                <span>{s.domain || s.name || s.slug}</span>
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${iconColor}`} />
+                <span className="truncate">{s.domain || s.name || s.slug}</span>
               </button>
             );
           })}

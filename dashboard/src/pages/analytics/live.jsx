@@ -11,6 +11,7 @@ import { EVENT_LABELS, formatTime, tooltipStyle } from './shared';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { VisitorJourney } from '@/components/dashboard/analytics/VisitorJourney';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 import { useSitesData } from '@/pages/sites/useSitesData';
 
 // Side panel with one visitor's full history
@@ -129,6 +130,7 @@ const AnalyticsLive = () => {
   return (
     <div className="space-y-4">
       <PageHeader
+        back={false}
         icon={<Radio />}
         title={t('analytics.live_title', 'Live Today')}
         description={
@@ -205,105 +207,175 @@ const AnalyticsLive = () => {
             ))}
           </div>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {(data?.recent || []).length === 0 ? (
-            <p className="p-4 text-center text-sm text-muted-foreground">{t('analytics.no_data_today', 'No activity yet today.')}</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">Site</TableHead>
-                  <TableHead className="w-36">Event</TableHead>
-                  <TableHead className="w-36">Page</TableHead>
-                  <TableHead className="w-60">Product</TableHead>
-                  <TableHead className="w-52">Details</TableHead>
-                  <TableHead className="w-36">IP</TableHead>
-                  <TableHead className="w-28">Visitor</TableHead>
-                  <TableHead className="w-20 text-right">Time</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(data?.recent || []).map((e) => {
-                  const deviceInfo = [e.device, e.os, e.browser].filter(Boolean).join(' · ') || '—';
-                  const platformLabel = shortPlatform(e.source);
-                  const pagePath = formatPagePath(e.pageUrl);
-                  const productLabel = e.productName || e.productKey || '—';
-                  const isReturning = todayStart && flags[e.visitorId]?.firstSeen && new Date(flags[e.visitorId].firstSeen) < todayStart;
-                  const orderCount = flags[e.visitorId]?.orders || 0;
-                  const siteMeta = siteMetaMap.get(String(e.site || '').toLowerCase());
-                  const siteLabel = siteMeta?.label || (e.site ? String(e.site).toUpperCase() : '—');
-                  const siteTitle = siteMeta?.title || e.site || '';
-                  const siteColorCls = siteMeta?.colorCls || 'bg-blue-600';
-                  return (
-                    <TableRow key={e._id} className="text-xs">
-                      <TableCell>
-                        <span
-                          className={`inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold leading-none text-white ${siteColorCls}`}
-                          title={siteTitle}
+        <CardContent className="p-0 sm:p-6 min-w-0">
+          <ResponsiveDataTable
+            rows={data?.recent || []}
+            emptyTitle={t('analytics.no_data_today', 'No activity yet today.')}
+            emptyDescription="Live visitor pageviews and product events will appear here."
+            renderMobileCard={(e) => {
+              const deviceInfo = [e.device, e.os, e.browser].filter(Boolean).join(' · ') || '—';
+              const platformLabel = shortPlatform(e.source);
+              const pagePath = formatPagePath(e.pageUrl);
+              const productLabel = e.productName || e.productKey || '—';
+              const isReturning = todayStart && flags[e.visitorId]?.firstSeen && new Date(flags[e.visitorId].firstSeen) < todayStart;
+              const orderCount = flags[e.visitorId]?.orders || 0;
+              const siteMeta = siteMetaMap.get(String(e.site || '').toLowerCase());
+              const siteLabel = siteMeta?.label || (e.site ? String(e.site).toUpperCase() : '—');
+              const siteColorCls = siteMeta?.colorCls || 'bg-blue-600';
+              return (
+                <MobileRecordCard key={e._id}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className={`inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold leading-none text-white ${siteColorCls}`}>
+                        {siteLabel}
+                      </span>
+                      <span
+                        className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${
+                          EVENT_BADGE_STYLE[e.eventType] || 'border-border bg-muted text-foreground'
+                        }`}
+                      >
+                        {LIVE_EVENT_LABELS[e.eventType] || e.eventType}
+                      </span>
+                    </div>
+                    <span className="text-[11px] tabular-nums text-muted-foreground shrink-0">{formatTime(e.createdAt)}</span>
+                  </div>
+
+                  <div className="min-w-0 space-y-0.5">
+                    {productLabel !== '—' && (
+                      <div className="text-sm font-semibold text-foreground truncate">{productLabel}</div>
+                    )}
+                    <div className="font-mono text-[11px] text-muted-foreground truncate">{pagePath}</div>
+                    <div className="text-[11px] text-muted-foreground truncate">{deviceInfo} · {platformLabel}</div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60 text-[11px]">
+                    <span className="font-mono text-muted-foreground truncate">{e.ipAddress || '—'}</span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {e.visitorId ? (
+                        <button
+                          type="button"
+                          onClick={() => setOpenVisitor(e.visitorId)}
+                          className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground transition hover:bg-primary hover:text-primary-foreground cursor-pointer"
                         >
-                          {siteLabel}
+                          {e.visitorId.slice(-6)}
+                        </button>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                      {isReturning && (
+                        <span className="rounded bg-amber-500 px-1 py-0.5 text-[10px] font-semibold text-white">
+                          {flags[e.visitorId].activeDays}d
                         </span>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${
-                            EVENT_BADGE_STYLE[e.eventType] || 'border-border bg-muted text-foreground'
-                          }`}
-                        >
-                          {LIVE_EVENT_LABELS[e.eventType] || e.eventType}
+                      )}
+                      {orderCount > 0 && (
+                        <span className="rounded bg-green-600 px-1 py-0.5 text-[10px] font-semibold text-white">
+                          #{orderCount}
                         </span>
-                      </TableCell>
-                      <TableCell className="w-36 max-w-[150px] font-mono text-[11px] text-muted-foreground" title={e.pageUrl || pagePath}>
-                        <div className="truncate">{pagePath}</div>
-                      </TableCell>
-                      <TableCell className="w-60 max-w-[240px]">
-                        <div className="truncate font-medium text-foreground" title={productLabel}>
-                          {productLabel}
-                        </div>
-                      </TableCell>
-                      <TableCell className="w-52 max-w-[215px]">
-                        <div className="truncate text-foreground/85" title={deviceInfo}>{deviceInfo}</div>
-                        <div className="mt-0.5 text-[10px] font-medium text-muted-foreground" title={e.source || 'direct'}>
-                          {platformLabel}
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-mono text-[11px] text-muted-foreground" title={e.ipAddress || '—'}>
-                        <div className="max-w-[140px] truncate">{e.ipAddress || '—'}</div>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <div className="flex items-center gap-1">
-                          {e.visitorId ? (
-                            <button
-                              type="button"
-                              onClick={() => setOpenVisitor(e.visitorId)}
-                              className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground transition hover:bg-primary hover:text-primary-foreground"
-                            >
-                              {e.visitorId.slice(-6)}
-                            </button>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                          {isReturning && (
-                            <span className="rounded bg-amber-500 px-1 py-0.5 text-[10px] font-semibold text-white" title={`Returning · ${flags[e.visitorId].activeDays}d`}>
-                              {flags[e.visitorId].activeDays}d
-                            </span>
-                          )}
-                          {orderCount > 0 && (
-                            <span className="rounded bg-green-600 px-1 py-0.5 text-[10px] font-semibold text-white" title={`Ordered ${orderCount}`}>
-                              #{orderCount}
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-right text-[11px] text-muted-foreground">
-                        {formatTime(e.createdAt)}
-                      </TableCell>
+                      )}
+                    </div>
+                  </div>
+                </MobileRecordCard>
+              );
+            }}
+            renderTable={() => (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-12">Site</TableHead>
+                      <TableHead className="w-36">Event</TableHead>
+                      <TableHead className="w-36">Page</TableHead>
+                      <TableHead className="w-60">Product</TableHead>
+                      <TableHead className="w-52">Details</TableHead>
+                      <TableHead className="w-36">IP</TableHead>
+                      <TableHead className="w-28">Visitor</TableHead>
+                      <TableHead className="w-20 text-right">Time</TableHead>
                     </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
+                  </TableHeader>
+                  <TableBody>
+                    {(data?.recent || []).map((e) => {
+                      const deviceInfo = [e.device, e.os, e.browser].filter(Boolean).join(' · ') || '—';
+                      const platformLabel = shortPlatform(e.source);
+                      const pagePath = formatPagePath(e.pageUrl);
+                      const productLabel = e.productName || e.productKey || '—';
+                      const isReturning = todayStart && flags[e.visitorId]?.firstSeen && new Date(flags[e.visitorId].firstSeen) < todayStart;
+                      const orderCount = flags[e.visitorId]?.orders || 0;
+                      const siteMeta = siteMetaMap.get(String(e.site || '').toLowerCase());
+                      const siteLabel = siteMeta?.label || (e.site ? String(e.site).toUpperCase() : '—');
+                      const siteTitle = siteMeta?.title || e.site || '';
+                      const siteColorCls = siteMeta?.colorCls || 'bg-blue-600';
+                      return (
+                        <TableRow key={e._id} className="text-xs">
+                          <TableCell>
+                            <span
+                              className={`inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold leading-none text-white ${siteColorCls}`}
+                              title={siteTitle}
+                            >
+                              {siteLabel}
+                            </span>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${
+                                EVENT_BADGE_STYLE[e.eventType] || 'border-border bg-muted text-foreground'
+                              }`}
+                            >
+                              {LIVE_EVENT_LABELS[e.eventType] || e.eventType}
+                            </span>
+                          </TableCell>
+                          <TableCell className="w-36 max-w-[150px] font-mono text-[11px] text-muted-foreground" title={e.pageUrl || pagePath}>
+                            <div className="truncate">{pagePath}</div>
+                          </TableCell>
+                          <TableCell className="w-60 max-w-[240px]">
+                            <div className="truncate font-medium text-foreground" title={productLabel}>
+                              {productLabel}
+                            </div>
+                          </TableCell>
+                          <TableCell className="w-52 max-w-[215px]">
+                            <div className="truncate text-foreground/85" title={deviceInfo}>{deviceInfo}</div>
+                            <div className="mt-0.5 text-[10px] font-medium text-muted-foreground" title={e.source || 'direct'}>
+                              {platformLabel}
+                            </div>
+                          </TableCell>
+                          <TableCell className="font-mono text-[11px] text-muted-foreground" title={e.ipAddress || '—'}>
+                            <div className="max-w-[140px] truncate">{e.ipAddress || '—'}</div>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <div className="flex items-center gap-1">
+                              {e.visitorId ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenVisitor(e.visitorId)}
+                                  className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground transition hover:bg-primary hover:text-primary-foreground"
+                                >
+                                  {e.visitorId.slice(-6)}
+                                </button>
+                              ) : (
+                                <span className="text-muted-foreground">—</span>
+                              )}
+                              {isReturning && (
+                                <span className="rounded bg-amber-500 px-1 py-0.5 text-[10px] font-semibold text-white" title={`Returning · ${flags[e.visitorId].activeDays}d`}>
+                                  {flags[e.visitorId].activeDays}d
+                                </span>
+                              )}
+                              {orderCount > 0 && (
+                                <span className="rounded bg-green-600 px-1 py-0.5 text-[10px] font-semibold text-white" title={`Ordered ${orderCount}`}>
+                                  #{orderCount}
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-right text-[11px] tabular-nums text-muted-foreground">
+                            {formatTime(e.createdAt)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          />
         </CardContent>
       </Card>
       <VisitorSheet visitorId={openVisitor} onClose={() => setOpenVisitor(null)} />

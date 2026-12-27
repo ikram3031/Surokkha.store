@@ -49,21 +49,21 @@ const BlogTags = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Tags" description="Fine-grained labels for related posts. Click tags to select them for merging." />
+      <PageHeader back={false} title="Tags" description="Fine-grained labels for related posts. Click tags to select them for merging." />
 
       <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-        <Card className="self-start">
+        <Card className="self-start min-w-0">
           <CardHeader><CardTitle>Add Tag</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3 min-w-0">
             <Field label="Name"><Input value={name} onChange={(e) => { setName(e.target.value); if (!slugTouched) setSlug(slugify(e.target.value)); }} /></Field>
             <Field label="Slug"><Input className="font-mono text-xs" value={slug} onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)); }} /></Field>
           </CardContent>
           <CardFooter><Button className="w-full" onClick={add} disabled={!name.trim() || create.isPending}><Plus />Add Tag</Button></CardFooter>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader><CardTitle>All Tags <span className="text-muted-foreground">({tags.length})</span></CardTitle></CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 min-w-0">
             {picked.length >= 2 && (
               <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3">
                 <span className="text-xs text-muted-foreground">Merge {picked.length} tags into</span>

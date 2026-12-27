@@ -285,6 +285,7 @@ const AnalyticsOverview = () => {
   return (
     <div className="space-y-4">
       <PageHeader
+        back={false}
         icon={<LayoutDashboard />}
         title={t('analytics.overview_title', 'Analytics Overview')}
         actions={

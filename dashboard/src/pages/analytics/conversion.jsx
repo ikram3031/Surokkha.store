@@ -15,6 +15,7 @@ import {
   RangeBar, StatCard, ProductDrawer, METRICS, makeColorFor, useAnalyticsRange, formatMoney, tooltipStyle,
 } from './shared';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 const STEP_COLORS = { view: '#2563eb', add_to_cart: '#f97316', checkout: '#9333ea', orders: '#16a34a' };
 
@@ -218,65 +219,94 @@ const TrendCard = ({ query, enabled, colorFor }) => {
 const ProductTable = ({ list, colorFor, onSelect }) => {
   const { t } = useTranslation();
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <CardTitle>{t('analytics.product_table', 'Every product')}</CardTitle>
         <CardDescription>
           {t('analytics.table_hint', 'Big number = unique visitors, small number = total actions. Click a row for details.')}
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('analytics.product', 'Product')}</TableHead>
+      <CardContent className="p-0 sm:p-6 min-w-0">
+        <ResponsiveDataTable
+          rows={list}
+          emptyTitle={t('analytics.no_data', 'No activity in this period yet.')}
+          emptyDescription="Visitor views, cart additions, and purchases will appear here once recorded."
+          renderMobileCard={(p) => (
+            <MobileRecordCard key={p.productKey} onClick={() => onSelect(p)}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="size-3 shrink-0 rounded-sm" style={{ background: colorFor(p.productKey) }} />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm text-foreground truncate" title={p.name}>{p.name}</div>
+                    {p.purchase.value > 0 && (
+                      <div className="text-[11px] font-medium text-emerald-600 tabular-nums">{formatMoney(p.purchase.value)}</div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">V→C {p.cartRate}%</span>
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">C→Ch {p.checkoutRate}%</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5 rounded-lg bg-muted/40 p-2 text-center text-xs tabular-nums">
                 {METRICS.map((m) => (
-                  <TableHead key={m.id} className="text-center">{t(`analytics.metric_${m.id}`, m.label)}</TableHead>
+                  <div key={m.id}>
+                    <span className="text-[10px] text-muted-foreground block truncate">{t(`analytics.metric_${m.id}`, m.label)}</span>
+                    <span className="font-bold text-foreground">{p[m.id].unique}</span>
+                    {p[m.id].total !== p[m.id].unique && (
+                      <span className="block text-[10px] text-muted-foreground">{p[m.id].total}</span>
+                    )}
+                  </div>
                 ))}
-                <TableHead className="text-center">{t('analytics.view_to_cart', 'View → Cart')}</TableHead>
-                <TableHead className="text-center">{t('analytics.cart_to_checkout', 'Cart → Checkout')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {list.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                    {t('analytics.no_data', 'No activity in this period yet.')}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                list.map((p) => (
-                  <TableRow key={p.productKey} className="cursor-pointer" onClick={() => onSelect(p)}>
-                    <TableCell className="max-w-[260px]">
-                      <div className="flex items-center gap-2">
-                        <span className="size-3 shrink-0 rounded-sm" style={{ background: colorFor(p.productKey) }} />
-                        <div className="min-w-0">
-                          <div className="max-w-[140px] truncate font-medium sm:max-w-[240px]" title={p.name}>{p.name}</div>
-                          {p.purchase.value > 0 && (
-                            <div className="text-[11px] text-muted-foreground">{formatMoney(p.purchase.value)}</div>
-                          )}
-                        </div>
-                      </div>
-                    </TableCell>
+              </div>
+            </MobileRecordCard>
+          )}
+          renderTable={() => (
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('analytics.product', 'Product')}</TableHead>
                     {METRICS.map((m) => (
-                      <TableCell key={m.id}>
-                        <div className="text-center tabular-nums">
-                          <div className="font-semibold">{p[m.id].unique}</div>
-                          {p[m.id].total !== p[m.id].unique && (
-                            <div className="text-[11px] text-muted-foreground">{p[m.id].total} total</div>
-                          )}
+                      <TableHead key={m.id} className="text-center">{t(`analytics.metric_${m.id}`, m.label)}</TableHead>
+                    ))}
+                    <TableHead className="text-center">{t('analytics.view_to_cart', 'View → Cart')}</TableHead>
+                    <TableHead className="text-center">{t('analytics.cart_to_checkout', 'Cart → Checkout')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {list.map((p) => (
+                    <TableRow key={p.productKey} className="cursor-pointer" onClick={() => onSelect(p)}>
+                      <TableCell className="max-w-[260px]">
+                        <div className="flex items-center gap-2">
+                          <span className="size-3 shrink-0 rounded-sm" style={{ background: colorFor(p.productKey) }} />
+                          <div className="min-w-0">
+                            <div className="max-w-[140px] truncate font-medium sm:max-w-[240px]" title={p.name}>{p.name}</div>
+                            {p.purchase.value > 0 && (
+                              <div className="text-[11px] text-muted-foreground tabular-nums">{formatMoney(p.purchase.value)}</div>
+                            )}
+                          </div>
                         </div>
                       </TableCell>
-                    ))}
-                    <TableCell className="text-center tabular-nums">{p.cartRate}%</TableCell>
-                    <TableCell className="text-center tabular-nums">{p.checkoutRate}%</TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                      {METRICS.map((m) => (
+                        <TableCell key={m.id}>
+                          <div className="text-center tabular-nums">
+                            <div className="font-semibold">{p[m.id].unique}</div>
+                            {p[m.id].total !== p[m.id].unique && (
+                              <div className="text-[11px] text-muted-foreground">{p[m.id].total} total</div>
+                            )}
+                          </div>
+                        </TableCell>
+                      ))}
+                      <TableCell className="text-center tabular-nums">{p.cartRate}%</TableCell>
+                      <TableCell className="text-center tabular-nums">{p.checkoutRate}%</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        />
       </CardContent>
     </Card>
   );
@@ -304,6 +334,7 @@ const AnalyticsConversion = () => {
   return (
     <div className="space-y-4">
       <PageHeader
+        back={false}
         icon={<Filter />}
         title={t('analytics.conversion_title', 'Conversion Details')}
         actions={

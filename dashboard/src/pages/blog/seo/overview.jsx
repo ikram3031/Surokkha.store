@@ -19,7 +19,7 @@ const SeoOverview = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="SEO Overview" description="Search health of your blog content.">
+      <PageHeader back={false} title="SEO Overview" description="Search health of your blog content.">
         <Link to="/blog/seo/audit" className={buttonVariants()}><ScanSearch />Run Audit</Link>
       </PageHeader>
 
@@ -85,29 +85,33 @@ const SeoOverview = () => {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Top Keywords</CardTitle>
             <Link to="/blog/seo/keywords" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>View all<ArrowRight /></Link>
           </CardHeader>
-          {overview.topKeywords.length === 0 ? (
-            <EmptyState>No keywords tracked yet.</EmptyState>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow><TableHead>Keyword</TableHead><TableHead className="text-right">Position</TableHead><TableHead className="text-right">Volume</TableHead></TableRow>
-              </TableHeader>
-              <TableBody>
-                {overview.topKeywords.map((k) => (
-                  <TableRow key={k.id}>
-                    <TableCell>{k.keyword}</TableCell>
-                    <TableCell className="text-right"><ToneBadge tone={k.position <= 10 ? 'green' : 'amber'}>{k.position}</ToneBadge></TableCell>
-                    <TableCell className="text-right">{k.volume ? k.volume.toLocaleString() : '—'}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <CardContent className="p-0 min-w-0">
+            {overview.topKeywords.length === 0 ? (
+              <EmptyState>No keywords tracked yet.</EmptyState>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow><TableHead>Keyword</TableHead><TableHead className="text-right">Position</TableHead><TableHead className="text-right">Volume</TableHead></TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {overview.topKeywords.map((k) => (
+                      <TableRow key={k.id}>
+                        <TableCell>{k.keyword}</TableCell>
+                        <TableCell className="text-right"><ToneBadge tone={k.position <= 10 ? 'green' : 'amber'}>{k.position}</ToneBadge></TableCell>
+                        <TableCell className="text-right tabular-nums">{k.volume ? k.volume.toLocaleString() : '—'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
         </Card>
       </div>
     </div>

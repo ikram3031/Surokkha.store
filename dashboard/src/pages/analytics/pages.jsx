@@ -101,6 +101,7 @@ const AnalyticsPages = () => {
   return (
     <div className="space-y-4">
       <PageHeader
+        back={false}
         icon={<FileText />}
         title={t('analytics.pages_title', 'Pages')}
         description={t('analytics.pages_desc', 'Page views and landing pages. Product and checkout pages are counted under products.')}

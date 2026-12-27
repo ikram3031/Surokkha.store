@@ -38,6 +38,8 @@ import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { formatDate, formatDateTime } from '@/utils/dateHelper';
 import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/common/FeedbackStates';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 
 // Renders the all media assets gallery with grid preview, copy direct URL, and modal inspection
 const AllMediaPage = () => {
@@ -148,12 +150,13 @@ const AllMediaPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className={`page-container flex-1 space-y-6 p-4 md:p-8 pt-6 ${selectedUrls.length > 0 ? 'pb-24 md:pb-8' : ''}`}>
       <PageHeader
-            icon={<ImageIcon />}
-            title={t('admin.all_media')}
-            description={<>{totalFiles} {t('common.entries')}</>}
-          />
+        back={false}
+        icon={<ImageIcon />}
+        title={t('admin.all_media')}
+        description={<span className="tabular-nums">{totalFiles} {t('common.entries')}</span>}
+      />
 
       <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-2 w-full sm:max-w-md">
         <div className="relative flex-1">
@@ -177,17 +180,17 @@ const AllMediaPage = () => {
             <Checkbox checked={allPageSelected} onCheckedChange={toggleSelectPage} className="border-primary" />
             Select all on this page
             {selectedUrls.length > 0 && (
-              <span className="text-muted-foreground">({selectedUrls.length} selected)</span>
+              <span className="text-muted-foreground tabular-nums">({selectedUrls.length} selected)</span>
             )}
           </label>
           {selectedUrls.length > 0 && (
-            <div className="flex items-center gap-2">
-              <Button type="button" size="sm" variant="secondary" onClick={handleCopySelected} className="text-xs gap-1.5 cursor-pointer">
+            <div className="hidden md:flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="secondary" onClick={handleCopySelected} className="text-xs gap-1.5 cursor-pointer tabular-nums">
                 <Copy className="h-3.5 w-3.5" />
                 Copy links ({selectedUrls.length})
               </Button>
               {canDelete && (
-                <Button type="button" size="sm" variant="destructive" onClick={() => setIsDeleteOpen(true)} className="text-xs gap-1.5 cursor-pointer">
+                <Button type="button" size="sm" variant="destructive" onClick={() => setIsDeleteOpen(true)} className="text-xs gap-1.5 cursor-pointer tabular-nums">
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete ({selectedUrls.length})
                 </Button>
@@ -195,9 +198,9 @@ const AllMediaPage = () => {
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="cancel"
                 onClick={() => setSelectedUrls([])}
-                className="text-xs gap-1 cursor-pointer bg-destructive/20 text-destructive border-destructive/30 hover:bg-destructive/30 hover:text-destructive"
+                className="text-xs gap-1 cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
                 Clear
@@ -214,10 +217,13 @@ const AllMediaPage = () => {
           ))}
         </div>
       ) : mediaList.length === 0 ? (
-        <div className="p-16 text-center text-muted-foreground border border-dashed rounded-2xl bg-card">
-          <ImageIcon className="h-12 w-12 mx-auto mb-3 opacity-30 text-primary" />
-          <p className="text-base font-bold text-foreground">{t('common.no_data')}</p>
-        </div>
+        <EmptyState
+          icon={ImageIcon}
+          title={t('common.no_data', 'No media files found')}
+          description={activeSearch ? `No assets matched "${activeSearch}".` : 'Uploaded product, blog, and attachment media will appear here.'}
+          filtered={Boolean(activeSearch)}
+          onResetFilters={activeSearch ? () => { setSearchQuery(''); setActiveSearch(''); setCurrentPage(1); } : undefined}
+        />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {mediaList.map((item, idx) => (
@@ -263,7 +269,7 @@ const AllMediaPage = () => {
                 <p className="text-[11px] font-semibold text-foreground truncate leading-tight" title={item.filename}>
                   {item.filename}
                 </p>
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono mt-0.5 leading-tight">
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono tabular-nums mt-0.5 leading-tight">
                   <span>{formatFileSize(item.size)}</span>
                   <span>{formatDate(item.updatedAt || item.createdAt)}</span>
                 </div>
@@ -357,7 +363,7 @@ const AllMediaPage = () => {
                   <HardDrive className="h-4 w-4 text-primary shrink-0" />
                   <div>
                     <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{t('common.quantity')}</p>
-                    <p className="font-semibold text-foreground font-mono mt-0.5">{formatFileSize(selectedMedia.size)}</p>
+                    <p className="font-semibold text-foreground font-mono tabular-nums mt-0.5">{formatFileSize(selectedMedia.size)}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5 p-3 rounded-xl border bg-card/60">
@@ -411,6 +417,31 @@ const AllMediaPage = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {selectedUrls.length > 0 && (
+        <MobileActionBar
+          summary={
+            <span className="tabular-nums font-semibold text-foreground">
+              {selectedUrls.length} file(s) selected
+            </span>
+          }
+        >
+          <Button type="button" variant="cancel" onClick={() => setSelectedUrls([])} className="shrink-0 text-xs">
+            <X className="mr-1 h-3.5 w-3.5" />
+            Clear
+          </Button>
+          <Button type="button" variant="secondary" onClick={handleCopySelected} className="flex-1 text-xs">
+            <Copy className="mr-1 h-3.5 w-3.5" />
+            Copy
+          </Button>
+          {canDelete && (
+            <Button type="button" variant="destructive" onClick={() => setIsDeleteOpen(true)} className="flex-1 text-xs">
+              <Trash2 className="mr-1 h-3.5 w-3.5" />
+              Delete
+            </Button>
+          )}
+        </MobileActionBar>
+      )}
 
       <ConfirmDeleteDialog
         open={isDeleteOpen}

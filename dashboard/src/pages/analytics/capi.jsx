@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 import { StatCard } from './shared';
 import { CapiEventsTableCard, EVENT_ORDER, dayLabel, fullTime, timeAgo } from './capiShared';
 import { useSitesData } from '@/pages/sites/useSitesData';
@@ -128,6 +129,7 @@ const AnalyticsCapiEvents = () => {
   return (
     <div className="space-y-4">
       <PageHeader
+        back={false}
         title={t('analytics.capi', 'Meta Events')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -161,7 +163,7 @@ const AnalyticsCapiEvents = () => {
             {t('analytics.capi_last_sent_desc', 'The most recent accepted event of each kind, across all time — not limited by the date range.')}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="min-w-0">
           {lastSentSorted.length === 0 || siteGroups.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
               {t('analytics.capi_none_sent', 'No event has reached Meta yet.')}
@@ -169,24 +171,24 @@ const AnalyticsCapiEvents = () => {
           ) : (
             <div className="grid gap-4 lg:grid-cols-3">
               {siteGroups.map((group) => (
-                <div key={group.key} className={`rounded-xl border p-4 ${group.panelCls}`}>
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 rounded-full ${group.dotCls}`} />
-                      <span className="text-sm font-semibold tracking-wide">{group.label}</span>
+                <div key={group.key} className={`rounded-xl border p-4 min-w-0 ${group.panelCls}`}>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${group.dotCls}`} />
+                      <span className="text-sm font-semibold tracking-wide truncate">{group.label}</span>
                     </div>
-                    <Badge variant="outline" className={`text-[11px] font-semibold ${group.badgeCls}`}>
+                    <Badge variant="outline" className={`text-[11px] font-semibold tabular-nums shrink-0 ${group.badgeCls}`}>
                       {group.items.length} events
                     </Badge>
                   </div>
                   {group.items.length === 0 ? (
                     <p className="py-4 text-center text-xs text-muted-foreground">No events yet.</p>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {group.items.map((e) => {
                         const EventIcon = getEventIcon(e.eventName);
                         return (
-                          <div key={`${e.eventName}-${e.site}`} className={`rounded-lg border p-3 ${group.cardCls}`}>
+                          <div key={`${e.eventName}-${e.site}`} className={`rounded-lg border p-3 min-w-0 ${group.cardCls}`}>
                             <div className="flex items-center justify-between gap-2">
                               <span className="truncate text-sm font-semibold">{e.eventName}</span>
                               <span
@@ -197,7 +199,7 @@ const AnalyticsCapiEvents = () => {
                               </span>
                             </div>
                             <p className="mt-1 text-sm text-foreground/80" title={fullTime(e.sentAt)}>{timeAgo(e.sentAt)}</p>
-                            <p className="text-xs text-muted-foreground">{e.total} sent in total</p>
+                            <p className="text-xs text-muted-foreground tabular-nums">{e.total} sent in total</p>
                           </div>
                         );
                       })}
@@ -210,40 +212,65 @@ const AnalyticsCapiEvents = () => {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="min-w-0">
         <CardHeader className="pb-3">
           <CardTitle>{t('analytics.capi_daily', 'Today breakdown')}</CardTitle>
           <CardDescription>{t('analytics.capi_daily_desc', 'How many of each event went out today.')}</CardDescription>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {dailyRows.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">{t('common.no_data', 'Nothing today yet.')}</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Day</TableHead>
-                  {eventNames.map((name) => <TableHead key={name} className="text-right">{name}</TableHead>)}
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead className="text-right">Not sent</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {dailyRows.map((row) => (
-                  <TableRow key={row.day}>
-                    <TableCell className="whitespace-nowrap font-medium">{dayLabel(row.day)}</TableCell>
-                    {eventNames.map((name) => (
-                      <TableCell key={name} className="text-right tabular-nums">{row.events[name] || '—'}</TableCell>
+        <CardContent className="p-0 sm:p-6 min-w-0">
+          <ResponsiveDataTable
+            rows={dailyRows}
+            emptyTitle={t('common.no_data', 'Nothing today yet.')}
+            emptyDescription="Today's Meta CAPI event breakdown will appear here as events are sent."
+            renderMobileCard={(row) => (
+              <MobileRecordCard key={row.day}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-sm text-foreground">{dayLabel(row.day)}</span>
+                  <div className="flex items-center gap-2 text-xs tabular-nums">
+                    <span className="font-semibold text-foreground">{row.total} total</span>
+                    {row.failed > 0 && <span className="font-semibold text-rose-600">{row.failed} failed</span>}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-[11px] tabular-nums">
+                  {eventNames.map((name) =>
+                    row.events[name] ? (
+                      <Badge key={name} variant="outline" className="font-normal">
+                        {name}: {row.events[name]}
+                      </Badge>
+                    ) : null
+                  )}
+                </div>
+              </MobileRecordCard>
+            )}
+            renderTable={() => (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Day</TableHead>
+                      {eventNames.map((name) => <TableHead key={name} className="text-right">{name}</TableHead>)}
+                      <TableHead className="text-right">Total</TableHead>
+                      <TableHead className="text-right">Not sent</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {dailyRows.map((row) => (
+                      <TableRow key={row.day}>
+                        <TableCell className="whitespace-nowrap font-medium">{dayLabel(row.day)}</TableCell>
+                        {eventNames.map((name) => (
+                          <TableCell key={name} className="text-right tabular-nums">{row.events[name] || '—'}</TableCell>
+                        ))}
+                        <TableCell className="text-right font-semibold tabular-nums">{row.total}</TableCell>
+                        <TableCell className={`text-right tabular-nums ${row.failed ? 'font-semibold text-rose-600' : 'text-muted-foreground'}`}>
+                          {row.failed || '—'}
+                        </TableCell>
+                      </TableRow>
                     ))}
-                    <TableCell className="text-right font-semibold tabular-nums">{row.total}</TableCell>
-                    <TableCell className={`text-right tabular-nums ${row.failed ? 'font-semibold text-rose-600' : 'text-muted-foreground'}`}>
-                      {row.failed || '—'}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          />
         </CardContent>
       </Card>
 

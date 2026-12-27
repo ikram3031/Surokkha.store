@@ -255,7 +255,7 @@ const CloudflareTrafficOverviewPage = () => {
   const sparkline4 = (requestsOverTime.slice(0, 14)).map((r) => ({ v: r.requests || 0 }));
 
   return (
-    <div className="p-4 md:p-6 space-y-4 max-w-[1440px] mx-auto bg-background min-h-screen font-sans text-foreground">
+    <div className="p-4 md:p-6 space-y-4 max-w-[1440px] mx-auto min-w-0 overflow-x-hidden bg-background min-h-screen font-sans text-foreground">
       {/* 1. Multi-Domain Switcher & Top Header */}
       <PageHeader
         title="Cloudflare Traffic Overview"
@@ -310,7 +310,7 @@ const CloudflareTrafficOverviewPage = () => {
       {/* 2. Multi-Domain Tabs & Filter Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-muted/40 p-2.5 rounded-xl border border-border">
         {/* Domain Selection Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-background rounded-lg border border-border/80 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-background rounded-lg border border-border/80 shadow-2xs min-w-0 w-full md:w-auto">
           {availableSites.map((site) => {
             const isSelected = activeSiteKey === site.key;
             return (

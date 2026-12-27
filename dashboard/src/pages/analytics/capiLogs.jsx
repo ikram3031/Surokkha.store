@@ -27,6 +27,7 @@ const AnalyticsCapiLogs = () => {
   return (
     <div className="space-y-4">
       <PageHeader
+        back={false}
         title={t('analytics.capi_logs', 'Events Log')}
         actions={<RangeBar range={range} />}
       />

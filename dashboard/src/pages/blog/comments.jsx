@@ -38,9 +38,9 @@ const BlogComments = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Comments" description="Moderate reader discussions." />
+      <PageHeader back={false} title="Comments" description="Moderate reader discussions." />
 
-      <Card className="!gap-0 !py-0">
+      <Card className="!gap-0 !py-0 min-w-0 overflow-hidden">
         <TabBar tabs={tabs} value={tab} onChange={setTab} />
         <div className="divide-y">
           {comments.map((c) => (
@@ -57,15 +57,15 @@ const BlogComments = () => {
                   <p className="mt-1 whitespace-pre-wrap break-words text-sm">{c.body}</p>
                   {c.postTitle && <p className="mt-1 text-xs text-muted-foreground">On: <span className="text-primary">{c.postTitle}</span></p>}
                 </div>
-                <div className="flex shrink-0 items-start gap-1">
-                  {c.status !== 'approved' && <Button variant="outline" onClick={() => update.mutate({ id: c.id, status: 'approved' })} disabled={update.isPending}><Check />Approve</Button>}
-                  {c.status !== 'spam' && <Button variant="outline" onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}><Reply />Reply</Button>}
-                  {c.status === 'pending' && <Button variant="destructive" onClick={() => update.mutate({ id: c.id, status: 'spam' })} disabled={update.isPending}><ShieldAlert />Spam</Button>}
+                <div className="flex flex-wrap shrink-0 items-start gap-1">
+                  {c.status !== 'approved' && <Button variant="outline" size="sm" onClick={() => update.mutate({ id: c.id, status: 'approved' })} disabled={update.isPending}><Check />Approve</Button>}
+                  {c.status !== 'spam' && <Button variant="outline" size="sm" onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}><Reply />Reply</Button>}
+                  {c.status === 'pending' && <Button variant="destructive" size="sm" onClick={() => update.mutate({ id: c.id, status: 'spam' })} disabled={update.isPending}><ShieldAlert />Spam</Button>}
                   <Button variant="cancel" size="icon" title="Delete" onClick={() => remove.mutate(c.id)} disabled={remove.isPending}><Trash2 /></Button>
                 </div>
               </div>
               {replyTo === c.id && (
-                <div className="ml-12 space-y-2">
+                <div className="sm:ml-12 space-y-2">
                   <Textarea rows={3} placeholder="Write a reply…" value={replyText} onChange={(e) => setReplyText(e.target.value)} />
                   <div className="flex gap-2">
                     <Button onClick={sendReply} disabled={!replyText.trim() || reply.isPending}>Post reply</Button>

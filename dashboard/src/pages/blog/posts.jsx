@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
 import { EmptyState, NativeSelect, PageHeader, RowActions, ScoreBadge, SearchBox, TabBar, ToneBadge, useDebounced } from '@/components/dashboard/blog/blog-ui';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 import { useBlogCategories, useBlogPosts, useBulkPosts, useDeletePost } from '@/hooks/use-blog';
 import { clientConfig } from '@/clientConfig';
 import { formatDate } from '@/lib/blog-seo';
@@ -57,11 +58,11 @@ const BlogPosts = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="All Posts" description="Create, edit and schedule your articles.">
+      <PageHeader back={false} title="All Posts" description="Create, edit and schedule your articles.">
         <Link to="/blog/posts/new" className={buttonVariants()}><Plus />New Post</Link>
       </PageHeader>
 
-      <Card className="!gap-0 !py-0">
+      <Card className="!gap-0 !py-0 min-w-0 overflow-hidden">
         <TabBar tabs={tabs} value={status} onChange={setStatus} />
         <div className="flex flex-wrap items-center gap-2 border-b p-3">
           <SearchBox placeholder="Search posts…" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -91,58 +92,125 @@ const BlogPosts = () => {
           )}
         </div>
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-10"><Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Select all" /></TableHead>
-              <TableHead>Title</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Author</TableHead>
-              <TableHead>SEO</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Views</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead className="w-28" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((post, index) => (
-              <TableRow key={post.id}>
-                <TableCell><Checkbox checked={selected.includes(post.id)} onCheckedChange={(c) => toggleOne(post.id, c)} aria-label={`Select ${post.title}`} /></TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-3">
+        <ResponsiveDataTable
+          rows={rows}
+          isLoading={isLoading}
+          emptyTitle="No posts found"
+          emptyDescription={search || category ? 'No posts match your filters.' : 'No posts here yet.'}
+          emptyFiltered={Boolean(search || category || status !== 'all')}
+          onResetFilters={() => {
+            setQuery('');
+            setCategory('');
+            setStatus('all');
+          }}
+          renderMobileCard={(post, index) => {
+            const checked = selected.includes(post.id);
+            return (
+              <MobileRecordCard key={post.id} selected={checked}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="pt-0.5 shrink-0">
+                      <Checkbox checked={checked} onCheckedChange={(c) => toggleOne(post.id, c)} aria-label={`Select ${post.title}`} />
+                    </div>
                     {post.coverImageUrl ? (
                       <img src={post.coverImageUrl} alt={post.coverImageAlt || ''} className="h-10 w-10 shrink-0 rounded-md object-cover" />
                     ) : (
                       <div className={`h-10 w-10 shrink-0 rounded-md bg-gradient-to-br ${COVER_TONES[index % COVER_TONES.length]}`} />
                     )}
                     <div className="min-w-0">
-                      <Link to={`/blog/posts/${post.id}`} className="block max-w-[260px] truncate font-medium hover:text-primary">{post.title}</Link>
-                      <p className="font-mono text-[11px] text-muted-foreground">/blog/{post.slug}</p>
+                      <Link to={`/blog/posts/${post.id}`} className="block text-sm font-semibold text-foreground hover:text-primary line-clamp-2">
+                        {post.title}
+                      </Link>
+                      <p className="font-mono text-[11px] text-muted-foreground truncate">/blog/{post.slug}</p>
                     </div>
                   </div>
-                </TableCell>
-                <TableCell>{post.categories?.map((c) => c.name).join(', ') || '—'}</TableCell>
-                <TableCell>{post.authorName || '—'}</TableCell>
-                <TableCell><ScoreBadge score={post.seo?.score || 0} /></TableCell>
-                <TableCell><ToneBadge tone={STATUS_TONE[post.status]} className="capitalize">{post.status}</ToneBadge></TableCell>
-                <TableCell className="text-right">{post.views ? post.views.toLocaleString() : '—'}</TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(post.publishedAt || post.createdAt)}</TableCell>
-                <TableCell>
-                  <RowActions>
+                  <ToneBadge tone={STATUS_TONE[post.status]} className="capitalize shrink-0">{post.status}</ToneBadge>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-2 text-xs">
+                  <span className="text-muted-foreground truncate">
+                    {post.categories?.map((c) => c.name).join(', ') || 'Uncategorized'} · {post.authorName || 'Staff'}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <ScoreBadge score={post.seo?.score || 0} />
+                    <span className="tabular-nums text-muted-foreground">{post.views ? `${post.views.toLocaleString()} views` : '0 views'}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
+                  <span className="text-[11px] text-muted-foreground">{formatDate(post.publishedAt || post.createdAt)}</span>
+                  <div className="flex items-center gap-1.5">
                     {post.status === 'published' && clientConfig?.storefrontUrl && (
-                      <a href={viewUrl(post.slug)} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'ghost', size: 'icon' })} title="View on site"><ExternalLink /></a>
+                      <a href={viewUrl(post.slug)} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'outline', size: 'sm' })} title="View on site">
+                        <ExternalLink className="h-3.5 w-3.5 mr-1" />View
+                      </a>
                     )}
-                    <Link to={`/blog/posts/${post.id}`} className={buttonVariants({ variant: 'ghost', size: 'icon' })} title="Edit"><Pencil /></Link>
-                    <Button variant="cancel" size="icon" className="" title={post.status === 'trash' ? 'Delete forever' : 'Move to trash'} onClick={() => (post.status === 'trash' ? setConfirm({ type: 'one', id: post.id }) : remove.mutate(post.id))}><Trash2 /></Button>
-                  </RowActions>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        {!isLoading && rows.length === 0 && <EmptyState>{search || category ? 'No posts match your filters.' : 'No posts here yet.'}</EmptyState>}
-        {isLoading && <EmptyState>Loading posts…</EmptyState>}
+                    <Link to={`/blog/posts/${post.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })} title="Edit">
+                      <Pencil className="h-3.5 w-3.5 mr-1" />Edit
+                    </Link>
+                    <Button variant="cancel" size="icon" className="h-8 w-8" title={post.status === 'trash' ? 'Delete forever' : 'Move to trash'} onClick={() => (post.status === 'trash' ? setConfirm({ type: 'one', id: post.id }) : remove.mutate(post.id))}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-10"><Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Select all" /></TableHead>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Author</TableHead>
+                    <TableHead>SEO</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Views</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead className="w-28" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((post, index) => (
+                    <TableRow key={post.id}>
+                      <TableCell><Checkbox checked={selected.includes(post.id)} onCheckedChange={(c) => toggleOne(post.id, c)} aria-label={`Select ${post.title}`} /></TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          {post.coverImageUrl ? (
+                            <img src={post.coverImageUrl} alt={post.coverImageAlt || ''} className="h-10 w-10 shrink-0 rounded-md object-cover" />
+                          ) : (
+                            <div className={`h-10 w-10 shrink-0 rounded-md bg-gradient-to-br ${COVER_TONES[index % COVER_TONES.length]}`} />
+                          )}
+                          <div className="min-w-0">
+                            <Link to={`/blog/posts/${post.id}`} className="block max-w-[260px] truncate font-medium hover:text-primary">{post.title}</Link>
+                            <p className="font-mono text-[11px] text-muted-foreground">/blog/{post.slug}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>{post.categories?.map((c) => c.name).join(', ') || '—'}</TableCell>
+                      <TableCell>{post.authorName || '—'}</TableCell>
+                      <TableCell><ScoreBadge score={post.seo?.score || 0} /></TableCell>
+                      <TableCell><ToneBadge tone={STATUS_TONE[post.status]} className="capitalize">{post.status}</ToneBadge></TableCell>
+                      <TableCell className="text-right tabular-nums">{post.views ? post.views.toLocaleString() : '—'}</TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(post.publishedAt || post.createdAt)}</TableCell>
+                      <TableCell>
+                        <RowActions>
+                          {post.status === 'published' && clientConfig?.storefrontUrl && (
+                            <a href={viewUrl(post.slug)} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'ghost', size: 'icon' })} title="View on site"><ExternalLink /></a>
+                          )}
+                          <Link to={`/blog/posts/${post.id}`} className={buttonVariants({ variant: 'ghost', size: 'icon' })} title="Edit"><Pencil /></Link>
+                          <Button variant="cancel" size="icon" className="" title={post.status === 'trash' ? 'Delete forever' : 'Move to trash'} onClick={() => (post.status === 'trash' ? setConfirm({ type: 'one', id: post.id }) : remove.mutate(post.id))}><Trash2 /></Button>
+                        </RowActions>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-xs text-muted-foreground">
           <span>{meta ? `Showing ${rows.length} of ${meta.total}` : ''}{isFetching && !isLoading ? ' · updating…' : ''}</span>

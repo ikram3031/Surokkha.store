@@ -39,6 +39,7 @@ const AnalyticsProducts = () => {
   return (
     <div className="space-y-4">
       <PageHeader
+        back={false}
         icon={<Package />}
         title={t('analytics.products_title', 'Product Rankings')}
         actions={

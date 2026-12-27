@@ -50,14 +50,14 @@ const SeoSocial = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Social & Schema" description="Control how links look when shared and how search engines read your content.">
+      <PageHeader back={false} title="Social & Schema" description="Control how links look when shared and how search engines read your content.">
         <Button onClick={() => save.mutate({ social, structuredData: structured })} disabled={save.isPending}><Save />Save changes</Button>
       </PageHeader>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+        <Card className="min-w-0">
           <CardHeader><CardTitle className="flex items-center gap-2"><Share2 className="h-4 w-4 text-primary" />Open Graph & Twitter</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3 min-w-0">
             <ToggleRow title="Enable Open Graph tags" checked={social.ogEnabled !== false} onCheckedChange={(v) => setS('ogEnabled', v)} />
             <ToggleRow title="Enable Twitter cards" checked={social.twitterEnabled !== false} onCheckedChange={(v) => setS('twitterEnabled', v)} />
             <Field label="Default share image">
@@ -81,9 +81,9 @@ const SeoSocial = () => {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader><CardTitle>Share preview</CardTitle></CardHeader>
-          <CardContent>
+          <CardContent className="min-w-0">
             <div className="overflow-hidden rounded-lg border bg-background">
               {social.defaultImage ? (
                 <img src={resolveImageUrl(social.defaultImage)} alt="" className="aspect-[1.91/1] w-full object-cover" />
@@ -99,9 +99,9 @@ const SeoSocial = () => {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 min-w-0">
           <CardHeader><CardTitle className="flex items-center gap-2"><CodeXml className="h-4 w-4 text-primary" />Structured Data (Schema.org)</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
+          <CardContent className="grid gap-4 md:grid-cols-2 min-w-0">
             <div className="space-y-3">
               <Field label="Organization name"><Input value={structured.organizationName} onChange={(e) => setD('organizationName', e.target.value)} /></Field>
               <Field label="Logo URL"><Input placeholder="https://…" value={structured.logoUrl} onChange={(e) => setD('logoUrl', e.target.value)} /></Field>
