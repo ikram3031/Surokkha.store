@@ -69,6 +69,7 @@ import { useSitesData } from "@/pages/sites/useSitesData";
 import { CartPriceInput, CustomItemCard } from "@/components/orders/CartLineEditors";
 import { shareInvoiceOnWhatsApp, completePendingWhatsAppShare } from "@/utils/invoiceImage";
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 
 // Modal dialog for selecting product variation & quantity
 const ProductAddDialog = ({ product, onClose, onAddToCart }) => {
@@ -1145,7 +1146,7 @@ const NewCustomOrderPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-4 p-2 sm:p-3 md:p-4">
+    <div className="page-container flex-1 space-y-4 p-2 pb-28 sm:p-3 sm:pb-28 md:p-4 md:pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageHeader
           title={t("nav.new_custom_order", "New Custom Order")}
@@ -1239,7 +1240,7 @@ const NewCustomOrderPage = () => {
           ========================================================================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Product / Item Catalogue (Fixed Height) */}
-        <div className="lg:col-span-7 bg-card border rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col h-[480px] min-w-0">
+        <div className="lg:col-span-7 bg-card border rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col min-h-[200px] lg:h-[480px] min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               {catalogType === "products" ? (
@@ -1342,8 +1343,10 @@ const NewCustomOrderPage = () => {
               />
               {searchQuery && (
                 <button
-                  className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground cursor-pointer"
+                  type="button"
+                  className="absolute right-2 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-destructive hover:bg-destructive/15 cursor-pointer"
                   onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1404,7 +1407,7 @@ const NewCustomOrderPage = () => {
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-xs leading-tight truncate">
+                          <p className="font-semibold text-xs leading-tight line-clamp-2" title={product.name}>
                             {product.name}
                           </p>
                           <p className="text-[10px] text-muted-foreground truncate">
@@ -1503,7 +1506,7 @@ const NewCustomOrderPage = () => {
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-xs leading-tight truncate">
+                          <p className="font-semibold text-xs leading-tight line-clamp-2" title={item.name}>
                             {item.name}
                           </p>
                           <p className="text-[10px] text-muted-foreground truncate">
@@ -1587,7 +1590,7 @@ const NewCustomOrderPage = () => {
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-xs leading-tight truncate">{combo.name}</p>
+                        <p className="font-semibold text-xs leading-tight line-clamp-2" title={combo.name}>{combo.name}</p>
                         <p className="text-[10px] text-muted-foreground truncate" title={combo.pieces.map((p) => `${p.quantity} × ${p.name}`).join(", ")}>
                           {combo.pieces.map((p) => `${p.quantity}× ${p.name}`).join(", ")}
                         </p>
@@ -1663,7 +1666,7 @@ const NewCustomOrderPage = () => {
         </div>
 
         {/* Right Column: Cart Items List (Matched Fixed Height) */}
-        <div className="lg:col-span-5 bg-card border rounded-2xl p-5 shadow-xs flex flex-col h-[480px]">
+        <div className="lg:col-span-5 bg-card border rounded-2xl p-5 shadow-xs flex flex-col min-h-[200px] lg:h-[480px]">
           <div className="flex items-center justify-between mb-3 shrink-0">
             <h3 className="font-semibold text-base flex items-center gap-2">
               <ShoppingBag className="h-4 w-4 text-primary" />
@@ -1707,7 +1710,7 @@ const NewCustomOrderPage = () => {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="text-xs font-semibold truncate leading-tight">
+                      <p className="text-xs font-semibold line-clamp-2 leading-tight" title={item.name}>
                         {item.name}
                       </p>
                       {(item.isCustom || item.itemType === "custom") && (
@@ -2554,6 +2557,33 @@ const NewCustomOrderPage = () => {
           },
         } : null)}
       />
+      <MobileActionBar
+        summary={
+          <>
+            <span>Grand Total ({cart.reduce((s, c) => s + c.quantity, 0)} items)</span>
+            <span className="font-mono text-sm font-bold tabular-nums text-primary">{formatBDT(finalTotal)}</span>
+          </>
+        }
+      >
+        <Button
+          type="button"
+          className="w-full h-11 text-sm font-bold cursor-pointer"
+          onClick={handleSubmit}
+          disabled={isSubmitting || cart.length === 0}
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              Creating Custom Order...
+            </>
+          ) : (
+            <>
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Confirm & Create Custom Order
+            </>
+          )}
+        </Button>
+      </MobileActionBar>
     </div>
   );
 };

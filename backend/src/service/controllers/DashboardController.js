@@ -229,10 +229,31 @@ export const getKpiStats = async (req, res, next) => {
 export const getOrderStatusDistribution = async (req, res, next) => {
   try {
     const { start: currentStart, end: currentEnd } = resolveRange(req.query);
+    const orderType = String(req.query.orderType || '').trim().toLowerCase();
+    const andConditions = [
+      { createdAt: { $gte: currentStart, $lt: currentEnd } },
+      { $or: [{ active: { $ne: false } }, { status: 'fake' }] },
+    ];
+
+    if (orderType === 'lead') {
+      andConditions.push({ isLead: true });
+    } else if (orderType) {
+      andConditions.push({ isLead: { $ne: true } });
+      if (orderType === 'custom') {
+        andConditions.push({ $or: [{ orderType: 'custom' }, { orderNumber: { $regex: '^CO', $options: 'i' } }] });
+      } else if (orderType === 'instore') {
+        andConditions.push({ $or: [{ orderType: 'instore' }, { orderNumber: { $regex: '^IS', $options: 'i' } }] });
+      } else if (orderType === 'online' || orderType === 'regular') {
+        andConditions.push({
+          orderType: { $nin: ['instore', 'custom'] },
+          orderNumber: { $not: { $regex: '^(IS|CO)', $options: 'i' } },
+        });
+      }
+    }
 
     // Fake orders are stored inactive (active: false), so include them by status; other inactive orders are deleted
     const agg = await OrderModel.aggregate([
-      { $match: { createdAt: { $gte: currentStart, $lt: currentEnd }, $or: [{ active: { $ne: false } }, { status: 'fake' }] } },
+      { $match: { $and: andConditions } },
       { $group: { _id: '$status', count: { $sum: 1 }, amount: { $sum: { $ifNull: ['$totals.subtotal', 0] } } } }
     ]);
 
@@ -242,9 +263,10 @@ export const getOrderStatusDistribution = async (req, res, next) => {
     const amounts = Object.fromEntries(statuses.map((st) => [st, 0]));
 
     agg.forEach((item) => {
-      if (item._id && typeof counts[item._id] !== 'undefined') {
-        counts[item._id] = item.count;
-        amounts[item._id] = item.amount || 0;
+      const normalized = String(item._id || '').trim().toLowerCase();
+      if (normalized && typeof counts[normalized] !== 'undefined') {
+        counts[normalized] += item.count;
+        amounts[normalized] += item.amount || 0;
       }
     });
 

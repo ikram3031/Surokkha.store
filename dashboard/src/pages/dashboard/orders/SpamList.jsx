@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
 
 export default function SpamList() {
   const { t } = useTranslation();
@@ -48,6 +49,8 @@ export default function SpamList() {
   const list = data?.data || [];
   const pagination = data?.pagination;
 
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async (id) => {
@@ -55,6 +58,7 @@ export default function SpamList() {
     },
     onSuccess: () => {
       toast.success(t('spam.deleted_success', 'Spam entry deleted successfully'));
+      setDeleteTarget(null);
       queryClient.invalidateQueries({ queryKey: ['spam-list'] });
     },
     onError: (error) => {
@@ -95,10 +99,9 @@ export default function SpamList() {
     addMutation.mutate({ phone, email });
   };
 
-  const handleDelete = (id) => {
-    if (confirm(t('spam.confirm_delete', 'Are you sure you want to remove this from the spam list?'))) {
-      deleteMutation.mutate(id);
-    }
+  // Opens confirmation dialog before removing an entry from the spam blocklist
+  const handleDelete = (entry) => {
+    setDeleteTarget(entry);
   };
 
   const selection = useTableSelection(list, (e) => e._id || e.id);
@@ -124,8 +127,9 @@ export default function SpamList() {
   return (
     <div className="page-container flex-1 space-y-4 p-2 sm:p-3 md:p-4">
       <PageHeader
-        icon={<ShieldAlert />}
+        back={false}
         title={t('nav.spam_list', 'Spam List')}
+        description={t('spam.subtitle', 'Manage blocked phone numbers and emails prevented from placing orders.')}
         actions={
           <>
             <Button type="button" onClick={() => setIsAddOpen(true)} className="gap-1.5 cursor-pointer">
@@ -198,7 +202,8 @@ export default function SpamList() {
               <button
                 type="button"
                 onClick={() => setSearchInput('')}
-                className="absolute right-2.5 top-2.5 cursor-pointer text-muted-foreground hover:text-foreground"
+                aria-label={t('common.clear', 'Clear')}
+                className="absolute right-2 top-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-destructive/15"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -211,116 +216,150 @@ export default function SpamList() {
             deleting={isBulkDeleting}
           />
           <div className="mt-3 rounded-md border overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <TableCheckbox
-                      checked={selection.allOnPage}
-                      indeterminate={selection.someOnPage}
-                      onChange={selection.togglePage}
-                      label="Select all on page"
-                    />
-                  </TableHead>
-                  <TableHead>{t('spam.email', 'Email')}</TableHead>
-                  <TableHead>{t('spam.phone', 'Phone')}</TableHead>
-                  <TableHead>{t('spam.date_added', 'Date Added')}</TableHead>
-                  <TableHead className="w-[100px] text-right">{t('common.actions', 'Actions')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center h-24">
-                      {t('common.loading', 'Loading...')}
-                    </TableCell>
-                  </TableRow>
-                ) : isError ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center h-24 text-red-500">
-                      {t('common.error_loading', 'Error loading spam list.')}
-                    </TableCell>
-                  </TableRow>
-                ) : list.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
-                      {t('spam.no_data', 'No spam entries found.')}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  list.map((entry) => (
-                    <TableRow
-                      key={entry._id || entry.id}
-                      data-state={selection.isSelected(entry._id || entry.id) ? 'selected' : undefined}
-                    >
-                      <TableCell>
+            <ResponsiveDataTable
+              rows={list}
+              isLoading={isLoading}
+              isError={isError}
+              errorDescription={t('common.error_loading', 'Error loading spam list.')}
+              emptyTitle={t('spam.no_data', 'No spam entries found.')}
+              emptyDescription={t('spam.no_data_desc', 'Blocked phone numbers and emails will appear here.')}
+              renderMobileCard={(entry) => {
+                const entryId = entry._id || entry.id;
+                return (
+                  <MobileRecordCard key={entryId} selected={selection.isSelected(entryId)}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <TableCheckbox
-                          checked={selection.isSelected(entry._id || entry.id)}
-                          onChange={(on) => selection.toggle(entry._id || entry.id, on)}
+                          checked={selection.isSelected(entryId)}
+                          onChange={(on) => selection.toggle(entryId, on)}
                         />
-                      </TableCell>
-                      <TableCell>
-                        {entry.email ? (
-                          <span className="text-sm text-foreground">{entry.email}</span>
-                        ) : (
-                          <span className="text-muted-foreground">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {entry.phone ? (
-                          <span className="font-mono text-sm text-foreground">{entry.phone}</span>
-                        ) : (
-                          <span className="text-muted-foreground">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {entry.createdAt ? new Date(entry.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '-'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <TableRowActions label={t('common.actions', 'Actions')}>
-                          <DropdownMenuItem
-                            variant="destructive"
-                            className="cursor-pointer"
-                            disabled={deleteMutation.isPending}
-                            onClick={() => handleDelete(entry._id || entry.id)}
-                          >
-                            <Trash2 /> {t('common.delete', 'Delete')}
-                          </DropdownMenuItem>
-                        </TableRowActions>
-                      </TableCell>
+                        <div className="min-w-0">
+                          <p className="font-mono text-sm font-semibold text-foreground">{entry.phone || '—'}</p>
+                          <p className="truncate text-xs text-muted-foreground">{entry.email || '—'}</p>
+                        </div>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={deleteMutation.isPending}
+                        onClick={() => handleDelete(entry)}
+                        className="h-8 shrink-0 gap-1 border-destructive/40 px-2.5 text-xs text-destructive hover:bg-destructive/15 hover:text-destructive"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {t('spam.unblock', 'Unblock')}
+                      </Button>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {entry.createdAt ? new Date(entry.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '-'}
+                    </div>
+                  </MobileRecordCard>
+                );
+              }}
+              renderTable={() => (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10">
+                        <TableCheckbox
+                          checked={selection.allOnPage}
+                          indeterminate={selection.someOnPage}
+                          onChange={selection.togglePage}
+                          label="Select all on page"
+                        />
+                      </TableHead>
+                      <TableHead>{t('spam.email', 'Email')}</TableHead>
+                      <TableHead>{t('spam.phone', 'Phone')}</TableHead>
+                      <TableHead>{t('spam.date_added', 'Date Added')}</TableHead>
+                      <TableHead className="w-[100px] text-right">{t('common.actions', 'Actions')}</TableHead>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {list.map((entry) => {
+                      const entryId = entry._id || entry.id;
+                      return (
+                        <TableRow
+                          key={entryId}
+                          data-state={selection.isSelected(entryId) ? 'selected' : undefined}
+                        >
+                          <TableCell>
+                            <TableCheckbox
+                              checked={selection.isSelected(entryId)}
+                              onChange={(on) => selection.toggle(entryId, on)}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            {entry.email ? (
+                              <span className="text-sm text-foreground">{entry.email}</span>
+                            ) : (
+                              <span className="text-muted-foreground">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {entry.phone ? (
+                              <span className="font-mono text-sm text-foreground">{entry.phone}</span>
+                            ) : (
+                              <span className="text-muted-foreground">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {entry.createdAt ? new Date(entry.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '-'}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <TableRowActions label={t('common.actions', 'Actions')}>
+                              <DropdownMenuItem
+                                variant="destructive"
+                                className="cursor-pointer"
+                                disabled={deleteMutation.isPending}
+                                onClick={() => handleDelete(entry)}
+                              >
+                                <Trash2 /> {t('common.delete', 'Delete')}
+                              </DropdownMenuItem>
+                            </TableRowActions>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+              pagination={
+                pagination && pagination.totalPages > 1 ? (
+                  <div className="flex items-center justify-end space-x-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      disabled={page === 1}
+                    >
+                      {t('common.previous', 'Previous')}
+                    </Button>
+                    <div className="text-sm text-muted-foreground">
+                      {t('common.page', 'Page')} {page} {t('common.of', 'of')} {pagination.totalPages}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                      disabled={page === pagination.totalPages}
+                    >
+                      {t('common.next', 'Next')}
+                    </Button>
+                  </div>
+                ) : null
+              }
+            />
           </div>
-
-          {/* Pagination Controls */}
-          {pagination && pagination.totalPages > 1 && (
-            <div className="flex items-center justify-end space-x-2 py-4">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-              >
-                {t('common.previous', 'Previous')}
-              </Button>
-              <div className="text-sm text-muted-foreground">
-                {t('common.page', 'Page')} {page} {t('common.of', 'of')} {pagination.totalPages}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                disabled={page === pagination.totalPages}
-              >
-                {t('common.next', 'Next')}
-              </Button>
-            </div>
-          )}
         </CardContent>
       </Card>
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget._id || deleteTarget.id)}
+        isDeleting={deleteMutation.isPending}
+        title={t('spam.confirm_delete', 'Are you sure you want to remove this from the spam list?')}
+        description={`Unblock ${deleteTarget?.phone || deleteTarget?.email || 'this entry'} so they can place orders again.`}
+      />
 
       <ConfirmDeleteDialog
         open={bulkDeleteOpen}

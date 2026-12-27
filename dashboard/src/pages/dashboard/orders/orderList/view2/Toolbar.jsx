@@ -31,8 +31,8 @@ const useOptionLabel = () => {
 // Colored dot that takes the option's text color
 const Dot = ({ value }) => <span className={cn('size-1.5 shrink-0 rounded-full bg-current', getStatusOptionClass(value))} />;
 
-// Search field — white in dark mode
-function SearchBox({ search, className }) {
+// Search field with danger/red clear button
+const SearchBox = ({ search, className }) => {
   const { t } = useTranslation();
   return (
     <div className={cn('relative', className)}>
@@ -48,7 +48,7 @@ function SearchBox({ search, className }) {
         <button
           type="button"
           onClick={() => search.setInput('')}
-          className="absolute top-2.5 right-2.5 text-muted-foreground hover:text-foreground dark:text-zinc-500 dark:hover:text-zinc-900"
+          className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full text-destructive hover:bg-destructive/15 cursor-pointer"
           aria-label={t('common.clear', 'Clear')}
         >
           <X className="size-4" />
@@ -56,7 +56,7 @@ function SearchBox({ search, className }) {
       )}
     </div>
   );
-}
+};
 
 // Order status filter (multi-select). On mobile the "Status:" prefix hides once a value is chosen.
 function StatusFilter({ filters }) {
@@ -171,7 +171,7 @@ function BulkBar({ list }) {
         <button
           type="button"
           onClick={selection.clear}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-destructive hover:bg-destructive/15 cursor-pointer sm:hidden"
         >
           <X className="size-3.5" /> {t('common.clear', 'Clear')}
         </button>
@@ -217,7 +217,11 @@ function BulkBar({ list }) {
           <span className="sm:hidden">{t('common.delete', 'Delete')}</span>
         </Button>
 )}
-        <Button variant="outline" onClick={selection.clear} className="hidden h-9 gap-1.5 px-3 text-sm sm:inline-flex">
+        <Button
+          variant="outline"
+          onClick={selection.clear}
+          className="hidden h-9 gap-1.5 border-destructive/40 px-3 text-sm text-destructive hover:bg-destructive/15 hover:text-destructive sm:inline-flex"
+        >
           <X className="size-4" />
           {t('common.clear', 'Clear')}
         </Button>

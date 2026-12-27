@@ -525,9 +525,10 @@ export function useOrderList({ fetchData = true, orderType = 'online' } = {}) {
 
   // ---------------------------------------------------------------- stats (all time, View2 only)
   const statusCountsQuery = useQuery({
-    queryKey: STATUS_COUNTS_KEY,
+    queryKey: [...STATUS_COUNTS_KEY, orderType || 'all'],
     queryFn: async () => {
-      const res = await apiClient.get('/api/v1/dashboard/orders/status-distribution', { params: { range: 'all' } });
+      const params = { range: 'all', ...(orderType ? { orderType } : {}) };
+      const res = await apiClient.get('/api/v1/dashboard/orders/status-distribution', { params });
       return res.data?.data?.statusCounts || {};
     },
     staleTime: 30 * 1000,
@@ -535,14 +536,18 @@ export function useOrderList({ fetchData = true, orderType = 'online' } = {}) {
   });
   const stats = useMemo(() => {
     const counts = statusCountsQuery.data || {};
+    const summedTotal = Object.values(counts).reduce((sum, v) => sum + Number(v || 0), 0);
+    const totalOrders = summedTotal === 0 && !hasActiveFilters && (meta?.total || 0) > 0
+      ? Number(meta.total)
+      : summedTotal;
     return {
       isLoading: statusCountsQuery.isLoading,
-      totalOrders: Object.values(counts).reduce((sum, v) => sum + Number(v || 0), 0),
+      totalOrders,
       pending: Number(counts.pending || 0),
       processing: Number(counts.processing || 0),
       shipped: Number(counts.shipped || 0),
     };
-  }, [statusCountsQuery.data, statusCountsQuery.isLoading]);
+  }, [statusCountsQuery.data, statusCountsQuery.isLoading, hasActiveFilters, meta?.total]);
 
   // ---------------------------------------------------------------- page actions
   const customOrderAction = { to: '/dashboard/orders/custom/new', labelKey: 'orders.new_custom_order', label: 'New Custom Order' };

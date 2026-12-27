@@ -1,11 +1,12 @@
 import { Fragment, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
 import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { formatDateTime } from '@/utils/dateHelper';
@@ -14,13 +15,13 @@ import { ACTION_BTN } from './pathaoUtils';
 const LIMIT = 50;
 
 // Raw webhook deliveries from Pathao, with replay for events stored in log mode
-export default function WebhookEventsTab() {
+const WebhookEventsTab = () => {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['pathao-webhook-events', { status, page }],
     queryFn: async () => {
       const params = { page, limit: LIMIT, ...(status !== 'all' ? { status } : {}) };
@@ -75,58 +76,100 @@ export default function WebhookEventsTab() {
           </div>
         </div>
 
-        <div className="rounded-md border overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Received</TableHead>
-                <TableHead>Event</TableHead>
-                <TableHead>Consignment</TableHead>
-                <TableHead>Order</TableHead>
-                <TableHead>Mode</TableHead>
-                <TableHead>Result</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Loading…</TableCell>
-                </TableRow>
-              )}
-              {!isLoading && items.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No webhook events received yet.</TableCell>
-                </TableRow>
-              )}
-              {items.map((e) => (
-                <Fragment key={e.id}>
-                  <TableRow className="cursor-pointer" onClick={() => setExpanded(expanded === e.id ? null : e.id)}>
-                    <TableCell className="text-xs whitespace-nowrap">{formatDateTime(e.receivedAt)}</TableCell>
-                    <TableCell className="font-mono text-xs">{e.event}</TableCell>
-                    <TableCell className="font-mono text-xs">{e.consignmentId || '—'}</TableCell>
-                    <TableCell>{e.orderNumber ? `#${e.orderNumber}` : '—'}</TableCell>
-                    <TableCell className="text-xs">{e.mode}</TableCell>
-                    <TableCell className="text-xs">
+        <div className="rounded-md border overflow-hidden">
+          <ResponsiveDataTable
+            rows={items}
+            isLoading={isLoading}
+            isError={isError}
+            errorDescription="Failed to load Pathao webhook events."
+            onRetry={refetch}
+            emptyTitle="No webhook events received yet"
+            emptyDescription="Incoming webhook deliveries from Pathao will appear here."
+            renderMobileCard={(e) => {
+              const isOpen = expanded === e.id;
+              return (
+                <MobileRecordCard
+                  key={e.id}
+                  onClick={() => setExpanded(isOpen ? null : e.id)}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-mono text-xs font-bold text-foreground break-all">{e.event}</span>
+                      <div className="mt-0.5 text-[11px] text-muted-foreground">{formatDateTime(e.receivedAt)}</div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium">
+                      {e.mode || 'live'}
+                      {isOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="font-mono text-muted-foreground">
+                      {e.orderNumber ? `#${e.orderNumber}` : 'No order'} · {e.consignmentId || 'No consignment'}
+                    </div>
+                    <div>
                       {e.error ? (
-                        <span className="text-red-600">{e.error}</span>
+                        <span className="font-medium text-destructive">{e.error}</span>
                       ) : e.processed ? (
-                        e.result
+                        <span className="font-medium text-emerald-600 dark:text-emerald-400">{e.result}</span>
                       ) : (
                         <span className="text-muted-foreground">stored, not applied</span>
                       )}
-                    </TableCell>
-                  </TableRow>
-                  {expanded === e.id && (
-                    <TableRow>
-                      <TableCell colSpan={6} className="bg-muted/40">
-                        <pre className="text-[11px] whitespace-pre-wrap break-all">{JSON.stringify(e.payload, null, 2)}</pre>
-                      </TableCell>
-                    </TableRow>
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <pre className="rounded-lg bg-muted/60 p-2.5 text-[11px] whitespace-pre-wrap break-all">
+                      {JSON.stringify(e.payload, null, 2)}
+                    </pre>
                   )}
-                </Fragment>
-              ))}
-            </TableBody>
-          </Table>
+                </MobileRecordCard>
+              );
+            }}
+            renderTable={() => (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Received</TableHead>
+                    <TableHead>Event</TableHead>
+                    <TableHead>Consignment</TableHead>
+                    <TableHead>Order</TableHead>
+                    <TableHead>Mode</TableHead>
+                    <TableHead>Result</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {items.map((e) => (
+                    <Fragment key={e.id}>
+                      <TableRow className="cursor-pointer" onClick={() => setExpanded(expanded === e.id ? null : e.id)}>
+                        <TableCell className="text-xs whitespace-nowrap">{formatDateTime(e.receivedAt)}</TableCell>
+                        <TableCell className="font-mono text-xs">{e.event}</TableCell>
+                        <TableCell className="font-mono text-xs">{e.consignmentId || '—'}</TableCell>
+                        <TableCell>{e.orderNumber ? `#${e.orderNumber}` : '—'}</TableCell>
+                        <TableCell className="text-xs">{e.mode}</TableCell>
+                        <TableCell className="text-xs">
+                          {e.error ? (
+                            <span className="text-destructive">{e.error}</span>
+                          ) : e.processed ? (
+                            e.result
+                          ) : (
+                            <span className="text-muted-foreground">stored, not applied</span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                      {expanded === e.id && (
+                        <TableRow>
+                          <TableCell colSpan={6} className="bg-muted/40">
+                            <pre className="text-[11px] whitespace-pre-wrap break-all">{JSON.stringify(e.payload, null, 2)}</pre>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </Fragment>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          />
         </div>
 
         <div className="flex items-center justify-between text-sm text-muted-foreground">
@@ -144,4 +187,6 @@ export default function WebhookEventsTab() {
       </CardContent>
     </Card>
   );
-}
+};
+
+export default WebhookEventsTab;

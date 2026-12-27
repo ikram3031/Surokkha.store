@@ -68,6 +68,7 @@ export default function PathaoOverviewPage() {
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <PathaoHeader
+        back={false}
         title={t('nav.pathao_overview', 'Pathao Overview')}
         description="Delivery buckets as in Pathao's merchant panel."
         range={range}

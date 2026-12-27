@@ -16,18 +16,26 @@ import { StatCards } from './view2/StatCards';
 import { Toolbar } from './view2/Toolbar';
 import { PageHeader } from '@/components/ui/page-header';
 
+const ORDER_DESCRIPTIONS = {
+  online: 'View, filter, and process storefront orders across all sites.',
+  custom: 'Manage manually created phone and WhatsApp custom orders.',
+  lead: 'Review, approve, or filter incoming order leads.',
+  instore: 'Track and fulfill in-store point-of-sale orders.',
+};
+
 // View 2 — card-style layout with quick view sheet, fixed-width table and compact pagination.
-// Mobile: title + New order on one row, no Pathao bar / stats / Export, filters in a 2-column grid.
-// All state and actions come from useOrderList via `list`.
 const View2 = ({ list }) => {
   const { t } = useTranslation();
-  const { title, showStats, newOrderAction, exporter, pathao, stats, data, pagination, orderActions } = list;
+  const { title, orderType, showStats, newOrderAction, exporter, pathao, stats, data, pagination, orderActions } = list;
+  const description = ORDER_DESCRIPTIONS[orderType] || ORDER_DESCRIPTIONS.online;
 
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <div className="space-y-3">
         <PageHeader
+          back={false}
           title={t(title.key, title.label)}
+          description={t(`orders.subtitle_${orderType}`, description)}
           actions={
             <>
               <div className="flex gap-2">

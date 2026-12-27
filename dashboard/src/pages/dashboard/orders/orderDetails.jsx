@@ -775,7 +775,7 @@ const OrderDetailsPage = () => {
           }
           description={<span className="flex items-center gap-1.5"><Calendar className="h-3 w-3" /> {formattedOrderDate}</span>}
           actions={
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex w-full sm:w-auto items-center justify-start sm:justify-end gap-2 flex-wrap">
               <CourierDispatchButton
                 order={order}
                 buttonVariant="outline"

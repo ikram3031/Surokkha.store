@@ -145,6 +145,7 @@ const MembersPage = () => {
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <PageHeader
+        back={false}
         title={t('admin.customer_list')}
         description={<>{t('common.showing')} {totalCustomers} {t('common.entries')}</>}
       />
@@ -163,7 +164,8 @@ const MembersPage = () => {
             <button
               type="button"
               onClick={() => setSearchInput('')}
-              className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
+              aria-label={t('common.clear', 'Clear')}
+              className="absolute right-2 top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-destructive hover:bg-destructive/15 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -195,7 +197,7 @@ const MembersPage = () => {
         </div>
       </div>
 
-      <div className="bg-card text-card-foreground shadow-sm border rounded-none overflow-hidden">
+      <div className="bg-card text-card-foreground shadow-sm border rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <MembersTable
             searchQuery={debouncedSearch}

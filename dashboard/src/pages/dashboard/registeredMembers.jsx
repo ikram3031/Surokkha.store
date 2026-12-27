@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, Eye, Search, Trash2, UserCheck, X } from 'lucide-react';
+import { Eye, Phone, Search, ShoppingBag, Trash2, UserCheck, X } from 'lucide-react';
 
 import { apiClient } from '@/lib/api-client';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +16,16 @@ import {
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
 
 const LIMIT = 15;
 
@@ -24,7 +34,7 @@ const formatDate = (v) =>
   v ? new Date(v).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
 
 // Accounts created on the storefront (the "members" collection), separate from the order-based Customers list
-export default function RegisteredMembers() {
+const RegisteredMembers = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -54,7 +64,7 @@ export default function RegisteredMembers() {
     return () => clearTimeout(handler);
   }, [searchInput]);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['registered-members', page, q],
     queryFn: async () => {
       const params = { page, limit: LIMIT };
@@ -89,6 +99,7 @@ export default function RegisteredMembers() {
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <PageHeader
+        back={false}
         icon={<UserCheck />}
         title={t('nav.members', 'Members')}
         description={<>{t('members.description', 'People who created an account on the website.')} · {t('common.showing', 'Showing')} {meta.total} {t('common.entries', 'entries')}</>}
@@ -107,7 +118,8 @@ export default function RegisteredMembers() {
           <button
             type="button"
             onClick={() => setSearchInput('')}
-            className="absolute right-2.5 top-2.5 cursor-pointer text-muted-foreground hover:text-foreground"
+            aria-label={t('common.clear', 'Clear')}
+            className="absolute right-2 top-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-destructive/15"
           >
             <X className="h-4 w-4" />
           </button>
@@ -121,93 +133,211 @@ export default function RegisteredMembers() {
         deleting={isDeleting}
       />
 
-      <div className="overflow-x-auto rounded-md border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-10">
-                <TableCheckbox
-                  checked={selection.allOnPage}
-                  indeterminate={selection.someOnPage}
-                  onChange={selection.togglePage}
-                  label="Select all on page"
-                />
-              </TableHead>
-              <TableHead>{t('members.name', 'Name')}</TableHead>
-              <TableHead>{t('members.email', 'Email')}</TableHead>
-              <TableHead>{t('members.phone', 'Phone')}</TableHead>
-              <TableHead className="text-center">{t('members.orders', 'Orders')}</TableHead>
-              <TableHead className="text-right">{t('members.spent', 'Spent')}</TableHead>
-              <TableHead>{t('members.joined', 'Registered')}</TableHead>
-              <TableHead>{t('members.status', 'Status')}</TableHead>
-              <TableHead className="w-[60px] text-right">{t('common.actions', 'Actions')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={9} className="h-24 text-center">{t('common.loading', 'Loading...')}</TableCell>
-              </TableRow>
-            ) : isError ? (
-              <TableRow>
-                <TableCell colSpan={9} className="h-24 text-center text-destructive">
-                  {t('members.error', 'Error loading members.')}
-                </TableCell>
-              </TableRow>
-            ) : list.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
-                  {t('members.empty', 'No members found.')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.map((m) => {
-                const id = m.id || m._id;
-                return (
-                  <TableRow
-                    key={id}
-                    className="cursor-pointer"
-                    data-state={selection.isSelected(id) ? 'selected' : undefined}
-                    onClick={() => navigate(`/dashboard/members/${id}`)}
-                  >
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <TableCheckbox checked={selection.isSelected(id)} onChange={(on) => selection.toggle(id, on)} />
-                    </TableCell>
-                    <TableCell className="font-medium">{m.name}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1.5">
-                        <span>{m.email}</span>
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <ResponsiveDataTable
+          rows={list}
+          isLoading={isLoading}
+          isError={isError}
+          errorDescription={t('members.error', 'Error loading members.')}
+          onRetry={refetch}
+          emptyTitle={t('members.empty', 'No members found.')}
+          emptyDescription={t('members.empty_desc', 'No registered storefront members match your search.')}
+          renderMobileCard={(m) => {
+            const id = m.id || m._id;
+            return (
+              <MobileRecordCard
+                key={id}
+                selected={selection.isSelected(id)}
+                onClick={() => navigate(`/dashboard/members/${id}`)}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                    <TableCheckbox checked={selection.isSelected(id)} onChange={(on) => selection.toggle(id, on)} />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">{m.name}</p>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="truncate text-xs text-muted-foreground">{m.email}</span>
                         {m.isEmailVerified && (
                           <Badge variant="outline" className="text-[10px]">{t('members.verified', 'Verified')}</Badge>
                         )}
                       </div>
-                    </TableCell>
-                    <TableCell>{m.phone || '-'}</TableCell>
-                    <TableCell className="text-center tabular-nums">{m.totalOrders ?? 0}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatMoney(m.lifetimeSpent ?? m.totalOrderAmount)}</TableCell>
-                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(m.createdAt)}</TableCell>
-                    <TableCell>
-                      <Badge variant={m.isActive === false ? 'secondary' : 'default'}>
-                        {m.isActive === false ? t('common.disabled', 'Inactive') : t('common.active', 'Active')}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <TableRowActions label={t('common.actions', 'Actions')}>
-                        <DropdownMenuItem onClick={() => navigate(`/dashboard/members/${id}`)}>
-                          <Eye className="size-4" /> {t('common.view', 'View')}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteIds([id])}>
-                          <Trash2 className="size-4" /> {t('common.delete', 'Delete')}
-                        </DropdownMenuItem>
-                      </TableRowActions>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
+                    </div>
+                  </div>
+                  <Badge variant={m.isActive === false ? 'secondary' : 'default'} className="shrink-0">
+                    {m.isActive === false ? t('common.disabled', 'Inactive') : t('common.active', 'Active')}
+                  </Badge>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1 tabular-nums text-muted-foreground">
+                    <ShoppingBag className="h-3.5 w-3.5" /> {m.totalOrders ?? 0} orders
+                  </span>
+                  <span className="font-bold tabular-nums text-foreground">
+                    {formatMoney(m.lifetimeSpent ?? m.totalOrderAmount)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-xs" onClick={(e) => e.stopPropagation()}>
+                  {m.phone ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      nativeButton={false}
+                      render={<a href={`tel:${m.phone}`} />}
+                      className="h-8 gap-1 px-2.5 font-mono text-xs"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      {m.phone}
+                    </Button>
+                  ) : (
+                    <span className="text-muted-foreground">No phone</span>
+                  )}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-muted-foreground">{formatDate(m.createdAt)}</span>
+                    <TableRowActions label={t('common.actions', 'Actions')}>
+                      <DropdownMenuItem onClick={() => navigate(`/dashboard/members/${id}`)}>
+                        <Eye className="size-4" /> {t('common.view', 'View')}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="destructive" onClick={() => setDeleteIds([id])}>
+                        <Trash2 className="size-4" /> {t('common.delete', 'Delete')}
+                      </DropdownMenuItem>
+                    </TableRowActions>
+                  </div>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">
+                    <TableCheckbox
+                      checked={selection.allOnPage}
+                      indeterminate={selection.someOnPage}
+                      onChange={selection.togglePage}
+                      label="Select all on page"
+                    />
+                  </TableHead>
+                  <TableHead>{t('members.name', 'Name')}</TableHead>
+                  <TableHead>{t('members.email', 'Email')}</TableHead>
+                  <TableHead>{t('members.phone', 'Phone')}</TableHead>
+                  <TableHead className="text-center">{t('members.orders', 'Orders')}</TableHead>
+                  <TableHead className="text-right">{t('members.spent', 'Spent')}</TableHead>
+                  <TableHead>{t('members.joined', 'Registered')}</TableHead>
+                  <TableHead>{t('members.status', 'Status')}</TableHead>
+                  <TableHead className="w-[60px] text-right">{t('common.actions', 'Actions')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {list.map((m) => {
+                  const id = m.id || m._id;
+                  return (
+                    <TableRow
+                      key={id}
+                      className="cursor-pointer"
+                      data-state={selection.isSelected(id) ? 'selected' : undefined}
+                      onClick={() => navigate(`/dashboard/members/${id}`)}
+                    >
+                      <TableCell onClick={(e) => e.stopPropagation()}>
+                        <TableCheckbox checked={selection.isSelected(id)} onChange={(on) => selection.toggle(id, on)} />
+                      </TableCell>
+                      <TableCell className="font-medium">{m.name}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5">
+                          <span>{m.email}</span>
+                          {m.isEmailVerified && (
+                            <Badge variant="outline" className="text-[10px]">{t('members.verified', 'Verified')}</Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-mono">{m.phone || '-'}</TableCell>
+                      <TableCell className="text-center tabular-nums">{m.totalOrders ?? 0}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatMoney(m.lifetimeSpent ?? m.totalOrderAmount)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(m.createdAt)}</TableCell>
+                      <TableCell>
+                        <Badge variant={m.isActive === false ? 'secondary' : 'default'}>
+                          {m.isActive === false ? t('common.disabled', 'Inactive') : t('common.active', 'Active')}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                        <TableRowActions label={t('common.actions', 'Actions')}>
+                          <DropdownMenuItem onClick={() => navigate(`/dashboard/members/${id}`)}>
+                            <Eye className="size-4" /> {t('common.view', 'View')}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem variant="destructive" onClick={() => setDeleteIds([id])}>
+                            <Trash2 className="size-4" /> {t('common.delete', 'Delete')}
+                          </DropdownMenuItem>
+                        </TableRowActions>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+          pagination={
+            meta.totalPages > 1 ? (
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (page > 1) updateParams({ page: page - 1 });
+                      }}
+                      aria-disabled={page <= 1}
+                      className={page <= 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                    />
+                  </PaginationItem>
+                  {Array.from({ length: meta.totalPages }).map((_, i) => {
+                    const p = i + 1;
+                    const showPage = p === 1 || p === meta.totalPages || Math.abs(p - page) <= 1;
+                    if (!showPage) {
+                      if (p === 2 || p === meta.totalPages - 1) {
+                        return (
+                          <PaginationItem key={`ellipsis-${p}`}>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        );
+                      }
+                      return null;
+                    }
+                    return (
+                      <PaginationItem key={p}>
+                        <PaginationLink
+                          href="#"
+                          isActive={page === p}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            updateParams({ page: p });
+                          }}
+                          className="cursor-pointer"
+                        >
+                          {p}
+                        </PaginationLink>
+                      </PaginationItem>
+                    );
+                  })}
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (page < meta.totalPages) updateParams({ page: page + 1 });
+                      }}
+                      aria-disabled={page >= meta.totalPages}
+                      className={page >= meta.totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            ) : null
+          }
+        />
       </div>
 
       <ConfirmDeleteDialog
@@ -218,22 +348,8 @@ export default function RegisteredMembers() {
         title={`Delete ${deleteIds?.length || 0} member(s)?`}
         description="Their website accounts will be removed. Orders stay."
       />
-
-      {meta.totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">
-            {page} / {meta.totalPages}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => updateParams({ page: page - 1 })}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="sm" disabled={page >= meta.totalPages} onClick={() => updateParams({ page: page + 1 })}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
     </div>
   );
-}
+};
+
+export default RegisteredMembers;

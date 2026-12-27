@@ -31,7 +31,6 @@ import {
   Minus,
   Trash2,
   ShoppingBag,
-  ArrowLeft,
   CheckCircle,
   Package,
   Boxes,
@@ -574,20 +573,11 @@ const NewInStoreOrderPage = () => {
 
   return (
     <div className="page-container flex-1 space-y-0 p-2 sm:p-3 md:p-4">
-      <div className="flex items-center gap-3 mb-6">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => window.history.back()}
-          className="h-9 w-9 cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <PageHeader
-          title={t("nav.new_in_store_order", "New In-Store Order")}
-          description={<>{t("orders.pos_title", "Walk-in counter sale — order ID prefixed with")}{" "} <span className="font-mono font-semibold text-primary">S</span></>}
-        />
-      </div>
+      <PageHeader
+        className="mb-6"
+        title={t("nav.new_in_store_order", "New In-Store Order")}
+        description={<>{t("orders.pos_title", "Walk-in counter sale — order ID prefixed with")}{" "} <span className="font-mono font-semibold text-primary">S</span></>}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <div className="lg:col-span-3 space-y-4">

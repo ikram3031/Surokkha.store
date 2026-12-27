@@ -13,7 +13,7 @@ export default function PathaoWebhookPage() {
 
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      <PathaoHeader title={t('nav.pathao_webhook', 'Pathao Webhook')} description="Events Pathao has pushed to the store." />
+      <PathaoHeader back={false} title={t('nav.pathao_webhook', 'Pathao Webhook')} description="Events Pathao has pushed to the store." />
       <WebhookEventsTab />
     </div>
   );
