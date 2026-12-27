@@ -7,6 +7,7 @@ import {
   PageView,
   Address,
   OrderRecord,
+  SiteWideDirectOffer,
 } from '../types';
 import {
   getCheckoutSessionId,
@@ -34,6 +35,7 @@ import {
 import {
   apiGetItems,
   apiGetStoreUtils,
+  apiGetPromo,
   apiGetCategories,
   apiCreateOrder,
   apiSubmitContact,
@@ -115,7 +117,27 @@ export const mapApiItemToProduct = (p: any): Product => {
       : [],
     inStock: p?.stockStatus ? p.stockStatus === 'instock' : p?.inStock !== false,
     featured: Boolean(p?.isFeatured || p?.featured),
+    freeDelivery: p?.freeDelivery === true,
+    directOffer: p?.directOffer || null,
   };
+};
+
+// Computes whether the current cart qualifies for free delivery via Direct Offers or order threshold
+export const isCartFreeDelivery = (
+  cart: CartItem[],
+  subtotal: number,
+  siteWideOffers: SiteWideDirectOffer[] = [],
+  isLoggedIn = false
+): boolean => {
+  if (subtotal <= 0) return true;
+  if (cart.some((item) => item.quantity > 0 && item.product.freeDelivery === true)) return true;
+  const hasSiteWideFree = siteWideOffers.some(
+    (offer) =>
+      offer.freeDelivery &&
+      (!offer.membersOnly || isLoggedIn) &&
+      subtotal >= (Number(offer.minOrderAmount) || 0)
+  );
+  return hasSiteWideFree || subtotal >= 2000;
 };
 
 export interface CheckoutFormData {
@@ -168,6 +190,7 @@ interface StoreState {
 
   products: Product[];
   featuredProducts: Product[];
+  siteWideOffers: SiteWideDirectOffer[];
   categories: CategoryInfo[];
   productsTotal: number;
   productsSkip: number;
@@ -295,6 +318,7 @@ export const useStore = create<StoreState>((set, get) => ({
 
   products: [],
   featuredProducts: [],
+  siteWideOffers: [],
   categories: [],
   productsTotal: 0,
   productsSkip: 0,
@@ -307,10 +331,14 @@ export const useStore = create<StoreState>((set, get) => ({
     try {
       const collection = collectionOverride || getActiveCatalogCollection();
       const pageSize = getProductsPageSize();
-      const [res, utilsRes] = await Promise.all([
+      const [res, utilsRes, promoRes] = await Promise.all([
         apiGetItems({ skip: 0, limit: pageSize }, collection),
         apiGetStoreUtils().catch(() => null),
+        apiGetPromo().catch(() => null),
       ]);
+      const siteWideOffers = Array.isArray(promoRes?.data?.siteWideOffers)
+        ? promoRes.data.siteWideOffers
+        : get().siteWideOffers;
       const rawList = res?.data || (Array.isArray(res) ? res : []);
       const mapped: Product[] = Array.isArray(rawList) ? rawList.map(mapApiItemToProduct) : [];
       const inStockMapped = mapped.filter((p) => p.inStock);
@@ -332,6 +360,7 @@ export const useStore = create<StoreState>((set, get) => ({
       set({
         products: inStockMapped,
         featuredProducts: resolvedFeatured,
+        siteWideOffers,
         productsTotal: total,
         productsSkip: mapped.length,
         hasMoreProducts: mapped.length < total,
@@ -473,10 +502,11 @@ export const useStore = create<StoreState>((set, get) => ({
   // Submits a checkout order while preventing concurrent duplicate submissions
   submitOrder: async (formData: CheckoutFormData) => {
     if (get().isPlacingOrder) return null;
-    const { cart, getCartSubtotal } = get();
+    const { cart, getCartSubtotal, siteWideOffers, isLoggedIn } = get();
     const subtotal = getCartSubtotal();
-    const shippingCost =
-      subtotal >= 2000 || subtotal === 0 ? 0 : getDeliveryCharge(formData.district, formData.thana);
+    const shippingCost = isCartFreeDelivery(cart, subtotal, siteWideOffers, isLoggedIn)
+      ? 0
+      : getDeliveryCharge(formData.district, formData.thana);
     const total = subtotal + shippingCost;
 
     const activeDomain = getBrowserTenantDomain();

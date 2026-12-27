@@ -7,7 +7,7 @@ import {
   parsePagination,
 } from "../../common/utils/productUtils.js";
 import { applyDirectOffers } from "../../common/utils/directOffer.js";
-import { resolveActiveStorefrontRecord } from "../../common/utils/storefrontPublicPayload.js";
+import { resolveActiveStorefrontRecord, resolveStorefrontSiteKey } from "../../common/utils/storefrontPublicPayload.js";
 
 // Lists items matching filter, pagination, and sorting criteria for storefront customers
 export const listItems = async (req, res, next) => {
@@ -38,9 +38,11 @@ export const listItems = async (req, res, next) => {
     res.setHeader("Pragma", "no-cache");
     res.setHeader("Expires", "0");
 
+    const siteKey = await resolveStorefrontSiteKey(req);
+
     res.json({
       status: "success",
-      data: await applyDirectOffers(items.map((p) => serializeProduct(p, "en", "item"))),
+      data: await applyDirectOffers(items.map((p) => serializeProduct(p, "en", "item")), siteKey),
       pagination: {
         total: count,
         limit,
@@ -76,9 +78,11 @@ export const getSingleItem = async (req, res, next) => {
     res.setHeader("Pragma", "no-cache");
     res.setHeader("Expires", "0");
 
+    const siteKey = await resolveStorefrontSiteKey(req);
+
     res.json({
       status: "success",
-      data: await applyDirectOffers(serializeProduct(item, "en", "item")),
+      data: await applyDirectOffers(serializeProduct(item, "en", "item"), siteKey),
     });
   } catch (err) {
     next(err);

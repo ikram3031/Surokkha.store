@@ -1,5 +1,5 @@
 import { env } from "../../common/config/env.js";
-import { resolveStorefrontProductModel } from "../../common/utils/storefrontPublicPayload.js";
+import { resolveStorefrontProductModel, resolveStorefrontSiteKey } from "../../common/utils/storefrontPublicPayload.js";
 import { RecentSearchModel } from "../../common/models/recentSearch.model.js";
 import { PopularSearchModel } from "../../common/models/popularSearch.model.js";
 import { serializeProduct } from "../../common/utils/productUtils.js";
@@ -38,7 +38,8 @@ export const searchProducts = async (req, res, next) => {
       { upsert: true }
     ).catch(() => {});
 
-    return res.json({ status: "success", data: await applyDirectOffers(products.map((p) => serializeProduct(p))) });
+    const siteKey = await resolveStorefrontSiteKey(req);
+    return res.json({ status: "success", data: await applyDirectOffers(products.map((p) => serializeProduct(p)), siteKey) });
   } catch (err) {
     next(err);
   }

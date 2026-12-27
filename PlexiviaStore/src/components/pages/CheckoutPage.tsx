@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, ShieldCheck, Truck, Loader2 } from 'lucide-react';
-import { useStore } from '../../store/useStore';
+import { useStore, isCartFreeDelivery } from '../../store/useStore';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { CONFIG } from '../../config';
 import { DISTRICTS } from '../../data/districts';
@@ -43,6 +43,8 @@ export const CheckoutPage: React.FC = () => {
     isPlacingOrder,
     user,
     addresses,
+    siteWideOffers,
+    isLoggedIn,
   } = useStore();
   const { siteConfig } = useSiteConfig();
 
@@ -70,7 +72,7 @@ export const CheckoutPage: React.FC = () => {
   const thanas = useThanas(formData.district);
   const subtotal = getCartSubtotal();
   const rawDeliveryFee = getDeliveryCharge(formData.district, formData.thana);
-  const shipping = subtotal >= 2000 || subtotal === 0 ? 0 : rawDeliveryFee;
+  const shipping = isCartFreeDelivery(cart, subtotal, siteWideOffers, isLoggedIn) ? 0 : rawDeliveryFee;
   const total = subtotal + shipping;
 
   useEffect(() => {

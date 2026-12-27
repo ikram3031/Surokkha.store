@@ -52,6 +52,20 @@ const hasCategorySlug = (p: ApiProduct, targetSlug: string): boolean => {
   )
 }
 
+// Excludes Perfume, Contraceptives, and the 30 pcs 6 variations combo from the /offer landing page
+const isExcludedFromOfferLanding = (p: ApiProduct): boolean => {
+  if (
+    hasCategorySlug(p, 'perfume') ||
+    hasCategorySlug(p, 'contraceptive') ||
+    hasCategorySlug(p, 'contraceptives')
+  ) {
+    return true
+  }
+  const ids = [p.did, p.id, p._id].filter(Boolean).map((v) => String(v))
+  if (ids.includes('6f05d71e4bd60d2e') || ids.includes('6b075281a2c614dfac4fc573')) return true
+  return /30\s*pcs.*6\s*variation/i.test(String(p.name ?? ''))
+}
+
 // Maps an API product document into an OfferProduct while keeping canonical name for Meta tracking
 const toOfferProduct = (p: ApiProduct, readyCombo = false): OfferProduct => {
   const variants = (p.variants ?? [])
@@ -129,6 +143,7 @@ export const useOfferCatalog = () => {
         const singles: OfferProduct[] = []
         const rest: OfferProduct[] = []
         for (const p of raw) {
+          if (isExcludedFromOfferLanding(p)) continue
           const isWellness = hasCategorySlug(p, 'wellness')
           const mapped = toOfferProduct(p, !isWellness)
           if (!mapped.inStock) continue

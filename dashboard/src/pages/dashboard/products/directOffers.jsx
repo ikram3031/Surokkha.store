@@ -18,15 +18,18 @@ import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { apiClient, resolveImageUrl } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { PageHeader } from '@/components/ui/page-header';
+import { Badge } from '@/components/ui/badge';
+import { useProductCollections } from '@/config/productCollections';
 
 const ALL_CATEGORIES = '__all__';
 
 const toDateInput = (value) => (value ? new Date(value).toISOString().slice(0, 10) : '');
 
-const initialForm = (offer) => ({
+const initialForm = (offer, defaultSiteKeys = []) => ({
   name: offer?.name || '',
   isActive: offer ? offer.isActive !== false : true,
   siteWide: !!offer?.siteWide,
+  sites: Array.isArray(offer?.sites) && offer.sites.length > 0 ? offer.sites : defaultSiteKeys,
   discountPercent: offer?.discountPercent ? String(offer.discountPercent) : '',
   freeDelivery: !!offer?.freeDelivery,
   minOrderAmount: offer?.minOrderAmount ? String(offer.minOrderAmount) : '',
@@ -45,13 +48,16 @@ const describeOffer = (o) =>
   ].filter(Boolean).join(' · ');
 
 // One catalog row (product or item) in the shape the picker needs
-const toCatalogRow = (p, kind) => {
+const toCatalogRow = (p, siteConfig) => {
   const id = String(p._id || p.id || '');
   const cats = (Array.isArray(p.categories) ? p.categories : [p.category]).filter((c) => c && typeof c === 'object');
   const firstVariant = Array.isArray(p.variants) && p.variants.length > 0 ? p.variants[0] : null;
   return {
     id,
-    kind,
+    kind: siteConfig?.siteName || 'Product',
+    siteKey: siteConfig?.key || '',
+    sitePrefix: siteConfig?.prefix || '',
+    badgeClass: siteConfig?.badgeClass || '',
     name: p.name || 'Untitled',
     price: Number(p.price ?? firstVariant?.price ?? 0),
     image: resolveImageUrl(p.thumbnailUrl || p.imageUrl || (Array.isArray(p.gallery) ? p.gallery[0] : '') || ''),
@@ -59,39 +65,73 @@ const toCatalogRow = (p, kind) => {
   };
 };
 
-// Every active product, for picking the offer's products
-const useCatalog = (enabled) =>
+// Fetches all active products for one storefront endpoint using skip/limit pagination
+const fetchCollectionProducts = async (siteConfig) => {
+  const pageSize = 100;
+  let skip = 0;
+  const rows = [];
+  while (true) {
+    const res = await apiClient.get(siteConfig.apiEndpoint, {
+      params: { skip, limit: pageSize, isActive: true },
+    });
+    const batch = res.data?.data || [];
+    const total = Number(res.data?.pagination?.total ?? batch.length);
+    for (const p of batch) {
+      if (p.isActive !== false) {
+        const row = toCatalogRow(p, siteConfig);
+        if (row.id) rows.push(row);
+      }
+    }
+    skip += batch.length;
+    if (batch.length === 0 || skip >= total) break;
+  }
+  return rows;
+};
+
+// Active products across the selected storefronts, for picking the offer's products
+const useCatalog = (enabled, selectedCollections) =>
   useQuery({
-    queryKey: ['direct-offer-catalog'],
-    enabled,
+    queryKey: ['direct-offer-catalog', selectedCollections.map((c) => c.key).join(',')],
+    enabled: enabled && selectedCollections.length > 0,
     staleTime: 1000 * 60,
     queryFn: async () => {
-      const prodRes = await apiClient.post('/api/v1/dash/products', { limit: 1000, isActive: true, sort: 'createdAt', order: 'desc' });
-      const products = (prodRes.data?.data || []).filter((p) => p.isActive !== false).map((p) => toCatalogRow(p, 'Product'));
-      return products.filter((r) => r.id);
+      const lists = await Promise.all(selectedCollections.map((c) => fetchCollectionProducts(c)));
+      const seen = new Set();
+      return lists.flat().filter((r) => {
+        if (seen.has(r.id)) return false;
+        seen.add(r.id);
+        return true;
+      });
     },
   });
 
-// Create / edit dialog: discount, free delivery, dates and the product selection
+// Create / edit dialog: storefront selection, discount, free delivery, dates and product selection
 const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
   const isEdit = !!offerToEdit;
   const queryClient = useQueryClient();
-  const [form, setForm] = useState(() => initialForm(offerToEdit));
+  const { collections } = useProductCollections();
+  const defaultSiteKeys = useMemo(() => collections.map((c) => c.key), [collections]);
+  const [form, setForm] = useState(() => initialForm(offerToEdit, defaultSiteKeys));
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const [onlySelected, setOnlySelected] = useState(false);
-  const { data: catalog = [], isLoading } = useCatalog(open);
+
+  const selectedCollections = useMemo(
+    () => collections.filter((c) => form.sites.includes(c.key)),
+    [collections, form.sites]
+  );
+  const { data: catalog = [], isLoading } = useCatalog(open, selectedCollections);
 
   const patch = (changes) => setForm((f) => ({ ...f, ...changes }));
 
   useEffect(() => {
     if (!open) return;
-    setForm(initialForm(offerToEdit));
+    setForm(initialForm(offerToEdit, defaultSiteKeys));
     setQuery('');
     setCategory(ALL_CATEGORIES);
     setOnlySelected(false);
-  }, [open, offerToEdit]);
+  }, [open, offerToEdit, defaultSiteKeys]);
 
   const activeList = form.siteWide ? form.excludedProducts : form.products;
   const listKey = form.siteWide ? 'excludedProducts' : 'products';
@@ -117,10 +157,19 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
     patch({ [listKey]: allShownSelected ? activeList.filter((p) => !ids.has(p)) : [...new Set([...activeList, ...ids])] });
   };
 
+  const toggleSite = (key) =>
+    patch({
+      sites: form.sites.includes(key) ? form.sites.filter((k) => k !== key) : [...form.sites, key],
+    });
+
+  const allSitesSelected = collections.length > 0 && collections.every((c) => form.sites.includes(c.key));
+  const toggleAllSites = () => patch({ sites: allSitesSelected ? [] : collections.map((c) => c.key) });
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const discountPercent = parseFloat(form.discountPercent) || 0;
     const minOrderAmount = parseFloat(form.minOrderAmount) || 0;
+    if (form.sites.length === 0) return toast.error('Select at least one storefront.');
     if (!form.name.trim()) return toast.error('Name is required.');
     if (discountPercent < 0 || discountPercent > 100) return toast.error('Discount must be between 0 and 100%.');
     if (minOrderAmount < 0) return toast.error('Minimum order amount cannot be negative.');
@@ -132,6 +181,7 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
       name: form.name.trim(),
       isActive: form.isActive,
       siteWide: form.siteWide,
+      sites: allSitesSelected ? [] : form.sites,
       discountPercent,
       freeDelivery: form.freeDelivery,
       minOrderAmount,
@@ -164,12 +214,53 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Direct Offer' : 'Create Direct Offer'}</DialogTitle>
           <DialogDescription>
-            The selected products show the discounted price on both stores, and any order that contains one of them
-            gets free delivery when that is on.
+            The selected products show the discounted price on the selected storefronts, and any order that contains one of
+            them gets free delivery when that is on.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="min-w-0 space-y-5 py-2">
+          <div className="space-y-2 rounded-lg border p-3 bg-muted/15">
+            <div className="flex items-center justify-between gap-2">
+              <label className={label}>Storefronts</label>
+              <label className="flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="rounded border-border"
+                  checked={allSitesSelected}
+                  onChange={toggleAllSites}
+                  disabled={saving}
+                />
+                All Sites
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {collections.map((c) => {
+                const checked = form.sites.includes(c.key);
+                return (
+                  <label
+                    key={c.key}
+                    className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                      checked ? 'border-primary/50 bg-primary/10 text-foreground' : 'border-border bg-background text-muted-foreground hover:bg-muted/40'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="rounded border-border"
+                      checked={checked}
+                      onChange={() => toggleSite(c.key)}
+                      disabled={saving}
+                    />
+                    <span>{c.siteName}</span>
+                    <Badge variant="outline" className={`text-[10px] h-4 px-1 ${c.badgeClass}`}>
+                      {c.prefix}
+                    </Badge>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4 items-end">
             <div className="space-y-1">
               <label className={label}>Name</label>
@@ -292,7 +383,14 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
                       <div className="h-9 w-9 shrink-0 rounded bg-muted" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{r.name}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-sm font-medium">{r.name}</p>
+                        {r.sitePrefix && (
+                          <Badge variant="outline" className={`text-[10px] h-4 px-1 shrink-0 ${r.badgeClass}`}>
+                            {r.sitePrefix}
+                          </Badge>
+                        )}
+                      </div>
                       <p className="truncate text-xs text-muted-foreground">
                         {r.kind}
                         {r.categories.length > 0 ? ` · ${r.categories.join(', ')}` : ''}
@@ -338,6 +436,8 @@ const describeDates = (o) => {
 // Direct Offers: a percentage discount and/or free delivery on many selected products at once
 const DirectOffersPage = () => {
   const queryClient = useQueryClient();
+  const { collections } = useProductCollections();
+  const collectionMap = useMemo(() => Object.fromEntries(collections.map((c) => [c.key, c])), [collections]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
@@ -436,11 +536,12 @@ const DirectOffersPage = () => {
                 <th className="py-2 pr-3 w-8">
                   <input type="checkbox" className="rounded border-border" checked={allSelected} onChange={toggleAll} />
                 </th>
-                <th className="py-2">Name</th>
-                <th>Scope</th>
-                <th>Offer</th>
-                <th>Dates</th>
-                <th>Status</th>
+                <th className="py-2 pr-4">Name</th>
+                <th className="py-2 pr-4">Storefronts</th>
+                <th className="py-2 pr-4">Scope</th>
+                <th className="py-2 pr-4">Offer</th>
+                <th className="py-2 pr-4">Dates</th>
+                <th className="py-2 pr-4">Status</th>
                 <th />
               </tr>
             </thead>
@@ -464,6 +565,28 @@ const DirectOffersPage = () => {
                         <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-600">
                           Members only
                         </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <div className="flex flex-wrap gap-1">
+                      {!Array.isArray(o.sites) || o.sites.length === 0 ? (
+                        <Badge variant="outline" className="text-[10px] h-5 px-1.5">
+                          All Sites
+                        </Badge>
+                      ) : (
+                        o.sites.map((siteKey) => {
+                          const cfg = collectionMap[siteKey];
+                          return (
+                            <Badge
+                              key={siteKey}
+                              variant="outline"
+                              className={`text-[10px] h-5 px-1.5 ${cfg?.badgeClass || ''}`}
+                            >
+                              {cfg?.prefix || siteKey.toUpperCase()}
+                            </Badge>
+                          );
+                        })
                       )}
                     </div>
                   </td>

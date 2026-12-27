@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
-import { useStore } from '../../store/useStore';
+import { useStore, isCartFreeDelivery } from '../../store/useStore';
 import { CONFIG } from '../../config';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 
@@ -17,6 +17,8 @@ export const CartDrawer: React.FC = () => {
     clearCart,
     getCartSubtotal,
     getCartItemCount,
+    siteWideOffers,
+    isLoggedIn,
     navigateTo,
   } = useStore();
 
@@ -38,6 +40,7 @@ export const CartDrawer: React.FC = () => {
 
   const subtotal = getCartSubtotal();
   const itemCount = getCartItemCount();
+  const freeShipping = isCartFreeDelivery(cart, subtotal, siteWideOffers, isLoggedIn);
 
   // Navigates to checkout and closes the cart drawer
   const handleCheckout = () => {
@@ -199,7 +202,7 @@ export const CartDrawer: React.FC = () => {
                 <div className="flex items-center justify-between text-plexivia-muted">
                   <span>Shipping</span>
                   <span className="text-plexivia-green font-semibold">
-                    {subtotal >= 2000 ? 'Free Shipping' : 'Calculated at checkout'}
+                    {freeShipping ? 'Free Shipping' : 'Calculated at checkout'}
                   </span>
                 </div>
               </div>

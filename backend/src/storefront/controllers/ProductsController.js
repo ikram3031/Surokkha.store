@@ -1,6 +1,6 @@
 import { config } from "../../common/config/index.js";
 import { env } from "../../common/config/env.js";
-import { resolveStorefrontProductModel, resolveActiveStorefrontRecord } from "../../common/utils/storefrontPublicPayload.js";
+import { resolveStorefrontProductModel, resolveActiveStorefrontRecord, resolveStorefrontSiteKey } from "../../common/utils/storefrontPublicPayload.js";
 import {
   serializeProduct,
   attachBrandNames,
@@ -37,9 +37,11 @@ export const listProducts = async (req, res, next) => {
     res.setHeader("Pragma", "no-cache");
     res.setHeader("Expires", "0");
 
+    const siteKey = await resolveStorefrontSiteKey(req);
+
     res.json({
       status: "success",
-      data: await applyDirectOffers(await attachBrandNames(products.map((p) => serializeProduct(p, lang, "product")))),
+      data: await applyDirectOffers(await attachBrandNames(products.map((p) => serializeProduct(p, lang, "product"))), siteKey),
       pagination: {
         total: count,
         limit,
@@ -77,9 +79,11 @@ export const getSingleProduct = async (req, res, next) => {
     res.setHeader("Pragma", "no-cache");
     res.setHeader("Expires", "0");
 
+    const siteKey = await resolveStorefrontSiteKey(req);
+
     res.json({
       status: "success",
-      data: await applyDirectOffers(await attachBrandNames(serializeProduct(product, lang, "product"))),
+      data: await applyDirectOffers(await attachBrandNames(serializeProduct(product, lang, "product")), siteKey),
     });
   } catch (err) {
     next(err);

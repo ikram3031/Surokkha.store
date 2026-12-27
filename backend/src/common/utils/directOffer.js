@@ -56,6 +56,7 @@ export const normalizeDirectOfferPayload = (body = {}) => {
   if (!(discountPercent > 0) && !freeDelivery) errors.push("Give a percentage discount, free delivery, or both");
 
   const siteWide = body.siteWide === true;
+  const sites = [...new Set((Array.isArray(body.sites) ? body.sites : []).map((s) => String(s || "").trim().toLowerCase()).filter(Boolean))];
   const minOrderAmount = Math.max(0, Number(body.minOrderAmount) || 0);
   const products = [...new Set((Array.isArray(body.products) ? body.products : []).map((id) => String(id || "").trim()).filter(Boolean))];
   const excludedProducts = [...new Set((Array.isArray(body.excludedProducts) ? body.excludedProducts : []).map((id) => String(id || "").trim()).filter(Boolean))];
@@ -80,6 +81,7 @@ export const normalizeDirectOfferPayload = (body = {}) => {
       discountPercent,
       freeDelivery,
       siteWide,
+      sites,
       membersOnly: body.membersOnly === true,
       minOrderAmount,
       validFrom,
@@ -135,11 +137,19 @@ const offerFor = (offers, keys, isGroupOffer) => {
   };
 };
 
+// Checks whether a Direct Offer applies to the given storefront siteKey (empty sites means all sites)
+const offerMatchesSite = (offer, siteKey) => {
+  const cleanSite = String(siteKey || "").trim().toLowerCase();
+  const sites = Array.isArray(offer?.sites) ? offer.sites.map((s) => String(s || "").trim().toLowerCase()).filter(Boolean) : [];
+  if (!cleanSite || sites.length === 0) return true;
+  return sites.includes(cleanSite);
+};
+
 // Public shape of active site-wide Direct Offers with a minimum order threshold evaluated at checkout
-export const getSiteWideDirectOffers = async () => {
+export const getSiteWideDirectOffers = async (siteKey = "") => {
   const offers = await getActiveDirectOffers();
   return offers
-    .filter((o) => o.siteWide && (Number(o.minOrderAmount) > 0 || o.membersOnly))
+    .filter((o) => o.siteWide && offerMatchesSite(o, siteKey) && (Number(o.minOrderAmount) > 0 || o.membersOnly))
     .map((o) => ({
       id: String(o._id),
       systemKey: o.systemKey || null,
@@ -161,10 +171,10 @@ const discounted = (price, percent) => {
 };
 
 // Applies active Direct Offers to serialized storefront products: replaces offerPrice and flags free delivery
-export const applyDirectOffers = async (products) => {
+export const applyDirectOffers = async (products, siteKey = "") => {
   const list = (Array.isArray(products) ? products : [products]).filter(Boolean);
   if (list.length === 0) return products;
-  const offers = await getActiveDirectOffers();
+  const offers = (await getActiveDirectOffers()).filter((o) => offerMatchesSite(o, siteKey));
   if (offers.length === 0) return products;
 
   for (const p of list) {

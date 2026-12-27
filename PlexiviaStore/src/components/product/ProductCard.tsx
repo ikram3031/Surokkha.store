@@ -67,10 +67,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           </div>
         )}
 
-        {discountPct > 0 && (
-          <span className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-2 py-0.5 rounded-md bg-plexivia-cyan text-plexivia-dark text-[10px] sm:text-[11px] font-extrabold tracking-wide shadow-sm">
-            -{discountPct}%
-          </span>
+        {(discountPct > 0 || product.freeDelivery) && (
+          <div className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 flex flex-col gap-1 items-start">
+            {discountPct > 0 && (
+              <span className="px-2 py-0.5 rounded-md bg-plexivia-cyan text-plexivia-dark text-[10px] sm:text-[11px] font-extrabold tracking-wide shadow-sm">
+                -{discountPct}%
+              </span>
+            )}
+            {product.freeDelivery && (
+              <span className="px-2 py-0.5 rounded-md bg-plexivia-green text-plexivia-dark text-[10px] sm:text-[11px] font-extrabold tracking-wide shadow-sm">
+                Free Delivery
+              </span>
+            )}
+          </div>
         )}
 
         <button

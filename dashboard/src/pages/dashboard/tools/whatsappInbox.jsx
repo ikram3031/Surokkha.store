@@ -170,7 +170,14 @@ const WhatsappInbox = () => {
   const [pendingImage, setPendingImage] = useState(null);
   const [lightboxUrl, setLightboxUrl] = useState('');
   const fileInputRef = useRef(null);
+  const messageInputRef = useRef(null);
   const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    if (!selectedJid || waStatus.status !== 'connected' || sending) return;
+    const frame = requestAnimationFrame(() => messageInputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [selectedJid, waStatus.status, sending]);
 
   // Fetches current WhatsApp connection status from the service backend
   const fetchStatus = useCallback(async () => {
@@ -837,8 +844,18 @@ const WhatsappInbox = () => {
                     value={contactQuery}
                     onChange={(e) => setContactQuery(e.target.value)}
                     placeholder="Search customer name or phone..."
-                    className="pl-9 h-9 text-sm bg-muted/40 border-0 focus-visible:ring-1 focus-visible:ring-[#00a884]"
+                    className="pl-9 pr-8 h-9 text-sm bg-muted/40 border-0 focus-visible:ring-1 focus-visible:ring-[#00a884]"
                   />
+                  {contactQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setContactQuery('')}
+                      aria-label="Clear contact search"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full flex items-center justify-center text-destructive hover:text-destructive hover:bg-destructive/10"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -914,8 +931,18 @@ const WhatsappInbox = () => {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search or start a new chat"
-                    className="pl-9 h-9 text-sm bg-muted/40 border-0 focus-visible:ring-1 focus-visible:ring-[#00a884]"
+                    className="pl-9 pr-8 h-9 text-sm bg-muted/40 border-0 focus-visible:ring-1 focus-visible:ring-[#00a884]"
                   />
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch('')}
+                      aria-label="Clear chat search"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full flex items-center justify-center text-destructive hover:text-destructive hover:bg-destructive/10"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
                   {['all', 'unread', ...availableTags].map((filterKey) => {
@@ -1376,6 +1403,7 @@ const WhatsappInbox = () => {
                   <Share2 className="h-5 w-5" />
                 </Button>
                 <Input
+                  ref={messageInputRef}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={

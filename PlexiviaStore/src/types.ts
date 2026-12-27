@@ -1,5 +1,23 @@
 export type ProductCategory = string;
 
+export interface DirectOfferSummary {
+  id: string;
+  name: string;
+  discountPercent: number;
+  freeDelivery: boolean;
+}
+
+export interface SiteWideDirectOffer {
+  id: string;
+  systemKey?: string | null;
+  name: string;
+  discountPercent: number;
+  freeDelivery: boolean;
+  membersOnly: boolean;
+  minOrderAmount: number;
+  excludedProducts?: string[];
+}
+
 export interface Product {
   id: string;
   slug?: string;
@@ -14,6 +32,8 @@ export interface Product {
   inStock: boolean;
   featured?: boolean;
   selected?: boolean;
+  freeDelivery?: boolean;
+  directOffer?: DirectOfferSummary | null;
 }
 
 export interface CartItem {

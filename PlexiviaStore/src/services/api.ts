@@ -174,6 +174,19 @@ export const apiGetItemById = async (
 };
 
 export const apiGetProducts = apiGetItems;
+
+// Fetches active promo and site-wide direct offers for the current storefront
+export const apiGetPromo = async () => {
+  const tenantDomain = getBrowserTenantDomain();
+  const domainQuery = tenantDomain ? `?domain=${encodeURIComponent(tenantDomain)}` : '';
+  const res = await fetch(`${API_BASE_URL}/api/v1/promo${domainQuery}`, {
+    headers: getTenantHeaders(),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch promo: ${res.statusText}`);
+  }
+  return res.json();
+};
 export const apiGetProductById = apiGetItemById;
 
 // Fetches dashboard-configured product showcases (featured, onSale, bestSeller)

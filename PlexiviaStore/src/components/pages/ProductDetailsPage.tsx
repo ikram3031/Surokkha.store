@@ -171,7 +171,25 @@ export const ProductDetailsPage: React.FC = () => {
                     )}
                   </>
                 )}
+                {product.freeDelivery && !product.directOffer && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-plexivia-green/15 text-plexivia-green border border-plexivia-green/30">
+                    Free Delivery
+                  </span>
+                )}
               </div>
+              {product.directOffer && (
+                <div className="mt-3 inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-plexivia-cyan/10 border border-plexivia-cyan/30 text-xs">
+                  <span className="font-bold text-plexivia-white">{product.directOffer.name}:</span>
+                  {product.directOffer.discountPercent > 0 && (
+                    <span className="font-bold text-plexivia-cyan">
+                      {product.directOffer.discountPercent}% OFF
+                    </span>
+                  )}
+                  {product.directOffer.freeDelivery && (
+                    <span className="font-bold text-plexivia-green">Free Delivery</span>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="h-px bg-plexivia-border" />
