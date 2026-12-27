@@ -226,7 +226,7 @@ const TableBulkBar = ({ count, onDelete, onClear, deleting = false, deleteLabel 
           type="button"
           onClick={onClear}
           aria-label="Clear selection"
-          className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="inline-flex size-8 items-center justify-center rounded-md border border-destructive/30 bg-destructive/10 text-destructive transition-colors hover:bg-destructive/20 hover:text-destructive"
         >
           <X className="size-4" />
         </button>

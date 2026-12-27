@@ -31,7 +31,7 @@ export const RecentOrdersCard = () => {
       <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
         <div className="space-y-1">
           <CardTitle>{t('overview.recent_orders', 'Recent Orders')}</CardTitle>
-          <CardDescription>{t('orders.subtitle', 'Latest orders placed in the store.')}</CardDescription>
+          <CardDescription>{t('overview.recent_orders_subtitle', 'Latest orders placed across your storefronts.')}</CardDescription>
         </div>
         <Link to="/dashboard/orders" className="shrink-0 text-xs font-medium text-primary hover:underline">
           {t('common.view_all', 'View all')}
@@ -59,7 +59,7 @@ export const RecentOrdersCard = () => {
                 <span className="flex-1 truncate text-muted-foreground" title={order.customerName}>
                   {order.customerName}
                 </span>
-                <span className="shrink-0 font-semibold">৳{Number(order.totalAmount || 0).toLocaleString()}</span>
+                <span className="shrink-0 font-semibold tabular-nums">৳{Number(order.totalAmount || 0).toLocaleString()}</span>
               </div>
             );
           })

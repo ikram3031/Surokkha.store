@@ -31,8 +31,9 @@ const NotFound = () => {
       <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
         <Button
           asChild
+          variant="outline"
           size="sm"
-          className="gap-2 text-xs font-semibold cursor-pointer h-9 px-5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs"
+          className="gap-2 text-xs font-semibold cursor-pointer h-9 px-5 bg-destructive/15 hover:bg-destructive/25 text-destructive border-destructive/40 hover:border-destructive shadow-xs"
         >
           <Link to="/">
             <ArrowLeft className="h-4 w-4" /> {t('common.back', 'Go Back')}
@@ -43,7 +44,7 @@ const NotFound = () => {
           variant="outline"
           size="sm"
           onClick={() => window.location.reload()}
-          className="gap-2 text-xs font-semibold cursor-pointer h-9 px-4 bg-destructive/10 hover:bg-destructive/20 text-destructive border-destructive/40 hover:border-destructive/60 shadow-xs"
+          className="gap-2 text-xs font-semibold cursor-pointer h-9 px-4 shadow-xs"
         >
           <RefreshCw className="h-3.5 w-3.5" /> {t('errors.reload_page', 'Reload')}
         </Button>

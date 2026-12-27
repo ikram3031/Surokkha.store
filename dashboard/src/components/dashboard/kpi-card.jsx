@@ -29,10 +29,10 @@ export const KpiCard = ({
         <Icon className={cn('h-4 w-4 text-primary shrink-0', iconClassName)} />
       </CardHeader>
       <CardContent className="pt-1">
-        <div className="text-xl sm:text-2xl font-bold">{value}</div>
+        <div className="text-xl sm:text-2xl font-bold tabular-nums">{value}</div>
         <p
           className={cn(
-            'text-xs mt-1',
+            'text-xs mt-1 tabular-nums',
             trendDirection === 'up' && 'text-emerald-500',
             trendDirection === 'down' && 'text-destructive',
             trendDirection === 'neutral' && 'text-muted-foreground'

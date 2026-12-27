@@ -45,8 +45,6 @@ const DashboardPage = () => {
         }
       />
       
-      <OrdersInsight filter={filter} />
-
       <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
         <KpiCard
           title={t('overview.total_revenue', 'Total Sales')}
@@ -76,7 +74,7 @@ const DashboardPage = () => {
           iconClassName="text-amber-400"
         />
         <KpiCard
-          title={t('nav.customer_list', 'Total Members')}
+          title={t('dashboard.total_members', 'Total Customers')}
           value={isLoading ? <Skeleton className="h-8 w-16" /> : `${stats?.members ?? 0}`}
           icon={Users}
           trend={stats?.trends?.members ?? '0.0'}
@@ -85,6 +83,8 @@ const DashboardPage = () => {
           iconClassName="text-violet-400"
         />
       </div>
+
+      <OrdersInsight filter={filter} />
       
       <div className="grid gap-4 grid-cols-1">
         <RevenueChart filter={filter} />

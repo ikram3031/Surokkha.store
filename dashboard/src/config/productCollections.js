@@ -73,7 +73,7 @@ export const ITEMS_COLLECTION_CONFIG = {
   queryKey: 'items',
   menuKey: 'items.list',
   settingsRoute: '/sites',
-  badgeClass: 'border-sky-500/40 bg-sky-500/15 text-sky-500',
+  badgeClass: BADGE_CLASSES[3],
 };
 
 // Maps a storefront catalogCollection key to its API endpoint

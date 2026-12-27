@@ -85,12 +85,13 @@ function DialogHeader({ className, ...props }) {
   )
 }
 
-function DialogFooter({
+// Renders the dialog footer action area with optional danger-styled close button
+const DialogFooter = ({
   className,
   showCloseButton = false,
   children,
   ...props
-}) {
+}) => {
   return (
     <div
       data-slot="dialog-footer"
@@ -102,7 +103,7 @@ function DialogFooter({
     >
       {children}
       {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
+        <DialogPrimitive.Close render={<Button variant="cancel" />}>
           Close
         </DialogPrimitive.Close>
       )}

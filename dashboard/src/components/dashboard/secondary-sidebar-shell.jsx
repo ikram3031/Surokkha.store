@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -193,40 +194,53 @@ export const SecondaryNavAccordion = ({
 );
 
 // Renders a responsive horizontal pill bar on mobile viewports for contextual workspace navigation
-export const SecondaryMobileStrip = ({ items = [], action = null }) => (
-  <div className="md:hidden flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-border bg-card px-3 py-2.5 shrink-0">
-    {items.map((item) => {
-      const Icon = item.icon;
-      return (
-        <Link
-          key={item.to}
-          to={item.to}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors',
-            item.danger
-              ? 'bg-destructive/15 text-destructive border-destructive/30 hover:bg-destructive/25'
-              : item.active
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-muted/50 text-muted-foreground border-border hover:text-foreground'
-          )}
-        >
-          {item.dotTone && (
-            <span
-              className={cn(
-                'h-1.5 w-1.5 rounded-full',
-                item.dotTone === 'success' && 'bg-success',
-                item.dotTone === 'warning' && 'bg-warning',
-                item.dotTone === 'destructive' && 'bg-destructive'
-              )}
-            />
-          )}
-          {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
-          <span>{item.label}</span>
-        </Link>
-      );
-    })}
-    {action && <div className="ml-auto shrink-0">{action}</div>}
-  </div>
-);
+export const SecondaryMobileStrip = ({ items = [], action = null }) => {
+  const stripRef = useRef(null);
+  const activeTo = items.find((item) => item.active)?.to || '';
+
+  useEffect(() => {
+    const strip = stripRef.current;
+    const activeEl = strip?.querySelector('[aria-current="page"]');
+    if (!strip || !activeEl || strip.scrollWidth <= strip.clientWidth) return;
+    strip.scrollLeft = activeEl.offsetLeft - (strip.clientWidth - activeEl.offsetWidth) / 2;
+  }, [activeTo, items.length]);
+
+  return (
+    <div ref={stripRef} className="md:hidden flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-border bg-card px-3 py-2.5 shrink-0">
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={item.active ? 'page' : undefined}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors',
+              item.danger
+                ? 'bg-destructive/15 text-destructive border-destructive/30 hover:bg-destructive/25'
+                : item.active
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'bg-muted/50 text-muted-foreground border-border hover:text-foreground'
+            )}
+          >
+            {item.dotTone && (
+              <span
+                className={cn(
+                  'h-1.5 w-1.5 rounded-full',
+                  item.dotTone === 'success' && 'bg-success',
+                  item.dotTone === 'warning' && 'bg-warning',
+                  item.dotTone === 'destructive' && 'bg-destructive'
+                )}
+              />
+            )}
+            {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+      {action && <div className="ml-auto shrink-0">{action}</div>}
+    </div>
+  );
+};
 
 export default SecondarySidebarShell;
