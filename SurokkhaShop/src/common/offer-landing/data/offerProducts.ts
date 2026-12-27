@@ -75,23 +75,18 @@ export const qualifiesForFreeDelivery = (discountedSubtotal: number) =>
 // Same caps the backend enforces on /orders/new-order
 export const MAX_QTY_PER_ORDER = 20
 
-// Delivery charge tiers matching SurokkhaShop checkout (waived when discounted total meets FREE_DELIVERY_THRESHOLD)
-export const DELIVERY = { dhakaCity: 70, dhakaSuburbs: 90, outsideDhaka: 120 }
-const DHAKA_SUBURB_THANAS = ['savar', 'ashulia', 'dhamrai', 'keraniganj', 'nawabganj', 'dohar']
-const SUBURB_DISTRICTS = ['gazipur', 'narayanganj']
+// Delivery charge tiers on /offer: ৳70 inside Dhaka, ৳120 outside Dhaka
+export const DELIVERY = { dhakaCity: 70, outsideDhaka: 120 }
 
-export type DeliveryZone = 'dhakaCity' | 'dhakaSuburbs' | 'outsideDhaka'
+export type DeliveryZone = 'dhakaCity' | 'outsideDhaka'
 
-export function deliveryZone(district: string, thana: string): DeliveryZone {
+export function deliveryZone(district: string, _thana?: string): DeliveryZone {
   const d = district.trim().toLowerCase()
-  const t = thana.trim().toLowerCase()
-  if (d === 'dhaka') return DHAKA_SUBURB_THANAS.some((s) => t.includes(s)) ? 'dhakaSuburbs' : 'dhakaCity'
-  if (SUBURB_DISTRICTS.includes(d)) return 'dhakaSuburbs'
-  return d ? 'outsideDhaka' : 'dhakaCity'
+  if (d === 'dhaka' || !d) return 'dhakaCity'
+  return 'outsideDhaka'
 }
 
 export const ZONE_LABEL: Record<DeliveryZone, string> = {
-  dhakaCity: L('Dhaka City', 'ঢাকা সিটি'),
-  dhakaSuburbs: L('Dhaka suburbs', 'ঢাকার পার্শ্ববর্তী এলাকা'),
+  dhakaCity: L('Inside Dhaka', 'ঢাকার ভেতরে'),
   outsideDhaka: L('Outside Dhaka', 'ঢাকার বাইরে'),
 }

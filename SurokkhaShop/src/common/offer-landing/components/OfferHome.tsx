@@ -1001,9 +1001,14 @@ export function OfferHome() {
                 {discount > 0 && <span className="ml-1.5 font-semibold text-emerald-600">{L('You save', 'সাশ্রয়')} {taka(discount)}</span>}
               </p>
               {/* Product price only (after the discount); delivery is shown separately and added in the checkout summary */}
-              <p className="text-xl font-bold text-rose-600">
-                {taka(discountedSubtotal)}
-                {discount > 0 && <s className="ml-1.5 text-sm font-normal text-gray-600">{taka(subtotal)}</s>}
+              <p className="text-xl font-bold text-rose-600 flex flex-wrap items-baseline gap-x-1.5">
+                <span>{taka(discountedSubtotal)}</span>
+                {discount > 0 && <s className="text-sm font-normal text-gray-600">{taka(subtotal)}</s>}
+                {count > 0 && (
+                  <span className="text-xs font-medium text-gray-600">
+                    + {taka(DELIVERY.dhakaCity)}–{bn(DELIVERY.outsideDhaka)} {L('delivery', 'ডেলিভারি')}
+                  </span>
+                )}
               </p>
             </div>
             <Button onClick={goCheckout} disabled={count === 0} className="h-11 rounded-full px-6">
