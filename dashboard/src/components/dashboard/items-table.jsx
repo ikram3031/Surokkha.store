@@ -23,8 +23,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, ImageIcon, PackageX, Trash2, Eye, Copy, Check, X, AlertCircle } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { MoreHorizontal, ImageIcon, PackageX, Trash2, Eye, Copy, Pencil } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
+import { SiteBadge } from '@/components/common/SiteBadge';
 import {
   Dialog,
   DialogContent,
@@ -86,7 +88,7 @@ export const ItemsTable = ({
 
   // Completed-order counts replace the SKU column (cancelled, fake and returned orders never count)
   const { data: soldCounts = {} } = useSoldCounts();
-  const { data: responseData, isLoading, isError, error } = useItems({
+  const { data: responseData, isLoading, isError, error, refetch } = useItems({
     search: searchQuery,
     category: categoryFilter !== 'All' && categoryFilter !== 'LowStock' ? categoryFilter : undefined,
     brand: brandFilter !== 'All' ? brandFilter : undefined,
@@ -151,9 +153,11 @@ export const ItemsTable = ({
     if (!stockTarget) return;
     setIsUpdatingStock(true);
     try {
-      if (stockTarget.type === 'variant') {
+      if (stockTarget.type === 'variant' && targetVariants.length > 0) {
+        const anyInStock = targetVariants.some((v) => v.stockStatus === 'instock');
         await apiClient.put(`/api/v1/items/${stockTarget.id}`, {
           variants: targetVariants,
+          stockStatus: anyInStock ? 'instock' : 'outofstock',
         });
       } else {
         await apiClient.put(`/api/v1/items/${stockTarget.id}`, {
@@ -170,160 +174,104 @@ export const ItemsTable = ({
     }
   };
 
-  if (isError) {
-    return (
-      <Alert variant="destructive" className="my-4">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>{t('common.error')}</AlertTitle>
-        <AlertDescription>
-          {error instanceof Error ? error.message : t('common.error')}
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
   const isAllPageSelected = items.length > 0 && items.every(p => selectedIds.includes(p.id));
+
+  // Toggles selection for a single shared item row
+  const toggleItemSelection = (id, checked) => {
+    if (checked) {
+      onSelectedIdsChange(Array.from(new Set([...selectedIds, id])));
+    } else {
+      onSelectedIdsChange(selectedIds.filter((item) => item !== id));
+    }
+  };
 
   return (
     <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[50px] px-4">
-              <input
-                type="checkbox"
-                className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                checked={isAllPageSelected}
-                onChange={(e) => {
-                  if (e.target.checked) {
-                    const pageIds = items.map(p => p.id);
-                    const newSelected = Array.from(new Set([...selectedIds, ...pageIds]));
-                    onSelectedIdsChange(newSelected);
-                  } else {
-                    const pageIds = items.map(p => p.id);
-                    onSelectedIdsChange(selectedIds.filter(id => !pageIds.includes(id)));
-                  }
-                }}
-              />
-            </TableHead>
-            <TableHead className="w-[280px] min-w-[180px]">{t('items.item_name', 'Item Name')}</TableHead>
-            <TableHead className="w-[90px] text-center">{t('products.sold', 'Sold')}</TableHead>
-            <TableHead className="w-[140px]">{t('items.category', 'Category')}</TableHead>
-            {hasBrand && <TableHead className="w-[120px]">{t('items.brand', 'Brand')}</TableHead>}
-            <TableHead className="w-[100px]">{t('common.price')}</TableHead>
-            <TableHead className="w-[100px]">{t('items.offer_price', 'Offer Price')}</TableHead>
-            <TableHead className="w-[120px] min-w-[120px]">{t('common.status')}</TableHead>
-            <TableHead className="w-[60px] text-right">{t('common.actions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            Array.from({ length: 5 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell className="w-[50px] px-4">
-                  <Skeleton className="h-4 w-4 rounded" />
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-9 w-9 rounded-md flex-shrink-0" />
-                    <Skeleton className="h-4 w-32" />
+      <ResponsiveDataTable
+        rows={items}
+        isLoading={isLoading}
+        isError={isError}
+        errorTitle={t('common.error')}
+        errorDescription={error instanceof Error ? error.message : t('common.error')}
+        onRetry={refetch}
+        emptyTitle={t('items.no_items_found', 'No items found.')}
+        emptyDescription={t('items.no_items_desc', 'No shared items match your current filters.')}
+        renderMobileCard={(item) => {
+          const isSelected = selectedIds.includes(item.id);
+          const sold = soldCounts[item.id];
+          const hasOffer = item.offerPrice != null && item.offerPrice > 0;
+          return (
+            <MobileRecordCard key={item.id} selected={isSelected}>
+              <div className="flex items-start gap-2.5">
+                <Checkbox
+                  checked={isSelected}
+                  onCheckedChange={(checked) => toggleItemSelection(item.id, Boolean(checked))}
+                  aria-label={`Select ${item.name}`}
+                  className="mt-1 shrink-0"
+                />
+                <Link to={`/dashboard/items/${item.id}`} className="flex min-w-0 flex-1 items-start gap-2.5">
+                  {item.image ? (
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border">
+                      <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border bg-muted">
+                      <ImageIcon className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-1.5">
+                      <p className="text-sm font-semibold leading-snug text-foreground line-clamp-2" title={item.name}>
+                        {item.name}
+                      </p>
+                      <SiteBadge siteKey="items" className="shrink-0 mt-0.5" />
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                      {item.sku && <span className="font-mono">{item.sku}</span>}
+                      <span>{getCategoryName(item.category) || item.category}</span>
+                      {sold?.orderCount ? <span className="tabular-nums">· {sold.orderCount} sold</span> : null}
+                    </div>
                   </div>
-                </TableCell>
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                {hasBrand && <TableCell><Skeleton className="h-4 w-20" /></TableCell>}
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
-                <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto rounded-md" /></TableCell>
-              </TableRow>
-            ))
-          ) : items && items.length > 0 ? (
-            items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell className="w-[50px] px-4">
-                  <input
-                    type="checkbox"
-                    className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                    checked={selectedIds.includes(item.id)}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        onSelectedIdsChange([...selectedIds, item.id]);
-                      } else {
-                        onSelectedIdsChange(selectedIds.filter(id => id !== item.id));
-                      }
-                    }}
-                  />
-                </TableCell>
-                <TableCell className="max-w-[200px]">
-                  <Link to={`/dashboard/items/${item.id}`} className="flex items-center gap-3 min-w-0 hover:underline">
-                    {item.image ? (
-                      <div className="relative h-9 w-9 overflow-hidden rounded-md border flex-shrink-0">
-                        <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
-                      </div>
-                    ) : (
-                      <div className="flex h-9 w-9 items-center justify-center rounded-md border bg-muted flex-shrink-0">
-                        <ImageIcon className="h-4 w-4 text-muted-foreground" />
-                      </div>
-                    )}
-                    <span className="font-medium truncate" title={item.name}>{item.name}</span>
-                    {item.inventoryLinked && (
-                      <Badge variant="outline" className="shrink-0 border-sky-500/30 bg-sky-500/10 px-1.5 text-[10px] text-sky-600 dark:text-sky-400" title="Linked to inventory">
-                        Inventory
-                      </Badge>
-                    )}
-                  </Link>
-                </TableCell>
+                </Link>
+              </div>
 
-                <TableCell className="text-center">
-                  {(() => {
-                    const sold = soldCounts[item.id];
-                    return sold?.orderCount ? (
-                      <span className="font-semibold tabular-nums" title={`${sold.orderCount} completed orders · ${sold.unitsSold} units`}>{sold.orderCount}</span>
-                    ) : (
-                      <span className="text-muted-foreground">0</span>
-                    );
-                  })()}
-                </TableCell>
-
-                <TableCell className="max-w-[140px]">
-                  <span className="truncate block" title={getCategoryName(item.category) || item.category}>
-                    {getCategoryName(item.category) || item.category}
-                  </span>
-                </TableCell>
-
-                {hasBrand && (
-                  <TableCell className="max-w-[120px]">
-                    <span className="truncate block text-muted-foreground" title={item.brand ? (getBrandName(item.brand) || item.brand) : '—'}>
-                      {item.brand ? (getBrandName(item.brand) || item.brand) : '—'}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-sm font-bold tabular-nums text-foreground">
+                      ৳{(hasOffer ? item.offerPrice : item.price).toFixed(2)}
                     </span>
-                  </TableCell>
-                )}
-
-                <TableCell className="w-[100px] font-medium">৳{item.price.toFixed(2)}</TableCell>
-
-                <TableCell className="w-[100px] font-medium text-muted-foreground">
-                  {item.offerPrice != null && item.offerPrice > 0
-                    ? `৳${item.offerPrice.toFixed(2)}`
-                    : '—'}
-                </TableCell>
-
-                <TableCell className="w-[120px] min-w-[120px]">
+                    {hasOffer && (
+                      <span className="text-xs tabular-nums text-muted-foreground line-through">
+                        ৳{item.price.toFixed(2)}
+                      </span>
+                    )}
+                  </div>
                   {item.status === 'In Stock' ? (
-                    <Badge className="w-[100px] inline-flex items-center justify-center text-center bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 whitespace-nowrap shrink-0" variant="outline">
+                    <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px]" variant="outline">
                       {t('items.in_stock', 'In Stock')}
                     </Badge>
                   ) : (
-                    <Badge variant="destructive" className="w-[100px] inline-flex items-center justify-center text-center bg-destructive/10 text-destructive border-destructive/20 whitespace-nowrap shrink-0">
+                    <Badge variant="destructive" className="bg-destructive/10 text-destructive border-destructive/20 text-[10px]">
                       {t('items.out_of_stock', 'Out of Stock')}
                     </Badge>
                   )}
-                </TableCell>
+                </div>
 
-                <TableCell className="text-right w-[60px]">
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    nativeButton={false}
+                    render={<Link to={`/dashboard/items/${item.id}`} />}
+                    className="h-8 gap-1 px-2.5 text-xs"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    {t('common.edit', 'Edit')}
+                  </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger render={
-                      <Button variant="ghost" className="h-8 w-8 p-0">
+                      <Button variant="outline" size="sm" className="h-8 w-8 p-0">
                         <span className="sr-only">Open menu</span>
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
@@ -356,28 +304,187 @@ export const ItemsTable = ({
                         </DropdownMenuItem>
                       )}
                       {!isReadOnly && (
-                        <DropdownMenuItem
-                          className="cursor-pointer text-xs flex items-center gap-2 text-destructive focus:text-destructive"
-                          onClick={() => setDeleteTarget(item)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          {t('common.delete')}
-                        </DropdownMenuItem>
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="cursor-pointer text-xs flex items-center gap-2 text-destructive focus:text-destructive"
+                            onClick={() => setDeleteTarget(item)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            {t('common.delete')}
+                          </DropdownMenuItem>
+                        </>
                       )}
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </TableCell>
+                </div>
+              </div>
+            </MobileRecordCard>
+          );
+        }}
+        renderTable={() => (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[50px] px-4">
+                  <input
+                    type="checkbox"
+                    className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                    checked={isAllPageSelected}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        const pageIds = items.map(p => p.id);
+                        const newSelected = Array.from(new Set([...selectedIds, ...pageIds]));
+                        onSelectedIdsChange(newSelected);
+                      } else {
+                        const pageIds = items.map(p => p.id);
+                        onSelectedIdsChange(selectedIds.filter(id => !pageIds.includes(id)));
+                      }
+                    }}
+                  />
+                </TableHead>
+                <TableHead className="w-[280px] min-w-[180px]">{t('items.item_name', 'Item Name')}</TableHead>
+                <TableHead className="w-[90px] text-center">{t('products.sold', 'Sold')}</TableHead>
+                <TableHead className="w-[140px]">{t('items.category', 'Category')}</TableHead>
+                {hasBrand && <TableHead className="w-[120px]">{t('items.brand', 'Brand')}</TableHead>}
+                <TableHead className="w-[100px]">{t('common.price')}</TableHead>
+                <TableHead className="w-[100px]">{t('items.offer_price', 'Offer Price')}</TableHead>
+                <TableHead className="w-[120px] min-w-[120px]">{t('common.status')}</TableHead>
+                <TableHead className="w-[60px] text-right">{t('common.actions')}</TableHead>
               </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={hasBrand ? 9 : 8} className="h-32 text-center text-muted-foreground">
-                {t('items.no_items_found', 'No items found.')}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+            </TableHeader>
+            <TableBody>
+              {items.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell className="w-[50px] px-4">
+                    <input
+                      type="checkbox"
+                      className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                      checked={selectedIds.includes(item.id)}
+                      onChange={(e) => toggleItemSelection(item.id, e.target.checked)}
+                    />
+                  </TableCell>
+                  <TableCell className="max-w-[200px]">
+                    <Link to={`/dashboard/items/${item.id}`} className="flex items-center gap-3 min-w-0 hover:underline">
+                      {item.image ? (
+                        <div className="relative h-9 w-9 overflow-hidden rounded-md border flex-shrink-0">
+                          <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                        </div>
+                      ) : (
+                        <div className="flex h-9 w-9 items-center justify-center rounded-md border bg-muted flex-shrink-0">
+                          <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                      )}
+                      <span className="font-medium truncate" title={item.name}>{item.name}</span>
+                      {item.inventoryLinked && (
+                        <Badge variant="outline" className="shrink-0 border-sky-500/30 bg-sky-500/10 px-1.5 text-[10px] text-sky-600 dark:text-sky-400" title="Linked to inventory">
+                          Inventory
+                        </Badge>
+                      )}
+                    </Link>
+                  </TableCell>
+
+                  <TableCell className="text-center">
+                    {(() => {
+                      const sold = soldCounts[item.id];
+                      return sold?.orderCount ? (
+                        <span className="font-semibold tabular-nums" title={`${sold.orderCount} completed orders · ${sold.unitsSold} units`}>{sold.orderCount}</span>
+                      ) : (
+                        <span className="text-muted-foreground">0</span>
+                      );
+                    })()}
+                  </TableCell>
+
+                  <TableCell className="max-w-[140px]">
+                    <span className="truncate block" title={getCategoryName(item.category) || item.category}>
+                      {getCategoryName(item.category) || item.category}
+                    </span>
+                  </TableCell>
+
+                  {hasBrand && (
+                    <TableCell className="max-w-[120px]">
+                      <span className="truncate block text-muted-foreground" title={item.brand ? (getBrandName(item.brand) || item.brand) : '—'}>
+                        {item.brand ? (getBrandName(item.brand) || item.brand) : '—'}
+                      </span>
+                    </TableCell>
+                  )}
+
+                  <TableCell className="w-[100px] font-medium tabular-nums">৳{item.price.toFixed(2)}</TableCell>
+
+                  <TableCell className="w-[100px] font-medium tabular-nums text-muted-foreground">
+                    {item.offerPrice != null && item.offerPrice > 0
+                      ? `৳${item.offerPrice.toFixed(2)}`
+                      : '—'}
+                  </TableCell>
+
+                  <TableCell className="w-[120px] min-w-[120px]">
+                    {item.status === 'In Stock' ? (
+                      <Badge className="w-[100px] inline-flex items-center justify-center text-center bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 whitespace-nowrap shrink-0" variant="outline">
+                        {t('items.in_stock', 'In Stock')}
+                      </Badge>
+                    ) : (
+                      <Badge variant="destructive" className="w-[100px] inline-flex items-center justify-center text-center bg-destructive/10 text-destructive border-destructive/20 whitespace-nowrap shrink-0">
+                        {t('items.out_of_stock', 'Out of Stock')}
+                      </Badge>
+                    )}
+                  </TableCell>
+
+                  <TableCell className="text-right w-[60px]">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger render={
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Open menu</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      } />
+                      <DropdownMenuContent align="end" className="min-w-[150px]">
+                        <DropdownMenuLabel className="text-xs">{t('common.actions')}</DropdownMenuLabel>
+                        <DropdownMenuItem render={
+                          <Link to={`/dashboard/items/${item.id}`} className="cursor-pointer text-xs flex items-center gap-2">
+                            <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                            {t('items.view_edit_item', 'View / Edit Item')}
+                          </Link>
+                        } />
+                        {!isReadOnly && (
+                          <DropdownMenuItem
+                            className="cursor-pointer text-xs flex items-center gap-2"
+                            onClick={() => setStockTarget(item)}
+                          >
+                            <PackageX className="h-3.5 w-3.5 text-muted-foreground" />
+                            {t('items.change_stock', 'Change Stock')}
+                          </DropdownMenuItem>
+                        )}
+                        {!isReadOnly && (
+                          <DropdownMenuItem
+                            className="cursor-pointer text-xs flex items-center gap-2"
+                            onClick={() => handleDuplicate(item)}
+                            disabled={duplicatingId === item.id}
+                          >
+                            <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                            {duplicatingId === item.id ? t('items.duplicating', 'Duplicating...') : t('items.duplicate_item', 'Duplicate Item')}
+                          </DropdownMenuItem>
+                        )}
+                        {!isReadOnly && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="cursor-pointer text-xs flex items-center gap-2 text-destructive focus:text-destructive"
+                              onClick={() => setDeleteTarget(item)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              {t('common.delete')}
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      />
 
       <ConfirmDeleteDialog
         open={!!deleteTarget}

@@ -17,6 +17,7 @@ import {
   LinkToInventoryCard,
   SEOOverviewCard,
   SidebarCards,
+  BanglaContentCard,
   ImportJsonDialog,
   bnFormFromProduct,
   bnPayloadFromForm,
@@ -27,6 +28,7 @@ import {
   sectionsPayload,
 } from "@/components/dashboard/products";
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 import { getProductCollection, useProductCollections } from '@/config/productCollections';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB limit
@@ -749,16 +751,20 @@ const AddNewProduct = ({
     return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
   };
 
+  // Scrolls smoothly to a form section by element id
+  const scrollToSection = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-6 p-4 pb-24 md:p-8 md:pb-8 pt-6">
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Header Actions */}
         <PageHeader
           back={listRoute}
           title={draftSourceName ? 'Duplicate Product' : `Add New Product (${activeCollection.prefix})`}
           actions={
             <>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               variant="outline"
               type="button"
@@ -768,13 +774,13 @@ const AddNewProduct = ({
               <FileJson className="h-3.5 w-3.5 mr-1.5" /> Import JSON
             </Button>
             <Button
-              variant="ghost"
+              variant="cancel"
               type="button"
               onClick={() => {
                 clearDuplicateDraft();
                 navigate(listRoute);
               }}
-              className="text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+              className="text-xs font-semibold cursor-pointer"
             >
               Discard
             </Button>
@@ -800,6 +806,27 @@ const AddNewProduct = ({
             </>
           }
         />
+
+        <nav aria-label="Product form sections" className="sticky top-0 z-20 -mx-1 flex items-center gap-1.5 overflow-x-auto rounded-xl border border-border/80 bg-card/95 px-2.5 py-2 backdrop-blur-md">
+          {[
+            { id: "sec-details", label: "Basic Info" },
+            { id: "sec-pricing", label: "Pricing & Variants" },
+            { id: "sec-inventory", label: "Inventory" },
+            { id: "sec-description", label: "Description" },
+            { id: "sec-bangla", label: "Content & Bangla" },
+            { id: "sec-sidebar", label: "Media & Taxonomies" },
+            { id: "sec-seo", label: "SEO" },
+          ].map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => scrollToSection(sec.id)}
+              className="shrink-0 cursor-pointer rounded-lg border border-border/70 bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+            >
+              {sec.label}
+            </button>
+          ))}
+        </nav>
 
         {importedFromJson && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/8 px-4 py-2.5 text-sm">
@@ -851,7 +878,7 @@ const AddNewProduct = ({
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
           {/* Left Column: Form Details */}
           <div className="contents lg:block lg:space-y-6">
-            <div className="order-2">
+            <div id="sec-details" className="order-2 scroll-mt-16">
               <ProductDetailsCard
                 name={name}
                 handleNameChange={handleNameChange}
@@ -866,7 +893,7 @@ const AddNewProduct = ({
               />
             </div>
 
-            <div className="order-4">
+            <div id="sec-pricing" className="order-4 scroll-mt-16">
               <ProductDataCard
                 productType={productType}
                 setProductType={setProductType}
@@ -900,7 +927,7 @@ const AddNewProduct = ({
               />
             </div>
 
-            <div className="order-5">
+            <div id="sec-inventory" className="order-5 scroll-mt-16">
               <LinkToInventoryCard
                 productType={productType}
                 stockItem={stockItem}
@@ -916,7 +943,7 @@ const AddNewProduct = ({
             </div>
 
             {/* Long Description Card */}
-            <div className="order-6 rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
+            <div id="sec-description" className="order-6 scroll-mt-16 rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
               <div className="space-y-2.5">
                 <label className="text-xs font-semibold text-foreground block">
                   Long Description (Optional)
@@ -929,18 +956,19 @@ const AddNewProduct = ({
               </div>
             </div>
 
-            <div className="order-8">
+            <div id="sec-bangla" className="order-8 space-y-6 scroll-mt-16">
               <ProductContentCard
                 benefits={benefits}
                 setBenefits={setBenefits}
                 sections={sections}
                 setSections={setSections}
               />
+              <BanglaContentCard bn={bnContent} setBn={setBnContent} />
             </div>
           </div>
 
-          {/* Right Column: Sidebar Cards & SEO */}
           <div className="contents lg:block lg:space-y-6">
+            <div id="sec-sidebar" className="order-1 lg:order-none scroll-mt-16" />
             <SidebarCards
               splitMobileOrder
               productSlug={slug}
@@ -973,7 +1001,7 @@ const AddNewProduct = ({
               getFullPreviewUrl={getFullPreviewUrl}
             />
 
-            <div className="order-9 lg:order-none">
+            <div id="sec-seo" className="order-9 lg:order-none scroll-mt-16">
               <SEOOverviewCard
                 metaTitle={metaTitle}
                 setMetaTitle={setMetaTitle}
@@ -983,6 +1011,38 @@ const AddNewProduct = ({
             </div>
           </div>
         </div>
+
+        <MobileActionBar>
+          <Button
+            variant="cancel"
+            type="button"
+            onClick={() => {
+              clearDuplicateDraft();
+              navigate(listRoute);
+            }}
+            className="text-xs font-semibold cursor-pointer"
+          >
+            Discard
+          </Button>
+          <Button
+            variant="outline"
+            type="button"
+            onClick={() => {
+              setIsActive(false);
+              toast.success("Draft status set (Inactive). Click Publish to save.");
+            }}
+            className="flex-1 text-xs font-semibold"
+          >
+            Save Draft
+          </Button>
+          <Button
+            type="submit"
+            disabled={isCreating || isUploading}
+            className="flex-1 text-xs font-semibold"
+          >
+            {isCreating ? "Publishing..." : "Publish"}
+          </Button>
+        </MobileActionBar>
       </form>
     </div>
   );

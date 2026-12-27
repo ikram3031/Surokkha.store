@@ -23,8 +23,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, ImageIcon, PackageX, Trash2, Eye, Copy, Check, X, AlertCircle } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { MoreHorizontal, ImageIcon, PackageX, Trash2, Eye, Copy, Check, X, Pencil } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
 import {
   Dialog,
   DialogContent,
@@ -89,7 +90,7 @@ export const ProductsTable = ({
   };
 
   const { data: soldCounts = {} } = useSoldCounts();
-  const { data: responseData, isLoading, isError, error } = useProducts({
+  const { data: responseData, isLoading, isError, error, refetch } = useProducts({
     apiEndpoint,
     queryKey,
     search: searchQuery,
@@ -188,160 +189,101 @@ export const ProductsTable = ({
     }
   };
 
-  if (isError) {
-    return (
-      <Alert variant="destructive" className="my-4">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>{t('common.error')}</AlertTitle>
-        <AlertDescription>
-          {error instanceof Error ? error.message : t('common.error')}
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
   const isAllPageSelected = products.length > 0 && products.every(p => selectedIds.includes(p.id));
+
+  // Toggles selection for a single product row
+  const toggleProductSelection = (id, checked) => {
+    if (checked) {
+      onSelectedIdsChange(Array.from(new Set([...selectedIds, id])));
+    } else {
+      onSelectedIdsChange(selectedIds.filter((item) => item !== id));
+    }
+  };
 
   return (
     <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[50px] px-4">
-              <input
-                type="checkbox"
-                className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                checked={isAllPageSelected}
-                onChange={(e) => {
-                  if (e.target.checked) {
-                    const pageIds = products.map(p => p.id);
-                    const newSelected = Array.from(new Set([...selectedIds, ...pageIds]));
-                    onSelectedIdsChange(newSelected);
-                  } else {
-                    const pageIds = products.map(p => p.id);
-                    onSelectedIdsChange(selectedIds.filter(id => !pageIds.includes(id)));
-                  }
-                }}
-              />
-            </TableHead>
-            <TableHead className="w-[280px] min-w-[180px]">{t('products.product_name')}</TableHead>
-            <TableHead className="w-[90px] text-center">{t('products.sold', 'Sold')}</TableHead>
-            <TableHead className="w-[140px]">{t('products.category')}</TableHead>
-            {hasBrand && <TableHead className="w-[120px]">{t('products.brand')}</TableHead>}
-            <TableHead className="w-[100px]">{t('common.price')}</TableHead>
-            <TableHead className="w-[100px]">{t('products.offer_price', 'Offer Price')}</TableHead>
-            <TableHead className="w-[120px] min-w-[120px]">{t('common.status')}</TableHead>
-            <TableHead className="w-[60px] text-right">{t('common.actions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            Array.from({ length: 5 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell className="w-[50px] px-4">
-                  <Skeleton className="h-4 w-4 rounded" />
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-9 w-9 rounded-md flex-shrink-0" />
-                    <Skeleton className="h-4 w-32" />
+      <ResponsiveDataTable
+        rows={products}
+        isLoading={isLoading}
+        isError={isError}
+        errorTitle={t('common.error')}
+        errorDescription={error instanceof Error ? error.message : t('common.error')}
+        onRetry={refetch}
+        emptyTitle={t('products.no_products_found', 'No products found.')}
+        emptyDescription={t('products.no_products_desc', 'No products match your current filters.')}
+        renderMobileCard={(product) => {
+          const isSelected = selectedIds.includes(product.id);
+          const sold = soldCounts[product.id];
+          const hasOffer = product.offerPrice != null && product.offerPrice > 0;
+          return (
+            <MobileRecordCard key={product.id} selected={isSelected}>
+              <div className="flex items-start gap-2.5">
+                <Checkbox
+                  checked={isSelected}
+                  onCheckedChange={(checked) => toggleProductSelection(product.id, Boolean(checked))}
+                  aria-label={`Select ${product.name}`}
+                  className="mt-1 shrink-0"
+                />
+                <Link to={`${detailBaseRoute}/${product.id}`} className="flex min-w-0 flex-1 items-start gap-2.5">
+                  {product.image ? (
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border">
+                      <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border bg-muted">
+                      <ImageIcon className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold leading-snug text-foreground line-clamp-2" title={product.name}>
+                      {product.name}
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                      {product.sku && <span className="font-mono">{product.sku}</span>}
+                      <span>{getCategoryName(product.category) || product.category}</span>
+                      {sold?.orderCount ? <span className="tabular-nums">· {sold.orderCount} sold</span> : null}
+                    </div>
                   </div>
-                </TableCell>
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                {hasBrand && <TableCell><Skeleton className="h-4 w-20" /></TableCell>}
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
-                <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto rounded-md" /></TableCell>
-              </TableRow>
-            ))
-          ) : products && products.length > 0 ? (
-            products.map((product) => (
-              <TableRow key={product.id}>
-                <TableCell className="w-[50px] px-4">
-                  <input
-                    type="checkbox"
-                    className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                    checked={selectedIds.includes(product.id)}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        onSelectedIdsChange([...selectedIds, product.id]);
-                      } else {
-                        onSelectedIdsChange(selectedIds.filter(id => id !== product.id));
-                      }
-                    }}
-                  />
-                </TableCell>
-                <TableCell className="max-w-[200px]">
-                  <Link to={`${detailBaseRoute}/${product.id}`} className="flex items-center gap-3 min-w-0 hover:underline">
-                    {product.image ? (
-                      <div className="relative h-9 w-9 overflow-hidden rounded-md border flex-shrink-0">
-                        <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
-                      </div>
-                    ) : (
-                      <div className="flex h-9 w-9 items-center justify-center rounded-md border bg-muted flex-shrink-0">
-                        <ImageIcon className="h-4 w-4 text-muted-foreground" />
-                      </div>
-                    )}
-                    <span className="font-medium truncate" title={product.name}>{product.name}</span>
-                    {product.inventoryLinked && (
-                      <Badge variant="outline" className="shrink-0 border-sky-500/30 bg-sky-500/10 px-1.5 text-[10px] text-sky-600 dark:text-sky-400" title="Linked to inventory">
-                        Inventory
-                      </Badge>
-                    )}
-                  </Link>
-                </TableCell>
+                </Link>
+              </div>
 
-                <TableCell className="text-center">
-                  {(() => {
-                    const sold = soldCounts[product.id];
-                    return sold?.orderCount ? (
-                      <span className="font-semibold tabular-nums" title={`${sold.orderCount} completed orders · ${sold.unitsSold} units`}>{sold.orderCount}</span>
-                    ) : (
-                      <span className="text-muted-foreground">0</span>
-                    );
-                  })()}
-                </TableCell>
-
-                <TableCell className="max-w-[140px]">
-                  <span className="truncate block" title={getCategoryName(product.category) || product.category}>
-                    {getCategoryName(product.category) || product.category}
-                  </span>
-                </TableCell>
-
-                {hasBrand && (
-                  <TableCell className="max-w-[120px]">
-                    <span className="truncate block text-muted-foreground" title={product.brand ? (getBrandName(product.brand) || product.brand) : '—'}>
-                      {product.brand ? (getBrandName(product.brand) || product.brand) : '—'}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-sm font-bold tabular-nums text-foreground">
+                      ৳{(hasOffer ? product.offerPrice : product.price).toFixed(2)}
                     </span>
-                  </TableCell>
-                )}
-
-                <TableCell className="w-[100px] font-medium">৳{product.price.toFixed(2)}</TableCell>
-
-                <TableCell className="w-[100px] font-medium text-muted-foreground">
-                  {product.offerPrice != null && product.offerPrice > 0
-                    ? `৳${product.offerPrice.toFixed(2)}`
-                    : '—'}
-                </TableCell>
-
-                <TableCell className="w-[120px] min-w-[120px]">
+                    {hasOffer && (
+                      <span className="text-xs tabular-nums text-muted-foreground line-through">
+                        ৳{product.price.toFixed(2)}
+                      </span>
+                    )}
+                  </div>
                   {product.status === 'In Stock' ? (
-                    <Badge className="w-[100px] inline-flex items-center justify-center text-center bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 whitespace-nowrap shrink-0" variant="outline">
+                    <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px]" variant="outline">
                       {t('products.in_stock')}
                     </Badge>
                   ) : (
-                    <Badge variant="destructive" className="w-[100px] inline-flex items-center justify-center text-center bg-destructive/10 text-destructive border-destructive/20 whitespace-nowrap shrink-0">
+                    <Badge variant="destructive" className="bg-destructive/10 text-destructive border-destructive/20 text-[10px]">
                       {t('products.out_of_stock')}
                     </Badge>
                   )}
-                </TableCell>
+                </div>
 
-                <TableCell className="text-right w-[60px]">
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    nativeButton={false}
+                    render={<Link to={`${detailBaseRoute}/${product.id}`} />}
+                    className="h-8 gap-1 px-2.5 text-xs"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    {t('common.edit', 'Edit')}
+                  </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger render={
-                      <Button variant="ghost" className="h-8 w-8 p-0">
+                      <Button variant="outline" size="sm" className="h-8 w-8 p-0">
                         <span className="sr-only">Open menu</span>
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
@@ -387,18 +329,174 @@ export const ProductsTable = ({
                       )}
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </TableCell>
+                </div>
+              </div>
+            </MobileRecordCard>
+          );
+        }}
+        renderTable={() => (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[50px] px-4">
+                  <input
+                    type="checkbox"
+                    className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                    checked={isAllPageSelected}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        const pageIds = products.map(p => p.id);
+                        const newSelected = Array.from(new Set([...selectedIds, ...pageIds]));
+                        onSelectedIdsChange(newSelected);
+                      } else {
+                        const pageIds = products.map(p => p.id);
+                        onSelectedIdsChange(selectedIds.filter(id => !pageIds.includes(id)));
+                      }
+                    }}
+                  />
+                </TableHead>
+                <TableHead className="w-[280px] min-w-[180px]">{t('products.product_name')}</TableHead>
+                <TableHead className="w-[90px] text-center">{t('products.sold', 'Sold')}</TableHead>
+                <TableHead className="w-[140px]">{t('products.category')}</TableHead>
+                {hasBrand && <TableHead className="w-[120px]">{t('products.brand')}</TableHead>}
+                <TableHead className="w-[100px]">{t('common.price')}</TableHead>
+                <TableHead className="w-[100px]">{t('products.offer_price', 'Offer Price')}</TableHead>
+                <TableHead className="w-[120px] min-w-[120px]">{t('common.status')}</TableHead>
+                <TableHead className="w-[60px] text-right">{t('common.actions')}</TableHead>
               </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={hasBrand ? 9 : 8} className="h-24 text-center">
-                {t('products.no_products_found', 'No products found.')}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+            </TableHeader>
+            <TableBody>
+              {products.map((product) => (
+                <TableRow key={product.id}>
+                  <TableCell className="w-[50px] px-4">
+                    <input
+                      type="checkbox"
+                      className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                      checked={selectedIds.includes(product.id)}
+                      onChange={(e) => toggleProductSelection(product.id, e.target.checked)}
+                    />
+                  </TableCell>
+                  <TableCell className="max-w-[200px]">
+                    <Link to={`${detailBaseRoute}/${product.id}`} className="flex items-center gap-3 min-w-0 hover:underline">
+                      {product.image ? (
+                        <div className="relative h-9 w-9 overflow-hidden rounded-md border flex-shrink-0">
+                          <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
+                        </div>
+                      ) : (
+                        <div className="flex h-9 w-9 items-center justify-center rounded-md border bg-muted flex-shrink-0">
+                          <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                      )}
+                      <span className="font-medium truncate" title={product.name}>{product.name}</span>
+                      {product.inventoryLinked && (
+                        <Badge variant="outline" className="shrink-0 border-sky-500/30 bg-sky-500/10 px-1.5 text-[10px] text-sky-600 dark:text-sky-400" title="Linked to inventory">
+                          Inventory
+                        </Badge>
+                      )}
+                    </Link>
+                  </TableCell>
+
+                  <TableCell className="text-center">
+                    {(() => {
+                      const sold = soldCounts[product.id];
+                      return sold?.orderCount ? (
+                        <span className="font-semibold tabular-nums" title={`${sold.orderCount} completed orders · ${sold.unitsSold} units`}>{sold.orderCount}</span>
+                      ) : (
+                        <span className="text-muted-foreground">0</span>
+                      );
+                    })()}
+                  </TableCell>
+
+                  <TableCell className="max-w-[140px]">
+                    <span className="truncate block" title={getCategoryName(product.category) || product.category}>
+                      {getCategoryName(product.category) || product.category}
+                    </span>
+                  </TableCell>
+
+                  {hasBrand && (
+                    <TableCell className="max-w-[120px]">
+                      <span className="truncate block text-muted-foreground" title={product.brand ? (getBrandName(product.brand) || product.brand) : '—'}>
+                        {product.brand ? (getBrandName(product.brand) || product.brand) : '—'}
+                      </span>
+                    </TableCell>
+                  )}
+
+                  <TableCell className="w-[100px] font-medium tabular-nums">৳{product.price.toFixed(2)}</TableCell>
+
+                  <TableCell className="w-[100px] font-medium tabular-nums text-muted-foreground">
+                    {product.offerPrice != null && product.offerPrice > 0
+                      ? `৳${product.offerPrice.toFixed(2)}`
+                      : '—'}
+                  </TableCell>
+
+                  <TableCell className="w-[120px] min-w-[120px]">
+                    {product.status === 'In Stock' ? (
+                      <Badge className="w-[100px] inline-flex items-center justify-center text-center bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 whitespace-nowrap shrink-0" variant="outline">
+                        {t('products.in_stock')}
+                      </Badge>
+                    ) : (
+                      <Badge variant="destructive" className="w-[100px] inline-flex items-center justify-center text-center bg-destructive/10 text-destructive border-destructive/20 whitespace-nowrap shrink-0">
+                        {t('products.out_of_stock')}
+                      </Badge>
+                    )}
+                  </TableCell>
+
+                  <TableCell className="text-right w-[60px]">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger render={
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Open menu</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      } />
+                      <DropdownMenuContent align="end" className="min-w-[150px]">
+                        <DropdownMenuLabel className="text-xs">{t('common.actions')}</DropdownMenuLabel>
+                        <DropdownMenuItem render={
+                          <Link to={`${detailBaseRoute}/${product.id}`} className="cursor-pointer text-xs flex items-center gap-2">
+                            <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                            {t('products.view_edit_product', 'View / Edit Product')}
+                          </Link>
+                        } />
+                        {!isReadOnly && (
+                          <DropdownMenuItem
+                            className="cursor-pointer text-xs flex items-center gap-2"
+                            onClick={() => setStockTarget(product)}
+                          >
+                            <PackageX className="h-3.5 w-3.5 text-muted-foreground" />
+                            {t('products.change_stock')}
+                          </DropdownMenuItem>
+                        )}
+                        {!isReadOnly && (
+                          <DropdownMenuItem
+                            className="cursor-pointer text-xs flex items-center gap-2"
+                            onClick={() => handleDuplicate(product)}
+                            disabled={duplicatingId === product.id}
+                          >
+                            <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                            {duplicatingId === product.id ? t('products.duplicating', 'Duplicating...') : t('products.duplicate_product', 'Duplicate Product')}
+                          </DropdownMenuItem>
+                        )}
+                        {!isReadOnly && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive cursor-pointer text-xs flex items-center gap-2"
+                              onClick={() => setDeleteTarget({ id: product.id, name: product.name })}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              {t('products.delete_product', 'Delete Product')}
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      />
 
       <Dialog open={!!stockTarget} onOpenChange={(open) => !open && setStockTarget(null)}>
         <DialogContent className={stockTarget?.type === 'variant' && targetVariants.length > 0 ? "sm:max-w-[520px]" : "sm:max-w-[420px]"}>

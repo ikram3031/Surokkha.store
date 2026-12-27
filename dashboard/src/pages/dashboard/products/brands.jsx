@@ -19,13 +19,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table-v2';
-import { Plus, Search, Edit2, Trash2, Tag, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Tag, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
 
 function slugify(text) {
   return text
@@ -40,7 +41,7 @@ function slugify(text) {
 // Renders the brands management page with search, creation dialog, and paginated brands table
 const BrandsPage = () => {
   const { t } = useTranslation();
-  const { data: brands = [], isLoading } = useBrands();
+  const { data: brands = [], isLoading, isError, refetch } = useBrands();
   const queryClient = useQueryClient();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -149,8 +150,9 @@ const BrandsPage = () => {
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <PageHeader
+        back={false}
         title={t('categories_brands.brand_title')}
-        description={t('products.subtitle')}
+        description="Manage product brands, URL slugs, and parent brand relationships."
         actions={
           <>
             <Button onClick={openAddDialog}>
@@ -163,98 +165,157 @@ const BrandsPage = () => {
       <div className="relative max-w-sm">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
-          type="search"
+          type="text"
           placeholder={t('common.search_placeholder')}
-          className="pl-8"
+          className="pl-8 pr-8"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label={t('common.clear', 'Clear')}
+            className="absolute right-2 top-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-destructive/15"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
-      {isLoading ? (
-        <div className="text-center py-12">{t('common.loading')}</div>
-      ) : filteredBrands.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground">{t('common.no_data')}</div>
-      ) : (
-        <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('common.name')}</TableHead>
-                <TableHead>{t('products.slug')}</TableHead>
-                <TableHead>{t('categories_brands.parent_category')}</TableHead>
-                <TableHead>{t('common.actions')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedBrands.map((brand) => (
-                <TableRow key={brand.did}>
-                  <TableCell className="font-medium flex items-center gap-2">
-                    <Tag className="h-4 w-4 text-muted-foreground" />
-                    {brand.name}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">{brand.slug}</TableCell>
-                  <TableCell className="font-mono text-xs">{brand.parent ? getBrandName(brand.parent) ?? brand.parent : ''}</TableCell>
-                  <TableCell className="space-x-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openEditDialog(brand)}
-                      className="h-8 w-8 p-0"
-                    >
-                      <Edit2 className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="cancel"
-                      size="sm"
-                      onClick={() => setDeleteTarget({ did: brand.did, name: brand.name })}
-                      className="h-8 w-8 p-0"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </TableCell>
+      <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+        <ResponsiveDataTable
+          rows={paginatedBrands}
+          isLoading={isLoading}
+          isError={isError}
+          errorDescription="Failed to load brands."
+          onRetry={refetch}
+          emptyTitle={t('common.no_data', 'No brands found')}
+          emptyDescription="Add your first brand or adjust your search query."
+          renderMobileCard={(brand) => {
+            const parentBrand = brand.parent ? (getBrandName(brand.parent) ?? brand.parent) : '';
+            return (
+              <MobileRecordCard key={brand.did}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-muted">
+                      <Tag className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">{brand.name}</p>
+                      <p className="truncate font-mono text-xs text-muted-foreground">{brand.slug}</p>
+                    </div>
+                  </div>
+                  {parentBrand && (
+                    <span className="inline-flex shrink-0 items-center rounded border border-border/60 bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                      {parentBrand}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-end gap-1.5 border-t border-border/60 pt-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openEditDialog(brand)}
+                    className="h-8 gap-1 px-2.5 text-xs"
+                  >
+                    <Edit2 className="h-3.5 w-3.5" />
+                    {t('common.edit', 'Edit')}
+                  </Button>
+                  <Button
+                    variant="cancel"
+                    size="sm"
+                    onClick={() => setDeleteTarget({ did: brand.did, name: brand.name })}
+                    className="h-8 gap-1 px-2.5 text-xs"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {t('common.delete', 'Delete')}
+                  </Button>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead>{t('products.slug')}</TableHead>
+                  <TableHead>Parent Brand</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-card">
-              <span className="text-sm text-muted-foreground">
-                {((currentPage - 1) * PAGE_SIZE) + 1}–{Math.min(currentPage * PAGE_SIZE, filteredBrands.length)} {t('common.of')} {filteredBrands.length}
-              </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 w-8 p-0"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <span className="text-sm font-medium px-2">{currentPage} / {totalPages}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 w-8 p-0"
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
+              </TableHeader>
+              <TableBody>
+                {paginatedBrands.map((brand) => (
+                  <TableRow key={brand.did}>
+                    <TableCell className="font-medium flex items-center gap-2">
+                      <Tag className="h-4 w-4 text-muted-foreground" />
+                      {brand.name}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{brand.slug}</TableCell>
+                    <TableCell className="font-mono text-xs">{brand.parent ? getBrandName(brand.parent) ?? brand.parent : ''}</TableCell>
+                    <TableCell className="text-right space-x-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEditDialog(brand)}
+                        className="h-8 w-8 p-0"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="cancel"
+                        size="sm"
+                        onClick={() => setDeleteTarget({ did: brand.did, name: brand.name })}
+                        className="h-8 w-8 p-0"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
-        </div>
-      )}
+          pagination={
+            totalPages > 1 ? (
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {((currentPage - 1) * PAGE_SIZE) + 1}–{Math.min(currentPage * PAGE_SIZE, filteredBrands.length)} {t('common.of')} {filteredBrands.length}
+                </span>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <span className="text-sm font-medium px-2 tabular-nums">{currentPage} / {totalPages}</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0"
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ) : null
+          }
+        />
+      </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>{editingBrand ? t('categories_brands.edit_brand') : t('categories_brands.add_brand')}</DialogTitle>
             <DialogDescription>
-              {t('products.subtitle')}
+              Create or update a brand name, URL slug, and description.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
@@ -273,7 +334,7 @@ const BrandsPage = () => {
                 <label className="text-xs font-semibold">{t('products.slug')}</label>
                 <button
                   type="button"
-                  className="text-[10px] text-muted-foreground underline"
+                  className="inline-flex min-h-8 items-center rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground underline-offset-4 hover:underline cursor-pointer"
                   onClick={() => setSlugManual(!slugManual)}
                 >
                   {slugManual ? 'Auto-generate' : 'Edit manually'}

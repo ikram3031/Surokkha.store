@@ -4,7 +4,7 @@ import { CouponsTable } from '@/components/dashboard/coupons-table';
 import { CouponDialog } from '@/components/dashboard/coupon-dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Plus, Trash2 } from 'lucide-react';
+import { Search, Plus, Trash2, X } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -92,8 +92,9 @@ const CouponsPage = () => {
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <PageHeader
+        back={false}
         title={t('categories_brands.coupon_title')}
-        description={t('products.subtitle')}
+        description="Create, filter, and manage promotional coupon codes and discount rules."
         actions={
           <>
             <Button onClick={handleOpenAddDialog} className="shadow transition-all hover:scale-[1.02] cursor-pointer">
@@ -108,12 +109,22 @@ const CouponsPage = () => {
         <div className="relative flex-1 w-full max-w-sm">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            type="search"
+            type="text"
             placeholder={t('common.search_placeholder')}
-            className="pl-8"
+            className="pl-8 pr-8"
             value={searchQuery}
             onChange={(e) => handleSearch(e.target.value)}
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => handleSearch('')}
+              aria-label={t('common.clear', 'Clear')}
+              className="absolute right-2 top-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-destructive/15"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
         <div className="flex gap-2 w-full sm:w-auto items-center">
           {selectedIds.length > 0 && (
@@ -152,7 +163,7 @@ const CouponsPage = () => {
         </div>
       </div>
 
-      <div className="bg-card text-card-foreground shadow-sm border rounded-lg p-6">
+      <div className="bg-card text-card-foreground shadow-sm border rounded-xl overflow-hidden">
         <CouponsTable
           searchQuery={searchQuery}
           statusFilter={statusFilter}

@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import {
-  ArrowLeft,
   Sliders,
   Plus,
   Trash2,
@@ -258,31 +257,21 @@ export default function EditAttributePage() {
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       {/* Header with Back Button */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div className="flex items-center gap-3">
+      <PageHeader
+        back={() => (window.history.length > 1 ? navigate(-1) : navigate('/dashboard/products/attributes'))}
+        title={<>Edit Attribute: <span className="text-primary">{name}</span></>}
+        description="Manage variation details, value list, and per-value 1:1 image assets."
+        actions={
           <Button
-            variant="outline"
-            size="icon"
-            onClick={() => window.history.length > 1 ? navigate(-1) : navigate('/dashboard/products/attributes')}
-            className="h-9 w-9 cursor-pointer"
+            onClick={handleSubmit}
+            disabled={isSubmitting}
+            className="gap-2 px-5 cursor-pointer font-semibold"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <Save className="h-4 w-4" />
+            {isSubmitting ? 'Saving...' : 'Update Attribute'}
           </Button>
-          <PageHeader
-            title={<>Edit Attribute: <span className="text-primary">{name}</span></>}
-            description="Manage variation details, value list, and per-value 1:1 image assets."
-          />
-        </div>
-
-        <Button
-          onClick={handleSubmit}
-          disabled={isSubmitting}
-          className="gap-2 px-5 cursor-pointer font-semibold"
-        >
-          <Save className="h-4 w-4" />
-          {isSubmitting ? 'Saving...' : 'Update Attribute'}
-        </Button>
-      </div>
+        }
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Main Attribute Properties */}

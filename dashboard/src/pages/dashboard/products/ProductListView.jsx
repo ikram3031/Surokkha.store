@@ -40,7 +40,8 @@ import { hasMenuAccess, isReadOnlyRole } from '@/lib/rbac';
 import { cn } from '@/lib/utils';
 import styles from '@/styles/styles.json';
 import { PageHeader } from '@/components/ui/page-header';
-import { useProductCollections, getProductCollection } from '@/config/productCollections';
+import { SiteBadge } from '@/components/common/SiteBadge';
+import { ITEMS_COLLECTION_CONFIG, useProductCollections, getProductCollection } from '@/config/productCollections';
 
 // Renders the unified reusable Product List page parameterized by storefront collection config or explicit API props
 const ProductListView = ({
@@ -194,32 +195,26 @@ const ProductListView = ({
   };
 
   const resolvedTitle = pageTitle || `${t('nav.product_list', 'Product List')}:`;
+  const resolvedDescription = isItemsMode
+    ? 'Manage the shared Items (IT) catalog reusable across storefronts and combo packs.'
+    : `Manage products, pricing, and stock for ${activeCollection.siteName} (${activeCollection.prefix}).`;
   const addNewTarget = fixedCategory
     ? `${resolvedAddNewRoute}?category=${encodeURIComponent(fixedCategory.toLowerCase())}`
     : resolvedAddNewRoute;
+  const switcherCollections = [...collections, ITEMS_COLLECTION_CONFIG];
 
   const titleBadge = (
-    <div className="inline-flex items-center gap-2 flex-wrap">
-      <span
-        className={cn(
-          'inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs font-bold tracking-wider uppercase',
-          activeCollection.badgeClass
-        )}
-      >
-        {activeCollection.prefix}
-      </span>
-      <span className="text-xs font-medium text-muted-foreground">
-        {activeCollection.siteName}
-      </span>
-    </div>
+    <SiteBadge siteKey={activeCollection.key} showName />
   );
 
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
       <PageHeader
+        back={false}
         className="flex-row items-center justify-between gap-3 pb-2.5"
         title={resolvedTitle}
         badge={titleBadge}
+        description={resolvedDescription}
         actions={
           !isReadOnly && (
             <Link
@@ -228,11 +223,42 @@ const ProductListView = ({
             >
               <Plus className="mr-1.5 h-4 w-4" />
               <span className="sm:hidden">New</span>
-              <span className="hidden sm:inline">{t('products.add_new_product')}</span>
+              <span className="hidden sm:inline">{isItemsMode ? t('items.add_new_item', 'Add New Item') : t('products.add_new_product')}</span>
             </Link>
           )
         }
       />
+
+      <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <SiteBadge siteKey={activeCollection.key} showName />
+          <span className="text-xs text-muted-foreground">
+            {isItemsMode
+              ? 'Shared Catalog (IT): items managed here can be linked across all storefronts.'
+              : `${activeCollection.domain || activeCollection.siteName} · Collection: ${activeCollection.collection}`}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {switcherCollections.map((col) => {
+            const isCurrent = col.key === activeCollection.key;
+            return (
+              <Link
+                key={col.key}
+                to={col.route}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors',
+                  isCurrent
+                    ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
+                    : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
+                )}
+              >
+                <span className="font-mono text-[10px] font-bold">{col.prefix}</span>
+                <span className="hidden sm:inline">{col.siteName}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-2 w-full md:flex-1 md:max-w-xl">
@@ -249,7 +275,8 @@ const ProductListView = ({
               <button
                 type="button"
                 onClick={() => setSearchInput('')}
-                className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                aria-label={t('common.clear', 'Clear')}
+                className="absolute right-2 top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-destructive hover:bg-destructive/15 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

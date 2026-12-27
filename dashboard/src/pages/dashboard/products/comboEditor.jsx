@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, Layers, Plus, Trash2, Search, Loader2, PenLine, Package, Boxes, Warehouse, Check, ImageIcon, X, AlertTriangle } from 'lucide-react';
+import { Layers, Plus, Trash2, Search, Loader2, PenLine, Package, Boxes, Warehouse, Check, ImageIcon, X, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -375,21 +375,19 @@ const ComboEditor = () => {
 
   return (
     <form onSubmit={save} className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button type="button" variant="outline" size="icon" render={<Link to="/dashboard/products/combos" />}><ChevronLeft className="h-4 w-4" /></Button>
-          <PageHeader
-            icon={<Layers />}
-            title={<>{isNew ? (copyId ? 'Duplicate group product' : 'New group product') : `Edit ${source?.name || ''}`}</>}
-            description="Set pieces sold together. One discount on the whole group."
-          />
-        </div>
-        {!readOnly && (
-          <Button type="submit" className={ACTION_BTN} disabled={saving}>
-            {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{isNew ? 'Create group' : 'Save'}
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        back="/dashboard/products/combos"
+        icon={<Layers />}
+        title={<>{isNew ? (copyId ? 'Duplicate group product' : 'New group product') : `Edit ${source?.name || ''}`}</>}
+        description="Set pieces sold together. One discount on the whole group."
+        actions={
+          !readOnly && (
+            <Button type="submit" className={ACTION_BTN} disabled={saving}>
+              {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{isNew ? 'Create group' : 'Save'}
+            </Button>
+          )
+        }
+      />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
