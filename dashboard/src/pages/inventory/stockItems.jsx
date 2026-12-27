@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 const ACTION_BTN = 'bg-secondary text-secondary-foreground hover:bg-secondary/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
 
@@ -309,9 +310,9 @@ const StatCard = ({ icon: Icon, label, value, tone = '' }) => (
   <Card>
     <CardContent className="flex items-center gap-3 p-4">
       <div className="rounded-md bg-muted p-2"><Icon className={`h-5 w-5 ${tone}`} /></div>
-      <div>
+      <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-lg font-semibold">{value}</p>
+        <p className="text-lg font-semibold tabular-nums">{value}</p>
       </div>
     </CardContent>
   </Card>
@@ -325,7 +326,7 @@ const StockItemsPage = () => {
   const [adjusting, setAdjusting] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const params = useMemo(() => ({ search: search.trim() || undefined, status }), [search, status]);
-  const { data, isLoading, isError } = useStockItems(params);
+  const { data, isLoading, isError, refetch } = useStockItems(params);
   const { create, update, adjust, undo, remove } = useStockItemMutations();
   const rows = data?.data || [];
   const summary = data?.summary || {};
@@ -339,12 +340,11 @@ const StockItemsPage = () => {
   return (
     <div className="space-y-4">
       <PageHeader
+        back={false}
         title="Stock Items"
         description="What you actually hold, counted in single units. Received purchases add here automatically."
         actions={
-          <>
-            <Button className={ACTION_BTN} onClick={() => setEditing({ item: null })}><Plus className="mr-1.5 h-4 w-4" />New stock item</Button>
-          </>
+          <Button className={ACTION_BTN} onClick={() => setEditing({ item: null })}><Plus className="mr-1.5 h-4 w-4" />New stock item</Button>
         }
       />
 
@@ -355,82 +355,164 @@ const StockItemsPage = () => {
         <StatCard icon={AlertTriangle} label="Low stock" value={summary.low ?? 0} tone={summary.low ? 'text-amber-600' : ''} />
       </div>
 
-      <Card>
+      <Card className="min-w-0">
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>Items</CardTitle>
             <CardDescription>{rows.length} shown</CardDescription>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative">
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+            <div className="relative w-full sm:w-56">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input className="w-56 pl-8" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search short name / name" />
+              <Input className="w-full pl-8" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search short name / name" />
             </div>
             <Select value={status} onValueChange={setStatus} items={STATUS_FILTERS.map((s) => ({ value: s.key, label: s.label }))}>
-              <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full sm:w-36"><SelectValue /></SelectTrigger>
               <SelectContent>{STATUS_FILTERS.map((s) => <SelectItem key={s.key} value={s.key}>{s.label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Short name</TableHead>
-                <TableHead className="text-right">In stock</TableHead>
-                <TableHead>Pack size</TableHead>
-                <TableHead className="text-right">Avg cost per pack</TableHead>
-                <TableHead className="text-right">Last cost per pack</TableHead>
-                <TableHead className="text-right">Stock value</TableHead>
-                <TableHead className="w-28" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading && <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Loading…</TableCell></TableRow>}
-              {isError && <TableRow><TableCell colSpan={7} className="py-8 text-center text-red-600">Could not load stock items.</TableCell></TableRow>}
-              {!isLoading && !isError && rows.length === 0 && (
-                <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No stock items yet. Add one, e.g. short name MO with a Packet of 10.</TableCell></TableRow>
-              )}
-              {rows.map((r) => (
-                <TableRow key={r.id} className={r.isActive ? '' : 'opacity-60'}>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-semibold">{r.shortName}</span>
-                      <Badge
-                        variant="outline"
-                        className={r.linkedCount > 0 ? 'text-[11px] font-normal text-muted-foreground' : 'border-dashed text-[11px] font-normal text-muted-foreground/70'}
-                      >
-                        {r.linkedCount > 0 ? `Linked: ${r.linkedCount}` : 'Unlinked'}
-                      </Badge>
+        <CardContent className="p-0 sm:p-6 min-w-0">
+          <ResponsiveDataTable
+            rows={rows}
+            isLoading={isLoading}
+            isError={isError}
+            errorTitle="Could not load stock items."
+            onRetry={refetch}
+            emptyTitle="No stock items yet"
+            emptyDescription="No stock items yet. Add one, e.g. short name MO with a Packet of 10."
+            emptyFiltered={Boolean(search.trim() || status !== 'active')}
+            onResetFilters={() => {
+              setSearch('');
+              setStatus('active');
+            }}
+            renderMobileCard={(r) => {
+              const breakdown = packBreakdown(r.quantity, r.packs, r.unit);
+              return (
+                <MobileRecordCard key={r.id} className={r.isActive ? '' : 'opacity-60'}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-sm text-foreground">{r.shortName}</span>
+                        <Badge
+                          variant="outline"
+                          className={r.linkedCount > 0 ? 'text-[11px] font-normal text-muted-foreground' : 'border-dashed text-[11px] font-normal text-muted-foreground/70'}
+                        >
+                          {r.linkedCount > 0 ? `Linked: ${r.linkedCount}` : 'Unlinked'}
+                        </Badge>
+                      </div>
+                      {r.name && <div className="text-xs text-muted-foreground truncate mt-0.5">{r.name}</div>}
                     </div>
-                    {r.name && <div className="text-xs text-muted-foreground">{r.name}</div>}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
+                    <div className="flex items-center gap-1 shrink-0">
                       {r.isActive && r.isOut && <Badge variant="outline" className="border-red-500 text-red-600">Out</Badge>}
                       {r.isActive && r.isLow && !r.isOut && <Badge variant="outline" className="border-amber-500 text-amber-600">Low</Badge>}
-                      <span className={`font-semibold ${r.quantity < 0 ? 'text-red-600' : ''}`}>{packBreakdown(r.quantity, r.packs, r.unit) || `${r.quantity} ${r.unit}`}</span>
                     </div>
-                    {packBreakdown(r.quantity, r.packs, r.unit) && <div className="text-xs text-muted-foreground">{r.quantity} {r.unit}</div>}
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {r.packs.length ? r.packs.map((p) => `1 ${p.label} = ${p.unitsPerPack} ${r.unit}`).join(', ') : <span className="text-muted-foreground">units only</span>}
-                  </TableCell>
-                  <TableCell className="text-right"><CostCell cost={r.avgCost} packs={r.packs} unit={r.unit} /></TableCell>
-                  <TableCell className="text-right"><CostCell cost={r.lastCost} packs={r.packs} unit={r.unit} /></TableCell>
-                  <TableCell className="text-right">{money(r.stockValue)}</TableCell>
-                  <TableCell>
-                    <TableActionMenu>
-                      <Button size="icon" variant="ghost" title="Adjust stock" onClick={() => setAdjusting(r)}><SlidersHorizontal className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="ghost" title="History" render={<Link to={`/inventory/movements?refId=${r.id}&name=${encodeURIComponent(r.shortName)}`} />}><History className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="ghost" title="Edit" onClick={() => setEditing({ item: r })}><Pencil className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="cancel" title="Delete" className="" onClick={() => setDeleting(r)}><Trash2 className="h-4 w-4" /></Button>
-                    </TableActionMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </div>
+
+                  <div className="rounded-lg bg-muted/40 p-2.5 text-xs space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted-foreground">Available</span>
+                      <div className="text-right tabular-nums">
+                        <span className={`font-semibold ${r.quantity < 0 ? 'text-red-600' : 'text-foreground'}`}>
+                          {breakdown || `${r.quantity} ${r.unit}`}
+                        </span>
+                        {breakdown && <span className="block text-[11px] text-muted-foreground">{r.quantity} {r.unit}</span>}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 border-t border-border/50 pt-1.5 tabular-nums">
+                      <div>
+                        <span className="text-[10px] text-muted-foreground block">Avg Cost</span>
+                        <CostCell cost={r.avgCost} packs={r.packs} unit={r.unit} />
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-muted-foreground block">Last Cost</span>
+                        <CostCell cost={r.lastCost} packs={r.packs} unit={r.unit} />
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] text-muted-foreground block">Stock Value</span>
+                        <span className="font-semibold text-foreground">{money(r.stockValue)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1 border-t border-border/60">
+                    <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" onClick={() => setAdjusting(r)}>
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      Adjust
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" render={<Link to={`/inventory/movements?refId=${r.id}&name=${encodeURIComponent(r.shortName)}`} />}>
+                      <History className="h-3.5 w-3.5" />
+                      History
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" onClick={() => setEditing({ item: r })}>
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit
+                    </Button>
+                    <Button size="icon" variant="cancel" className="h-8 w-8" title="Delete" onClick={() => setDeleting(r)}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </MobileRecordCard>
+              );
+            }}
+            renderTable={() => (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Short name</TableHead>
+                      <TableHead className="text-right">In stock</TableHead>
+                      <TableHead>Pack size</TableHead>
+                      <TableHead className="text-right">Avg cost per pack</TableHead>
+                      <TableHead className="text-right">Last cost per pack</TableHead>
+                      <TableHead className="text-right">Stock value</TableHead>
+                      <TableHead className="w-28" />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((r) => (
+                      <TableRow key={r.id} className={r.isActive ? '' : 'opacity-60'}>
+                        <TableCell>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold">{r.shortName}</span>
+                            <Badge
+                              variant="outline"
+                              className={r.linkedCount > 0 ? 'text-[11px] font-normal text-muted-foreground' : 'border-dashed text-[11px] font-normal text-muted-foreground/70'}
+                            >
+                              {r.linkedCount > 0 ? `Linked: ${r.linkedCount}` : 'Unlinked'}
+                            </Badge>
+                          </div>
+                          {r.name && <div className="text-xs text-muted-foreground">{r.name}</div>}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          <div className="flex items-center justify-end gap-2">
+                            {r.isActive && r.isOut && <Badge variant="outline" className="border-red-500 text-red-600">Out</Badge>}
+                            {r.isActive && r.isLow && !r.isOut && <Badge variant="outline" className="border-amber-500 text-amber-600">Low</Badge>}
+                            <span className={`font-semibold ${r.quantity < 0 ? 'text-red-600' : ''}`}>{packBreakdown(r.quantity, r.packs, r.unit) || `${r.quantity} ${r.unit}`}</span>
+                          </div>
+                          {packBreakdown(r.quantity, r.packs, r.unit) && <div className="text-xs text-muted-foreground">{r.quantity} {r.unit}</div>}
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {r.packs.length ? r.packs.map((p) => `1 ${p.label} = ${p.unitsPerPack} ${r.unit}`).join(', ') : <span className="text-muted-foreground">units only</span>}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums"><CostCell cost={r.avgCost} packs={r.packs} unit={r.unit} /></TableCell>
+                        <TableCell className="text-right tabular-nums"><CostCell cost={r.lastCost} packs={r.packs} unit={r.unit} /></TableCell>
+                        <TableCell className="text-right tabular-nums">{money(r.stockValue)}</TableCell>
+                        <TableCell>
+                          <TableActionMenu>
+                            <Button size="icon" variant="ghost" title="Adjust stock" onClick={() => setAdjusting(r)}><SlidersHorizontal className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="ghost" title="History" render={<Link to={`/inventory/movements?refId=${r.id}&name=${encodeURIComponent(r.shortName)}`} />}><History className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="ghost" title="Edit" onClick={() => setEditing({ item: r })}><Pencil className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="cancel" title="Delete" className="" onClick={() => setDeleting(r)}><Trash2 className="h-4 w-4" /></Button>
+                          </TableActionMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          />
         </CardContent>
       </Card>
 

@@ -18,6 +18,7 @@ import {
   Filter,
   RefreshCw,
   Printer,
+  ArrowUpRight,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -70,6 +71,7 @@ import { AttachmentLightbox, isImageFile } from '@/components/dashboard/accounts
 import { resolveImageUrl } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 const formatCurrency = (val) => {
   const n = Number(val) || 0;
@@ -267,45 +269,38 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
 
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-red-500/10 text-red-600 border border-red-500/20">
-              <Receipt className="w-5 h-5" />
-            </div>
-            <PageHeader
-              title={pathaoOnly ? t('accounts.pathao_bills_title', 'Pathao Bills') : t('accounts.all_bills_title', 'All Bills')}
-              description={pathaoOnly ? t('accounts.pathao_bills_subtitle', 'Pathao delivery and return charges, synced automatically from Pathao payouts.') : t('accounts.all_bills_subtitle', 'Manage company invoices, vendor expenses, utilities, and operational costs.')}
-            />
+      <PageHeader
+        back={false}
+        icon={<Receipt />}
+        title={pathaoOnly ? t('accounts.pathao_bills_title', 'Pathao Bills') : t('accounts.all_bills_title', 'All Bills')}
+        description={pathaoOnly ? t('accounts.pathao_bills_subtitle', 'Pathao delivery and return charges, synced automatically from Pathao payouts.') : t('accounts.all_bills_subtitle', 'Manage company invoices, vendor expenses, utilities, and operational costs.')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button asChild variant="outline" className="h-9 text-xs gap-1.5 shadow-sm">
+              <Link to="/finance/bills/slips">
+                <Printer className="w-4 h-4" />
+                <span>Receipt / Invoice</span>
+              </Link>
+            </Button>
+            <Button
+              asChild
+              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              <Link to="/finance/bills/new">
+                <PlusCircle className="w-4 h-4" />
+                <span>{t('accounts.add_bill_btn', 'Add New Bill')}</span>
+              </Link>
+            </Button>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button asChild variant="outline" className="h-9 text-xs gap-1.5 shadow-sm">
-            <Link to="/finance/bills/slips">
-              <Printer className="w-4 h-4" />
-              <span>Receipt / Invoice</span>
-            </Link>
-          </Button>
-          <Button
-            asChild
-            className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            <Link to="/finance/bills/new">
-              <PlusCircle className="w-4 h-4" />
-              <span>{t('accounts.add_bill_btn', 'Add New Bill')}</span>
-            </Link>
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Summary KPI Mini-cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Total Billed</p>
-            <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{formatCurrency(summary.totalBilled)}</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-foreground mt-0.5">{formatCurrency(summary.totalBilled)}</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-red-500/10 text-red-600 flex items-center justify-center">
             <Receipt className="h-4 w-4" />
@@ -314,7 +309,7 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Paid Volume</p>
-            <p className="text-xl font-bold tracking-tight text-emerald-600 mt-0.5">{formatCurrency(summary.totalPaid)}</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-emerald-600 mt-0.5">{formatCurrency(summary.totalPaid)}</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <CheckCircle2 className="h-4 w-4" />
@@ -323,7 +318,7 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Pending Dues</p>
-            <p className="text-xl font-bold tracking-tight text-amber-600 mt-0.5">{formatCurrency(summary.totalPending)}</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-amber-600 mt-0.5">{formatCurrency(summary.totalPending)}</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <Clock className="h-4 w-4" />
@@ -414,145 +409,220 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[45px] px-4">
-                  <input
-                    type="checkbox"
-                    className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                    checked={isAllPageSelected}
-                    onChange={(e) => handleSelectAll(e.target.checked)}
-                  />
-                </TableHead>
-                <TableHead className="text-xs">Title</TableHead>
-                <TableHead className="text-xs">Billed To</TableHead>
-                <TableHead className="text-xs">Type</TableHead>
-                <TableHead className="text-xs">Billing Date</TableHead>
-                <TableHead className="text-xs">Due Date</TableHead>
-                <TableHead className="text-xs">Total Amount</TableHead>
-                <TableHead className="text-xs">Paid / Pending</TableHead>
-                <TableHead className="text-xs">Status</TableHead>
-                <TableHead className="w-[110px] text-right text-xs">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="px-4"><span className="h-4 w-4 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-36 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-24 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-16 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-5 w-16 block bg-muted animate-pulse rounded-full" /></TableCell>
-                    <TableCell className="text-right"><span className="h-8 w-8 ml-auto block bg-muted animate-pulse rounded" /></TableCell>
-                  </TableRow>
-                ))
-              ) : isError ? (
-                <TableRow>
-                  <TableCell colSpan={10} className="h-28 text-center text-red-500 text-xs">
-                    Failed to load bills data. Please click refresh.
-                  </TableCell>
-                </TableRow>
-              ) : billings.length > 0 ? (
-                billings.map((b) => (
-                  <TableRow key={b.id}>
-                    <TableCell className="w-[45px] px-4">
+        <ResponsiveDataTable
+          rows={billings}
+          isLoading={isLoading}
+          isError={isError}
+          errorTitle="Failed to load bills data"
+          errorDescription="Please click retry to reload bills."
+          onRetry={refetch}
+          emptyTitle="No bills found"
+          emptyDescription="No bills found matching your filter criteria."
+          emptyFiltered={Boolean(searchQuery || statusFilter !== 'All' || billTypeFilter !== 'All' || dateRange.preset !== 'all')}
+          onResetFilters={() => {
+            setSearchQuery('');
+            setStatusFilter('All');
+            setBillTypeFilter('All');
+            setDateRange({ startDate: '', endDate: '', preset: 'all' });
+            setCurrentPage(1);
+          }}
+          renderMobileCard={(b) => {
+            const checked = selectedIds.includes(b.id);
+            return (
+              <MobileRecordCard key={b.id} selected={checked}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 shrink-0 cursor-pointer"
+                      checked={checked}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedIds([...selectedIds, b.id]);
+                        else setSelectedIds(selectedIds.filter((id) => id !== b.id));
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-500/10 text-red-600">
+                          <ArrowUpRight className="h-3 w-3" />
+                        </span>
+                        <span className="font-semibold text-sm text-foreground truncate">{b.title}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate mt-0.5">
+                        {b.vendor || b.customerName || '—'} · {b.billingDate || b.date}
+                      </p>
+                    </div>
+                  </div>
+                  {getStatusBadge(b.status)}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                  <div>
+                    <span className="text-[11px] text-muted-foreground block">Total Amount</span>
+                    <span className="font-bold font-mono tabular-nums text-foreground">{formatCurrency(b.totalAmount)}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] text-muted-foreground block">Paid / Due</span>
+                    <span className="font-semibold font-mono tabular-nums text-emerald-600">{formatCurrency(b.paidAmount)}</span>
+                    {b.pendingAmount > 0 && (
+                      <span className="text-amber-600 font-mono tabular-nums text-[11px] ml-1">({formatCurrency(b.pendingAmount)} due)</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
+                  <span
+                    title={b.billType}
+                    className={`inline-flex max-w-[140px] items-center justify-center truncate rounded-full px-2 py-0.5 text-[11px] font-semibold ${billTypeChipClass(b.billType)}`}
+                  >
+                    {b.billType}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2.5 text-xs"
+                      onClick={() => setViewBillTarget(b)}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      Details
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2.5 text-xs"
+                      onClick={() => navigate(`/finance/bills/new?edit=${b.id}`)}
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="cancel"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => setSingleDeleteTarget(b)}
+                      title="Delete Bill"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[45px] px-4">
                       <input
                         type="checkbox"
                         className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                        checked={selectedIds.includes(b.id)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedIds([...selectedIds, b.id]);
-                          } else {
-                            setSelectedIds(selectedIds.filter((id) => id !== b.id));
-                          }
-                        }}
+                        checked={isAllPageSelected}
+                        onChange={(e) => handleSelectAll(e.target.checked)}
                       />
-                    </TableCell>
-                    <TableCell>
-                      <div className="font-semibold text-xs text-foreground line-clamp-1">{b.title}</div>
-                    </TableCell>
-                    <TableCell className="text-xs text-foreground">
-                      <div className="line-clamp-1">{b.vendor || b.customerName || '—'}</div>
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        title={b.billType}
-                        className={`inline-flex w-28 items-center justify-center truncate rounded-full px-2 py-0.5 text-[11px] font-semibold ${billTypeChipClass(b.billType)}`}
-                      >
-                        {b.billType}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{b.billingDate || b.date}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{b.dueDate || '—'}</TableCell>
-                    <TableCell className="text-xs whitespace-nowrap">
-                      <div className="font-bold text-foreground">{formatCurrency(b.totalAmount)}</div>
-                      {b.feeAmount > 0 && (
-                        <div className="text-[10px] text-muted-foreground">
-                          Bill {formatCurrency(b.billAmount)} + charge {formatCurrency(b.feeAmount)}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-xs whitespace-nowrap">
-                      <span className="text-emerald-600 font-semibold">{formatCurrency(b.paidAmount)}</span>
-                      {b.pendingAmount > 0 && (
-                        <span className="text-muted-foreground text-[10px] ml-1">({formatCurrency(b.pendingAmount)} due)</span>
-                      )}
-                    </TableCell>
-                    <TableCell>{getStatusBadge(b.status)}</TableCell>
-                    <TableCell className="text-right whitespace-nowrap">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger render={
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        } />
-                        <DropdownMenuContent align="end" className="text-xs">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem
-                            className="cursor-pointer gap-2"
-                            onClick={() => setViewBillTarget(b)}
-                          >
-                            <Eye className="w-3.5 h-3.5 text-primary" />
-                            <span>View Details</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="cursor-pointer gap-2"
-                            onClick={() => navigate(`/finance/bills/new?edit=${b.id}`)}
-                          >
-                            <Edit className="w-3.5 h-3.5 text-primary" />
-                            <span>Edit Bill</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive cursor-pointer gap-2"
-                            onClick={() => setSingleDeleteTarget(b)}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Delete Bill</span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+                    </TableHead>
+                    <TableHead className="text-xs">Title</TableHead>
+                    <TableHead className="text-xs">Billed To</TableHead>
+                    <TableHead className="text-xs">Type</TableHead>
+                    <TableHead className="text-xs">Billing Date</TableHead>
+                    <TableHead className="text-xs">Due Date</TableHead>
+                    <TableHead className="text-xs">Total Amount</TableHead>
+                    <TableHead className="text-xs">Paid / Pending</TableHead>
+                    <TableHead className="text-xs">Status</TableHead>
+                    <TableHead className="w-[110px] text-right text-xs">Actions</TableHead>
                   </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={10} className="h-28 text-center text-muted-foreground text-xs">
-                    No bills found matching your filter criteria.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                </TableHeader>
+                <TableBody>
+                  {billings.map((b) => (
+                    <TableRow key={b.id}>
+                      <TableCell className="w-[45px] px-4">
+                        <input
+                          type="checkbox"
+                          className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                          checked={selectedIds.includes(b.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedIds([...selectedIds, b.id]);
+                            } else {
+                              setSelectedIds(selectedIds.filter((id) => id !== b.id));
+                            }
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-semibold text-xs text-foreground line-clamp-1">{b.title}</div>
+                      </TableCell>
+                      <TableCell className="text-xs text-foreground">
+                        <div className="line-clamp-1">{b.vendor || b.customerName || '—'}</div>
+                      </TableCell>
+                      <TableCell>
+                        <span
+                          title={b.billType}
+                          className={`inline-flex w-28 items-center justify-center truncate rounded-full px-2 py-0.5 text-[11px] font-semibold ${billTypeChipClass(b.billType)}`}
+                        >
+                          {b.billType}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{b.billingDate || b.date}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{b.dueDate || '—'}</TableCell>
+                      <TableCell className="text-xs whitespace-nowrap tabular-nums">
+                        <div className="font-bold text-foreground font-mono">{formatCurrency(b.totalAmount)}</div>
+                        {b.feeAmount > 0 && (
+                          <div className="text-[10px] text-muted-foreground">
+                            Bill {formatCurrency(b.billAmount)} + charge {formatCurrency(b.feeAmount)}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs whitespace-nowrap tabular-nums">
+                        <span className="text-emerald-600 font-semibold font-mono">{formatCurrency(b.paidAmount)}</span>
+                        {b.pendingAmount > 0 && (
+                          <span className="text-muted-foreground text-[10px] ml-1">({formatCurrency(b.pendingAmount)} due)</span>
+                        )}
+                      </TableCell>
+                      <TableCell>{getStatusBadge(b.status)}</TableCell>
+                      <TableCell className="text-right whitespace-nowrap">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger render={
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          } />
+                          <DropdownMenuContent align="end" className="text-xs">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              className="cursor-pointer gap-2"
+                              onClick={() => setViewBillTarget(b)}
+                            >
+                              <Eye className="w-3.5 h-3.5 text-primary" />
+                              <span>View Details</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="cursor-pointer gap-2"
+                              onClick={() => navigate(`/finance/bills/new?edit=${b.id}`)}
+                            >
+                              <Edit className="w-3.5 h-3.5 text-primary" />
+                              <span>Edit Bill</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive cursor-pointer gap-2"
+                              onClick={() => setSingleDeleteTarget(b)}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete Bill</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        />
 
         {/* Pagination */}
         {totalPages > 1 && (
@@ -743,7 +813,7 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
           )}
 
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setViewBillTarget(null)}>
+            <Button variant="cancel" size="sm" onClick={() => setViewBillTarget(null)}>
               Close
             </Button>
             <Button

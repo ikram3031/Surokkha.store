@@ -108,42 +108,40 @@ export const BalanceOverview = () => {
 
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Top Header Bar with Title and Date Filter */}
       <PageHeader
-              icon={<Scale />}
-              title={t('accounts.balance_overview_title', 'Account Balance & Financial Overview')}
-              description={t('accounts.balance_overview_subtitle', 'Real-time financial metrics, business asset calculation, receipts, and expense tracking.')}
-              actions={
-                <>
-                  <div className="flex flex-wrap items-center gap-2.5">
-          <DateRangeFilter
-            value="thisMonth"
-            onChange={(range) => setDateFilter(range)}
-          />
-        </div>
-                </>
-              }
+        back={false}
+        icon={<Scale />}
+        title={t('accounts.balance_overview_title', 'Account Balance & Financial Overview')}
+        description={t('accounts.balance_overview_subtitle', 'Real-time financial metrics, business asset calculation, receipts, and expense tracking.')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <DateRangeFilter
+              value="thisMonth"
+              onChange={(range) => setDateFilter(range)}
             />
+          </div>
+        }
+      />
 
       {/* Top Section - 4 Metric Cards (4 Columns) */}
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         {/* 1. Total Receipt */}
         <Card className="border-border/60 shadow-sm relative overflow-hidden bg-gradient-to-br from-card to-emerald-500/5">
           <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none" />
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2 space-y-0">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               {t('accounts.money_in', 'Money In')}
             </CardTitle>
-            <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+            <div className="h-8 w-8 shrink-0 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
               <CreditCard className="h-4 w-4" />
             </div>
           </CardHeader>
-          <CardContent className="space-y-1">
-            <div className="text-2xl font-bold text-foreground tracking-tight">
+          <CardContent className="space-y-1.5 min-w-0">
+            <div className="text-xl sm:text-2xl font-bold text-foreground tracking-tight tabular-nums break-words">
               {loadingText || formatCurrency(totalIn)}
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
-              <ArrowDownRight className="h-3.5 w-3.5" />
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-emerald-600 font-medium tabular-nums">
+              <ArrowDownRight className="h-3.5 w-3.5 shrink-0" />
               <span>Sales {formatCurrency(receipts)} + Investment {formatCurrency(investmentsTaken)}</span>
             </div>
           </CardContent>
@@ -152,20 +150,20 @@ export const BalanceOverview = () => {
         {/* 2. Total Bills */}
         <Card className="border-border/60 shadow-sm relative overflow-hidden bg-gradient-to-br from-card to-red-500/5">
           <div className="absolute top-0 right-0 w-24 h-24 bg-red-500/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none" />
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2 space-y-0">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               {t('accounts.money_out', 'Money Out')}
             </CardTitle>
-            <div className="h-8 w-8 rounded-lg bg-red-500/10 text-red-600 flex items-center justify-center">
+            <div className="h-8 w-8 shrink-0 rounded-lg bg-red-500/10 text-red-600 flex items-center justify-center">
               <Receipt className="h-4 w-4" />
             </div>
           </CardHeader>
-          <CardContent className="space-y-1">
-            <div className="text-2xl font-bold text-foreground tracking-tight">
+          <CardContent className="space-y-1.5 min-w-0">
+            <div className="text-xl sm:text-2xl font-bold text-foreground tracking-tight tabular-nums break-words">
               {loadingText || formatCurrency(totalOut)}
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-red-600 font-medium">
-              <ArrowUpRight className="h-3.5 w-3.5" />
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-red-600 font-medium tabular-nums">
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
               <span>Bills {formatCurrency(billsPaid)} + Investor returns {formatCurrency(investmentReturns)}</span>
             </div>
           </CardContent>
@@ -174,19 +172,19 @@ export const BalanceOverview = () => {
         {/* 3. Total Investments */}
         <Card className="border-border/60 shadow-sm relative overflow-hidden bg-gradient-to-br from-card to-purple-500/5">
           <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none" />
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2 space-y-0">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               {t('accounts.opening_balance', 'Opening Balance')}
             </CardTitle>
-            <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+            <div className="h-8 w-8 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
               <Landmark className="h-4 w-4" />
             </div>
           </CardHeader>
-          <CardContent className="space-y-1">
-            <div className="text-2xl font-bold text-foreground tracking-tight">
+          <CardContent className="space-y-1.5 min-w-0">
+            <div className="text-xl sm:text-2xl font-bold text-foreground tracking-tight tabular-nums break-words">
               {loadingText || formatCurrency(openingBalance)}
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-purple-600 font-medium">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-purple-600 font-medium">
               <span>Cash in hand at the start of the period</span>
             </div>
           </CardContent>
@@ -195,19 +193,19 @@ export const BalanceOverview = () => {
         {/* 4. Total Cash Balance (Receipts + Investments - Bills) */}
         <Card className="border-border/60 shadow-sm relative overflow-hidden bg-gradient-to-br from-card to-blue-500/5">
           <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none" />
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2 space-y-0">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               {t('accounts.closing_balance', 'Closing Balance')}
             </CardTitle>
-            <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+            <div className="h-8 w-8 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
               <Wallet className="h-4 w-4" />
             </div>
           </CardHeader>
-          <CardContent className="space-y-1">
-            <div className={`text-2xl font-bold tracking-tight ${closingBalance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+          <CardContent className="space-y-1.5 min-w-0">
+            <div className={`text-xl sm:text-2xl font-bold tracking-tight tabular-nums break-words ${closingBalance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
               {loadingText || formatCurrency(closingBalance)}
             </div>
-            <div className="flex items-center gap-1.5 text-xs font-medium">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
               <Badge
                 variant="outline"
                 className={closingBalance >= 0 ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30' : 'bg-red-500/10 text-red-600 border-red-500/30'}
@@ -223,14 +221,14 @@ export const BalanceOverview = () => {
       {/* Second Section - 2 Columns */}
       <div className="grid gap-6 grid-cols-1 lg:grid-cols-12">
         {/* Left Column (5 Cols): Business Asset Calculation Section */}
-        <Card className="lg:col-span-5 border-border/70 shadow-sm bg-card overflow-hidden flex flex-col justify-between">
+        <Card className="lg:col-span-5 border-border/70 shadow-sm bg-card overflow-hidden flex flex-col justify-between min-w-0">
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600">
+                <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 shrink-0">
                   <Building className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <CardTitle className="text-base font-bold">
                     {t('accounts.business_asset', 'Business Asset Valuation')}
                   </CardTitle>
@@ -242,48 +240,48 @@ export const BalanceOverview = () => {
             </div>
           </CardHeader>
 
-          <CardContent className="p-5 space-y-5 flex-1 flex flex-col justify-between">
+          <CardContent className="p-4 sm:p-5 space-y-5 flex-1 flex flex-col justify-between min-w-0">
             {/* Step-by-step Visual Formula Breakdown */}
             <div className="space-y-3">
               <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-2 text-xs">
-                <div className="flex items-center justify-between text-muted-foreground font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground font-medium">
                   <span>Opening balance</span>
-                  <span className="font-bold text-foreground font-mono">{formatCurrency(openingBalance)}</span>
+                  <span className="font-bold text-foreground font-mono tabular-nums">{formatCurrency(openingBalance)}</span>
                 </div>
-                <div className="flex items-center justify-between text-muted-foreground font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground font-medium">
                   <span>Customer payments received</span>
-                  <span className="font-bold text-emerald-600 font-mono">+{formatCurrency(receipts)}</span>
+                  <span className="font-bold text-emerald-600 font-mono tabular-nums">+{formatCurrency(receipts)}</span>
                 </div>
-                <div className="flex items-center justify-between text-muted-foreground font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground font-medium">
                   <span>Investments taken</span>
-                  <span className="font-bold text-purple-600 font-mono">+{formatCurrency(investmentsTaken)}</span>
+                  <span className="font-bold text-purple-600 font-mono tabular-nums">+{formatCurrency(investmentsTaken)}</span>
                 </div>
-                <div className="flex items-center justify-between text-muted-foreground font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground font-medium">
                   <span>Bills paid</span>
-                  <span className="font-bold text-red-600 font-mono">−{formatCurrency(billsPaid)}</span>
+                  <span className="font-bold text-red-600 font-mono tabular-nums">−{formatCurrency(billsPaid)}</span>
                 </div>
-                <div className="flex items-center justify-between text-muted-foreground font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground font-medium">
                   <span>Investor returns paid</span>
-                  <span className="font-bold text-red-600 font-mono">−{formatCurrency(investmentReturns)}</span>
+                  <span className="font-bold text-red-600 font-mono tabular-nums">−{formatCurrency(investmentReturns)}</span>
                 </div>
-                <div className="border-t border-border/60 pt-2 flex items-center justify-between font-semibold text-foreground">
+                <div className="border-t border-border/60 pt-2 flex flex-wrap items-center justify-between gap-1 font-semibold text-foreground">
                   <span>= {t('accounts.closing_balance', 'Closing balance (cash in hand)')}</span>
-                  <span className="font-mono text-blue-600 dark:text-blue-400">{formatCurrency(closingBalance)}</span>
+                  <span className="font-mono tabular-nums text-blue-600 dark:text-blue-400">{formatCurrency(closingBalance)}</span>
                 </div>
               </div>
 
               <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-2 text-xs">
-                <div className="flex items-center justify-between text-muted-foreground font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground font-medium">
                   <span>Customers still owe (receivable)</span>
-                  <span className="font-bold text-emerald-600 font-mono">+{formatCurrency(receivable)}</span>
+                  <span className="font-bold text-emerald-600 font-mono tabular-nums">+{formatCurrency(receivable)}</span>
                 </div>
-                <div className="flex items-center justify-between text-muted-foreground font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground font-medium">
                   <span>Unpaid bills (payable)</span>
-                  <span className="font-bold text-red-600 font-mono">−{formatCurrency(payable)}</span>
+                  <span className="font-bold text-red-600 font-mono tabular-nums">−{formatCurrency(payable)}</span>
                 </div>
-                <div className="flex items-center justify-between text-muted-foreground font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground font-medium">
                   <span>Still owed to investors</span>
-                  <span className="font-bold text-purple-600 font-mono">−{formatCurrency(outstandingInvestment)}</span>
+                  <span className="font-bold text-purple-600 font-mono tabular-nums">−{formatCurrency(outstandingInvestment)}</span>
                 </div>
               </div>
             </div>
@@ -296,9 +294,9 @@ export const BalanceOverview = () => {
                   : 'from-emerald-500/10 via-emerald-500/5 border-emerald-500/20'
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <span className="text-xs font-bold text-foreground uppercase tracking-wide flex items-center gap-1.5">
-                  <ShieldCheck className={`w-4 h-4 ${businessAsset < 0 ? 'text-red-500' : 'text-emerald-500'}`} />
+                  <ShieldCheck className={`w-4 h-4 shrink-0 ${businessAsset < 0 ? 'text-red-500' : 'text-emerald-500'}`} />
                   {t('accounts.true_business_asset', 'Business Asset')}
                 </span>
                 <Badge
@@ -312,7 +310,7 @@ export const BalanceOverview = () => {
                   Net Capital
                 </Badge>
               </div>
-              <div className={`text-3xl font-extrabold tracking-tight font-mono ${businessAsset < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}>
+              <div className={`text-2xl sm:text-3xl font-extrabold tracking-tight font-mono tabular-nums ${businessAsset < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}>
                 {loadingText || formatCurrency(businessAsset)}
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed pt-1">

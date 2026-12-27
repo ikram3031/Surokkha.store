@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, PackageCheck, PackagePlus, Plus, Save, Trash2, Truck, Wallet } from 'lucide-react';
+import { PackageCheck, PackagePlus, Plus, Save, Trash2, Truck, Wallet } from 'lucide-react';
 
 import { usePurchase, usePurchaseMutations, useVendors, useVendorMutations, taka } from '@/hooks/use-purchases';
 import { useStockItems } from '@/hooks/use-stock-items';
@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 
 const NEW_VENDOR = '__new__';
 const UNIT = 'unit';
@@ -171,16 +172,12 @@ const PurchaseEditorPage = () => {
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" size="icon-lg" aria-label="Back to purchases" render={<Link to="/inventory/purchases" />}>
-          <ArrowLeft />
-        </Button>
-        <PageHeader
-          title={<>{existing ? `Edit ${existing.purchaseNumber}` : 'New Purchase'} {existing && <PurchaseStatusBadge status={existing.status} />}</>}
-          description="What you bought, from whom and at what price. Receiving it adds the units to Stock Items."
-        />
-      </div>
+    <div className="space-y-4 pb-24 md:pb-8">
+      <PageHeader
+        back="/inventory/purchases"
+        title={<>{existing ? `Edit ${existing.purchaseNumber}` : 'New Purchase'} {existing && <PurchaseStatusBadge status={existing.status} />}</>}
+        description="What you bought, from whom and at what price. Receiving it adds the units to Stock Items."
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
@@ -324,7 +321,7 @@ const PurchaseEditorPage = () => {
                 <Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Anything to remember about this purchase" />
               </div>
               {error && <p className="rounded-md bg-red-500/10 p-2 text-sm text-red-600">{error}</p>}
-              <div className="space-y-2 pt-2">
+              <div className="hidden md:block space-y-2 pt-2">
                 {isReceived ? (
                   <Button size="lg" className="w-full" disabled={saving} onClick={() => submit()}>
                     <Save className="mr-1.5 h-4 w-4" /> {saving ? 'Saving…' : 'Save changes (stock updates)'}
@@ -348,6 +345,33 @@ const PurchaseEditorPage = () => {
           </Card>
         </div>
       </div>
+
+      <MobileActionBar
+        summary={
+          <>
+            <span>Total: <strong className="tabular-nums text-foreground">{taka(computed.total)}</strong></span>
+            <span className={`tabular-nums ${computed.due > 0 ? 'text-red-600' : 'text-emerald-600'}`}>Due: {taka(computed.due)}</span>
+          </>
+        }
+      >
+        <Button type="button" variant="cancel" onClick={() => navigate('/inventory/purchases')} className="shrink-0 text-xs">
+          Cancel
+        </Button>
+        {isReceived ? (
+          <Button className="flex-1 text-xs" disabled={saving} onClick={() => submit()}>
+            <Save className="mr-1.5 h-3.5 w-3.5" /> {saving ? 'Saving…' : 'Save changes'}
+          </Button>
+        ) : (
+          <>
+            <Button variant="outline" className="shrink-0 text-xs" disabled={saving} onClick={() => submit('draft')}>
+              Draft
+            </Button>
+            <Button className="flex-1 text-xs" disabled={saving} onClick={() => submit('received')}>
+              <PackageCheck className="mr-1.5 h-3.5 w-3.5" /> {saving ? 'Saving…' : 'Save & Receive'}
+            </Button>
+          </>
+        )}
+      </MobileActionBar>
     </div>
   );
 };

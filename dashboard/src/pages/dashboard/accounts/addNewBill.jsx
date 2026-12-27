@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   Receipt,
-  ArrowLeft,
   Save,
   CheckCircle2,
   Clock,
@@ -44,6 +43,7 @@ import { toast } from 'sonner';
 import { calculateFeeAmount, formatFeeRate } from '@/components/dashboard/accounts/PaymentFeesEditor';
 import { AttachmentUploader } from '@/components/dashboard/accounts/AttachmentUploader';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 
 const formatCurrency = (val) => {
   const n = Number(val) || 0;
@@ -292,24 +292,13 @@ export const AddNewBillPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6 pb-24 md:pb-8">
       {/* Header */}
-      <div className="flex items-center justify-between border-b pb-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate('/finance/bills')}
-            className="h-9 w-9"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <PageHeader
-            title={editId ? 'Edit Bill Record' : t('accounts.add_new_bill', 'Add New Bill')}
-            description="Record invoices, utilities, rent, vendor bills, and operational expenses."
-          />
-        </div>
-      </div>
+      <PageHeader
+        back="/finance/bills"
+        title={editId ? 'Edit Bill Record' : t('accounts.add_new_bill', 'Add New Bill')}
+        description="Record invoices, utilities, rent, vendor bills, and operational expenses."
+      />
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Form Section (8 cols) */}
@@ -739,7 +728,7 @@ export const AddNewBillPage = () => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t space-y-2">
+              <div className="hidden md:block pt-3 border-t space-y-2">
                 <Button
                   type="submit"
                   className="w-full text-xs gap-1.5 shadow-sm"
@@ -760,6 +749,32 @@ export const AddNewBillPage = () => {
             </CardContent>
           </Card>
         </div>
+
+        <MobileActionBar
+          summary={
+            <>
+              <span>Total: <strong className="font-mono tabular-nums text-foreground">{formatCurrency(grandTotalNum)}</strong></span>
+              <span className="font-mono tabular-nums text-amber-600">Due: {formatCurrency(pendingAmountNum)}</span>
+            </>
+          }
+        >
+          <Button
+            type="button"
+            variant="cancel"
+            onClick={() => navigate('/finance/bills')}
+            className="flex-1 text-xs"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            className="flex-[2] text-xs gap-1.5 shadow-sm"
+            disabled={isCreating || isUpdating}
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{isCreating || isUpdating ? 'Saving...' : editId ? 'Update Bill' : 'Save Bill'}</span>
+          </Button>
+        </MobileActionBar>
       </form>
 
       {/* Inline Add Bill Type Modal */}

@@ -69,6 +69,7 @@ import { DateRangeFilter } from '@/components/dashboard/accounts/DateRangeFilter
 import { ReturnInvestmentModal } from '@/components/dashboard/accounts/ReturnInvestmentModal';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 const formatCurrency = (val) => {
   const n = Number(val) || 0;
@@ -378,34 +379,32 @@ export const InvestmentsListPage = () => {
 
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Top Header */}
       <PageHeader
+        back={false}
         title={t('accounts.investments_title', 'Investments Portfolio')}
         description={t('accounts.investments_subtitle', 'Track all capital tranches taken, repayment terms, and return status.')}
         actions={
-          <>
-            <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            onClick={() => {
-              setReturnTarget(null);
-              setReturnModalOpen(true);
-            }}
-            variant="outline"
-            className="h-9 text-xs gap-1.5 shadow-sm border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 cursor-pointer"
-          >
-            <CornerDownLeft className="w-4 h-4" />
-            <span>{t('accounts.return_investment_btn', 'Return Investment')}</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              onClick={() => {
+                setReturnTarget(null);
+                setReturnModalOpen(true);
+              }}
+              variant="outline"
+              className="h-9 text-xs gap-1.5 shadow-sm border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 cursor-pointer"
+            >
+              <CornerDownLeft className="w-4 h-4" />
+              <span>{t('accounts.return_investment_btn', 'Return Investment')}</span>
+            </Button>
 
-          <Button
-            onClick={handleOpenAdd}
-            className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>{t('accounts.add_investment_btn', 'Add Investment')}</span>
-          </Button>
-        </div>
-          </>
+            <Button
+              onClick={handleOpenAdd}
+              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>{t('accounts.add_investment_btn', 'Add Investment')}</span>
+            </Button>
+          </div>
         }
       />
 
@@ -414,7 +413,7 @@ export const InvestmentsListPage = () => {
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Total Taken Capital</p>
-            <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{formatCurrency(summary.totalTaken)}</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-foreground mt-0.5">{formatCurrency(summary.totalTaken)}</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <Landmark className="h-4 w-4" />
@@ -423,7 +422,7 @@ export const InvestmentsListPage = () => {
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Returned Capital</p>
-            <p className="text-xl font-bold tracking-tight text-emerald-600 mt-0.5">{formatCurrency(summary.totalReturned)}</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-emerald-600 mt-0.5">{formatCurrency(summary.totalReturned)}</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <CheckCircle2 className="h-4 w-4" />
@@ -432,7 +431,7 @@ export const InvestmentsListPage = () => {
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Net Outstanding Due</p>
-            <p className="text-xl font-bold tracking-tight text-purple-600 mt-0.5">{formatCurrency(summary.netOutstanding)}</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-purple-600 mt-0.5">{formatCurrency(summary.netOutstanding)}</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <TrendingUp className="h-4 w-4" />
@@ -547,169 +546,268 @@ export const InvestmentsListPage = () => {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[45px] px-4">
-                  <input
-                    type="checkbox"
-                    className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 h-4 w-4 cursor-pointer"
-                    checked={isAllPageSelected}
-                    onChange={(e) => handleSelectAll(e.target.checked)}
-                  />
-                </TableHead>
-                <TableHead className="text-xs">ID</TableHead>
-                <TableHead className="text-xs">Investor</TableHead>
-                <TableHead className="text-xs">Taken Amount</TableHead>
-                <TableHead className="text-xs">Returned Amount</TableHead>
-                <TableHead className="text-xs">Net Outstanding</TableHead>
-                <TableHead className="text-xs">Profit Share</TableHead>
-                <TableHead className="text-xs">Taken Date</TableHead>
-                <TableHead className="text-xs">Return / Maturity</TableHead>
-                <TableHead className="text-xs">Method</TableHead>
-                <TableHead className="text-xs">Status</TableHead>
-                <TableHead className="w-[100px] text-right text-xs">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="px-4"><span className="h-4 w-4 block bg-muted animate-pulse rounded" /></TableCell>
-                    {Array.from({ length: 8 }).map((__, j) => (
-                      <TableCell key={j}><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    ))}
-                    <TableCell><span className="h-5 w-16 block bg-muted animate-pulse rounded-full" /></TableCell>
-                    <TableCell><span className="h-5 w-16 block bg-muted animate-pulse rounded-full" /></TableCell>
-                    <TableCell className="text-right"><span className="h-8 w-16 ml-auto block bg-muted animate-pulse rounded" /></TableCell>
-                  </TableRow>
-                ))
-              ) : investments.length > 0 ? (
-                investments.map((inv) => {
-                  const taken = Number(inv.takenAmount) || 0;
-                  const returned = Number(inv.returnedAmount) || 0;
-                  const outstanding = Math.max(0, taken - returned);
+        <ResponsiveDataTable
+          rows={investments}
+          isLoading={isLoading}
+          emptyTitle="No investment records found"
+          emptyDescription="No investment records found matching your filters."
+          emptyFiltered={Boolean(searchQuery || statusFilter !== 'All' || investorFilter !== 'All' || dateRange.preset !== 'all')}
+          onResetFilters={() => {
+            setSearchQuery('');
+            setStatusFilter('All');
+            setInvestorFilter('All');
+            setDateRange({ startDate: '', endDate: '', preset: 'all' });
+            setCurrentPage(1);
+          }}
+          renderMobileCard={(inv) => {
+            const taken = Number(inv.takenAmount) || 0;
+            const returned = Number(inv.returnedAmount) || 0;
+            const outstanding = Math.max(0, taken - returned);
+            const checked = selectedIds.includes(inv.id);
+            return (
+              <MobileRecordCard key={inv.id} selected={checked}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 rounded border-gray-300 text-purple-600 focus:ring-purple-500 h-4 w-4 shrink-0 cursor-pointer"
+                      checked={checked}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedIds([...selectedIds, inv.id]);
+                        else setSelectedIds(selectedIds.filter((id) => id !== inv.id));
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-foreground truncate">{inv.investorName}</div>
+                      <p className="text-[11px] font-mono text-muted-foreground truncate">
+                        {String(inv.did || inv.id).toUpperCase()} · {inv.takenDate || '—'}
+                      </p>
+                    </div>
+                  </div>
+                  {getStatusBadge(inv.status)}
+                </div>
 
-                  return (
-                    <TableRow key={inv.id}>
-                      <TableCell className="w-[45px] px-4">
-                        <input
-                          type="checkbox"
-                          className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 h-4 w-4 cursor-pointer"
-                          checked={selectedIds.includes(inv.id)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedIds([...selectedIds, inv.id]);
-                            } else {
-                              setSelectedIds(selectedIds.filter((id) => id !== inv.id));
-                            }
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell className="font-mono text-xs font-semibold text-foreground">
-                        {String(inv.did || inv.id).toUpperCase()}
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-semibold text-xs text-foreground line-clamp-1">{inv.investorName}</div>
-                        {inv.notes && <div className="text-[11px] text-muted-foreground line-clamp-1">{inv.notes}</div>}
-                      </TableCell>
-                      <TableCell className="text-xs font-bold text-foreground font-mono">
-                        {formatCurrency(taken)}
-                      </TableCell>
-                      <TableCell className="text-xs font-semibold text-emerald-600 font-mono">
-                        {formatCurrency(returned)}
-                      </TableCell>
-                      <TableCell className="text-xs font-bold text-purple-600 font-mono">
-                        {formatCurrency(outstanding)}
-                      </TableCell>
-                      <TableCell className="text-xs whitespace-nowrap">
-                        {inv.profitShare?.enabled ? (
-                          <div className="space-y-0.5">
-                            <div className="font-semibold text-foreground">{describeProfitShare(inv.profitShare)}</div>
-                            <div className="text-[11px] text-muted-foreground">
-                              Earned {formatCurrency(inv.profit.accrued)} · Paid {formatCurrency(inv.profit.paid)}
+                <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">Taken</span>
+                    <span className="font-bold font-mono tabular-nums text-foreground">{formatCurrency(taken)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">Returned</span>
+                    <span className="font-semibold font-mono tabular-nums text-emerald-600">{formatCurrency(returned)}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-muted-foreground block">Outstanding</span>
+                    <span className="font-bold font-mono tabular-nums text-purple-600">{formatCurrency(outstanding)}</span>
+                  </div>
+                </div>
+
+                {inv.profitShare?.enabled && (
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] px-1">
+                    <span className="text-muted-foreground">Profit ({describeProfitShare(inv.profitShare)}):</span>
+                    <span className="font-semibold font-mono tabular-nums text-amber-600">Due {formatCurrency(inv.profit.due)}</span>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-border/60">
+                  <Badge variant="outline" className="text-[10px] bg-muted/40">
+                    {inv.paymentMethod}
+                  </Badge>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {outstanding > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 px-2 text-xs text-emerald-600 border-emerald-500/30"
+                        onClick={() => {
+                          setReturnTarget(inv);
+                          setReturnModalOpen(true);
+                        }}
+                      >
+                        <CornerDownLeft className="h-3.5 w-3.5" />
+                        Repay
+                      </Button>
+                    )}
+                    {inv.profitShare?.enabled && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 px-2 text-xs text-amber-600 border-amber-500/30"
+                        onClick={() => handleOpenProfit(inv)}
+                      >
+                        <DollarSign className="h-3.5 w-3.5" />
+                        Profit
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2 text-xs"
+                      onClick={() => handleOpenEdit(inv)}
+                    >
+                      <Edit className="h-3.5 w-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="cancel"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => setDeleteTarget(inv)}
+                      title="Delete Record"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <div className="overflow-x-auto min-w-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-10 px-2.5">
+                      <input
+                        type="checkbox"
+                        className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 h-4 w-4 cursor-pointer"
+                        checked={isAllPageSelected}
+                        onChange={(e) => handleSelectAll(e.target.checked)}
+                      />
+                    </TableHead>
+                    <TableHead className="px-2 text-[11px] whitespace-nowrap">ID</TableHead>
+                    <TableHead className="px-2 text-[11px] min-w-[130px]">Investor</TableHead>
+                    <TableHead className="px-2 text-[11px] whitespace-nowrap">Taken</TableHead>
+                    <TableHead className="px-2 text-[11px] whitespace-nowrap">Returned</TableHead>
+                    <TableHead className="px-2 text-[11px] whitespace-nowrap">Outstanding</TableHead>
+                    <TableHead className="px-2 text-[11px] whitespace-nowrap">Profit Share</TableHead>
+                    <TableHead className="px-2 text-[11px] whitespace-nowrap">Taken Date</TableHead>
+                    <TableHead className="px-2 text-[11px] whitespace-nowrap">Maturity</TableHead>
+                    <TableHead className="px-2 text-[11px] whitespace-nowrap">Method</TableHead>
+                    <TableHead className="px-2 text-[11px] whitespace-nowrap">Status</TableHead>
+                    <TableHead className="w-14 px-2 text-right text-[11px]">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {investments.map((inv) => {
+                    const taken = Number(inv.takenAmount) || 0;
+                    const returned = Number(inv.returnedAmount) || 0;
+                    const outstanding = Math.max(0, taken - returned);
+
+                    return (
+                      <TableRow key={inv.id}>
+                        <TableCell className="w-10 px-2.5">
+                          <input
+                            type="checkbox"
+                            className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 h-4 w-4 cursor-pointer"
+                            checked={selectedIds.includes(inv.id)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedIds([...selectedIds, inv.id]);
+                              } else {
+                                setSelectedIds(selectedIds.filter((id) => id !== inv.id));
+                              }
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell className="px-2 font-mono text-[11px] font-semibold text-foreground whitespace-nowrap">
+                          {String(inv.did || inv.id).toUpperCase()}
+                        </TableCell>
+                        <TableCell className="px-2 min-w-0 max-w-[160px]">
+                          <div className="font-semibold text-xs text-foreground truncate">{inv.investorName}</div>
+                          {inv.notes && <div className="text-[10px] text-muted-foreground truncate">{inv.notes}</div>}
+                        </TableCell>
+                        <TableCell className="px-2 text-xs font-bold text-foreground font-mono tabular-nums whitespace-nowrap">
+                          {formatCurrency(taken)}
+                        </TableCell>
+                        <TableCell className="px-2 text-xs font-semibold text-emerald-600 font-mono tabular-nums whitespace-nowrap">
+                          {formatCurrency(returned)}
+                        </TableCell>
+                        <TableCell className="px-2 text-xs font-bold text-purple-600 font-mono tabular-nums whitespace-nowrap">
+                          {formatCurrency(outstanding)}
+                        </TableCell>
+                        <TableCell className="px-2 text-xs whitespace-nowrap tabular-nums">
+                          {inv.profitShare?.enabled ? (
+                            <div className="space-y-0.5">
+                              <div className="font-semibold text-foreground text-[11px]">{describeProfitShare(inv.profitShare)}</div>
+                              <div className="text-[10px] text-muted-foreground">
+                                Earned {formatCurrency(inv.profit.accrued)} · Paid {formatCurrency(inv.profit.paid)}
+                              </div>
+                              <div className="text-[10px] font-semibold text-amber-600">Due {formatCurrency(inv.profit.due)}</div>
                             </div>
-                            <div className="text-[11px] font-semibold text-amber-600">Due {formatCurrency(inv.profit.due)}</div>
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                        {inv.takenDate || '—'}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                        {inv.returnedDate || 'Ongoing'}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-[10px] bg-muted/40">
-                          {inv.paymentMethod}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{getStatusBadge(inv.status)}</TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger render={
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <span className="sr-only">Actions</span>
-                              <CreditCard className="h-4 w-4 text-muted-foreground" />
-                            </Button>
-                          } />
-                          <DropdownMenuContent align="end" className="text-xs">
-                            <DropdownMenuLabel>Investment Actions</DropdownMenuLabel>
-                            {outstanding > 0 && (
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="px-2 text-[11px] text-muted-foreground whitespace-nowrap tabular-nums">
+                          {inv.takenDate || '—'}
+                        </TableCell>
+                        <TableCell className="px-2 text-[11px] text-muted-foreground whitespace-nowrap tabular-nums">
+                          {inv.returnedDate || 'Ongoing'}
+                        </TableCell>
+                        <TableCell className="px-2 whitespace-nowrap">
+                          <Badge variant="outline" className="text-[10px] bg-muted/40">
+                            {inv.paymentMethod}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-2 whitespace-nowrap">{getStatusBadge(inv.status)}</TableCell>
+                        <TableCell className="px-2 text-right whitespace-nowrap">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger render={
+                              <Button variant="ghost" className="h-8 w-8 p-0">
+                                <span className="sr-only">Actions</span>
+                                <CreditCard className="h-4 w-4 text-muted-foreground" />
+                              </Button>
+                            } />
+                            <DropdownMenuContent align="end" className="text-xs">
+                              <DropdownMenuLabel>Investment Actions</DropdownMenuLabel>
+                              {outstanding > 0 && (
+                                <DropdownMenuItem
+                                  className="cursor-pointer gap-2 text-emerald-600 font-semibold"
+                                  onClick={() => {
+                                    setReturnTarget(inv);
+                                    setReturnModalOpen(true);
+                                  }}
+                                >
+                                  <CornerDownLeft className="w-3.5 h-3.5" />
+                                  <span>Record Repayment</span>
+                                </DropdownMenuItem>
+                              )}
+                              {inv.profitShare?.enabled && (
+                                <DropdownMenuItem
+                                  className="cursor-pointer gap-2 text-amber-600 font-semibold"
+                                  onClick={() => handleOpenProfit(inv)}
+                                >
+                                  <DollarSign className="w-3.5 h-3.5" />
+                                  <span>Pay Profit</span>
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuItem
-                                className="cursor-pointer gap-2 text-emerald-600 font-semibold"
-                                onClick={() => {
-                                  setReturnTarget(inv);
-                                  setReturnModalOpen(true);
-                                }}
+                                className="cursor-pointer gap-2"
+                                onClick={() => handleOpenEdit(inv)}
                               >
-                                <CornerDownLeft className="w-3.5 h-3.5" />
-                                <span>Record Repayment</span>
+                                <Edit className="w-3.5 h-3.5 text-primary" />
+                                <span>Edit Investment</span>
                               </DropdownMenuItem>
-                            )}
-                            {inv.profitShare?.enabled && (
+                              <DropdownMenuSeparator />
                               <DropdownMenuItem
-                                className="cursor-pointer gap-2 text-amber-600 font-semibold"
-                                onClick={() => handleOpenProfit(inv)}
+                                className="text-destructive focus:text-destructive cursor-pointer gap-2"
+                                onClick={() => setDeleteTarget(inv)}
                               >
-                                <DollarSign className="w-3.5 h-3.5" />
-                                <span>Pay Profit</span>
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete Record</span>
                               </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                              className="cursor-pointer gap-2"
-                              onClick={() => handleOpenEdit(inv)}
-                            >
-                              <Edit className="w-3.5 h-3.5 text-primary" />
-                              <span>Edit Investment</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="text-destructive focus:text-destructive cursor-pointer gap-2"
-                              onClick={() => setDeleteTarget(inv)}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete Record</span>
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={12} className="h-28 text-center text-muted-foreground text-xs">
-                    No investment records found matching your filters.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        />
 
         {/* Pagination */}
         {totalPages > 1 && (

@@ -53,6 +53,7 @@ import { DateRangeFilter } from '@/components/dashboard/accounts/DateRangeFilter
 import { toast } from 'sonner';
 import { formatDate } from '@/utils/dateHelper';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 export const BillTypesPage = () => {
   const { t } = useTranslation();
@@ -187,25 +188,23 @@ export const BillTypesPage = () => {
 
   return (
     <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Top Header */}
       <PageHeader
-              icon={<Tag />}
-              title={t('accounts.bill_types_title', 'Bill Types & Categories')}
-              description={t('accounts.bill_types_subtitle', 'Configure categories for expense tracking, tax accounting, and budget management.')}
-              actions={
-                <>
-                  <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            onClick={handleOpenAdd}
-            className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>{t('accounts.add_bill_type_btn', 'Add Bill Type')}</span>
-          </Button>
-        </div>
-                </>
-              }
-            />
+        back={false}
+        icon={<Tag />}
+        title={t('accounts.bill_types_title', 'Bill Types & Categories')}
+        description={t('accounts.bill_types_subtitle', 'Configure categories for expense tracking, tax accounting, and budget management.')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              onClick={handleOpenAdd}
+              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>{t('accounts.add_bill_type_btn', 'Add Bill Type')}</span>
+            </Button>
+          </div>
+        }
+      />
 
       {/* Table Container */}
       <div className="bg-card border rounded-xl shadow-sm overflow-hidden">
@@ -287,131 +286,202 @@ export const BillTypesPage = () => {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[45px] px-4">
-                  <input
-                    type="checkbox"
-                    className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                    checked={isAllPageSelected}
-                    onChange={(e) => handleSelectAll(e.target.checked)}
-                  />
-                </TableHead>
-                <TableHead className="text-xs">Category Name</TableHead>
-                <TableHead className="text-xs">Description</TableHead>
-                <TableHead className="text-xs">Linked Bills</TableHead>
-                <TableHead className="text-xs">Total Incurred</TableHead>
-                <TableHead className="text-xs">Status</TableHead>
-                <TableHead className="text-xs">Created Date</TableHead>
-                <TableHead className="w-[100px] text-right text-xs">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="px-4"><span className="h-4 w-4 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-32 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-48 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-12 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-5 w-16 block bg-muted animate-pulse rounded-full" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell className="text-right"><span className="h-8 w-16 ml-auto block bg-muted animate-pulse rounded" /></TableCell>
-                  </TableRow>
-                ))
-              ) : billTypes.length > 0 ? (
-                billTypes.map((type) => {
-                  const billCount = type.linkedBillsCount || 0;
-                  const volume = type.totalIncurred || 0;
-                  const isActive = type.status === 'Active';
+        <ResponsiveDataTable
+          rows={billTypes}
+          isLoading={isLoading}
+          emptyTitle="No bill categories found"
+          emptyDescription="No bill categories found matching your query."
+          emptyFiltered={Boolean(searchQuery || statusFilter !== 'All' || dateRange.preset !== 'all')}
+          onResetFilters={() => {
+            setSearchQuery('');
+            setStatusFilter('All');
+            setDateRange({ startDate: '', endDate: '', preset: 'all' });
+            setCurrentPage(1);
+          }}
+          renderMobileCard={(type) => {
+            const billCount = type.linkedBillsCount || 0;
+            const volume = type.totalIncurred || 0;
+            const isActive = type.status === 'Active';
+            const checked = selectedIds.includes(type.id);
+            return (
+              <MobileRecordCard key={type.id} selected={checked}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 shrink-0 cursor-pointer"
+                      checked={checked}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedIds([...selectedIds, type.id]);
+                        else setSelectedIds(selectedIds.filter((id) => id !== type.id));
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-foreground truncate">{type.name}</div>
+                      {type.description && (
+                        <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{type.description}</p>
+                      )}
+                    </div>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className={
+                      isActive
+                        ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30 shrink-0'
+                        : 'bg-muted text-muted-foreground shrink-0'
+                    }
+                  >
+                    {isActive ? <CheckCircle2 className="h-3 w-3 mr-1" /> : <XCircle className="h-3 w-3 mr-1" />}
+                    {type.status}
+                  </Badge>
+                </div>
 
-                  return (
-                    <TableRow key={type.id}>
-                      <TableCell className="w-[45px] px-4">
-                        <input
-                          type="checkbox"
-                          className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                          checked={selectedIds.includes(type.id)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedIds([...selectedIds, type.id]);
-                            } else {
-                              setSelectedIds(selectedIds.filter((id) => id !== type.id));
+                <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                  <div>
+                    <span className="text-[11px] text-muted-foreground block">Linked Bills</span>
+                    <span className="font-semibold tabular-nums text-foreground">{billCount} bills</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] text-muted-foreground block">Total Incurred</span>
+                    <span className="font-bold font-mono tabular-nums text-foreground">৳{volume.toLocaleString()}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
+                  <span className="text-[11px] text-muted-foreground">
+                    {type.createdAt ? formatDate(type.createdAt) : '—'}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2.5 text-xs"
+                      onClick={() => handleOpenEdit(type)}
+                    >
+                      <Edit className="h-3.5 w-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="cancel"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => setDeleteTarget(type)}
+                      title="Delete Category"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[45px] px-4">
+                      <input
+                        type="checkbox"
+                        className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                        checked={isAllPageSelected}
+                        onChange={(e) => handleSelectAll(e.target.checked)}
+                      />
+                    </TableHead>
+                    <TableHead className="text-xs">Category Name</TableHead>
+                    <TableHead className="text-xs">Description</TableHead>
+                    <TableHead className="text-xs">Linked Bills</TableHead>
+                    <TableHead className="text-xs">Total Incurred</TableHead>
+                    <TableHead className="text-xs">Status</TableHead>
+                    <TableHead className="text-xs">Created Date</TableHead>
+                    <TableHead className="w-[100px] text-right text-xs">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {billTypes.map((type) => {
+                    const billCount = type.linkedBillsCount || 0;
+                    const volume = type.totalIncurred || 0;
+                    const isActive = type.status === 'Active';
+
+                    return (
+                      <TableRow key={type.id}>
+                        <TableCell className="w-[45px] px-4">
+                          <input
+                            type="checkbox"
+                            className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                            checked={selectedIds.includes(type.id)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedIds([...selectedIds, type.id]);
+                              } else {
+                                setSelectedIds(selectedIds.filter((id) => id !== type.id));
+                              }
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell className="font-semibold text-xs text-foreground">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-primary" />
+                            <span>{type.name}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
+                          {type.description || '—'}
+                        </TableCell>
+                        <TableCell className="text-xs font-semibold text-foreground tabular-nums">
+                          <Badge variant="outline" className="text-[11px] bg-muted/40 tabular-nums">
+                            {billCount} bills
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs font-bold text-foreground font-mono tabular-nums">
+                          ৳{volume.toLocaleString()}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={
+                              isActive
+                                ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
+                                : 'bg-muted text-muted-foreground'
                             }
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell className="font-semibold text-xs text-foreground">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-primary" />
-                          <span>{type.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
-                        {type.description || '—'}
-                      </TableCell>
-                      <TableCell className="text-xs font-semibold text-foreground">
-                        <Badge variant="outline" className="text-[11px] bg-muted/40">
-                          {billCount} bills
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs font-bold text-foreground font-mono">
-                        ৳{volume.toLocaleString()}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={
-                            isActive
-                              ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
-                              : 'bg-muted text-muted-foreground'
-                          }
-                        >
-                          {isActive ? <CheckCircle2 className="h-3 w-3 mr-1" /> : <XCircle className="h-3 w-3 mr-1" />}
-                          {type.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                        {type.createdAt ? formatDate(type.createdAt) : '—'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <TableActionMenu>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-blue-500 hover:text-blue-600 hover:bg-blue-500/10 cursor-pointer"
-                            onClick={() => handleOpenEdit(type)}
-                            title="Edit Category"
                           >
-                            <Edit className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="cancel"
-                            size="icon"
-                            className="h-8 w-8 cursor-pointer"
-                            onClick={() => setDeleteTarget(type)}
-                            title="Delete Category"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </TableActionMenu>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={8} className="h-28 text-center text-muted-foreground text-xs">
-                    No bill categories found matching your query.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                            {isActive ? <CheckCircle2 className="h-3 w-3 mr-1" /> : <XCircle className="h-3 w-3 mr-1" />}
+                            {type.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                          {type.createdAt ? formatDate(type.createdAt) : '—'}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <TableActionMenu>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-blue-500 hover:text-blue-600 hover:bg-blue-500/10 cursor-pointer"
+                              onClick={() => handleOpenEdit(type)}
+                              title="Edit Category"
+                            >
+                              <Edit className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="cancel"
+                              size="icon"
+                              className="h-8 w-8 cursor-pointer"
+                              onClick={() => setDeleteTarget(type)}
+                              title="Delete Category"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </TableActionMenu>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        />
 
         {/* Pagination */}
         {totalPages > 1 && (

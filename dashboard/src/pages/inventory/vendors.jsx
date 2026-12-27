@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 const EMPTY = { name: '', phone: '', email: '', address: '', notes: '' };
 
@@ -75,7 +76,7 @@ const VendorsPage = () => {
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null);
   const [removing, setRemoving] = useState(null);
-  const { data: rows = [], isLoading, isError } = useVendors({ q: q.trim() || undefined });
+  const { data: rows = [], isLoading, isError, refetch } = useVendors({ q: q.trim() || undefined });
   const { create, update, remove } = useVendorMutations();
 
   const save = (body) => {
@@ -87,66 +88,115 @@ const VendorsPage = () => {
   return (
     <div className="space-y-4">
       <PageHeader
+        back={false}
         title="Vendors"
         description="Who you buy stock from. Pick them on a purchase; totals and dues come from ordered and received purchases."
         actions={
-          <>
-            <Button onClick={() => setEditing({})}><Plus className="mr-1.5 h-4 w-4" />New vendor</Button>
-          </>
+          <Button onClick={() => setEditing({})}><Plus className="mr-1.5 h-4 w-4" />New vendor</Button>
         }
       />
 
-      <Card>
+      <Card className="min-w-0">
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>All vendors</CardTitle>
             <CardDescription>{rows.length} active</CardDescription>
           </div>
-          <div className="relative">
+          <div className="relative w-full sm:w-56">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input className="w-56 pl-8" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or phone" />
+            <Input className="w-full pl-8" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or phone" />
           </div>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Vendor</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead className="text-right">Purchases</TableHead>
-                <TableHead className="text-right">Bought for</TableHead>
-                <TableHead className="text-right">Due</TableHead>
-                <TableHead className="w-20" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading && <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Loading…</TableCell></TableRow>}
-              {isError && <TableRow><TableCell colSpan={6} className="py-8 text-center text-red-600">Could not load vendors.</TableCell></TableRow>}
-              {!isLoading && !isError && rows.length === 0 && (
-                <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No vendors yet. Add one here or while recording a purchase.</TableCell></TableRow>
-              )}
-              {rows.map((v) => (
-                <TableRow key={v.id}>
-                  <TableCell>
-                    <div className="font-semibold">{v.name}</div>
-                    {v.address && <div className="text-xs text-muted-foreground">{v.address}</div>}
-                  </TableCell>
-                  <TableCell>{v.phone || '-'}</TableCell>
-                  <TableCell className="text-right">
-                    {v.purchaseCount ? <Link className="underline-offset-4 hover:underline" to={`/inventory/purchases?q=${encodeURIComponent(v.name)}`}>{v.purchaseCount}</Link> : 0}
-                  </TableCell>
-                  <TableCell className="text-right">{taka(v.purchaseTotal)}</TableCell>
-                  <TableCell className={`text-right ${v.due > 0 ? 'font-medium text-red-600' : ''}`}>{taka(v.due)}</TableCell>
-                  <TableCell>
-                    <TableActionMenu>
-                      <Button size="icon" variant="ghost" title="Edit" onClick={() => setEditing(v)}><Pencil className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="cancel" title="Remove" className="" onClick={() => setRemoving(v)}><Trash2 className="h-4 w-4" /></Button>
-                    </TableActionMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        <CardContent className="p-0 sm:p-6 min-w-0">
+          <ResponsiveDataTable
+            rows={rows}
+            isLoading={isLoading}
+            isError={isError}
+            errorTitle="Could not load vendors."
+            onRetry={refetch}
+            emptyTitle="No vendors yet"
+            emptyDescription="No vendors yet. Add one here or while recording a purchase."
+            emptyFiltered={Boolean(q.trim())}
+            onResetFilters={() => setQ('')}
+            renderMobileCard={(v) => (
+              <MobileRecordCard key={v.id}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm text-foreground truncate">{v.name}</div>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {v.phone || 'No phone'}{v.address ? ` · ${v.address}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button size="icon" variant="outline" className="h-8 w-8" title="Edit" onClick={() => setEditing(v)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button size="icon" variant="cancel" className="h-8 w-8" title="Remove" onClick={() => setRemoving(v)}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs tabular-nums">
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">Purchases</span>
+                    {v.purchaseCount ? (
+                      <Link className="font-semibold text-primary underline-offset-4 hover:underline" to={`/inventory/purchases?q=${encodeURIComponent(v.name)}`}>
+                        {v.purchaseCount}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold">0</span>
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">Bought For</span>
+                    <span className="font-semibold text-foreground">{taka(v.purchaseTotal)}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-muted-foreground block">Due</span>
+                    <span className={`font-semibold ${v.due > 0 ? 'text-red-600' : 'text-foreground'}`}>{taka(v.due)}</span>
+                  </div>
+                </div>
+              </MobileRecordCard>
+            )}
+            renderTable={() => (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Vendor</TableHead>
+                      <TableHead>Phone</TableHead>
+                      <TableHead className="text-right">Purchases</TableHead>
+                      <TableHead className="text-right">Bought for</TableHead>
+                      <TableHead className="text-right">Due</TableHead>
+                      <TableHead className="w-20" />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((v) => (
+                      <TableRow key={v.id}>
+                        <TableCell>
+                          <div className="font-semibold">{v.name}</div>
+                          {v.address && <div className="text-xs text-muted-foreground">{v.address}</div>}
+                        </TableCell>
+                        <TableCell>{v.phone || '-'}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {v.purchaseCount ? <Link className="underline-offset-4 hover:underline" to={`/inventory/purchases?q=${encodeURIComponent(v.name)}`}>{v.purchaseCount}</Link> : 0}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{taka(v.purchaseTotal)}</TableCell>
+                        <TableCell className={`text-right tabular-nums ${v.due > 0 ? 'font-medium text-red-600' : ''}`}>{taka(v.due)}</TableCell>
+                        <TableCell>
+                          <TableActionMenu>
+                            <Button size="icon" variant="ghost" title="Edit" onClick={() => setEditing(v)}><Pencil className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="cancel" title="Remove" className="" onClick={() => setRemoving(v)}><Trash2 className="h-4 w-4" /></Button>
+                          </TableActionMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          />
         </CardContent>
       </Card>
 
@@ -159,7 +209,7 @@ const VendorsPage = () => {
             <DialogDescription>The vendor is hidden from the list. Purchases already recorded with them stay as they are.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRemoving(null)}>Keep</Button>
+            <Button variant="cancel" onClick={() => setRemoving(null)}>Keep</Button>
             <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })}>
               {remove.isPending ? 'Removing…' : 'Remove'}
             </Button>
