@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { clientConfig } from '@/clientConfig';
 import { resolveImageUrl } from '@/lib/api-client';
+import { isSandboxMode, readSandboxDashboardLogoUrl } from '@/lib/sandbox';
 import plexiviaLogo from '@/assets/plexivia.png';
 import surokkhaLogoDark from '@/assets/surokkha_logo_dark.png';
 
@@ -23,8 +24,8 @@ export const BrandLogo = ({
     }
   });
 
-  // Dashboard logo uploaded from Business Settings; with none set the bundled logo is used, so no request 404s
-  const fallbackLogo = src ? plexiviaLogo : surokkhaLogoDark;
+  const sandbox = isSandboxMode();
+  const fallbackLogo = sandbox ? plexiviaLogo : src ? plexiviaLogo : surokkhaLogoDark;
 
   // Resolves image paths and appends version query string for real-time asset invalidation
   const resolveLogoUrl = (url, version) => {
@@ -39,7 +40,9 @@ export const BrandLogo = ({
     return finalUrl;
   };
 
-  const primaryUrl = src ? resolveLogoUrl(src, logoVersion) : fallbackLogo;
+  const sandboxLogoUrl = sandbox && !src ? readSandboxDashboardLogoUrl() : '';
+  const effectiveSrc = src || (sandbox ? sandboxLogoUrl : '/uploads/assets/dashboard-logo.webp');
+  const primaryUrl = effectiveSrc ? resolveLogoUrl(effectiveSrc, logoVersion) : fallbackLogo;
   const [currentSrc, setCurrentSrc] = useState(primaryUrl || fallbackLogo);
   const [imageError, setImageError] = useState(false);
 

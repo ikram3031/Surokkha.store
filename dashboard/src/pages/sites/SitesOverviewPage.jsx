@@ -3,15 +3,16 @@ import { PageHeader } from '@/components/ui/page-header';
 import { useNavigate } from 'react-router-dom';
 import {
   Building2,
-  CheckCircle2,
   Database,
   ExternalLink,
+  Globe,
   Plus,
   Search,
   ShieldCheck,
   Zap,
   AlertTriangle,
   ArrowRight,
+  X,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,11 +44,12 @@ const SitesOverviewPage = () => {
 
   const metrics = useMemo(() => {
     const activeCount = sites.filter((s) => s.status !== 'inactive').length;
+    const domainCount = sites.filter((s) => Boolean(String(s.domain || '').trim())).length;
     const totalSent = sites.reduce((sum, s) => sum + Number(s.telemetry?.capi24hSent || 0), 0);
     const totalFailed = sites.reduce((sum, s) => sum + Number(s.telemetry?.capi24hFailed || 0), 0);
     const sitesWithTestCode = sites.filter((s) => Boolean(s.pixel?.testEventCode?.trim()));
     const successRate = totalSent > 0 ? Math.round(((totalSent - totalFailed) / totalSent) * 100) : 100;
-    return { activeCount, totalSent, totalFailed, successRate, sitesWithTestCode };
+    return { activeCount, domainCount, totalSent, totalFailed, successRate, sitesWithTestCode };
   }, [sites]);
 
   const filteredSites = useMemo(() => {
@@ -66,6 +68,7 @@ const SitesOverviewPage = () => {
   return (
     <div className="page-container space-y-6 pb-8">
       <PageHeader
+        back={false}
         title="Storefronts & White-Label Registry"
         description="Manage isolated storefront instances, custom domains, Meta CAPI pipelines, and branding from one registry."
         actions={
@@ -133,17 +136,23 @@ const SitesOverviewPage = () => {
         <Card className="py-0 rounded-xl sm:rounded-2xl border-border/70 bg-card shadow-xs">
           <CardContent className="p-2.5 sm:p-5 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-              <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">Store Catalog Match</span>
+              <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">Active Domains</span>
               <span className="h-6 w-6 sm:h-8 sm:w-8 shrink-0 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
-                <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <Globe className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
             </div>
             <div className="mt-1 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
-              <span className="text-xl sm:text-3xl font-bold tabular-nums text-foreground">97%</span>
-              <span className="text-[10px] sm:text-xs font-medium text-primary">128 / 132 orders</span>
+              <span className="text-xl sm:text-3xl font-bold tabular-nums text-foreground">
+                {metrics.activeCount} / {sites.length}
+              </span>
+              <span className="text-[10px] sm:text-xs font-medium text-primary tabular-nums">
+                {metrics.domainCount} domain{metrics.domainCount === 1 ? '' : 's'}
+              </span>
             </div>
             <p className="hidden sm:block text-[11px] text-muted-foreground mt-2">
-              High-value orders ≥ 800 BDT matched
+              {sites.length - metrics.activeCount === 0
+                ? 'All configured storefronts active'
+                : `${sites.length - metrics.activeCount} storefront(s) in draft`}
             </p>
           </CardContent>
         </Card>
@@ -328,7 +337,7 @@ const SitesOverviewPage = () => {
         )}
       </div>
 
-      <Card className="rounded-2xl border-border/70 bg-card shadow-xs overflow-hidden">
+      <Card className="hidden md:block rounded-2xl border-border/70 bg-card shadow-xs overflow-hidden">
         <div className="px-5 py-4 border-b border-border/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h3 className="text-base font-bold text-foreground">Site Registry Matrix</h3>
@@ -343,8 +352,18 @@ const SitesOverviewPage = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter sites..."
-                className="h-8 pl-8 text-xs"
+                className="h-8 pl-8 pr-7 text-xs"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear filter"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full text-destructive hover:bg-destructive/15 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
             <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-muted/35 border border-border/70 text-[11px] font-mono text-primary">
               Collection: storefronts

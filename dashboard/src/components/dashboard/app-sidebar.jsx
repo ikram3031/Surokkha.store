@@ -49,6 +49,7 @@ import {
   Globe,
   Newspaper,
   Warehouse,
+  Search,
 } from "lucide-react"
 
 import {
@@ -65,6 +66,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import pkg from "../../../package.json"
 import { clientConfig } from "@/clientConfig"
 import { BrandLogo } from "@/components/BrandLogo"
@@ -214,6 +216,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
   const { features } = clientConfig
 
   const [openMenu, setOpenMenu] = React.useState(null)
+  const [menuFilter, setMenuFilter] = React.useState("")
   const [logoutConfirmOpen, setLogoutConfirmOpen] = React.useState(false)
 
   const userRole = user?.role
@@ -329,9 +332,148 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
   const [avatarFailed, setAvatarFailed] = React.useState(false)
   React.useEffect(() => setAvatarFailed(false), [avatarSrc])
 
+  const filterQuery = menuFilter.trim().toLowerCase()
+
+  // Checks whether any provided label or keyword matches the active sidebar quick filter
+  const matchesFilter = (...parts) => {
+    if (!filterQuery) return true
+    return parts.some((part) => String(part || "").toLowerCase().includes(filterQuery))
+  }
+
+  // Filters submenu items by query, preserving all items when the parent group label itself matches
+  const filterSubItems = (groupLabel, items) => {
+    if (!filterQuery || matchesFilter(groupLabel)) return items
+    return items.filter((item) => matchesFilter(item.label, item.keywords))
+  }
+
+  const ordersLabel = t("nav.orders", "Orders")
+  const rawOrdersItems = showOrders ? [
+    isAllowed("orders.custom-new") && { to: "/dashboard/orders/custom/new", active: pathname === "/dashboard/orders/custom/new" || pathname === "/dashboard/orders/custom-new", icon: PlusCircle, label: t("nav.new_custom_order", "New Custom Order") },
+    isAllowed("orders.new") && { to: "/dashboard/orders/new", active: pathname === "/dashboard/orders/new", icon: PlusCircle, label: t("nav.new_in_store_order", "New In-Store Order") },
+    isAllowed("orders.list") && { to: "/dashboard/orders", active: pathname === "/dashboard/orders", icon: ListOrdered, label: t("nav.orders_list", "Orders List") },
+    isAllowed("orders.custom") && { to: "/dashboard/orders/custom", active: pathname === "/dashboard/orders/custom", icon: ShoppingBag, label: t("nav.custom_orders", "Custom Orders") },
+    isAllowed("orders.list") && { to: "/dashboard/orders/leads", active: pathname === "/dashboard/orders/leads", icon: UserCheck, label: t("nav.order_leads", "Leads") },
+    isAllowed("orders.instore") && { to: "/dashboard/orders/in-store", active: pathname === "/dashboard/orders/in-store" || pathname === "/dashboard/orders/instore", icon: Store, label: t("nav.in_store_orders", "In-Store Orders") },
+    isAllowed("orders.list") && { to: "/dashboard/orders/abandoned", active: pathname === "/dashboard/orders/abandoned", icon: ShoppingCart, label: t("nav.abandoned_checkouts", "Abandoned Checkouts") },
+    isAllowed("orders.spamlist") && { to: "/dashboard/orders/spamlist", active: pathname === "/dashboard/orders/spamlist", icon: ShieldAlert, iconClass: "text-destructive", className: "text-destructive font-medium", label: t("nav.spam_list", "Spam List") },
+  ].filter(Boolean) : []
+  const ordersItems = filterSubItems(ordersLabel, rawOrdersItems)
+
+  const pathaoLabel = t("nav.pathao", "Pathao")
+  const rawPathaoItems = isAllowed("orders.pathao") ? [
+    { to: "/dashboard/pathao", active: pathname === "/dashboard/pathao", icon: LayoutDashboard, iconClass: "text-primary", label: t("nav.pathao_overview", "Overview") },
+    { to: "/dashboard/pathao/parcels", active: pathname === "/dashboard/pathao/parcels", icon: Package, iconClass: "text-primary", label: t("nav.pathao_parcels", "Parcels") },
+    { to: "/dashboard/pathao/same-day", active: pathname === "/dashboard/pathao/same-day", icon: Zap, iconClass: "text-primary", label: t("nav.pathao_same_day", "Same Day Order") },
+    canManagePathaoWebhook && { to: "/dashboard/pathao/webhook", active: pathname === "/dashboard/pathao/webhook", icon: Webhook, iconClass: "text-primary", label: t("nav.pathao_webhook", "Webhook Activity") },
+  ].filter(Boolean) : []
+  const pathaoItems = filterSubItems(pathaoLabel, rawPathaoItems)
+
+  const customersLabel = t("nav.customer_list", "Customers")
+  const rawCustomerItems = showCustomers ? [
+    { to: "/dashboard/members", active: pathname === "/dashboard/members" || pathname.startsWith("/dashboard/customers"), icon: Users, label: t("nav.customer_list_orders", "Customer List") },
+    { to: "/dashboard/registered-members", active: pathname.startsWith("/dashboard/registered-members") || pathname.startsWith("/dashboard/members/"), icon: UserCheck, label: t("nav.members", "Members") },
+  ] : []
+  const customerItems = filterSubItems(customersLabel, rawCustomerItems)
+
+  const productsLabel = t("nav.products", "Products")
+  const rawProductItems = (showProducts || showItems) ? catalogCollections.filter((col) => isAllowed(col.menuKey)).map((col) => ({
+    ...col,
+    displayLabel: col.key === "items" ? t("nav.shared_items", "Shared Items") : (col.siteName || col.key),
+  })) : []
+  const productItems = !filterQuery || matchesFilter(productsLabel)
+    ? rawProductItems
+    : rawProductItems.filter((col) => matchesFilter(col.displayLabel, col.prefix, col.domain, col.key))
+
+  const metadataLabel = t("nav.product_metadata", "Product Metadata")
+  const rawMetadataItems = showProducts ? [
+    isAllowed("products.categories") && { to: "/dashboard/products/categories", active: pathname === "/dashboard/products/categories", icon: Receipt, label: t("nav.categories", "Categories") },
+    isAllowed("products.brands") && { to: "/dashboard/products/brands", active: pathname === "/dashboard/products/brands", icon: CreditCard, label: t("nav.brands", "Brands") },
+    isAllowed("products.attributes") && { to: "/dashboard/products/attributes", active: pathname.startsWith("/dashboard/products/attributes"), icon: Sliders, label: t("nav.attributes", "Attributes") },
+    isAllowed("products.size-charts") && { to: "/dashboard/products/size-charts", active: pathname === "/dashboard/products/size-charts", icon: Ruler, label: t("nav.size_charts", "Size Charts") },
+  ].filter(Boolean) : []
+  const metadataItems = filterSubItems(metadataLabel, rawMetadataItems)
+
+  const promotionsLabel = t("nav.promotions", "Promotions")
+  const rawPromotionsItems = (showProducts && (isAllowed("products.showcases") || isAllowed("settings") || isAllowed("products.coupons"))) ? [
+    isAllowed("products.coupons") && { to: "/dashboard/products/promo", active: pathname === "/dashboard/products/promo", icon: Megaphone, label: t("nav.promo", "Promo") },
+    isAllowed("products.showcases") && { to: "/dashboard/settings/products", active: settingsProductsActive, icon: Sparkles, label: t("nav.showcases", "Showcases") },
+    isAllowed("products.coupons") && { to: "/dashboard/products/coupons", active: pathname === "/dashboard/products/coupons", icon: Ticket, label: t("nav.coupons", "Coupons") },
+    isAllowed("products.coupons") && { to: "/dashboard/products/group-offers", active: pathname === "/dashboard/products/group-offers", icon: Ticket, label: t("nav.groupOffers", "Group Offers") },
+    isAllowed("products.coupons") && { to: "/dashboard/products/direct-offers", active: pathname === "/dashboard/products/direct-offers", icon: Ticket, label: t("nav.directOffers", "Direct Offers") },
+  ].filter(Boolean) : []
+  const promotionsItems = filterSubItems(promotionsLabel, rawPromotionsItems)
+
+  const mediaLabel = t("nav.media", "Media")
+  const rawMediaItems = showMedia ? [
+    (isAllowed("tools.assets") || isAllowed("tools.media") || isAllowed("tools")) && { to: "/dashboard/media", active: pathname.startsWith("/dashboard/media"), icon: Images, label: t("nav.all_media", "All Media") },
+    isAllowed("tools.bulk-image-resize") && { to: "/dashboard/tools/bulk-image-resize", active: pathname === "/dashboard/tools/bulk-image-resize", icon: ImageDown, label: t("nav.bulk_image_resize", "Bulk Image Resize") },
+  ].filter(Boolean) : []
+  const mediaItems = filterSubItems(mediaLabel, rawMediaItems)
+
+  const systemLabel = t("nav.system", "System")
+  const rawSystemItems = showSystem ? [
+    (Boolean(clientConfig?.cloudFlareAnalytics?.active || clientConfig?.features?.cloudflareAnalytics !== false) && (isAllowed("analytics") || isAllowed("tools.analytics") || isAllowed("tools") || isAllowed("admin"))) && {
+      to: "/dashboard/cloudflare-analytics",
+      active: pathname.startsWith("/dashboard/cloudflare-analytics") || pathname.startsWith("/dashboard/tools/cloudflare-analytics") || pathname.startsWith("/dashboard/cloudflare"),
+      icon: LineChart,
+      iconClass: "text-primary",
+      label: t("nav.cloudflare_analytics", "Cloudflare Analytics"),
+    },
+    (isAllowed("activity-logs") || isAllowed("tools.activity-logs") || isAllowed("admin")) && {
+      to: "/dashboard/activity-logs",
+      active: pathname.startsWith("/dashboard/activity-logs") || pathname.startsWith("/dashboard/tools/activity-logs"),
+      icon: Activity,
+      label: t("nav.activity_logs", "Activity Logs"),
+    },
+    (isAllowed("logs") || isAllowed("tools.logs")) && {
+      to: "/dashboard/logs",
+      active: pathname.startsWith("/dashboard/logs") || pathname.startsWith("/dashboard/tools/logs"),
+      icon: Terminal,
+      label: t("nav.system_logs", "System Logs"),
+    },
+    isAllowed("cpanel") && {
+      to: "/dashboard/cpanel",
+      active: pathname.startsWith("/dashboard/cpanel"),
+      icon: Terminal,
+      iconClass: "text-primary",
+      className: "text-primary font-medium",
+      label: t("nav.cpanel", "PPanel / cPanel"),
+    },
+    isAllowed("trash") && {
+      to: "/dashboard/trash",
+      active: pathname.startsWith("/dashboard/trash"),
+      icon: Trash2,
+      iconClass: "text-destructive",
+      className: "text-destructive font-medium",
+      label: t("nav.trash", "Trash"),
+    },
+  ].filter(Boolean) : []
+  const systemItems = filterSubItems(systemLabel, rawSystemItems)
+
+  const overviewVisible = showOverview && matchesFilter(t("nav.overview", "Overview"))
+  const webmailVisible = showWebmail && matchesFilter(t("nav.webmail", "Webmail"), "messages email")
+  const supportVisible = showSupport && matchesFilter(t("nav.support_desk", "Support Desk"))
+  const whatsappVisible = showSupport && matchesFilter(t("nav.whatsapp_inbox", "WhatsApp Inbox"))
+  const marketingVisible = showSupport && matchesFilter(t("nav.marketing_messages", "Marketing Messages"))
+  const adminLayoutVisible = showAdminLayout && matchesFilter(t("nav.admin_layout", "Admin View"))
+  const redxVisible = showRedxMenu && matchesFilter(t("nav.redx", "RedX"))
+  const reviewsVisible = showReviews && matchesFilter(t("nav.reviews", "Reviews"))
+  const sitesVisible = showSites && matchesFilter(t("nav.sites", "Sites"), "storefronts meta catalog")
+  const analyticsVisible = (showProducts || showOrders) && matchesFilter(t("nav.analytics", "Analytics"))
+  const inventoryVisible = showInventory && matchesFilter(t("nav.inventory_workspace", "Inventory"))
+  const financeVisible = (showAccounts || showReports) && matchesFilter(t("nav.finance", "Finance"))
+  const blogVisible = showBlog && matchesFilter(t("nav.blog", "Blog"))
+  const settingsVisible = showSettingsGroup && matchesFilter(t("nav.settings", "Settings"))
+
+  const showMainSection = overviewVisible || webmailVisible || supportVisible || whatsappVisible || marketingVisible || adminLayoutVisible
+  const showSellSection = ordersItems.length > 0 || pathaoItems.length > 0 || redxVisible || customerItems.length > 0 || reviewsVisible
+  const showCatalogSection = productItems.length > 0 || metadataItems.length > 0 || promotionsItems.length > 0
+  const showSystemSection = mediaItems.length > 0 || settingsVisible || systemItems.length > 0
+  const hasAnyMenuMatch = showMainSection || showSellSection || showCatalogSection || sitesVisible || analyticsVisible || inventoryVisible || financeVisible || blogVisible || showSystemSection
+
   return (
     <Sidebar collapsible="icon" overlayOnExpand={overlayOnExpand} {...props}>
-      <SidebarHeader className="h-14 sm:h-16 shrink-0 flex items-center justify-center border-b border-sidebar-border px-3 group-data-[collapsible=icon]:px-2">
+      <SidebarHeader className="shrink-0 flex flex-col justify-center gap-2 border-b border-sidebar-border px-3 py-2.5 group-data-[collapsible=icon]:h-14 group-data-[collapsible=icon]:sm:h-16 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-0">
         <div className="flex items-center justify-between w-full group-data-[collapsible=icon]:justify-center">
           {state === "expanded" || isMobile ? (
             <>
@@ -363,27 +505,49 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
             </button>
           )}
         </div>
+        {(state === "expanded" || isMobile) && (
+          <div className="relative w-full group-data-[collapsible=icon]:hidden">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={menuFilter}
+              onChange={(e) => setMenuFilter(e.target.value)}
+              placeholder={t("nav.filter_menu", "Filter menu...")}
+              aria-label={t("nav.filter_menu", "Filter menu")}
+              className="h-8 border-sidebar-border bg-sidebar-accent/30 pl-8 pr-7 text-xs text-sidebar-foreground placeholder:text-muted-foreground"
+            />
+            {menuFilter && (
+              <button
+                type="button"
+                onClick={() => setMenuFilter("")}
+                aria-label="Clear menu filter"
+                className="absolute right-1.5 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-destructive hover:bg-destructive/15 cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+        )}
       </SidebarHeader>
 
       <SidebarContent className="px-3 pb-3 group-data-[collapsible=icon]:px-1">
         <SidebarMenu className="gap-0.5">
-          <NavLabel>{t("nav.group_main", "Main")}</NavLabel>
-          {showOverview && (
+          {showMainSection && <NavLabel>{t("nav.group_main", "Main")}</NavLabel>}
+          {overviewVisible && (
             <NavLink to="/dashboard" active={pathname === "/dashboard"} icon={LayoutDashboard} label={t("nav.overview", "Overview")} />
           )}
-          {showWebmail && (
+          {webmailVisible && (
             <NavLink to="/dashboard/tools/messages" active={pathname.startsWith("/dashboard/tools/messages") || pathname === "/dashboard/messages"} icon={Mail} label={t("nav.webmail", "Webmail")} badge={webmailUnread} />
           )}
-          {showSupport && (
+          {supportVisible && (
             <NavLink to="/dashboard/tools/support" active={pathname.startsWith("/dashboard/tools/support")} icon={LifeBuoy} label={t("nav.support_desk", "Support Desk")} />
           )}
-          {showSupport && (
+          {whatsappVisible && (
             <NavLink to="/dashboard/tools/whatsapp" active={pathname.startsWith("/dashboard/tools/whatsapp")} icon={MessageCircle} label={t("nav.whatsapp_inbox", "WhatsApp Inbox")} />
           )}
-          {showSupport && (
+          {marketingVisible && (
             <NavLink to="/dashboard/tools/marketing-messages" active={pathname.startsWith("/dashboard/tools/marketing-messages")} icon={Send} label={t("nav.marketing_messages", "Marketing Messages")} />
           )}
-          {showAdminLayout && (
+          {adminLayoutVisible && (
             <SidebarMenuItem>
               <SidebarMenuButton
                 isActive={pathname.startsWith("/admin")}
@@ -402,92 +566,46 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}
-          {(showOrders || showCustomers || showReviews) && <NavLabel>{t("nav.group_sell", "Sell")}</NavLabel>}
-          {showOrders && (
-            <NavGroup id="orders" icon={ShoppingBag} label={t("nav.orders", "Orders")} active={activeGroup === "orders"} open={openMenu === "orders"} onToggle={toggleMenu}>
-              {isAllowed("orders.custom-new") && (
-                <NavSub to="/dashboard/orders/custom/new" active={pathname === "/dashboard/orders/custom/new" || pathname === "/dashboard/orders/custom-new"} icon={PlusCircle}>
-                  {t("nav.new_custom_order", "New Custom Order")}
+          {showSellSection && <NavLabel>{t("nav.group_sell", "Sell")}</NavLabel>}
+          {ordersItems.length > 0 && (
+            <NavGroup id="orders" icon={ShoppingBag} label={ordersLabel} active={activeGroup === "orders"} open={Boolean(filterQuery) || openMenu === "orders"} onToggle={toggleMenu}>
+              {ordersItems.map((item) => (
+                <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon} iconClass={item.iconClass} className={item.className}>
+                  {item.label}
                 </NavSub>
-              )}
-              {isAllowed("orders.new") && (
-                <NavSub to="/dashboard/orders/new" active={pathname === "/dashboard/orders/new"} icon={PlusCircle}>
-                  {t("nav.new_in_store_order", "New In-Store Order")}
-                </NavSub>
-              )}
-              {isAllowed("orders.list") && (
-                <NavSub to="/dashboard/orders" active={pathname === "/dashboard/orders"} icon={ListOrdered}>
-                  {t("nav.orders_list", "Orders List")}
-                </NavSub>
-              )}
-              {isAllowed("orders.custom") && (
-                <NavSub to="/dashboard/orders/custom" active={pathname === "/dashboard/orders/custom"} icon={ShoppingBag}>
-                  {t("nav.custom_orders", "Custom Orders")}
-                </NavSub>
-              )}
-              {isAllowed("orders.list") && (
-                <NavSub to="/dashboard/orders/leads" active={pathname === "/dashboard/orders/leads"} icon={UserCheck}>
-                  {t("nav.order_leads", "Leads")}
-                </NavSub>
-              )}
-              {isAllowed("orders.instore") && (
-                <NavSub to="/dashboard/orders/in-store" active={pathname === "/dashboard/orders/in-store" || pathname === "/dashboard/orders/instore"} icon={Store}>
-                  {t("nav.in_store_orders", "In-Store Orders")}
-                </NavSub>
-              )}
-              {isAllowed("orders.list") && (
-                <NavSub to="/dashboard/orders/abandoned" active={pathname === "/dashboard/orders/abandoned"} icon={ShoppingCart}>
-                  {t("nav.abandoned_checkouts", "Abandoned Checkouts")}
-                </NavSub>
-              )}
-              {isAllowed("orders.spamlist") && (
-                <NavSub to="/dashboard/orders/spamlist" active={pathname === "/dashboard/orders/spamlist"} icon={ShieldAlert} iconClass="text-destructive" className="text-destructive font-medium">
-                  {t("nav.spam_list", "Spam List")}
-                </NavSub>
-              )}
+              ))}
             </NavGroup>
           )}
-          {isAllowed("orders.pathao") && (
-            <NavGroup id="pathao" icon={Truck} label={t("nav.pathao", "Pathao")} active={activeGroup === "pathao"} open={openMenu === "pathao"} onToggle={toggleMenu}>
-              <NavSub to="/dashboard/pathao" active={pathname === "/dashboard/pathao"} icon={LayoutDashboard} iconClass="text-primary">
-                {t("nav.pathao_overview", "Overview")}
-              </NavSub>
-              <NavSub to="/dashboard/pathao/parcels" active={pathname === "/dashboard/pathao/parcels"} icon={Package} iconClass="text-primary">
-                {t("nav.pathao_parcels", "Parcels")}
-              </NavSub>
-              <NavSub to="/dashboard/pathao/same-day" active={pathname === "/dashboard/pathao/same-day"} icon={Zap} iconClass="text-primary">
-                {t("nav.pathao_same_day", "Same Day Order")}
-              </NavSub>
-              {canManagePathaoWebhook && (
-                <NavSub to="/dashboard/pathao/webhook" active={pathname === "/dashboard/pathao/webhook"} icon={Webhook} iconClass="text-primary">
-                  {t("nav.pathao_webhook", "Webhook Activity")}
+          {pathaoItems.length > 0 && (
+            <NavGroup id="pathao" icon={Truck} label={pathaoLabel} active={activeGroup === "pathao"} open={Boolean(filterQuery) || openMenu === "pathao"} onToggle={toggleMenu}>
+              {pathaoItems.map((item) => (
+                <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon} iconClass={item.iconClass}>
+                  {item.label}
                 </NavSub>
-              )}
+              ))}
             </NavGroup>
           )}
-          {showRedxMenu && (
+          {redxVisible && (
             <NavLink to="/settings/redx-courier" active={pathname.startsWith("/settings/redx")} icon={Truck} label={t("nav.redx", "RedX")} />
           )}
-          {showCustomers && (
-            <NavGroup id="customers" icon={Users} label={t("nav.customer_list", "Customers")} active={activeGroup === "customers"} open={openMenu === "customers"} onToggle={toggleMenu}>
-              <NavSub to="/dashboard/members" active={pathname === "/dashboard/members" || pathname.startsWith("/dashboard/customers")} icon={Users}>
-                {t("nav.customer_list_orders", "Customer List")}
-              </NavSub>
-              <NavSub to="/dashboard/registered-members" active={pathname.startsWith("/dashboard/registered-members") || pathname.startsWith("/dashboard/members/")} icon={UserCheck}>
-                {t("nav.members", "Members")}
-              </NavSub>
+          {customerItems.length > 0 && (
+            <NavGroup id="customers" icon={Users} label={customersLabel} active={activeGroup === "customers"} open={Boolean(filterQuery) || openMenu === "customers"} onToggle={toggleMenu}>
+              {customerItems.map((item) => (
+                <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon}>
+                  {item.label}
+                </NavSub>
+              ))}
             </NavGroup>
           )}
-          {showReviews && (
+          {reviewsVisible && (
             <NavLink to="/dashboard/reviews" active={pathname.startsWith("/dashboard/reviews")} icon={Star} label={t("nav.reviews", "Reviews")} />
           )}
 
-          {(showProducts || showItems || isAllowed("tools.meta-catalog")) && <NavLabel>{t("nav.group_catalog", "Catalog")}</NavLabel>}
-          {(showProducts || showItems) && (
-            <NavGroup id="products" icon={Package} label={t("nav.products", "Products")} active={activeGroup === "products"} open={openMenu === "products"} onToggle={toggleMenu}>
-              {catalogCollections.filter((col) => isAllowed(col.menuKey)).map((col) => {
+          {showCatalogSection && <NavLabel>{t("nav.group_catalog", "Catalog")}</NavLabel>}
+          {productItems.length > 0 && (
+            <NavGroup id="products" icon={Package} label={productsLabel} active={activeGroup === "products"} open={Boolean(filterQuery) || openMenu === "products"} onToggle={toggleMenu}>
+              {productItems.map((col) => {
                 const isActive = isProductCollectionActive(pathname, col)
-                const rowLabel = col.key === "items" ? t("nav.items_list", "Items List") : t("nav.product_list", "Product List")
                 return (
                   <SidebarMenuSubItem key={col.key} className="group/prodrow flex items-center gap-1">
                     <SidebarMenuSubButton
@@ -496,7 +614,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
                       className="relative h-9 flex-1 min-w-0 translate-x-0 rounded-lg px-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:text-primary"
                     >
                       <ListOrdered className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{rowLabel}:</span>
+                      <span className="truncate">{col.displayLabel}</span>
                       <span
                         className={cn(
                           "ml-auto shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tracking-wider uppercase",
@@ -522,139 +640,77 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
               })}
             </NavGroup>
           )}
-          {showProducts && (isAllowed("products.categories") || isAllowed("products.brands") || isAllowed("products.attributes") || isAllowed("products.size-charts")) && (
-            <NavGroup id="metadata" icon={Sliders} label={t("nav.product_metadata", "Product Metadata")} active={activeGroup === "metadata"} open={openMenu === "metadata"} onToggle={toggleMenu}>
-              {isAllowed("products.categories") && (
-                <NavSub to="/dashboard/products/categories" active={pathname === "/dashboard/products/categories"} icon={Receipt}>
-                  {t("nav.categories", "Categories")}
+          {metadataItems.length > 0 && (
+            <NavGroup id="metadata" icon={Sliders} label={metadataLabel} active={activeGroup === "metadata"} open={Boolean(filterQuery) || openMenu === "metadata"} onToggle={toggleMenu}>
+              {metadataItems.map((item) => (
+                <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon}>
+                  {item.label}
                 </NavSub>
-              )}
-              {isAllowed("products.brands") && (
-                <NavSub to="/dashboard/products/brands" active={pathname === "/dashboard/products/brands"} icon={CreditCard}>
-                  {t("nav.brands", "Brands")}
-                </NavSub>
-              )}
-              {isAllowed("products.attributes") && (
-                <NavSub to="/dashboard/products/attributes" active={pathname.startsWith("/dashboard/products/attributes")} icon={Sliders}>
-                  {t("nav.attributes", "Attributes")}
-                </NavSub>
-              )}
-              {isAllowed("products.size-charts") && (
-                <NavSub to="/dashboard/products/size-charts" active={pathname === "/dashboard/products/size-charts"} icon={Ruler}>
-                  {t("nav.size_charts", "Size Charts")}
-                </NavSub>
-              )}
+              ))}
             </NavGroup>
           )}
-          {showProducts && (isAllowed("products.showcases") || isAllowed("settings") || isAllowed("products.coupons")) && (
-            <NavGroup id="promotions" icon={Ticket} label={t("nav.promotions", "Promotions")} active={activeGroup === "promotions"} open={openMenu === "promotions"} onToggle={toggleMenu}>
-              {isAllowed("products.coupons") && (
-                <NavSub to="/dashboard/products/promo" active={pathname === "/dashboard/products/promo"} icon={Megaphone}>
-                  {t("nav.promo", "Promo")}
+          {promotionsItems.length > 0 && (
+            <NavGroup id="promotions" icon={Ticket} label={promotionsLabel} active={activeGroup === "promotions"} open={Boolean(filterQuery) || openMenu === "promotions"} onToggle={toggleMenu}>
+              {promotionsItems.map((item) => (
+                <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon}>
+                  {item.label}
                 </NavSub>
-              )}
-              {isAllowed("products.showcases") && (
-                <NavSub to="/dashboard/settings/products" active={settingsProductsActive} icon={Sparkles}>
-                  {t("nav.showcases", "Showcases")}
-                </NavSub>
-              )}
-              {isAllowed("products.coupons") && (
-                <NavSub to="/dashboard/products/coupons" active={pathname === "/dashboard/products/coupons"} icon={Ticket}>
-                  {t("nav.coupons", "Coupons")}
-                </NavSub>
-              )}
-              {isAllowed("products.coupons") && (
-                <NavSub to="/dashboard/products/group-offers" active={pathname === "/dashboard/products/group-offers"} icon={Ticket}>
-                  {t("nav.groupOffers", "Group Offers")}
-                </NavSub>
-              )}
-              {isAllowed("products.coupons") && (
-                <NavSub to="/dashboard/products/direct-offers" active={pathname === "/dashboard/products/direct-offers"} icon={Ticket}>
-                  {t("nav.directOffers", "Direct Offers")}
-                </NavSub>
-              )}
+              ))}
             </NavGroup>
-          )}
-          {isAllowed("tools.meta-catalog") && (
-            <NavLink to="/dashboard/tools/meta-catalog" active={pathname === "/dashboard/tools/meta-catalog"} icon={Share2} label={t("nav.meta_catalog", "Meta Catalog")} />
           )}
 
-          {showSites && <NavLabel>{t("nav.group_storefronts", "Storefronts")}</NavLabel>}
-          {showSites && (
+          {sitesVisible && <NavLabel>{t("nav.group_storefronts", "Storefronts")}</NavLabel>}
+          {sitesVisible && (
             <NavLink to="/sites" active={pathname.startsWith("/sites")} icon={Globe} label={t("nav.sites", "Sites")} />
           )}
 
-          {(showProducts || showOrders) && <NavLabel>{t("nav.group_analytics", "Analytics")}</NavLabel>}
-          {(showProducts || showOrders) && (
+          {analyticsVisible && <NavLabel>{t("nav.group_analytics", "Analytics")}</NavLabel>}
+          {analyticsVisible && (
             <NavLink to="/analytics" active={pathname.startsWith("/analytics")} icon={TrendingUp} label={t("nav.analytics", "Analytics")} />
           )}
 
-          {showInventory && <NavLabel>{t("nav.group_inventory", "Inventory")}</NavLabel>}
-          {showInventory && (
+          {inventoryVisible && <NavLabel>{t("nav.group_inventory", "Inventory")}</NavLabel>}
+          {inventoryVisible && (
             <NavLink to="/inventory" active={pathname.startsWith("/inventory")} icon={Warehouse} label={t("nav.inventory_workspace", "Inventory")} />
           )}
 
-          {(showAccounts || showReports) && <NavLabel>{t("nav.group_finance", "Finance")}</NavLabel>}
-          {(showAccounts || showReports) && (
+          {financeVisible && <NavLabel>{t("nav.group_finance", "Finance")}</NavLabel>}
+          {financeVisible && (
             <NavLink to="/finance" active={pathname.startsWith("/finance")} icon={Landmark} label={t("nav.finance", "Finance")} />
           )}
 
-          {showBlog && <NavLabel>{t("nav.group_blog", "Blog")}</NavLabel>}
-          {showBlog && (
+          {blogVisible && <NavLabel>{t("nav.group_blog", "Blog")}</NavLabel>}
+          {blogVisible && (
             <NavLink to="/blog" active={pathname.startsWith("/blog")} icon={Newspaper} label={t("nav.blog", "Blog")} />
           )}
 
-          {(showMedia || showSettingsGroup || showSystem) && <NavLabel>{t("nav.group_system", "System")}</NavLabel>}
-          {showMedia && (
-            <NavGroup id="media" icon={Images} label={t("nav.media", "Media")} active={activeGroup === "media"} open={openMenu === "media"} onToggle={toggleMenu}>
-              {(isAllowed("tools.assets") || isAllowed("tools.media") || isAllowed("tools")) && (
-                <NavSub to="/dashboard/media" active={pathname.startsWith("/dashboard/media")} icon={Images}>
-                  {t("nav.all_media", "All Media")}
+          {showSystemSection && <NavLabel>{t("nav.group_system", "System")}</NavLabel>}
+          {mediaItems.length > 0 && (
+            <NavGroup id="media" icon={Images} label={mediaLabel} active={activeGroup === "media"} open={Boolean(filterQuery) || openMenu === "media"} onToggle={toggleMenu}>
+              {mediaItems.map((item) => (
+                <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon}>
+                  {item.label}
                 </NavSub>
-              )}
-              {isAllowed("tools.bulk-image-resize") && (
-                <NavSub to="/dashboard/tools/bulk-image-resize" active={pathname === "/dashboard/tools/bulk-image-resize"} icon={ImageDown}>
-                  {t("nav.bulk_image_resize", "Bulk Image Resize")}
-                </NavSub>
-              )}
+              ))}
             </NavGroup>
           )}
-          {showSettingsGroup && (
+          {settingsVisible && (
             <NavLink to="/settings" active={pathname.startsWith("/settings")} icon={Settings} label={t("nav.settings", "Settings")} />
           )}
-          {showSystem && (
-            <NavGroup id="system" icon={Terminal} label={t("nav.system", "System")} active={activeGroup === "system"} open={openMenu === "system"} onToggle={toggleMenu}>
-              {Boolean(clientConfig?.cloudFlareAnalytics?.active || clientConfig?.features?.cloudflareAnalytics !== false) && (isAllowed("analytics") || isAllowed("tools.analytics") || isAllowed("tools") || isAllowed("admin")) && (
-                <NavSub
-                  to="/dashboard/cloudflare-analytics"
-                  active={pathname.startsWith("/dashboard/cloudflare-analytics") || pathname.startsWith("/dashboard/tools/cloudflare-analytics") || pathname.startsWith("/dashboard/cloudflare")}
-                  icon={LineChart}
-                  iconClass="text-primary"
-                >
-                  {t("nav.cloudflare_analytics", "Cloudflare Analytics")}
+          {systemItems.length > 0 && (
+            <NavGroup id="system" icon={Terminal} label={systemLabel} active={activeGroup === "system"} open={Boolean(filterQuery) || openMenu === "system"} onToggle={toggleMenu}>
+              {systemItems.map((item) => (
+                <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon} iconClass={item.iconClass} className={item.className}>
+                  {item.label}
                 </NavSub>
-              )}
-              {(isAllowed("activity-logs") || isAllowed("tools.activity-logs") || isAllowed("admin")) && (
-                <NavSub to="/dashboard/activity-logs" active={pathname.startsWith("/dashboard/activity-logs") || pathname.startsWith("/dashboard/tools/activity-logs")} icon={Activity}>
-                  {t("nav.activity_logs", "Activity Logs")}
-                </NavSub>
-              )}
-              {(isAllowed("logs") || isAllowed("tools.logs")) && (
-                <NavSub to="/dashboard/logs" active={pathname.startsWith("/dashboard/logs") || pathname.startsWith("/dashboard/tools/logs")} icon={Terminal}>
-                  {t("nav.system_logs", "System Logs")}
-                </NavSub>
-              )}
-              {isAllowed("cpanel") && (
-                <NavSub to="/dashboard/cpanel" active={pathname.startsWith("/dashboard/cpanel")} icon={Terminal} iconClass="text-primary" className="text-primary font-medium">
-                  {t("nav.cpanel", "PPanel / cPanel")}
-                </NavSub>
-              )}
-              {isAllowed("trash") && (
-                <NavSub to="/dashboard/trash" active={pathname.startsWith("/dashboard/trash")} icon={Trash2} iconClass="text-destructive" className="text-destructive font-medium">
-                  {t("nav.trash", "Trash")}
-                </NavSub>
-              )}
+              ))}
             </NavGroup>
+          )}
+
+          {!hasAnyMenuMatch && (
+            <li className="px-3 py-6 text-center text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+              No matching menu items
+            </li>
           )}
         </SidebarMenu>
       </SidebarContent>

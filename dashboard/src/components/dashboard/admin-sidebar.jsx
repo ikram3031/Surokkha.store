@@ -908,7 +908,6 @@ export const AdminSidebar = ({ ...props }) => {
                   pathname.startsWith("/admin/tools/activity-logs") ||
                   pathname.startsWith("/admin/media") ||
                   pathname.startsWith("/admin/tools/bulk-image-resize") ||
-                  pathname.startsWith("/admin/tools/meta-catalog") ||
                   pathname.startsWith("/admin/logs") ||
                   pathname.startsWith("/admin/tools/logs")
                 }
@@ -971,17 +970,6 @@ export const AdminSidebar = ({ ...props }) => {
                       >
                         <ImageDown className="h-3.5 w-3.5" />
                         <span>{t("nav.bulk_image_resize", "Bulk Image Resize")}</span>
-                      </SidebarMenuSubButton>
-                    </SidebarMenuSubItem>
-                  )}
-                  {isAllowed("tools.meta-catalog") && (
-                    <SidebarMenuSubItem>
-                      <SidebarMenuSubButton
-                        isActive={pathname === "/admin/tools/meta-catalog"}
-                        render={<Link to="/admin/tools/meta-catalog" />}
-                      >
-                        <Share2 className="h-3.5 w-3.5" />
-                        <span>{t("nav.meta_catalog", "Meta Catalog")}</span>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
                   )}
