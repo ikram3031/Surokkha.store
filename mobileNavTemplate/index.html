@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Plexivia · Mobile navigation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100dvh;background:#090909;font:14px "Segoe UI",system-ui,sans-serif}
+#app{--bg:#121113;--panel:#121212;--sidebar:#121212;--sideText:#F5F7F7;--border:oklch(1 0 0 / 12%);--fg:oklch(.98 .01 15);--muted:oklch(.70 .03 195);--green:#97CC6F;--onPrimary:#0C1618;--success:#22c55e;--warning:#f59e0b;--red:oklch(.704 .191 22.216);--soft:color-mix(in oklab,var(--green) 12%,transparent);color:var(--fg);background:var(--bg);width:min(100vw,430px);height:100dvh;position:relative;overflow:hidden;display:flex;flex-direction:column;color-scheme:dark}
+#app.light{--bg:#fff;--panel:white;--sidebar:#f3f4f6;--sideText:#111827;--border:#e5e7eb;--fg:#111827;--muted:#6b7280;--green:#c5a059;--onPrimary:#fff;--success:#16a34a;--warning:#d97706;--red:#ef4444;color-scheme:light}
+@media(min-width:530px){#app{height:min(920px,96dvh);border:1px solid var(--border);border-radius:28px;box-shadow:0 28px 90px #0006}}
+button,input{color:inherit;background:none;border:0;font:inherit}button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-height:44px;min-width:44px;gap:10px;padding:0;border-radius:12px}button:active{background:var(--border)}button:focus-visible,input:focus-visible{outline:2px solid var(--green)}svg{width:21px;height:21px;flex:none;vertical-align:middle}
+#scroll{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+header,nav,.row,.bar{display:flex;align-items:center;justify-content:space-between}header{padding:calc(6px + env(safe-area-inset-top)) 6px 6px;border-bottom:1px solid var(--border);background:var(--panel)}header b{margin-right:auto;letter-spacing:1.4px;color:var(--green);font-size:15px}
+main{padding:20px 17px 30px}small,.muted{color:var(--muted);font-size:12px;font-weight:500}h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:-.8px;margin:3px 0 16px}h2{font-size:17px;letter-spacing:-.3px}.caps{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--green)}
+.box{border-radius:19px;border:1px solid var(--border);background:var(--panel);overflow:hidden}.balance{padding:14px 16px 12px;background:var(--panel)}.amount{font-size:33px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.gain{color:var(--green);font-size:12px;font-weight:600}.chart{display:block;width:100%;height:104px;margin:10px 0 4px;color:var(--green)}.stats{margin-top:15px;padding-top:14px;border-top:1px solid var(--border)}.stats>div{width:50%}.stats>div+div{border-left:1px solid var(--border);padding-left:16px}.stats strong{display:block;font-size:18px;margin-top:5px}.red{color:var(--red)}.bar{margin:14px 0 4px}.link{color:var(--green);font-size:13px;font-weight:600}.item{display:flex;text-align:left;justify-content:flex-start;padding:13px 0;gap:12px;width:100%;border-radius:0;border-bottom:1px solid var(--border);min-height:66px}.item span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.item small{display:block;margin-top:4px}.item b{font-weight:600}.tile{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:13px;background:var(--soft);color:var(--green)}.out{background:color-mix(in srgb,var(--red) 10%,transparent);color:var(--red)}.tile svg{width:19px}.period{font-size:12px;gap:5px}.period svg{width:15px}
+nav{z-index:6;padding:5px 3px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--panel);box-shadow:0 -7px 24px #0001}nav button{flex-direction:column;gap:5px;font-size:11px;font-weight:600;min-height:57px;color:var(--muted);width:20%}nav button svg{width:22px;height:22px}nav .active{color:var(--green)}nav #home{gap:3px;color:var(--fg)}#home svg{padding:7px;width:48px;height:34px;border-radius:16px;background:var(--green);color:var(--onPrimary)}
+#stage{flex:1;position:relative;min-height:0;display:flex;flex-direction:column}#shade{position:absolute;inset:0;background:#000a;backdrop-filter:blur(2px);z-index:2;border-radius:0;width:100%;height:100%} [hidden]{display:none!important}
+aside{position:absolute;inset:0 auto 0 0;width:min(85%,328px);overflow:auto;background:var(--panel);padding:12px 14px 28px;z-index:3;animation:slide .2s ease-out;overscroll-behavior:contain}aside.right{left:auto;right:0;--from:100%}aside.sheet{width:100%;top:auto;max-height:94%;border-radius:22px 22px 0 0;animation:rise .2s ease-out}aside .row{padding-left:10px}aside .caps{display:block;margin:20px 10px 8px;color:var(--muted)}aside .item{padding:10px;min-height:49px;border:0;border-radius:11px}aside .selected{background:var(--soft);color:var(--green)}input{width:100%;padding:13px 12px;border-radius:11px;background:var(--bg);margin:10px 0}#notice{position:absolute;bottom:12px;left:5%;width:90%;background:var(--panel);color:var(--green);padding:12px;border-radius:12px;text-align:center;pointer-events:none}p{line-height:1.55;margin:12px 0}.pad{padding:16px}.pad .item:last-child{border:0}
+@keyframes slide{from{transform:translateX(var(--from,-100%))}}@keyframes rise{from{transform:translateY(100%)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:355px){main{padding:16px 12px}header b{font-size:12px;letter-spacing:.7px}header{padding-inline:2px}.amount{font-size:28px}.stats strong{font-size:16px}}
+aside button[data-act="close"]{position:relative;color:var(--red)}
+aside button[data-act="close"]::before{content:"";position:absolute;inset:5px;border-radius:9px;background:color-mix(in srgb,var(--red) 10%,transparent);border:1px solid var(--red)}
+aside button[data-act="close"] svg{width:18px;height:18px}
+aside,header,nav{background:var(--sidebar);color:var(--sideText)}
+aside .item:not(.selected){color:color-mix(in oklab,var(--sideText) 85%,transparent)}
+.gain,.tile:not(.out){color:var(--success)}
+header button{color:var(--green);position:relative}
+header button[data-act="clean"]{color:var(--warning)}
+header button:not([data-act="menu"])::before{content:"";position:absolute;inset:5px;border-radius:10px;background:color-mix(in oklab,currentColor 10%,transparent);border:1px solid color-mix(in oklab,currentColor 35%,transparent)}
+header button:is([data-act="refresh"],[data-act="theme"])::before{background:var(--green);border-color:var(--green)}
+header button svg{position:relative;width:17px;height:17px}
+header button[data-act="refresh"]{color:#38bdf8}header button[data-act="refresh"]::before{background:color-mix(in srgb,currentColor 10%,transparent);border-color:color-mix(in srgb,currentColor 45%,transparent)}#app.light header button[data-act="refresh"]{color:#0369a1}
+header button[data-act="theme"] svg{color:#f5f7f7}
+</style></head><body>
+<div id="app"><div id="stage"><div id="scroll"><header id="top"></header><main id="content"></main></div><button hidden id="shade" aria-label="Dismiss" data-act="close"></button><aside hidden id="drawer" aria-labelledby="title"></aside><div hidden id="notice" role="status"></div></div><nav id="dock" aria-label="Mobile navigation"></nav></div>
+<script>
+const shapes={
+menu:'M3 6h18M3 12h18M3 18h12',back:'M20 12H4m7-7-7 7 7 7',home:'M3 10 12 3l9 7v10H15v-7H9v7H3Z',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',right:'M3 4h18v16H3ZM14 4v16m3-12h1m-1 4h1m-1 4h1',close:'M5 5l14 14M5 19 19 5',next:'m9 6 6 6-6 6',down:'m6 9 6 6 6-6',refresh:'M20 10a8 8 0 1 0-1 6M20 4v6h-6',clean:'m20 3-9 9M9 10l5 5-4 6H2l2-7Z',theme:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',bell:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4ZM10 20q2 2 4 0',wallet:'M4 6h16v14H3V5l14-3v4m3 5h-6v4h6',box:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10',chart:'M4 20V9m8 11V3m8 17V12',site:'M3 4h18v16H3ZM3 9h18',list:'M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1',in:'M19 5 5 19M5 8v11h11',out:'M5 19 19 5M8 5h11v11',check:'m4 12 5 5L20 6',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2'}
+// Draw a navigation icon.
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+shapes[k]+'"/></svg>'
+// Resolve a demo element.
+const el=id=>document.getElementById(id)
+const modules={Dashboard:['Overview'],Orders:['All Orders','Custom Orders','Leads','Abandoned Checkouts'],Products:['Product List','Categories','Brands','Meta Catalog'],Sites:['General & Domain','Branding & Theme','Contact & Social','CMS & Hero Slider','SEO','Pixels & Tracking','Instance Config'],Analytics:['Live','Analytics Overview','Conversion','Product Rankings','Pages','Meta Events','Events Log','Analytics Settings'],Inventory:['Stock Items','Stock History','Purchases','Vendors','Received Purchases'],Finance:['Account Balance','All Bills','Add New Bill','Bill Types','Pathao Bills','Receipt & Invoice','All Payments','Add Payment','Payment Methods','Investors','Investments','Reports'],Blog:['All Posts','New Post','Tags','Comments','SEO Overview'],Settings:['Business Settings','Appearance','Couriers','Mail Settings','Staff Users']}
+const symbols=['home','list','box','site','chart','box','wallet','list','menu'],groups=Object.keys(modules),pages=groups.flatMap(g=>modules[g]),side=el('drawer'),scroller=el('scroll')
+let page='Overview',group='Dashboard',panel='',recent=[page],period=0,timer,trigger
+const periods=['This month','Last month','Last 7 days'],figures=[['393,000','482,500','214,500','12.4'],['349,644','401,300','192,780','8.6'],['393,000','95,400','40,900','16.1']]
+const rows=[['Order payment','Today · SH1001','1,250'],['Pathao delivery','Today · Courier','120',1],['Store payout','Yesterday · SST','8,490'],['Packaging supplies','Yesterday · Stock','2,400',1],['Order payment','24 Dec · PX1004','3,120'],['Hosting bill','23 Dec · Services','1,800',1],['Store payout','22 Dec · SH','4,950']]
+// Build one page destination.
+const link=(name,key='list',hint='')=>'<button class="item '+(name===page?'selected':'')+'" data-go="'+name+'">'+icon(key)+'<span>'+name+(hint?'<small>'+hint+'</small>':'')+'</span>'+icon(name===page?'check':'next')+'</button>'
+// Render a compact transaction.
+const transaction=(r,i)=>'<button class="item" data-row="'+i+'"><span class="tile '+(r[3]?'out':'')+'">'+icon(r[3]?'out':'in')+'</span><span><b>'+r[0]+'</b><small>'+r[1]+'</small></span><b class="'+(r[3]?'red':'gain')+'">'+(r[3]?'−':'+')+'৳'+r[2]+'</b></button>'
+// Draw the balance trend for a sample period.
+const trend=()=>{
+const path=['M0 84Q20 87 33 70T65 65T99 55T125 54T155 36T188 43T219 31T259 26T300 8','M0 92L35 68 68 72 113 36 163 50 213 28 248 36 300 8','M0 77L50 66 100 68 150 30 200 40 250 21 300 8'][period]
+return '<svg class="chart" viewBox="-4 0 312 104" preserveAspectRatio="none" role="img" aria-label="Balance trend"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="M0 20H300M0 50H300M0 80H300" stroke="currentColor" opacity=".16" stroke-dasharray="3 5"/><path d="'+path+'V104H0Z" fill="url(#fill)"/><path d="'+path+'" stroke="currentColor" stroke-width="2.6" fill="none"/><circle cx="300" cy="8" r="8" fill="currentColor" opacity=".2"/><circle cx="300" cy="8" r="4" fill="currentColor"/></svg>'
+}
+// Build the account overview with illustrative figures.
+const balance=()=>{
+const [total,income,expenses,change]=figures[period]
+return '<section class="box balance"><div class="row"><small>Total balance</small><button class="period" data-act="period">'+periods[period]+icon('down')+'</button></div><div class="row"><div class="amount">৳'+total+'</div><span class="gain">↗ '+change+'%</span></div>'+trend()+'<div class="row muted">'+(period===2?['21','23','25','27']:['01','07','14','21','27']).map(n=>'<span>'+n+' '+(period===1?'Nov':'Dec')+'</span>').join('')+'</div><div class="row stats"><div><small><span class="gain">↙</span> Money in</small><strong>৳'+income+'</strong></div><div><small><span class="red">↗</span> Money out</small><strong>৳'+expenses+'</strong></div></div></section><div class="bar"><h2>Recent activity</h2><button class="link" data-act="all">View all '+icon('next')+'</button></div>'+rows.slice(0,5).map(transaction).join('')
+}
+// Sample order totals per day and recent status changes.
+const ordersByPeriod=[
+[28,33,35,42,39,34,41,46,52,49,42,38,45,60,58,51,44,49,64,71,65,54,50,58,67,73,76],
+[30,27,33,35,43,49,47,40,31,29,36,44,48,42,41,43,46,52,57,51,46,37,31,36,45,47,53,59,61,57],
+[65,54,50,58,67,73,76]]
+const events=[['SH1001','Delivered','2 min ago','1,250','check'],['SST1032','Shipped','15 min ago','890','box'],['PX1004','Processing','32 min ago','3,120','clock'],['SH1008','Delivered','1 hr ago','750','check'],['SST1031','Pending','2 hrs ago','1,400','clock'],['PX1003','Shipped','3 hrs ago','920','box']]
+let orderPeriod=0
+// Draw daily order counts using the existing chart styling.
+const orderGraph=days=>{
+const min=Math.min(...days),span=Math.max(...days)-min
+const points=days.map((v,i)=>[i*300/(days.length-1),90-80*(v-min)/span])
+const line=points.reduce((d,[x,y],i)=>{if(!i)return 'M0 '+y;const [a,b]=points[i-1],m=(x+a)/2;return d+' C'+m+' '+b+' '+m+' '+y+' '+x+' '+y},'')
+return '<svg class="chart" viewBox="-4 0 312 104" preserveAspectRatio="none" role="img" aria-label="Daily orders, '+min+' to '+(min+span)+' per day"><defs><linearGradient id="ordersFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="M0 20H300M0 50H300M0 80H300" stroke="currentColor" opacity=".16" stroke-dasharray="3 5"/><path d="'+line+'V104H0Z" fill="url(#ordersFill)"/><path d="'+line+'" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="300" cy="'+points.at(-1)[1]+'" r="8" fill="currentColor" opacity=".2"/><circle cx="300" cy="'+points.at(-1)[1]+'" r="4" fill="currentColor"/>'+points.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="6" fill="transparent"><title>'+(i+(orderPeriod===2?21:1))+(orderPeriod===1?' Nov':' Dec')+' · '+days[i]+' orders</title></circle>').join('')+'</svg>'
+}
+// Present recent order activity independently of the reporting period.
+const activity=([id,status,time,value,key],i)=>'<button class="item" data-event="'+i+'"><span class="tile" style="color:'+({Shipped:'#38bdf8',Processing:'#eab308',Pending:'var(--muted)',Delivered:'var(--success)'})[status]+'">'+icon(key)+'</span><span><b>Order #'+id+'</b><small>'+status+' · '+time+'</small></span><b>৳'+value+'</b></button>'
+// Render the dashboard order summary above recent activity.
+const overview=()=>{
+const days=ordersByPeriod[orderPeriod],total=days.reduce((a,b)=>a+b,0),delivered=[1132,1048,349][orderPeriod]
+const labels=[['01 Dec','07 Dec','14 Dec','21 Dec','27 Dec'],['01 Nov','08 Nov','15 Nov','22 Nov','30 Nov'],['21 Dec','23 Dec','25 Dec','27 Dec']][orderPeriod]
+return '<section class="box balance"><div class="row"><small>Total Orders</small><button class="period" data-act="period">'+periods[orderPeriod]+icon('down')+'</button></div><div class="row"><div class="amount">'+total.toLocaleString('en-US')+'</div><small>'+Math.round(total/days.length)+' orders / day</small></div>'+orderGraph(days)+'<div class="row muted">'+labels.map(d=>'<span>'+d+'</span>').join('')+'</div><div class="row stats"><div><small>Delivered</small><strong>'+delivered.toLocaleString('en-US')+'</strong></div><div><small>Delivery Rate</small><strong class="gain">'+(100*delivered/total).toFixed(1)+'%</strong></div></div></section><div class="bar"><h2>Recent Activity</h2><button class="link" data-act="all">View all '+icon('next')+'</button></div>'+events.slice(0,5).map(activity).join('')
+}
+// List dashboard destinations.
+const mainLinks=()=>groups.map((g,i)=>link(modules[g][0],symbols[i],g).replace('<span>'+modules[g][0]+'<small>'+g+'</small>','<span>'+g)).join('')
+// Show the current module and its pages.
+const sections=()=>modules[group].map((n,i)=>(group==='Finance'&&[0,1,6,9].includes(i)?'<span class="caps">'+({0:'Overview',1:'Bills',6:'Payments',9:'Portfolio'})[i]+'</span>':'')+link(n,i===0?symbols[groups.indexOf(group)]:'list')).join('')
+// Render the active preview.
+const render=()=>{
+group=groups.find(g=>modules[g].includes(page))
+el('top').innerHTML=['menu','refresh','clean','theme','bell'].map((k,i)=>'<button data-act="'+k+'" aria-label="'+['Main menu','Refresh','Clean cache','Toggle theme','Notifications'][i]+'">'+icon(k)+'</button>'+(!i?'<b>PLEXIVIA</b>':'')).join('')
+el('content').innerHTML='<div class="row"><span class="caps">'+group+'</span><small>Sandbox · Demo</small></div><h1>'+page+'</h1>'+(page==='Account Balance'?balance():page==='Overview'?overview():'<section class="box pad"><small>Navigation preview</small><p>Explore '+group+' using the bottom-right menu.</p>'+sections()+'</section>')
+el('dock').innerHTML=['menu','back','home','search','right'].map((k,i)=>'<button id="'+k+'" data-act="'+k+'" class="'+(i===1?'red':'')+'" '+(i===4?'aria-label="'+(group==='Dashboard'?'Recent pages':group+' submenu')+'"':'')+'>'+icon(i===4&&group==='Dashboard'?'clock':k)+['Menu','Back','Home','Search',group==='Dashboard'?'Recent':group][i]+'</button>').join('')
+}
+// Dismiss a drawer and restore focus.
+const closePanel=()=>{
+panel='';side.hidden=el('shade').hidden=true;scroller.inert=false
+el('dock').querySelectorAll('button').forEach(b=>b.classList.remove('active'))
+if(trigger?.isConnected)trigger.focus({preventScroll:true})
+}
+// Announce a simulated toolbar action.
+const notify=msg=>{
+clearTimeout(timer);el('notice').textContent=msg;el('notice').hidden=false
+timer=setTimeout(()=>el('notice').hidden=true,2400)
+}
+// Update search results.
+const filter=q=>{
+el('results').innerHTML=groups.flatMap((g,i)=>modules[g].filter(n=>(g+' '+n).toLowerCase().includes(q.trim().toLowerCase())).map(n=>link(n,symbols[i],g))).join('')||'<p>No matching pages</p>'
+}
+// Open one drawer at a time.
+const openPanel=(k,title,body)=>{
+if(panel===k)return closePanel()
+if(!panel)trigger=document.activeElement
+panel=k;scroller.inert=true;side.hidden=el('shade').hidden=false
+side.className=k==='menu'?'':k==='right'?'right':'sheet'
+side.innerHTML='<div class="row"><h2 id="title">'+title+'</h2><button class="red" data-act="close" aria-label="Close">'+icon('close')+'</button></div>'+body
+side.scrollTop=0
+el('dock').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.id===k))
+if(k==='search'){filter('');el('query').oninput=e=>filter(e.target.value);el('query').focus()}else side.querySelector('button').focus({preventScroll:true})
+}
+// Change pages without touching the real dashboard.
+const go=(n,push=true)=>{
+closePanel()
+if(!pages.includes(n))return
+if(push&&n!==page)history.pushState({n},'','#'+encodeURIComponent(n))
+page=n;recent=[n,...recent.filter(x=>x!==n)].slice(0,8);render();scroller.scrollTop=0
+}
+// Handle prototype actions.
+el('app').onclick=e=>{
+const b=e.target.closest('button');if(!b)return
+const {act,go:n,row,range}=b.dataset
+if(n)return go(n)
+if(b.dataset.event!==undefined){const [id,status,time,value]=events[b.dataset.event];return openPanel('detail','Order #'+id,'<div class="pad">'+status+' · '+time+'<p class="amount">৳'+value+'</p>'+link('All Orders','list')+'</div>')}
+if(range!==undefined){if(page==='Overview')orderPeriod=Number(range);else period=Number(range);closePanel();render();return}
+if(row!==undefined){const r=rows[row];return openPanel('detail',r[0],'<div class="pad"><small>'+r[1]+'</small><p class="amount">৳'+r[2]+'</p>Money '+(r[3]?'out':'in')+'</div>')}
+switch(act){
+case 'menu':return openPanel(act,'Main menu','<span class="caps">Workspace</span>'+mainLinks())
+case 'right':return openPanel(act,group==='Dashboard'?'Recent pages':group,group==='Dashboard'?recent.map(n=>link(n,'clock')).join(''):sections())
+case 'search':return openPanel(act,'Search pages','<input id="query" type="search" placeholder="Find orders, stock, reports…" aria-label="Search pages"><div id="results"></div>')
+case 'home':return go('Overview')
+case 'back':return panel?closePanel():history.state?.n?history.back():go('Overview',false)
+case 'close':return closePanel()
+case 'theme':return el('app').classList.toggle('light')
+case 'refresh':render();return notify('Demo refreshed')
+case 'clean':return notify('Demo only · Cache unchanged')
+case 'bell':return openPanel(act,'Notifications','<p class="pad">No new notifications</p>')
+case 'period':return openPanel(act,'Date range',periods.map((p,i)=>'<button class="item" data-range="'+i+'">'+p+(i===(page==='Overview'?orderPeriod:period)?icon('check'):'')+'</button>').join(''))
+case 'all':return openPanel(act,'All activity',page==='Overview'?events.map(activity).join(''):rows.map(transaction).join(''))
+}
+}
+// Restore the selected page from browser history.
+window.onpopstate=e=>go(e.state?.n||'Overview',false)
+// Support keyboard dismissal.
+document.onkeydown=e=>{if(e.key==='Escape'&&panel)closePanel()}
+go(decodeURIComponent(location.hash.slice(1))||page,false)
+</script></body></html>
