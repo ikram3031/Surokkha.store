@@ -757,7 +757,7 @@ const AddNewProduct = ({
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 pb-24 md:p-8 md:pb-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 pb-24 md:p-4 md:pb-8">
       <form onSubmit={handleSubmit} className="space-y-6">
         <PageHeader
           back={listRoute}

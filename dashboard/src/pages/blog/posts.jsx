@@ -59,7 +59,7 @@ const BlogPosts = () => {
   return (
     <div className="space-y-6">
       <PageHeader back={false} title="All Posts" description="Create, edit and schedule your articles.">
-        <Link to="/blog/posts/new" className={buttonVariants()}><Plus />New Post</Link>
+        <Link to="/blog/posts/new" className={buttonVariants()}><Plus />Post</Link>
       </PageHeader>
 
       <Card className="!gap-0 !py-0 min-w-0 overflow-hidden">

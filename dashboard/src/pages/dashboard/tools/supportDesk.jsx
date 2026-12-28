@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Clock,
   MessageSquare,
-  RefreshCw,
   Paperclip,
   FileText,
   X,
@@ -402,39 +401,21 @@ export const SupportDesk = () => {
   const selectedSla = selected ? slaInfo(selected) : null;
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         back={false}
         title="Support & Engineering Desk"
         description="Submit engineering tickets, track SLA response times, and collaborate with support."
-        badge={
-          <Badge variant="outline" className="text-[11px] font-mono font-medium">
-            {brandName}
-          </Badge>
-        }
         actions={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => loadData({ manual: true })}
-              disabled={refreshing}
-              className="text-xs gap-1.5 h-9 px-3 cursor-pointer"
-              title="Refresh"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-primary" : ""}`} />
-              <span>Refresh</span>
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => openNewTicketDialog()}
-              disabled={notConfigured}
-              className="text-xs gap-1.5 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              New Ticket
-            </Button>
-          </div>
+          <Button
+            size="sm"
+            onClick={() => openNewTicketDialog()}
+            disabled={notConfigured}
+            className="text-xs gap-1.5 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Ticket
+          </Button>
         }
       />
 

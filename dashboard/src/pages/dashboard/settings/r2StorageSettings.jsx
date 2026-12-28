@@ -143,7 +143,7 @@ const R2StorageSettingsPage = () => {
   const BackupIcon = backupBadge.icon;
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6 pb-24 md:pb-8">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 pb-24 md:p-4 md:pb-8">
       <PageHeader
         back={false}
         icon={<HardDrive />}
@@ -356,7 +356,7 @@ const R2StorageSettingsPage = () => {
         </Card>
 
         <div className="hidden md:flex lg:col-span-2 justify-end">
-          <Button type="submit" size="lg" className="h-9 px-5" disabled={saveMutation.isPending || isLoading}>
+          <Button type="submit" className="px-5" disabled={saveMutation.isPending || isLoading}>
             <Save className="mr-2 h-4 w-4" />
             {saveMutation.isPending ? 'Saving…' : 'Save Settings'}
           </Button>

@@ -286,7 +286,7 @@ const PathaoCourierSettingsPage = () => {
   const isConnected = configData?.lastTestStatus === 'connected';
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6 pb-24 md:pb-8">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 pb-24 md:p-4 md:pb-8">
       <PageHeader
         back={false}
         icon={<Truck />}
@@ -681,7 +681,7 @@ const PathaoCourierSettingsPage = () => {
                   )}
                 </div>
                 <Select value={calcCity} onValueChange={handleCityChange}>
-                  <SelectTrigger className="h-10 text-sm">
+                  <SelectTrigger className="text-sm">
                     <SelectValue placeholder={cities.length === 0 ? "Click 'Load Cities' above" : "Select City"}>
                       {(val) => {
                         if (!val) return null;
@@ -705,7 +705,7 @@ const PathaoCourierSettingsPage = () => {
                 <div className="space-y-1">
                   <label className="text-xs font-medium">Zone</label>
                   <Select value={calcZone} onValueChange={handleZoneChange} disabled={loadingZones}>
-                    <SelectTrigger className="h-10 text-sm">
+                    <SelectTrigger className="text-sm">
                       <SelectValue placeholder={loadingZones ? 'Loading zones...' : 'Select Zone'}>
                         {(val) => {
                           if (!val) return null;
@@ -730,7 +730,7 @@ const PathaoCourierSettingsPage = () => {
                 <div className="space-y-1">
                   <label className="text-xs font-medium">Area / Thana</label>
                   <Select value={calcArea} onValueChange={setCalcArea} disabled={loadingAreas}>
-                    <SelectTrigger className="h-10 text-sm">
+                    <SelectTrigger className="text-sm">
                       <SelectValue placeholder="Select Specific Area">
                         {(val) => {
                           if (!val) return null;

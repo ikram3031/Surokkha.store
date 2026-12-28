@@ -692,7 +692,7 @@ const OrderDetailsPage = () => {
   const formattedOrderDate = formatOrderDate(order.createdAt || order.date);
 
   return (
-    <div className="page-container flex-1 space-y-4 px-2 pb-3 pt-2 sm:px-3 sm:pt-3 md:px-4 md:pb-4">
+    <div className="page-container flex-1 space-y-4 p-0 md:p-4">
       {isEditMode ? (
         <>
           <PageHeader
@@ -1310,7 +1310,7 @@ const OrderDetailsPage = () => {
 
                 <div className="sm:hidden shrink-0">
                   <Select value={catalogType} onValueChange={(v) => v && setCatalogType(v)}>
-                    <SelectTrigger className="h-8 min-w-[120px] text-xs font-semibold cursor-pointer">
+                    <SelectTrigger className="min-w-[120px] text-xs font-semibold cursor-pointer">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent align="end">
@@ -1951,7 +1951,7 @@ const OrderDetailsPage = () => {
                           Which site&apos;s Meta pixel?
                         </label>
                         <Select value={metaSite || '__none__'} onValueChange={(v) => setMetaSite(v === '__none__' ? '' : v)}>
-                          <SelectTrigger className="w-full h-8 text-xs cursor-pointer">
+                          <SelectTrigger className="w-full text-xs cursor-pointer">
                             <SelectValue placeholder="Select a site…" />
                           </SelectTrigger>
                           <SelectContent>
@@ -1976,7 +1976,7 @@ const OrderDetailsPage = () => {
                 <div>
                   <label className="text-muted-foreground mb-1 block">Status</label>
                   <Select value={orderStatus} onValueChange={(val) => setOrderStatus(val ?? "Pending")}>
-                    <SelectTrigger className="w-full h-8">
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Select Status" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1993,7 +1993,7 @@ const OrderDetailsPage = () => {
                 <div>
                   <label className="text-muted-foreground mb-1 block">Payment Method</label>
                   <Select value={paymentMethod} onValueChange={(val) => setPaymentMethod(val ?? (isInStoreOrder ? "cash" : "cod"))}>
-                    <SelectTrigger className="w-full h-8">
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Select Payment Method">
                         {(val) => getPaymentMethodLabel(val || paymentMethod)}
                       </SelectValue>

@@ -30,7 +30,7 @@ export const FilterBar = ({
               value={searchValue}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
-              className="h-10 md:h-9 pl-9 pr-8 text-sm"
+              className="h-9 pl-9 pr-8 text-sm"
             />
             {searchValue && (
               <button
@@ -50,7 +50,7 @@ export const FilterBar = ({
             type="button"
             variant="outline"
             onClick={() => setDrawerOpen(true)}
-            className="md:hidden h-10 shrink-0 gap-1.5 px-3 text-xs font-medium"
+            className="md:hidden h-9 shrink-0 gap-1.5 px-3 text-xs font-medium"
           >
             <SlidersHorizontal className="h-4 w-4" />
             <span>Filters</span>
@@ -101,7 +101,7 @@ export const FilterBar = ({
                 <Button
                   type="button"
                   variant="cancel"
-                  className="h-10 flex-1 text-xs"
+                  className="h-9 flex-1 text-xs"
                   onClick={() => {
                     onResetFilters();
                     setDrawerOpen(false);
@@ -112,7 +112,7 @@ export const FilterBar = ({
               )}
               <Button
                 type="button"
-                className="h-10 flex-1 bg-primary text-primary-foreground text-xs font-semibold"
+                className="h-9 flex-1 bg-primary text-primary-foreground text-xs font-semibold"
                 onClick={() => setDrawerOpen(false)}
               >
                 Apply Filters

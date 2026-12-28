@@ -241,7 +241,7 @@ export const AllPaymentsPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         back={false}
         icon={<CreditCard />}
@@ -255,7 +255,7 @@ export const AllPaymentsPage = () => {
             >
               <Link to="/finance/payments/new">
                 <PlusCircle className="w-4 h-4" />
-                <span>{t('accounts.add_payment_btn', 'Add New Payment')}</span>
+                <span>{t('accounts.add_payment_btn', 'Add Payment')}</span>
               </Link>
             </Button>
           </div>

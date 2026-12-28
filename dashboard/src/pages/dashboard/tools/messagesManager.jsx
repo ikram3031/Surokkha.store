@@ -509,12 +509,12 @@ const MessagesManager = () => {
           {/* List Search & Batch Action Bar */}
           <div className="p-3 border-b border-border bg-muted/10 space-y-2.5">
             <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 placeholder="Search sender, subject, keywords..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-8.5 pl-8 text-xs bg-background"
+                className="pl-8 text-xs"
               />
             </div>
 

@@ -268,7 +268,7 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         back={false}
         icon={<Receipt />}
@@ -288,7 +288,7 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
             >
               <Link to="/finance/bills/new">
                 <PlusCircle className="w-4 h-4" />
-                <span>{t('accounts.add_bill_btn', 'Add New Bill')}</span>
+                <span>{t('accounts.add_bill_btn', 'Add Bill')}</span>
               </Link>
             </Button>
           </div>

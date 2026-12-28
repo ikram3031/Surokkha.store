@@ -171,7 +171,7 @@ const WebPushSettingsPage = () => {
                   placeholder="Auto-generated VAPID public key"
                   className="font-mono text-xs"
                 />
-                <Button type="button" variant="secondary" size="lg" onClick={handleCopyPublicKey} disabled={!form.publicKey}>
+                <Button type="button" variant="secondary" onClick={handleCopyPublicKey} disabled={!form.publicKey}>
                   <Copy className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -189,7 +189,7 @@ const WebPushSettingsPage = () => {
                   placeholder={settingsQuery.data?.hasPrivateKey ? '••••••••••••••••••••••••••••••••' : 'Paste VAPID private key'}
                   className="font-mono text-xs"
                 />
-                <Button type="button" variant="outline" size="lg" onClick={() => setShowPrivate((prev) => !prev)}>
+                <Button type="button" variant="outline" onClick={() => setShowPrivate((prev) => !prev)}>
                   {showPrivate ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 </Button>
               </div>

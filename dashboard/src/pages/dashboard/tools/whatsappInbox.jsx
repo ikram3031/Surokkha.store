@@ -844,7 +844,7 @@ const WhatsappInbox = () => {
                     value={contactQuery}
                     onChange={(e) => setContactQuery(e.target.value)}
                     placeholder="Search customer name or phone..."
-                    className="pl-9 pr-8 h-9 text-sm bg-muted/40 border-0 focus-visible:ring-1 focus-visible:ring-[#00a884]"
+                    className="pl-9 pr-8 text-sm focus-visible:ring-1 focus-visible:ring-[#00a884]"
                   />
                   {contactQuery && (
                     <button
@@ -931,7 +931,7 @@ const WhatsappInbox = () => {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search or start a new chat"
-                    className="pl-9 pr-8 h-9 text-sm bg-muted/40 border-0 focus-visible:ring-1 focus-visible:ring-[#00a884]"
+                    className="pl-9 pr-8 text-sm focus-visible:ring-1 focus-visible:ring-[#00a884]"
                   />
                   {search && (
                     <button

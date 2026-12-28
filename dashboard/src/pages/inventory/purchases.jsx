@@ -55,7 +55,7 @@ const PurchasesPage = () => {
         title="Purchases"
         description="Stock bought from vendors. Receiving a purchase adds its units to Stock Items, and a Product Purchase bill is kept in step."
         actions={
-          <Button render={<Link to="/inventory/purchases/new" />}><Plus className="mr-1.5 h-4 w-4" />New purchase</Button>
+          <Button render={<Link to="/inventory/purchases/new" />}><Plus className="mr-1.5 h-4 w-4" />Purchase</Button>
         }
       />
 

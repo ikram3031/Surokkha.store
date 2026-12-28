@@ -141,3 +141,4 @@ Every git commit must strictly adhere to the format:
 - **Commits**: only when the user asks; format in section 2 (`<LogID>(<type>): desc` + `Category/Why/Purpose` body).
 - **Delegated work**: when Claude Code hands you a task, stay inside the files it names, do not commit or push, and report exactly which files you changed.
 - **Error, Cancel, Close & Back UI Color**: All error states/messages, cancel buttons, cross/close (`×` / `X`) buttons, and back buttons must always be danger/red colored.
+- **No Production Build After Every Edit (STRICT)**: Never run `npm run build` / production build after every small UI or code edit. Rely on Vite dev/HMR during iteration, and run a production build only when explicitly asked by the user.

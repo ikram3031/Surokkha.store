@@ -342,7 +342,7 @@ export const MemberDetails = () => {
 
   if (isLoading) {
     return (
-      <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+      <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
         <div className="flex items-center gap-3">
           <Button
             variant="cancel"
@@ -392,7 +392,7 @@ export const MemberDetails = () => {
   }
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       {/* 1. Top Breadcrumb & Action Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -684,17 +684,17 @@ export const MemberDetails = () => {
 
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="relative w-full sm:w-56">
-                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                     <Input
                       placeholder="Search order #..."
-                      className="pl-8 h-8 text-xs font-mono"
+                      className="pl-8 text-xs font-mono"
                       value={orderSearchQuery}
                       onChange={(e) => setOrderSearchQuery(e.target.value)}
                     />
                   </div>
 
                   <Select value={orderStatusFilter} onValueChange={setOrderStatusFilter}>
-                    <SelectTrigger className="w-[130px] h-8 text-xs">
+                    <SelectTrigger className="w-[130px] text-xs">
                       <SelectValue placeholder="Status" />
                     </SelectTrigger>
                     <SelectContent>

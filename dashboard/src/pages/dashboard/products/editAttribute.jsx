@@ -247,7 +247,7 @@ export default function EditAttributePage() {
 
   if (isLoading) {
     return (
-      <div className="page-container flex-1 p-4 md:p-8 pt-6 space-y-6">
+      <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
         <div className="h-8 w-48 bg-muted animate-pulse rounded" />
         <div className="h-96 bg-muted/40 animate-pulse rounded-xl border" />
       </div>
@@ -255,7 +255,7 @@ export default function EditAttributePage() {
   }
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       {/* Header with Back Button */}
       <PageHeader
         back={() => (window.history.length > 1 ? navigate(-1) : navigate('/dashboard/products/attributes'))}

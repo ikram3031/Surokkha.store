@@ -66,7 +66,7 @@ const CombosPage = () => {
   });
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         icon={<Layers />}
         title="Group Products"
@@ -74,7 +74,7 @@ const CombosPage = () => {
         actions={
           <>
             {!readOnly && (
-          <Button className={ACTION_BTN} onClick={() => navigate('/dashboard/products/combos/new')}><Plus className="mr-1.5 h-4 w-4" /> New group product</Button>
+          <Button className={ACTION_BTN} onClick={() => navigate('/dashboard/products/combos/new')}><Plus className="mr-1.5 h-4 w-4" /> Group product</Button>
         )}
           </>
         }

@@ -47,7 +47,7 @@ const SeoKeywords = () => {
           <Field label="Target page"><Input className="font-mono text-xs" placeholder="/blog/your-post" value={form.page} onChange={(e) => set('page', e.target.value)} /></Field>
           <Field label="Position"><Input type="number" min="0" value={form.position} onChange={(e) => set('position', e.target.value)} /></Field>
           <Field label="Volume"><Input type="number" min="0" value={form.volume} onChange={(e) => set('volume', e.target.value)} /></Field>
-          <Button className="!h-8" onClick={add} disabled={!form.keyword.trim() || create.isPending}><Plus />Add</Button>
+          <Button onClick={add} disabled={!form.keyword.trim() || create.isPending}><Plus />Add</Button>
         </CardContent>
       </Card>
 

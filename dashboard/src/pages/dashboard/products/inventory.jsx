@@ -231,7 +231,7 @@ const StockTab = ({ onSummary }) => {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-8 w-[140px] text-xs">
+              <SelectTrigger className="w-[140px] text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -466,7 +466,7 @@ export default function InventoryPage() {
   ];
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         icon={<Boxes />}
         title={t('nav.inventory', 'Inventory')}

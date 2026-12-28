@@ -199,7 +199,7 @@ const InventoryPiecesPicker = ({ pieces, onChange, lineQty }) => {
                   )}
                 </div>
                 <label className="text-xs text-muted-foreground">Units</label>
-                <Input value={p.quantity} inputMode="numeric" onChange={(e) => setUnits(idx, e.target.value)} className="h-8 w-16 text-sm text-right" aria-label={`Units of ${p.name}`} />
+                <Input value={p.quantity} inputMode="numeric" onChange={(e) => setUnits(idx, e.target.value)} className="w-16 text-sm text-right" aria-label={`Units of ${p.name}`} />
                 <button type="button" onClick={() => removePiece(idx)} className="p-1 rounded text-destructive hover:bg-destructive/10 cursor-pointer" aria-label={`Remove ${p.name}`}>
                   <X className="h-4 w-4" />
                 </button>
@@ -308,16 +308,16 @@ export const CustomItemDialog = ({ open, onClose, onAdd }) => {
         <div className="space-y-3">
           <div>
             <label className="text-xs text-muted-foreground mb-1 block">Item Name</label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Gift wrap" className="h-8 text-xs" autoFocus />
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Gift wrap" className="text-xs" autoFocus />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Unit Price (৳)</label>
-              <Input value={price} inputMode="decimal" onChange={(e) => setPrice(sanitizePrice(e.target.value))} placeholder="0" className="h-8 text-xs text-right" />
+              <Input value={price} inputMode="decimal" onChange={(e) => setPrice(sanitizePrice(e.target.value))} placeholder="0" className="text-xs text-right" />
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Quantity</label>
-              <Input value={quantity} inputMode="numeric" onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ""))} className="h-8 text-xs text-right" />
+              <Input value={quantity} inputMode="numeric" onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ""))} className="text-xs text-right" />
             </div>
           </div>
         </div>

@@ -59,7 +59,7 @@ const SeoRedirects = () => {
               <option value="301">301 Permanent</option><option value="302">302 Temporary</option><option value="410">410 Gone</option>
             </NativeSelect>
           </Field>
-          <Button className="!h-8" onClick={submit} disabled={!form.from.trim() || (form.type !== '410' && !form.to.trim()) || save.isPending}>
+          <Button onClick={submit} disabled={!form.from.trim() || (form.type !== '410' && !form.to.trim()) || save.isPending}>
             {editing ? <Save /> : <Plus />}{editing ? 'Save' : 'Add'}
           </Button>
         </CardContent>

@@ -668,19 +668,18 @@ const MarketingCampaignsPage = () => {
         description="Create, monitor and manage WhatsApp campaigns from one place."
         actions={
           <>
-            <Button type="button" size="lg" variant="secondary" onClick={() => campaignsQuery.refetch()}>
+            <Button type="button" variant="secondary" onClick={() => campaignsQuery.refetch()}>
               <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
               Refresh
             </Button>
             <Button
               type="button"
-              size="lg"
               disabled={!isWaConnected}
               title={!isWaConnected ? 'Connect WhatsApp before creating a new campaign' : 'Create a new campaign'}
               onClick={openNewCampaign}
             >
               <Plus className="mr-1.5 h-4 w-4" />
-              New Campaign
+              Campaign
             </Button>
           </>
         }

@@ -92,7 +92,7 @@ const VendorsPage = () => {
         title="Vendors"
         description="Who you buy stock from. Pick them on a purchase; totals and dues come from ordered and received purchases."
         actions={
-          <Button onClick={() => setEditing({})}><Plus className="mr-1.5 h-4 w-4" />New vendor</Button>
+          <Button onClick={() => setEditing({})}><Plus className="mr-1.5 h-4 w-4" />Vendor</Button>
         }
       />
 

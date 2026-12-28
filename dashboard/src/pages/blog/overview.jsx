@@ -28,7 +28,7 @@ const BlogOverview = () => {
   return (
     <div className="space-y-6">
       <PageHeader back={false} title="Blog Overview" description="Performance of your articles at a glance.">
-        <Link to="/blog/posts/new" className={buttonVariants()}><Plus />New Post</Link>
+        <Link to="/blog/posts/new" className={buttonVariants()}><Plus />Post</Link>
       </PageHeader>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

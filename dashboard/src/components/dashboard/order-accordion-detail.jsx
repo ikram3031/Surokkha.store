@@ -467,7 +467,7 @@ export const OrderAccordionDetail = ({ order }) => {
                     {t('orders.order_status', 'Order Status')}
                   </label>
                   <Select value={orderStatus} onValueChange={(val) => val && setOrderStatus(val)}>
-                    <SelectTrigger className="h-8 text-xs cursor-pointer w-full bg-background">
+                    <SelectTrigger className="text-xs cursor-pointer w-full">
                       <SelectValue placeholder={t('orders.order_status', 'Order Status')} />
                     </SelectTrigger>
                     <SelectContent side="bottom" className="bg-popover border shadow-md">
@@ -489,7 +489,7 @@ export const OrderAccordionDetail = ({ order }) => {
                       {t('orders.payment_status', 'Payment Status')}
                     </label>
                     <Select value={paymentStatus} onValueChange={(val) => val && setPaymentStatus(val)}>
-                      <SelectTrigger className="h-8 text-xs cursor-pointer w-full bg-background">
+                      <SelectTrigger className="text-xs cursor-pointer w-full">
                         <SelectValue placeholder={t('orders.payment_status', 'Payment Status')} />
                       </SelectTrigger>
                       <SelectContent side="bottom" className="bg-popover border shadow-md">

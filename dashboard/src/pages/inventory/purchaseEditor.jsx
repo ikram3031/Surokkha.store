@@ -323,17 +323,17 @@ const PurchaseEditorPage = () => {
               {error && <p className="rounded-md bg-red-500/10 p-2 text-sm text-red-600">{error}</p>}
               <div className="hidden md:block space-y-2 pt-2">
                 {isReceived ? (
-                  <Button size="lg" className="w-full" disabled={saving} onClick={() => submit()}>
+                  <Button className="w-full" disabled={saving} onClick={() => submit()}>
                     <Save className="mr-1.5 h-4 w-4" /> {saving ? 'Saving…' : 'Save changes (stock updates)'}
                   </Button>
                 ) : (
                   <>
-                    <Button size="lg" className="w-full" disabled={saving} onClick={() => submit('received')}>
+                    <Button className="w-full" disabled={saving} onClick={() => submit('received')}>
                       <PackageCheck className="mr-1.5 h-4 w-4" /> {saving ? 'Saving…' : 'Save & receive into stock'}
                     </Button>
                     <div className="grid grid-cols-2 gap-2">
-                      <Button size="lg" variant="outline" disabled={saving} onClick={() => submit('ordered')}>Save as ordered</Button>
-                      <Button size="lg" variant="outline" disabled={saving} onClick={() => submit('draft')}>Save draft</Button>
+                      <Button variant="outline" disabled={saving} onClick={() => submit('ordered')}>Save as ordered</Button>
+                      <Button variant="outline" disabled={saving} onClick={() => submit('draft')}>Save draft</Button>
                     </div>
                   </>
                 )}

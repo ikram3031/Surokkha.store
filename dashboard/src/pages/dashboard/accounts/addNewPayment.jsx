@@ -171,7 +171,7 @@ export const AddNewPaymentPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6 pb-24 md:pb-8">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 pb-24 md:p-4 md:pb-8">
       {/* Header */}
       <PageHeader
         back="/finance/payments"

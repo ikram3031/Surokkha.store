@@ -125,7 +125,7 @@ export default function SpamList() {
   };
 
   return (
-    <div className="page-container flex-1 space-y-4 p-2 sm:p-3 md:p-4">
+    <div className="page-container flex-1 space-y-4 p-0 md:p-4">
       <PageHeader
         back={false}
         title={t('nav.spam_list', 'Spam List')}
@@ -134,7 +134,7 @@ export default function SpamList() {
           <>
             <Button type="button" onClick={() => setIsAddOpen(true)} className="gap-1.5 cursor-pointer">
           <Plus className="h-4 w-4" />
-          {t('spam.add_new', 'Add New')}
+          {t('spam.add_new', 'Add')}
         </Button>
           </>
         }

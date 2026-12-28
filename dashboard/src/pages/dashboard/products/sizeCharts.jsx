@@ -410,7 +410,7 @@ const SizeChartsPage = () => {
   }, [parentCategories, sizeChartMap]);
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
             icon={<Ruler />}
             title="Category Size Charts"
@@ -438,11 +438,11 @@ const SizeChartsPage = () => {
 
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
             placeholder="Search parent category name or slug..."
-            className="pl-9 h-10 bg-card border-border/80"
+            className="pl-9"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -739,7 +739,7 @@ const SizeChartsPage = () => {
                       value={selectedAttributeId}
                       onValueChange={(val) => handleAttributeChange(val)}
                     >
-                      <SelectTrigger className="w-full h-11 bg-card">
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select an attribute (e.g. Size)">
                           {activeAttribute?.name || 'Select an attribute (e.g. Size)'}
                         </SelectValue>
@@ -982,7 +982,7 @@ const SizeChartsPage = () => {
                   value={measurementUnit}
                   onValueChange={(val) => setMeasurementUnit(val)}
                 >
-                  <SelectTrigger className="w-36 h-9 bg-card">
+                  <SelectTrigger className="w-36">
                     <SelectValue>
                       {measurementUnit === 'inches' ? 'Inches (in)' : measurementUnit === 'cm' ? 'Centimeters (cm)' : 'Millimeters (mm)'}
                     </SelectValue>

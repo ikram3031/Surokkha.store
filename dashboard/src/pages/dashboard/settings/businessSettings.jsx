@@ -167,7 +167,7 @@ const BusinessSettingsPage = () => {
   }
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6 min-w-0">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4 min-w-0">
       <PageHeader
         back={false}
         icon={<Building2 />}
@@ -177,7 +177,7 @@ const BusinessSettingsPage = () => {
 
       <div className="lg:hidden">
         <Select value={active.id} onValueChange={setActive}>
-          <SelectTrigger className="w-full h-10 text-xs font-semibold">
+          <SelectTrigger className="w-full text-xs font-semibold">
             <SelectValue placeholder="Choose settings section" />
           </SelectTrigger>
           <SelectContent>

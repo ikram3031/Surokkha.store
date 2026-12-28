@@ -134,7 +134,7 @@ export default function CatalogLinks({ entity = 'product' }) {
   });
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="space-y-4 p-0 md:p-4">
       <PageHeader
         title={copy.title}
         description={<>Link each {copy.noun} (or each variation) to the inventory piece it sells. Orders take stock only from linked {copy.noun}s; the rest are not tracked.</>}

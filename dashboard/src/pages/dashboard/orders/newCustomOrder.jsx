@@ -1146,7 +1146,7 @@ const NewCustomOrderPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-4 p-2 pb-28 sm:p-3 sm:pb-28 md:p-4 md:pb-6">
+    <div className="page-container flex-1 space-y-4 p-0 pb-24 md:p-4 md:pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageHeader
           title={t("nav.new_custom_order", "New Custom Order")}
@@ -1320,7 +1320,7 @@ const NewCustomOrderPage = () => {
               value={categoryFilter}
               onValueChange={(v) => setCategoryFilter(v ?? "All")}
             >
-              <SelectTrigger className="w-full h-8 text-xs cursor-pointer">
+              <SelectTrigger className="w-full text-xs cursor-pointer">
                 <SelectValue placeholder={t("products.category", "Category")} />
               </SelectTrigger>
               <SelectContent>
@@ -1334,17 +1334,17 @@ const NewCustomOrderPage = () => {
             </Select>
 
             <div className="relative">
-              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 placeholder={catalogType === "products" ? t("products.search_products", "Search by name / SKU...") : "Search items by name / SKU..."}
-                className="pl-8 h-8 text-xs"
+                className="pl-8 text-xs"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               {searchQuery && (
                 <button
                   type="button"
-                  className="absolute right-2 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-destructive hover:bg-destructive/15 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full text-destructive hover:bg-destructive/15 cursor-pointer"
                   onClick={() => setSearchQuery("")}
                   aria-label="Clear search"
                 >

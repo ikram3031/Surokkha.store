@@ -206,7 +206,7 @@ const SystemLogs = () => {
   });
 
   return (
-    <div className="page-container flex-1 space-y-4 p-2 sm:p-3 md:p-4">
+    <div className="page-container flex-1 space-y-4 p-0 md:p-4">
       <PageHeader
         back={false}
         title="System Logs"

@@ -344,7 +344,7 @@ const StockItemsPage = () => {
         title="Stock Items"
         description="What you actually hold, counted in single units. Received purchases add here automatically."
         actions={
-          <Button className={ACTION_BTN} onClick={() => setEditing({ item: null })}><Plus className="mr-1.5 h-4 w-4" />New stock item</Button>
+          <Button className={ACTION_BTN} onClick={() => setEditing({ item: null })}><Plus className="mr-1.5 h-4 w-4" />Stock item</Button>
         }
       />
 
