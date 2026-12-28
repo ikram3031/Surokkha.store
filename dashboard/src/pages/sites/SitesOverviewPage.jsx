@@ -216,7 +216,7 @@ const SitesOverviewPage = () => {
             {sites.map((site) => {
               const isLive = site.status !== 'inactive';
               const hasTestCode = Boolean(site.pixel?.testEventCode?.trim());
-              const prefix = site.orderPrefix || getBrandInitials(site.name);
+              const prefix = site.storePrefix || (site.slug ? site.slug.toUpperCase() : getBrandInitials(site.name));
               const dbName = getDbName(site);
               const sent = site.telemetry?.capi24hSent ?? 0;
               const failed = site.telemetry?.capi24hFailed ?? 0;
@@ -352,7 +352,7 @@ const SitesOverviewPage = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter sites..."
-                className="h-8 pl-8 pr-7 text-xs"
+                className="pl-8 pr-7 text-xs"
               />
               {search && (
                 <button

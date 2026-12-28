@@ -102,7 +102,8 @@ const formatBytes = (bytes) => {
 // Manages default storefront CMS assets, banners, and brand logos with automated WebP compression
 const CMSContentPage = () => {
   const { sites } = useSitesData();
-  const site = sites[0]?.slug || 'ssh';
+  const fallbackSlug = Object.values(clientConfig?.sites || {})[0]?.slug || clientConfig?.clientKey || '';
+  const site = sites[0]?.slug || fallbackSlug;
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const sliderPath = `${pathname.split('/cms-content')[0]}/cms-content/slider`;
@@ -275,7 +276,7 @@ const CMSContentPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         icon={<FolderArchive />}
         title="CMS Content & Assets"

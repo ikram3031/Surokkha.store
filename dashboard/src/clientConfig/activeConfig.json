@@ -123,7 +123,7 @@
       "url": "https://surokkhastore.shop",
       "storefrontUrl": "https://surokkhastore.shop",
       "name": "Surokkha Store",
-      "orderPrefix": "ST",
+      "orderPrefix": "SST",
       "supportEmail": "support@surokkhastore.shop",
       "apiBaseUrl": "https://api.surokkhastore.shop",
       "invoicePath": "/api/v1/orders"

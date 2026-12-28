@@ -363,7 +363,7 @@ const SiteDetailPage = () => {
   return (
     <div className="flex flex-col -m-2 sm:-m-6">
       <div className="sticky top-0 z-20 bg-card/95 backdrop-blur-md border-b border-border/70">
-        <div className="page-container px-4 sm:px-6 pt-4">
+        <div className="page-container px-2 sm:px-6 pt-2 sm:pt-4">
           <PageHeader
             back={handleBackToSites}
             title={form.name || currentSite.name}
@@ -411,11 +411,11 @@ const SiteDetailPage = () => {
         </div>
       </div>
 
-      <div className="page-container p-4 sm:p-6 space-y-6 pb-12">
+      <div className="page-container p-2 sm:p-6 space-y-4 sm:space-y-6 pb-8 sm:pb-12">
         <div className="md:hidden space-y-1.5">
           <Label className="text-xs font-semibold text-muted-foreground">Configuration Section</Label>
           <Select value={activeTab} onValueChange={handleSectionChange}>
-            <SelectTrigger className="w-full h-10 bg-card text-sm font-medium">
+            <SelectTrigger className="w-full text-sm font-medium">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -501,9 +501,11 @@ const SiteDetailPage = () => {
               </div>
 
               <div className="rounded-xl bg-muted/35 border border-border/70 px-4 py-2.5 text-xs text-muted-foreground">
-                Prefix Hint: Standard system prefixes include <code className="text-primary font-mono">SH</code> (Shop),{' '}
-                <code className="text-primary font-mono">PX</code> (Plexivia Store), <code className="text-foreground font-mono">D</code> (Direct),{' '}
-                <code className="text-foreground font-mono">SU</code> (Sub-order), and <code className="text-foreground font-mono">CO</code> (Custom Order).
+                Prefix Hint: Use a unique 2–4 letter uppercase prefix for each storefront. System prefixes include{' '}
+                <code className="text-foreground font-mono">D</code> (Direct),{' '}
+                <code className="text-foreground font-mono">SU</code> (Sub-order),{' '}
+                <code className="text-foreground font-mono">CO</code> (Custom Order), and{' '}
+                <code className="text-foreground font-mono">IS</code> (In-Store).
               </div>
             </CardContent>
           </Card>

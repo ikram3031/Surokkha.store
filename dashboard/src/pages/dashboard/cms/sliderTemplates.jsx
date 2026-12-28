@@ -181,13 +181,15 @@ const PREVIEWS = {
 };
 
 import { useSitesData } from '@/pages/sites/useSitesData';
+import { clientConfig } from '@/clientConfig';
 
 // Dashboard gallery for picking which hero slider layout the storefront renders
 const SliderTemplatesPage = () => {
   const queryClient = useQueryClient();
   const { sites } = useSitesData();
   const [site, setSite] = useState('');
-  const activeSiteSlug = site || sites[0]?.slug || 'ssh';
+  const fallbackSlug = Object.values(clientConfig?.sites || {})[0]?.slug || clientConfig?.clientKey || '';
+  const activeSiteSlug = site || sites[0]?.slug || fallbackSlug;
   const activeSiteObj = sites.find((s) => s.slug === activeSiteSlug) || sites[0];
 
   const { data: doc, isLoading } = useQuery({
@@ -224,7 +226,7 @@ const SliderTemplatesPage = () => {
   });
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         icon={<LayoutTemplate />}
         title="Slider Templates"

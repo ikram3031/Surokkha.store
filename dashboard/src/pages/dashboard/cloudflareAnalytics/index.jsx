@@ -107,7 +107,8 @@ const CloudflareTrafficOverviewPage = () => {
         name: site.name || site.slug,
         domain: site.domain || '',
         url: site.domain ? `https://${site.domain.replace(/^https?:\/\//, '')}` : '',
-        orderPrefix: site.orderPrefix || site.slug?.toUpperCase() || '',
+        storePrefix: site.storePrefix || site.slug?.toUpperCase() || '',
+        orderPrefix: site.orderPrefix || '',
         status: site.status,
       })),
     [sites]
@@ -393,7 +394,7 @@ const CloudflareTrafficOverviewPage = () => {
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-foreground">{site.name}</span>
                     <span className="text-[10px] font-mono font-medium px-1.5 py-0.2 rounded bg-muted text-muted-foreground">
-                      {site.orderPrefix}
+                      {site.storePrefix}
                     </span>
                   </div>
                   <span className="text-xs text-muted-foreground font-mono">{site.domain}</span>

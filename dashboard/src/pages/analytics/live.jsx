@@ -106,7 +106,7 @@ const AnalyticsLive = () => {
     const map = new Map();
     sites.forEach((s, idx) => {
       const entry = {
-        label: s.slug ? s.slug.toUpperCase() : (s.orderPrefix || '—'),
+        label: s.storePrefix || (s.slug ? s.slug.toUpperCase() : '—'),
         title: s.domain || s.name || s.slug || '',
         colorCls: LIVE_SITE_COLORS[idx % LIVE_SITE_COLORS.length],
       };

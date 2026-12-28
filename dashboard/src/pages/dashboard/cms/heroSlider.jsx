@@ -83,13 +83,15 @@ const Field = ({ label, hint, children, className = '' }) => (
 );
 
 import { useSitesData } from '@/pages/sites/useSitesData';
+import { clientConfig } from '@/clientConfig';
 
 // Dashboard editor for the primary storefront hero slider (CMSContent type "slider")
 const HeroSliderPage = () => {
   const { sites } = useSitesData();
   const primarySite = sites[0];
-  const site = primarySite?.slug || 'ssh';
-  const siteLabel = primarySite?.name || primarySite?.domain || 'Storefront';
+  const fallbackSite = Object.values(clientConfig?.sites || {})[0];
+  const site = primarySite?.slug || fallbackSite?.slug || clientConfig?.clientKey || '';
+  const siteLabel = primarySite?.name || primarySite?.domain || fallbackSite?.name || 'Storefront';
   const queryClient = useQueryClient();
   const fileInputRefs = useRef({});
   const [docId, setDocId] = useState(null);
@@ -204,7 +206,7 @@ const HeroSliderPage = () => {
 
   if (isLoading) {
     return (
-      <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+      <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-48 w-full" />
         <Skeleton className="h-96 w-full" />
@@ -213,7 +215,7 @@ const HeroSliderPage = () => {
   }
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         icon={<GalleryHorizontal />}
         title="Hero Slider"

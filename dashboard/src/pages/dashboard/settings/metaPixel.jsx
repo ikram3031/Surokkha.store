@@ -18,6 +18,7 @@ import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
 import { useSitesData } from '@/pages/sites/useSitesData';
+import { clientConfig } from '@/clientConfig';
 
 // Manages the default storefront Meta Pixel and Conversions API configuration and verification
 const MetaPixelPage = () => {
@@ -25,10 +26,10 @@ const MetaPixelPage = () => {
   const { sites } = useSitesData();
   const primarySite = sites[0];
   const siteInfo = {
-    slug: primarySite?.slug || 'ssh',
-    domain: primarySite?.domain || 'surokkha.shop',
-    label: primarySite?.name || 'Shop',
-    badge: primarySite?.orderPrefix || 'SH',
+    slug: primarySite?.slug || clientConfig?.clientKey || '',
+    domain: primarySite?.domain || clientConfig?.domain || '',
+    label: primarySite?.name || clientConfig?.brandName || 'Storefront',
+    badge: primarySite?.storePrefix || primarySite?.slug?.toUpperCase() || clientConfig?.clientKey?.toUpperCase() || '',
     apiBase: '/api/v2/settings/meta-pixel',
   };
   const queryKey = ['meta-pixel-settings', siteInfo.slug];
@@ -152,7 +153,7 @@ const MetaPixelPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         icon={<Share2 />}
         title="Meta Pixel & Conversions API (CAPI)"
@@ -169,11 +170,11 @@ const MetaPixelPage = () => {
               <h4 className="font-semibold text-sm text-foreground flex flex-wrap items-center gap-2">
                 <span className="truncate">{siteInfo.domain}</span>
                 <Badge variant="outline" className="text-[11px] text-emerald-700 bg-emerald-100/60 dark:bg-emerald-900/40 border-emerald-200 shrink-0">
-                  Order Prefix: {siteInfo.badge}
+                  Store: {siteInfo.badge}
                 </Badge>
               </h4>
               <p className="hidden sm:block text-xs text-muted-foreground mt-0.5 truncate">
-                Storefront webroot at <code className="text-[11px]">/opt/clients/surokkha/shop</code>
+                Storefront slug: <code className="text-[11px]">{siteInfo.slug || 'default'}</code>
               </p>
             </div>
           </div>
@@ -282,7 +283,6 @@ const MetaPixelPage = () => {
           </Button>
         </div>
 
-        {/* Save Button */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-border/50">
           <p className="text-xs text-muted-foreground">
             Changes saved here update MongoDB instantly for {siteInfo.domain}.

@@ -317,10 +317,14 @@ const buildMembersFromCustomers = (customers, count = 90) =>
 
 // Creates the complete in-memory demo dataset on first access
 export const createSandboxDataset = () => {
+  const siteSkuPrefix = (collectionName, fallbackCode) => {
+    const matched = SEED_SITES.find((s) => s.catalogCollection === collectionName);
+    return String(matched?.storePrefix || matched?.slug || fallbackCode || 'ST').trim().toUpperCase();
+  };
   const collections = {
-    products: buildCollectionProducts('products', 'SH', 100),
-    store_products: buildCollectionProducts('store_products', 'SST', 100),
-    plexi_products: buildCollectionProducts('plexi_products', 'PX', 100),
+    products: buildCollectionProducts('products', siteSkuPrefix('products', 'PR'), 100),
+    store_products: buildCollectionProducts('store_products', siteSkuPrefix('store_products', 'ST'), 100),
+    plexi_products: buildCollectionProducts('plexi_products', siteSkuPrefix('plexi_products', 'PX'), 100),
     items: buildCollectionProducts('items', 'IT', 100),
   };
   const customers = buildCustomerPool(260);

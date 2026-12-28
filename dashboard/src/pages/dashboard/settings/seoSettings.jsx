@@ -10,16 +10,18 @@ import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
 import { useSitesData } from '@/pages/sites/useSitesData';
+import { clientConfig } from '@/clientConfig';
 
 // Manages Search Engine Optimization, OpenGraph metadata, and crawler indexing for the primary storefront
 const SEOSettingsPage = () => {
   const queryClient = useQueryClient();
   const { sites } = useSitesData();
   const primarySite = sites[0];
+  const fallbackSite = Object.values(clientConfig?.sites || {})[0];
   const siteInfo = {
-    slug: primarySite?.slug || 'ssh',
-    domain: primarySite?.domain || 'surokkha.shop',
-    label: primarySite?.name || 'Shop',
+    slug: primarySite?.slug || fallbackSite?.slug || clientConfig?.clientKey || '',
+    domain: primarySite?.domain || fallbackSite?.domain || clientConfig?.domain || '',
+    label: primarySite?.name || fallbackSite?.name || clientConfig?.brandName || 'Storefront',
     apiBase: '/api/v1/settings/seo',
   };
   const queryKey = ['seo-settings', siteInfo.slug];
@@ -89,7 +91,7 @@ const SEOSettingsPage = () => {
   const displayUrl = canonicalBaseUrl || `https://${siteInfo.domain}`;
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         icon={<Search />}
         title="Search Engine Optimization (SEO)"

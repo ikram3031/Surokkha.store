@@ -2,34 +2,80 @@ import React from 'react';
 import { Globe } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ITEMS_COLLECTION_CONFIG, useProductCollections } from '@/config/productCollections';
+import { useSitesData } from '@/pages/sites/useSitesData';
 import { cn } from '@/lib/utils';
 
-const SITE_BADGE_MAP = {
-  ssh: { code: 'SH', label: 'Surokkha Shop', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500' },
-  sh: { code: 'SH', label: 'Surokkha Shop', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500' },
-  sst: { code: 'SST', label: 'Surokkha Store', cls: 'border-violet-500/40 bg-violet-500/15 text-violet-500' },
-  st: { code: 'SST', label: 'Surokkha Store', cls: 'border-violet-500/40 bg-violet-500/15 text-violet-500' },
-  plx: { code: 'PX', label: 'Plexivia Online', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-500' },
-  px: { code: 'PX', label: 'Plexivia Online', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-500' },
-  items: { code: 'IT', label: 'Shared Items', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-500' },
-  it: { code: 'IT', label: 'Shared Items', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-500' },
-};
+const BADGE_TONE_CLASSES = [
+  'border-emerald-500/40 bg-emerald-500/15 text-emerald-500',
+  'border-violet-500/40 bg-violet-500/15 text-violet-500',
+  'border-sky-500/40 bg-sky-500/15 text-sky-500',
+  'border-amber-500/40 bg-amber-500/15 text-amber-500',
+];
 
-// Resolves a storefront badge definition from a siteKey, slug, or orderNumber prefix
-export const resolveSiteBadgeMeta = (siteKey = '', orderNumber = '') => {
+// Resolves a storefront's display store prefix dynamically without using its order number prefix
+const resolveStorePrefix = (site = {}) =>
+  String(site?.storePrefix || site?.shortCode || site?.slug || site?.key || '').trim().toUpperCase();
+
+// Resolves a storefront badge definition dynamically from sites using siteKey or orderNumber prefix
+export const resolveSiteBadgeFromSites = (sites = [], siteKey = '', orderNumber = '') => {
   const key = String(siteKey || '').trim().toLowerCase();
-  if (key && SITE_BADGE_MAP[key]) return SITE_BADGE_MAP[key];
+  if (key === 'items' || key === 'it') {
+    return { code: 'IT', label: 'Shared Items', cls: BADGE_TONE_CLASSES[3] };
+  }
+  const list = Array.isArray(sites) ? sites : [];
+  if (key) {
+    const matchedIndex = list.findIndex((site) => {
+      const slug = String(site?.slug || '').trim().toLowerCase();
+      const sKey = String(site?.key || '').trim().toLowerCase();
+      const storePrefix = String(site?.storePrefix || site?.shortCode || '').trim().toLowerCase();
+      const domain = String(site?.domain || '').trim().toLowerCase();
+      const orderPrefix = String(site?.orderPrefix || '').trim().toLowerCase();
+      return slug === key || sKey === key || (storePrefix && storePrefix === key) || domain === key || (orderPrefix && orderPrefix === key);
+    });
+    if (matchedIndex >= 0) {
+      const site = list[matchedIndex];
+      const slug = String(site?.slug || site?.key || '').trim();
+      return {
+        code: resolveStorePrefix(site),
+        label: site?.name || site?.domain || slug,
+        cls: BADGE_TONE_CLASSES[matchedIndex % BADGE_TONE_CLASSES.length],
+      };
+    }
+  }
   const ord = String(orderNumber || '').trim().toUpperCase();
-  if (ord.startsWith('SST')) return SITE_BADGE_MAP.sst;
-  if (ord.startsWith('PX')) return SITE_BADGE_MAP.plx;
-  if (ord.startsWith('SH')) return SITE_BADGE_MAP.ssh;
-  if (ord.startsWith('IT')) return SITE_BADGE_MAP.items;
+  if (ord) {
+    const sortedByPrefix = list
+      .map((site, index) => ({
+        site,
+        index,
+        orderPrefix: String(site?.orderPrefix || '').trim().toUpperCase(),
+      }))
+      .filter((entry) => entry.orderPrefix)
+      .sort((a, b) => b.orderPrefix.length - a.orderPrefix.length);
+    const matchedEntry = sortedByPrefix.find((entry) => ord.startsWith(entry.orderPrefix));
+    if (matchedEntry) {
+      const slug = String(matchedEntry.site?.slug || matchedEntry.site?.key || '').trim();
+      return {
+        code: resolveStorePrefix(matchedEntry.site),
+        label: matchedEntry.site?.name || matchedEntry.site?.domain || slug,
+        cls: BADGE_TONE_CLASSES[matchedEntry.index % BADGE_TONE_CLASSES.length],
+      };
+    }
+    if (ord.startsWith('IT')) {
+      return { code: 'IT', label: 'Shared Items', cls: BADGE_TONE_CLASSES[3] };
+    }
+  }
   return null;
 };
 
-// Renders a compact monospace storefront badge (SH / SST / PX / IT)
+// Legacy alias resolving a storefront badge definition from siteKey, orderNumber, and sites
+export const resolveSiteBadgeMeta = (siteKey = '', orderNumber = '', sites = []) =>
+  resolveSiteBadgeFromSites(sites, siteKey, orderNumber);
+
+// Renders a compact monospace storefront badge resolved dynamically from configured sites
 export const SiteBadge = ({ siteKey = '', orderNumber = '', showName = false, className }) => {
-  const meta = resolveSiteBadgeMeta(siteKey, orderNumber);
+  const { sites } = useSitesData();
+  const meta = resolveSiteBadgeFromSites(sites, siteKey, orderNumber);
   if (!meta) return null;
   return (
     <span
@@ -55,7 +101,7 @@ export const SiteSelector = ({
   variant = 'pills',
   className,
 }) => {
-  const collections = useProductCollections();
+  const { collections = [] } = useProductCollections();
   const options = [
     ...(includeAll ? [{ key: 'all', prefix: 'ALL', siteName: 'All Storefronts', domain: '' }] : []),
     ...collections.map((c) => ({

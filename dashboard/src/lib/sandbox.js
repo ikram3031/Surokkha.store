@@ -287,17 +287,25 @@ const renderSandboxInvoicePng = (order) =>
     const height = 1200;
 
     const sites = readSandboxSites();
-    const matchedSite = sites.find((s) => s.slug === order.siteSlug || s.name === order.siteName) || sites[0];
+    const matchedSite =
+      sites.find(
+        (s) =>
+          s.slug === order.siteSlug ||
+          s.name === order.siteName ||
+          (s.orderPrefix && String(order.orderNumber || '').toUpperCase().startsWith(String(s.orderPrefix).toUpperCase()))
+      ) || sites[0];
     const contactPhone = matchedSite?.contact?.phone || '01600905774';
-    const contactEmail = matchedSite?.contact?.email || 'support@surokkha.shop';
-    const siteDomain = matchedSite?.domain || 'surokkha.shop';
+    const contactEmail = matchedSite?.contact?.email || (matchedSite?.domain ? `support@${matchedSite.domain}` : '');
+    const siteDomain = matchedSite?.domain || '';
 
-    const slugOrNum = String(order.siteSlug || order.orderNumber || '').toLowerCase();
-    const logoSrc = slugOrNum.startsWith('sst')
-      ? surokkhaStoreLogo
-      : slugOrNum.startsWith('px') || slugOrNum.startsWith('plx')
-        ? plexiviaLogo
-        : surokkhaLogo;
+    const siteSlug = String(matchedSite?.slug || order.siteSlug || '').toLowerCase();
+    const collectionName = String(matchedSite?.catalogCollection || '').toLowerCase();
+    const logoSrc =
+      siteSlug === 'sst' || collectionName === 'store_products'
+        ? surokkhaStoreLogo
+        : siteSlug === 'plx' || collectionName === 'plexi_products'
+          ? plexiviaLogo
+          : surokkhaLogo;
     const logoImg = await loadCanvasImage(logoSrc);
 
     const canvas = document.createElement('canvas');
@@ -939,8 +947,18 @@ export const handleSandboxApiRequest = async (config) => {
         if (search && !`${p.title} ${p.sku} ${p.category?.name || ''}`.toLowerCase().includes(search)) return false;
         return true;
       });
-      const total = filtered.length;
-      const sliced = filtered.slice(skip, skip + limit);
+      const sortParam = String(q.sort || '').trim().toLowerCase();
+      const sorted = [...filtered].sort((a, b) => {
+        const sellA = Number(a.offerPrice > 0 ? a.offerPrice : a.price) || 0;
+        const sellB = Number(b.offerPrice > 0 ? b.offerPrice : b.price) || 0;
+        if (sortParam === 'price-asc') return sellA - sellB;
+        if (sortParam === 'price-desc') return sellB - sellA;
+        if (sortParam === 'name-asc') return String(a.title || a.name || '').localeCompare(String(b.title || b.name || ''));
+        if (sortParam === 'best-selling') return (Number(b.sold || 0) - Number(a.sold || 0));
+        return 0;
+      });
+      const total = sorted.length;
+      const sliced = sorted.slice(skip, skip + limit);
       return okResponse(config, {
         status: 'success',
         data: sliced,
@@ -1078,11 +1096,12 @@ export const handleSandboxApiRequest = async (config) => {
     const store = getDemoStore();
     const isCustom = body.orderType === 'custom' || Boolean(body.isCustomOrder);
     const now = new Date().toISOString();
+    const orderPrefix = String(body.orderPrefix || readSandboxSites()[0]?.orderPrefix || 'OR').trim().toUpperCase();
     const created = {
       ...body,
       _id: `sbx-ord-${Date.now()}`,
       id: `sbx-ord-${Date.now()}`,
-      orderNumber: `${isCustom ? 'CU' : 'SH'}${1000 + store.orders.length + 1}`,
+      orderNumber: `${isCustom ? 'CU' : orderPrefix}${1000 + store.orders.length + 1}`,
       orderType: isCustom ? 'custom' : 'regular',
       isCustomOrder: isCustom,
       status: body.status || 'pending',
