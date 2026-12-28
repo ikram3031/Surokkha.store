@@ -10,7 +10,7 @@ import {
   trackAddToCart, trackInitiateCheckout, trackViewContent, minDelay, useCheckoutLead,
 } from './comboCompat.js';
 import { getCheckoutSessionId, resetCheckoutSession, getFbp, getFbc, getExternalId, getFbLoginId, syncMetaUserProperties } from '../../utils/analytics';
-import { ORDER_PREFIX, PAYMENT_METHOD } from '../../checkout-core/config';
+import { getOrderPrefix, PAYMENT_METHOD } from '../../checkout-core/config';
 import { collectClientSignals } from '../../checkout-core/botGuard';
 
 const API_ORIGIN = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.store').replace(/\/$/, '');
@@ -358,6 +358,7 @@ const ComboOfferView = () => {
   // Submits the 3-field form as an order lead (isLead: true) with keepalive so WhatsApp opens synchronously
   const sendLeadOrder = (v) => {
     const nowIso = new Date().toISOString();
+    const orderPrefix = getOrderPrefix();
     const base = (SITE_CONFIG.apiBaseUrl || 'https://api.surokkha.shop').replace(/\/$/, '');
     const billingInfo = { fullName: v.name, phone: v.phone, email: '', address: v.address, city: '', thana: '', district: '', state: '', division: '', zip: '' };
     const body = {
@@ -369,7 +370,7 @@ const ComboOfferView = () => {
       eventSourceUrl: window.location.href,
       siteKey: SITE_CONFIG.siteKey,
       clientDomain: SITE_CONFIG.domain,
-      orderPrefix: ORDER_PREFIX,
+      ...(orderPrefix ? { orderPrefix } : {}),
       paymentMethod: PAYMENT_METHOD,
       giftWrap: false,
       tax: 0,

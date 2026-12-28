@@ -5,7 +5,7 @@ import { getFbIdentifiers } from '@flashSale/lib/pixel'
 import { normalizePhone } from '@flashSale/lib/checkout'
 import { SITE_CONFIG } from '@common/config/siteConfig'
 import { collectClientSignals, minDelay } from './botGuard'
-import { ORDER_PREFIX, PAYMENT_METHOD } from './config'
+import { getOrderPrefix, PAYMENT_METHOD } from './config'
 import { trackOrderPlaced, type TrackLine } from './tracking'
 
 export interface CustomerInput {
@@ -58,11 +58,12 @@ const toAddress = (c: CustomerInput): OrderAddress => ({
 // Places an order through the one shared path every checkout uses: payload, API call, tracking and session reset
 export const placeOrder = async (input: PlaceOrderInput): Promise<PlaceOrderResult> => {
   const { fbp, fbc, externalId } = getFbIdentifiers()
+  const orderPrefix = getOrderPrefix()
   const payload: NewOrderPayload = {
     billingInfo: toAddress(input.customer),
     shippingInfo: input.shipping ? toAddress(input.shipping) : input.shipToBilling ? toAddress(input.customer) : null,
     shipToDifferentAddress: !!input.shipping,
-    orderPrefix: ORDER_PREFIX,
+    ...(orderPrefix ? { orderPrefix } : {}),
     orderNotes: input.notes?.trim() || '',
     paymentMethod: PAYMENT_METHOD,
     giftWrap: false,

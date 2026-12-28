@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import nodemailer from "nodemailer";
 import { StoreSettingsModel } from "../../common/models/storeSettings.model.js";
+import { StorefrontModel } from "../../common/models/storefront.model.js";
 import {
   getMetaPixelConfig,
   testMetaCapiConnection,
@@ -21,6 +22,26 @@ import { getSmtpTransport } from "../../common/services/smtpConfig.service.js";
 import { restartImapIdleListener } from "../../common/services/imapSync.service.js";
 import { ID_TYPES, ID_TOKENS, saveIdFormats } from "../../common/services/idFormat.service.js";
 
+// Resolves primary storefront metadata dynamically from StorefrontModel, StoreSettings, and clientConfig
+const resolvePrimaryStorefrontMeta = async (doc = null) => {
+  let primary = null;
+  if (mongoose.connection?.readyState === 1) {
+    primary = await StorefrontModel.findOne({ status: "active" })
+      .sort({ createdAt: 1 })
+      .select("slug domain name orderPrefix")
+      .lean()
+      .catch(() => null);
+  }
+  const existingShop = doc?.sites?.shop || {};
+  const firstSite = Object.values(clientConfig?.sites || {})[0] || {};
+  return {
+    siteKey: String(primary?.slug || existingShop.siteKey || firstSite.key || clientConfig?.clientKey || "").trim(),
+    domain: String(primary?.domain || existingShop.domain || firstSite.domain || clientConfig?.domain || "").trim(),
+    brandName: String(primary?.name || existingShop.brandName || firstSite.name || clientConfig?.brandName || "").trim(),
+    orderPrefix: String(primary?.orderPrefix || existingShop.orderPrefix || firstSite.orderPrefix || clientConfig?.orderPrefix || "").trim().toUpperCase(),
+  };
+};
+
 // Retrieves full Meta Pixel and Conversions API settings for Dashboard administration
 export const getMetaPixelSettings = async (req, res, next) => {
   try {
@@ -29,6 +50,7 @@ export const getMetaPixelSettings = async (req, res, next) => {
     if (mongoose.connection?.readyState === 1) {
       doc = await StoreSettingsModel.findOne({ key: "default" }).lean().catch(() => null);
     }
+    const primaryMeta = await resolvePrimaryStorefrontMeta(doc);
 
     return res.json({
       status: "success",
@@ -37,10 +59,10 @@ export const getMetaPixelSettings = async (req, res, next) => {
         isPersistedInDb: Boolean(doc?.sites?.shop?.metaPixel?.pixelId),
         sites: {
           shop: {
-            siteKey: "shop",
-            domain: "surokkha.shop",
-            brandName: "Surokkha Shop",
-            orderPrefix: "SH",
+            siteKey: primaryMeta.siteKey,
+            domain: primaryMeta.domain,
+            brandName: primaryMeta.brandName,
+            orderPrefix: primaryMeta.orderPrefix,
             ...shopConfig,
             isPersistedInDb: Boolean(doc?.sites?.shop?.metaPixel?.pixelId),
           },
@@ -59,16 +81,19 @@ export const updateMetaPixelSettings = async (req, res, next) => {
     const updatePayload = {
       updatedBy: req.user?.userId || null,
     };
-
-    // Resolve the incoming payload shape to a flat metaPixel object (shop-only)
-    const meta = (body.sites && typeof body.sites === "object" && body.sites.shop)
-      ? (body.sites.shop.metaPixel || body.sites.shop)
+    const existingDoc = mongoose.connection?.readyState === 1
+      ? await StoreSettingsModel.findOne({ key: "default" }).lean().catch(() => null)
+      : null;
+    const primaryMeta = await resolvePrimaryStorefrontMeta(existingDoc);
+    const bodyShop = body.sites && typeof body.sites === "object" && body.sites.shop ? body.sites.shop : {};
+    const meta = Object.keys(bodyShop).length > 0
+      ? (bodyShop.metaPixel || bodyShop)
       : body;
 
-    updatePayload["sites.shop.siteKey"] = "shop";
-    updatePayload["sites.shop.domain"] = "surokkha.shop";
-    updatePayload["sites.shop.brandName"] = "Surokkha Shop";
-    updatePayload["sites.shop.orderPrefix"] = "SH";
+    updatePayload["sites.shop.siteKey"] = String(bodyShop.siteKey || primaryMeta.siteKey || "").trim();
+    updatePayload["sites.shop.domain"] = String(bodyShop.domain || primaryMeta.domain || "").trim();
+    updatePayload["sites.shop.brandName"] = String(bodyShop.brandName || primaryMeta.brandName || "").trim();
+    updatePayload["sites.shop.orderPrefix"] = String(bodyShop.orderPrefix || primaryMeta.orderPrefix || "").trim().toUpperCase();
     updatePayload["sites.shop.metaPixel.pixelId"] = String(meta.pixelId || "").trim();
     updatePayload["sites.shop.metaPixel.accessToken"] = String(meta.accessToken || "").trim();
     updatePayload["sites.shop.metaPixel.testEventCode"] = String(meta.testEventCode || "").trim();

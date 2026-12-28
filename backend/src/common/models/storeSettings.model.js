@@ -58,10 +58,10 @@ const storeSettingsSchema = new Schema(
     },
     sites: {
       shop: {
-        siteKey: { type: String, default: "shop" },
-        domain: { type: String, default: "surokkha.shop" },
-        brandName: { type: String, default: "Surokkha Shop" },
-        orderPrefix: { type: String, default: "SH" },
+        siteKey: { type: String, default: "", trim: true },
+        domain: { type: String, default: "", trim: true },
+        brandName: { type: String, default: "", trim: true },
+        orderPrefix: { type: String, default: "", trim: true },
         metaPixel: {
           pixelId: { type: String, default: "", trim: true },
           accessToken: { type: String, default: "", trim: true },

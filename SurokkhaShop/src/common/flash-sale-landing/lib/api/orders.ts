@@ -31,7 +31,7 @@ export interface NewOrderPayload {
   billingInfo: OrderAddress
   shippingInfo: OrderAddress | null
   shipToDifferentAddress: boolean
-  orderPrefix: 'SH' | 'ST'
+  orderPrefix?: string
   /** Marks the order as a lead in the Dashboard Leads tab */
   isLead?: boolean
   /** Server saves the order as a lead first; Purchase follows when staff confirm it */

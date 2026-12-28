@@ -232,7 +232,7 @@ export const SUROKKHA_SHOP_CONFIG: SiteConfig = {
   name: 'Surokkha Shop',
   domain: 'surokkha.shop',
   slug: 'ssh',
-  orderPrefix: 'SH',
+  orderPrefix: '',
   contact: {
     ...SUROKKHA_CONFIG.contact,
     email: 'support@surokkha.shop',
@@ -255,7 +255,7 @@ export const SUROKKHA_STORE_CONFIG: SiteConfig = {
   name: 'Surokkha Store',
   domain: 'surokkhastore.shop',
   slug: 'sst',
-  orderPrefix: 'SST',
+  orderPrefix: '',
   catalogCollection: 'store_products',
   contact: {
     ...SUROKKHA_CONFIG.contact,
