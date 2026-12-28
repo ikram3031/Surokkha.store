@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TrendingUp } from 'lucide-react';
+import { Package, TrendingUp } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useTopProducts } from '@/hooks/use-top-products';
 
 const METRICS = {
@@ -11,16 +12,24 @@ const METRICS = {
   salesAmount: { label: 'Amount', format: (v) => `৳${Number(v || 0).toLocaleString()}` },
 };
 
-// One color per bar (no red, so bars don't read as errors)
-const BAR_COLORS = ['#38BDF8', '#4ADE80', '#FACC15', '#C084FC', '#FB923C', '#2DD4BF', '#F472B6', '#A3E635'];
+const BAR_COLORS = [
+  'var(--info)',
+  'var(--success)',
+  'var(--warning)',
+  'var(--primary)',
+  'color-mix(in oklab, var(--info) 60%, var(--success))',
+  'color-mix(in oklab, var(--primary) 70%, var(--info))',
+  'color-mix(in oklab, var(--warning) 65%, var(--primary))',
+  'color-mix(in oklab, var(--success) 65%, var(--primary))',
+];
 
 const chartConfig = {
   unitsSold: { label: 'Units sold', color: 'var(--primary)' },
   salesAmount: { label: 'Sales amount', color: 'var(--primary)' },
-  label: { color: '#111111' },
+  label: { color: 'var(--primary-foreground)' },
 };
 
-// Horizontal bar chart of the best-selling products, switchable between units sold and sales amount
+// Renders a horizontal bar chart of best-selling products switchable between units and amount
 export const TopProductsChart = ({ filter }) => {
   const { t } = useTranslation();
   const [metric, setMetric] = useState('unitsSold');
@@ -32,20 +41,23 @@ export const TopProductsChart = ({ filter }) => {
   const top = chartData[0];
 
   return (
-    <Card className="col-span-1 min-w-0 flex flex-col">
-      <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
+    <Card className="col-span-1 flex min-w-0 flex-col rounded-[20px] border border-border bg-card ring-0">
+      <CardHeader className="flex flex-wrap items-start justify-between gap-3 pb-3">
         <div className="space-y-1">
           <CardTitle>{t('overview.top_products', 'Trending Products')}</CardTitle>
           <CardDescription>{t('overview.top_products_desc', 'Best sellers in the selected period')}</CardDescription>
         </div>
-        <div className="inline-flex shrink-0 rounded-md border border-border p-0.5 text-xs">
+        <div className="inline-flex shrink-0 gap-1 rounded-[11px] border border-border/60 bg-background p-1 text-xs">
           {Object.entries(METRICS).map(([key, m]) => (
             <button
               key={key}
               type="button"
+              aria-pressed={metric === key}
               onClick={() => setMetric(key)}
-              className={`cursor-pointer rounded px-2.5 py-1 font-medium transition-colors ${
-                metric === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'
+              className={`cursor-pointer rounded-[8px] px-2.5 py-1 transition-colors ${
+                metric === key
+                  ? 'bg-primary text-primary-foreground font-semibold'
+                  : 'font-medium text-muted-foreground hover:text-foreground'
               }`}
             >
               {m.label}
@@ -55,12 +67,11 @@ export const TopProductsChart = ({ filter }) => {
       </CardHeader>
       <CardContent className="flex-1">
         {isLoading ? (
-          <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">
-            {t('common.loading', 'Loading chart...')}
-          </div>
+          <Skeleton className="h-24 w-full rounded-xl" />
         ) : chartData.length === 0 ? (
-          <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">
-            {t('overview.no_sales', 'No sales in this period.')}
+          <div className="flex h-24 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Package className="h-6 w-6 text-primary" />
+            <span>{t('overview.no_chart_data', 'No chart data for this period.')}</span>
           </div>
         ) : (
           <ChartContainer
@@ -109,7 +120,7 @@ export const TopProductsChart = ({ filter }) => {
       {top && (
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="flex items-center gap-2 font-medium leading-none">
-            {top.name} leads with {METRICS[metric].format(top[metric])} <TrendingUp className="h-4 w-4" />
+            {top.name} leads with {METRICS[metric].format(top[metric])} <TrendingUp className="h-4 w-4 text-primary" />
           </div>
           <div className="leading-none text-muted-foreground">
             {t('overview.top_products_note', 'Cancelled, fake and returned orders are excluded')}

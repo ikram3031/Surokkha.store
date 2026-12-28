@@ -138,7 +138,7 @@ const ContactAvatar = ({ avatarUrl, name, phone, sizeClass = 'h-10 w-10' }) => (
 // Renders the WhatsApp-style Inbox with live customer search, tags, and QR pairing
 const WhatsappInbox = () => {
   const { user } = useAuth();
-  const isAdmin = ['Owner', 'Admin'].includes(user?.role);
+  const isAdmin = ['owner', 'admin'].includes(String(user?.role || '').toLowerCase());
 
   const [waStatus, setWaStatus] = useState({
     status: 'disconnected',
@@ -734,7 +734,7 @@ const WhatsappInbox = () => {
 
       <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 rounded-xl border bg-card overflow-hidden shadow-sm">
         <div
-          className={`md:col-span-4 lg:col-span-4 border-r flex-col min-h-0 ${
+          className={`md:col-span-4 lg:col-span-4 border-r flex-col min-h-0 min-w-0 ${
             selectedJid ? 'hidden md:flex' : 'flex'
           }`}
         >
@@ -803,7 +803,7 @@ const WhatsappInbox = () => {
                   className="h-8 px-2.5 text-xs bg-[#00a884] hover:bg-[#008f72] text-white gap-1"
                 >
                   <QrCode className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{connecting ? 'Starting...' : 'Connect'}</span>
+                  <span>{connecting ? 'Starting...' : 'Connect'}</span>
                 </Button>
               )}
               {isAdmin && waStatus.status === 'connected' && (
@@ -844,7 +844,7 @@ const WhatsappInbox = () => {
                     value={contactQuery}
                     onChange={(e) => setContactQuery(e.target.value)}
                     placeholder="Search customer name or phone..."
-                    className="pl-9 pr-8 h-9 text-sm bg-muted/40 border-0 focus-visible:ring-1 focus-visible:ring-[#00a884]"
+                    className="pl-9 pr-8 text-sm focus-visible:ring-1 focus-visible:ring-[#00a884]"
                   />
                   {contactQuery && (
                     <button
@@ -931,7 +931,7 @@ const WhatsappInbox = () => {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search or start a new chat"
-                    className="pl-9 pr-8 h-9 text-sm bg-muted/40 border-0 focus-visible:ring-1 focus-visible:ring-[#00a884]"
+                    className="pl-9 pr-8 text-sm focus-visible:ring-1 focus-visible:ring-[#00a884]"
                   />
                   {search && (
                     <button

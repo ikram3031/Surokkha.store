@@ -15,6 +15,7 @@ import { useCmsAssets } from '@/lib/use-cms-assets';
 import { toast } from 'sonner';
 import { useSiteConfigEditor, SiteConfigSectionPanel, countChanges } from './siteConfig';
 import { PageHeader } from '@/components/ui/page-header';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const DASHBOARD_LOGO_SLOT = { key: 'dashboard-logo', label: 'Dashboard Logo', filename: 'dashboard-logo.webp', recommendedSize: '500x200' };
 
@@ -166,14 +167,35 @@ const BusinessSettingsPage = () => {
   }
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4 min-w-0">
       <PageHeader
+        back={false}
         icon={<Building2 />}
         title="Settings"
         description="Business settings and site config. Only the store Owner can change these."
       />
 
-      <InpageSectionNav sections={sections} activeId={active.id} onChange={setActive}>
+      <div className="lg:hidden">
+        <Select value={active.id} onValueChange={setActive}>
+          <SelectTrigger className="w-full text-xs font-semibold">
+            <SelectValue placeholder="Choose settings section" />
+          </SelectTrigger>
+          <SelectContent>
+            {sections.map((section) => (
+              <SelectItem key={section.id} value={section.id}>
+                {section.group ? `${section.group}: ${section.label}` : section.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <InpageSectionNav
+        sections={sections}
+        activeId={active.id}
+        onChange={setActive}
+        className="min-w-0 [&>nav]:hidden lg:[&>nav]:flex"
+      >
         {panel}
       </InpageSectionNav>
     </div>

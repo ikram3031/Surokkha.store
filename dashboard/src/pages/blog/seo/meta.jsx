@@ -42,11 +42,11 @@ const SeoMeta = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Meta & Titles" description="Default title and description templates. A post's own meta fields always win.">
+      <PageHeader back={false} title="Meta & Titles" description="Default title and description templates. A post's own meta fields always win.">
         <Button onClick={() => save.mutate({ meta })} disabled={save.isPending}><Save />Save changes</Button>
       </PageHeader>
 
-      <Card className="!gap-0 !py-0">
+      <Card className="!gap-0 !py-0 min-w-0 overflow-hidden">
         <TabBar tabs={TABS} value={tab} onChange={setTab} />
         <div className="space-y-5 p-4">
           {tab === 'general' && (

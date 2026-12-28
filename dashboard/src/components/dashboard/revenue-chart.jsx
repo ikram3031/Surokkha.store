@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BarChart3 } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -10,22 +10,14 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useTheme } from 'next-themes';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useOrderCountsByRange } from '@/hooks/use-order-counts';
 
-// Renders the 30-day order trends line chart with responsive grid
+// Renders the daily order trends line chart using theme variables and a compact empty state
 export const RevenueChart = ({ filter }) => {
   const { t, i18n } = useTranslation();
-  const { theme, systemTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const { data: counts = [] } = useOrderCountsByRange(filter);
+  const { data: counts = [], isLoading } = useOrderCountsByRange(filter);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const currentTheme = theme === 'system' ? systemTheme : theme;
-  const isDark = currentTheme === 'dark';
   const locale = i18n.language?.startsWith('bn') ? 'bn-BD' : undefined;
 
   const data = (counts || []).map((c) => ({
@@ -33,77 +25,72 @@ export const RevenueChart = ({ filter }) => {
     count: c.count,
   }));
 
-  if (!mounted) {
-    return (
-      <Card className="col-span-1 h-[400px]">
-        <CardHeader>
-          <CardTitle>{t('overview.sales_analytics', 'Orders')}</CardTitle>
-          <CardDescription>{t('overview.sales_overview', 'Daily order counts for the selected period.')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="h-[300px] w-full flex items-center justify-center text-muted-foreground">
-            {t('common.loading', 'Loading chart...')}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
-    <Card className="col-span-1">
+    <Card className="col-span-1 rounded-[20px] border border-border bg-card ring-0">
       <CardHeader>
         <CardTitle>{t('overview.sales_analytics', 'Orders')}</CardTitle>
         <CardDescription>{t('overview.sales_overview', 'Daily order counts for the selected period.')}</CardDescription>
       </CardHeader>
-      <CardContent className="px-2 sm:p-6 sm:pt-0">
-        <div className="h-[300px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={data}
-              margin={{
-                top: 5,
-                right: 10,
-                left: 0,
-                bottom: 0,
-              }}
-            >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#333' : '#e5e7eb'} />
-              <XAxis
-                dataKey="name"
-                stroke="#888888"
-                fontSize={12}
-                tickLine={false}
-                axisLine={false}
-              />
-              <YAxis
-                width={28}
-                stroke="#888888"
-                fontSize={12}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(value) => `${value}`}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                  borderColor: isDark ? '#374151' : '#e5e7eb',
-                  color: isDark ? '#f9fafb' : '#111827',
-                  borderRadius: '4px',
+      <CardContent className="px-3 sm:px-6">
+        {isLoading ? (
+          <Skeleton className="h-24 w-full rounded-xl" />
+        ) : data.length === 0 ? (
+          <div className="flex h-24 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+            <BarChart3 className="h-6 w-6 text-primary" />
+            <span>{t('overview.no_chart_data', 'No chart data for this period.')}</span>
+          </div>
+        ) : (
+          <div className="h-[260px] w-full sm:h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={data}
+                margin={{
+                  top: 5,
+                  right: 10,
+                  left: 0,
+                  bottom: 0,
                 }}
-                formatter={(value) => [value, t('overview.orders', 'Orders')]}
-              />
-              <Line
-                type="monotone"
-                dataKey="count"
-                stroke="#c5a059"
-                strokeWidth={2.5}
-                dot={{ r: 3, fill: '#c5a059' }}
-                activeDot={{ r: 6, fill: '#c5a059' }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                <XAxis
+                  dataKey="name"
+                  stroke="var(--muted-foreground)"
+                  fontSize={12}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  width={28}
+                  stroke="var(--muted-foreground)"
+                  fontSize={12}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(value) => `${value}`}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--popover)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--popover-foreground)',
+                    borderRadius: '8px',
+                  }}
+                  formatter={(value) => [value, t('overview.orders', 'Orders')]}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="count"
+                  stroke="var(--primary)"
+                  strokeWidth={2.5}
+                  dot={{ r: 3, fill: 'var(--primary)' }}
+                  activeDot={{ r: 6, fill: 'var(--primary)' }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
 };
+
+export default RevenueChart;

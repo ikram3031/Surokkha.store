@@ -66,6 +66,7 @@ import { ReturnInvestmentModal } from '@/components/dashboard/accounts/ReturnInv
 import { toast } from 'sonner';
 import { formatDate } from '@/utils/dateHelper';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 const formatCurrency = (val) => {
   const n = Number(val) || 0;
@@ -244,50 +245,43 @@ export const InvestorsPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 border border-purple-500/20">
-              <Users className="w-5 h-5" />
-            </div>
-            <PageHeader
-              title={t('accounts.investors_title', 'Investors Directory')}
-              description={t('accounts.investors_subtitle', 'Manage angel investors, institutional partners, and stakeholder capital profiles.')}
-            />
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
+      <PageHeader
+        back={false}
+        icon={<Users />}
+        title={t('accounts.investors_title', 'Investors Directory')}
+        description={t('accounts.investors_subtitle', 'Manage angel investors, institutional partners, and stakeholder capital profiles.')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              onClick={() => {
+                setReturnTargetInvestorId('');
+                setReturnModalOpen(true);
+              }}
+              variant="outline"
+              className="h-9 text-xs gap-1.5 shadow-sm border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 cursor-pointer"
+            >
+              <CornerDownLeft className="w-4 h-4" />
+              <span>{t('accounts.return_investment_btn', 'Return Investment')}</span>
+            </Button>
+
+            <Button
+              onClick={handleOpenAdd}
+              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>{t('accounts.add_investor_btn', 'Add Investor')}</span>
+            </Button>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            onClick={() => {
-              setReturnTargetInvestorId('');
-              setReturnModalOpen(true);
-            }}
-            variant="outline"
-            className="h-9 text-xs gap-1.5 shadow-sm border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 cursor-pointer"
-          >
-            <CornerDownLeft className="w-4 h-4" />
-            <span>{t('accounts.return_investment_btn', 'Return Investment')}</span>
-          </Button>
-
-          <Button
-            onClick={handleOpenAdd}
-            className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>{t('accounts.add_investor_btn', 'Add Investor')}</span>
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* KPI Stats Mini-cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Total Registered Investors</p>
-            <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{allInvestors.length} Investors</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-foreground mt-0.5">{allInvestors.length} Investors</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <Users className="h-4 w-4" />
@@ -296,7 +290,7 @@ export const InvestorsPage = () => {
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Active Partners</p>
-            <p className="text-xl font-bold tracking-tight text-emerald-600 mt-0.5">
+            <p className="text-xl font-bold tracking-tight tabular-nums text-emerald-600 mt-0.5">
               {allInvestors.filter((i) => i.status === 'Active').length} Active
             </p>
           </div>
@@ -307,7 +301,7 @@ export const InvestorsPage = () => {
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Cumulative Capital Invested</p>
-            <p className="text-xl font-bold tracking-tight text-primary mt-0.5">{formatCurrency(totalCapitalInvested)}</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-primary mt-0.5">{formatCurrency(totalCapitalInvested)}</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <Landmark className="h-4 w-4" />
@@ -379,149 +373,237 @@ export const InvestorsPage = () => {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-xs">Investor Name</TableHead>
-                <TableHead className="text-xs">Type</TableHead>
-                <TableHead className="text-xs">Contact Info</TableHead>
-                <TableHead className="text-xs">Total Invested</TableHead>
-                <TableHead className="text-xs">Total Returned</TableHead>
-                <TableHead className="text-xs">Net Active Balance</TableHead>
-                <TableHead className="text-xs">Status</TableHead>
-                <TableHead className="text-xs">Joined Date</TableHead>
-                <TableHead className="w-[110px] text-right text-xs">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell><span className="h-4 w-32 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-5 w-20 block bg-muted animate-pulse rounded-full" /></TableCell>
-                    <TableCell><span className="h-4 w-36 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-5 w-16 block bg-muted animate-pulse rounded-full" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell className="text-right"><span className="h-8 w-16 ml-auto block bg-muted animate-pulse rounded" /></TableCell>
-                  </TableRow>
-                ))
-              ) : investors.length > 0 ? (
-                investors.map((inv) => {
-                  const live = portfolioStats[inv.id];
-                  const invested = live !== undefined ? live.taken : Number(inv.totalInvested) || 0;
-                  const returned = live !== undefined ? live.returned : Number(inv.totalReturned) || 0;
-                  const netBalance = Math.max(0, invested - returned);
-                  const isActive = inv.status === 'Active';
-
-                  return (
-                    <TableRow key={inv.id}>
-                      <TableCell className="font-semibold text-xs text-foreground">
-                        <div className="flex items-center gap-2">
-                          <div className="h-7 w-7 rounded-full bg-purple-500/15 text-purple-600 font-bold flex items-center justify-center text-xs">
-                            {inv.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <div>{inv.name}</div>
-                            {inv.notes && <div className="text-[10px] text-muted-foreground font-normal line-clamp-1">{inv.notes}</div>}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-[11px] bg-muted/40 font-medium">
+        <ResponsiveDataTable
+          rows={investors}
+          isLoading={isLoading}
+          emptyTitle="No investors found"
+          emptyDescription="No investors found matching your query."
+          emptyFiltered={Boolean(searchQuery || statusFilter !== 'All' || typeFilter !== 'All' || dateRange.preset !== 'all')}
+          onResetFilters={() => {
+            setSearchQuery('');
+            setStatusFilter('All');
+            setTypeFilter('All');
+            setDateRange({ startDate: '', endDate: '', preset: 'all' });
+            setCurrentPage(1);
+          }}
+          renderMobileCard={(inv) => {
+            const live = portfolioStats[inv.id];
+            const invested = live !== undefined ? live.taken : Number(inv.totalInvested) || 0;
+            const returned = live !== undefined ? live.returned : Number(inv.totalReturned) || 0;
+            const netBalance = Math.max(0, invested - returned);
+            const isActive = inv.status === 'Active';
+            return (
+              <MobileRecordCard key={inv.id}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="h-8 w-8 shrink-0 rounded-full bg-purple-500/15 text-purple-600 font-bold flex items-center justify-center text-xs">
+                      {inv.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-foreground truncate">{inv.name}</div>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-muted-foreground">
+                        <Badge variant="outline" className="text-[10px] bg-muted/40 font-medium px-1.5 py-0">
                           {inv.type}
                         </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        <div className="space-y-0.5">
-                          {inv.phone && <div className="flex items-center gap-1"><Phone className="w-3 h-3 text-muted-foreground" /> {inv.phone}</div>}
-                          {inv.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3 text-muted-foreground" /> {inv.email}</div>}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs font-bold text-foreground font-mono">
-                        {formatCurrency(invested)}
-                      </TableCell>
-                      <TableCell className="text-xs font-semibold text-emerald-600 font-mono">
-                        {formatCurrency(returned)}
-                      </TableCell>
-                      <TableCell className="text-xs font-bold text-purple-600 font-mono">
-                        {formatCurrency(netBalance)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={
-                            isActive
-                              ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
-                              : 'bg-muted text-muted-foreground'
-                          }
-                        >
-                          {isActive ? <CheckCircle2 className="h-3 w-3 mr-1" /> : <XCircle className="h-3 w-3 mr-1" />}
-                          {inv.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                        {inv.createdAt ? formatDate(inv.createdAt) : '—'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <TableActionMenu>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10 cursor-pointer"
-                            onClick={() => {
-                              setReturnTargetInvestorId(inv.id);
-                              setReturnModalOpen(true);
-                            }}
-                            title="Record Return / Repayment"
+                        {inv.phone && <span>{inv.phone}</span>}
+                      </div>
+                    </div>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className={
+                      isActive
+                        ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30 shrink-0'
+                        : 'bg-muted text-muted-foreground shrink-0'
+                    }
+                  >
+                    {inv.status}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">Invested</span>
+                    <span className="font-bold font-mono tabular-nums text-foreground">{formatCurrency(invested)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">Returned</span>
+                    <span className="font-semibold font-mono tabular-nums text-emerald-600">{formatCurrency(returned)}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-muted-foreground block">Net Active</span>
+                    <span className="font-bold font-mono tabular-nums text-purple-600">{formatCurrency(netBalance)}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1 border-t border-border/60">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1 px-2 text-xs text-emerald-600 border-emerald-500/30"
+                    onClick={() => {
+                      setReturnTargetInvestorId(inv.id);
+                      setReturnModalOpen(true);
+                    }}
+                  >
+                    <CornerDownLeft className="h-3.5 w-3.5" />
+                    Return
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1 px-2 text-xs"
+                    onClick={() => navigate(`/finance/investments?investorId=${inv.id}`)}
+                  >
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    Portfolio
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1 px-2 text-xs"
+                    onClick={() => handleOpenEdit(inv)}
+                  >
+                    <Edit className="h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                  <Button
+                    variant="cancel"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setDeleteTarget(inv)}
+                    title="Delete Investor"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-xs">Investor Name</TableHead>
+                    <TableHead className="text-xs">Type</TableHead>
+                    <TableHead className="text-xs">Contact Info</TableHead>
+                    <TableHead className="text-xs">Total Invested</TableHead>
+                    <TableHead className="text-xs">Total Returned</TableHead>
+                    <TableHead className="text-xs">Net Active Balance</TableHead>
+                    <TableHead className="text-xs">Status</TableHead>
+                    <TableHead className="text-xs">Joined Date</TableHead>
+                    <TableHead className="w-[110px] text-right text-xs">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {investors.map((inv) => {
+                    const live = portfolioStats[inv.id];
+                    const invested = live !== undefined ? live.taken : Number(inv.totalInvested) || 0;
+                    const returned = live !== undefined ? live.returned : Number(inv.totalReturned) || 0;
+                    const netBalance = Math.max(0, invested - returned);
+                    const isActive = inv.status === 'Active';
+
+                    return (
+                      <TableRow key={inv.id}>
+                        <TableCell className="font-semibold text-xs text-foreground">
+                          <div className="flex items-center gap-2">
+                            <div className="h-7 w-7 rounded-full bg-purple-500/15 text-purple-600 font-bold flex items-center justify-center text-xs">
+                              {inv.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <div>{inv.name}</div>
+                              {inv.notes && <div className="text-[10px] text-muted-foreground font-normal line-clamp-1">{inv.notes}</div>}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-[11px] bg-muted/40 font-medium">
+                            {inv.type}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          <div className="space-y-0.5">
+                            {inv.phone && <div className="flex items-center gap-1"><Phone className="w-3 h-3 text-muted-foreground" /> {inv.phone}</div>}
+                            {inv.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3 text-muted-foreground" /> {inv.email}</div>}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs font-bold text-foreground font-mono tabular-nums whitespace-nowrap">
+                          {formatCurrency(invested)}
+                        </TableCell>
+                        <TableCell className="text-xs font-semibold text-emerald-600 font-mono tabular-nums whitespace-nowrap">
+                          {formatCurrency(returned)}
+                        </TableCell>
+                        <TableCell className="text-xs font-bold text-purple-600 font-mono tabular-nums whitespace-nowrap">
+                          {formatCurrency(netBalance)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={
+                              isActive
+                                ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
+                                : 'bg-muted text-muted-foreground'
+                            }
                           >
-                            <CornerDownLeft className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-500/10"
-                            onClick={() => navigate(`/finance/investments?investorId=${inv.id}`)}
-                            title="View Investments"
-                          >
-                            <TrendingUp className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-blue-500 hover:text-blue-600 hover:bg-blue-500/10"
-                            onClick={() => handleOpenEdit(inv)}
-                            title="Edit Investor"
-                          >
-                            <Edit className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="cancel"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => setDeleteTarget(inv)}
-                            title="Delete Investor"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </TableActionMenu>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={9} className="h-28 text-center text-muted-foreground text-xs">
-                    No investors found matching your query.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                            {isActive ? <CheckCircle2 className="h-3 w-3 mr-1" /> : <XCircle className="h-3 w-3 mr-1" />}
+                            {inv.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                          {inv.createdAt ? formatDate(inv.createdAt) : '—'}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <TableActionMenu>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10 cursor-pointer"
+                              onClick={() => {
+                                setReturnTargetInvestorId(inv.id);
+                                setReturnModalOpen(true);
+                              }}
+                              title="Record Return / Repayment"
+                            >
+                              <CornerDownLeft className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-500/10"
+                              onClick={() => navigate(`/finance/investments?investorId=${inv.id}`)}
+                              title="View Investments"
+                            >
+                              <TrendingUp className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-blue-500 hover:text-blue-600 hover:bg-blue-500/10"
+                              onClick={() => handleOpenEdit(inv)}
+                              title="Edit Investor"
+                            >
+                              <Edit className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="cancel"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => setDeleteTarget(inv)}
+                              title="Delete Investor"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </TableActionMenu>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        />
 
         {/* Pagination */}
         {totalPages > 1 && (

@@ -1,5 +1,6 @@
 import {
   Database,
+  FileSpreadsheet,
   GalleryHorizontal,
   Globe,
   Palette,
@@ -15,5 +16,6 @@ export const SITE_SECTIONS = [
   { key: 'cms', label: 'CMS & Hero Slider', icon: GalleryHorizontal },
   { key: 'seo', label: 'SEO', icon: Search },
   { key: 'pixels', label: 'Pixels & Tracking', icon: Share2 },
+  { key: 'meta-catalog', label: 'Meta Catalog', icon: FileSpreadsheet },
   { key: 'instance', label: 'Instance Config', icon: Database },
 ];

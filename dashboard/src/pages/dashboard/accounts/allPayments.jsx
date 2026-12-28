@@ -16,6 +16,7 @@ import {
   Eye,
   RefreshCw,
   FileText,
+  ArrowDownRight,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -65,6 +66,7 @@ import { DateRangeFilter } from '@/components/dashboard/accounts/DateRangeFilter
 import { resolveImageUrl } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 const METHOD_COLORS = {
   bKash: 'bg-pink-500/10 text-pink-600 border-pink-500/30',
@@ -239,40 +241,33 @@ export const AllPaymentsPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-              <CreditCard className="w-5 h-5" />
-            </div>
-            <PageHeader
-              title={t('accounts.all_payments_title', 'All Payments')}
-              description={t('accounts.all_payments_subtitle', 'Track all incoming customer transactions and payment settlements.')}
-            />
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
+      <PageHeader
+        back={false}
+        icon={<CreditCard />}
+        title={t('accounts.all_payments_title', 'All Payments')}
+        description={t('accounts.all_payments_subtitle', 'Track all incoming customer transactions and payment settlements.')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              asChild
+              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              <Link to="/finance/payments/new">
+                <PlusCircle className="w-4 h-4" />
+                <span>{t('accounts.add_payment_btn', 'Add Payment')}</span>
+              </Link>
+            </Button>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            asChild
-            className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            <Link to="/finance/payments/new">
-              <PlusCircle className="w-4 h-4" />
-              <span>{t('accounts.add_payment_btn', 'Add New Payment')}</span>
-            </Link>
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Summary KPI Mini-cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Total Collected</p>
-            <p className="text-xl font-bold tracking-tight text-emerald-600 mt-0.5">{formatCurrency(summary.totalCollected)}</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-emerald-600 mt-0.5">{formatCurrency(summary.totalCollected)}</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <CheckCircle2 className="h-4 w-4" />
@@ -281,7 +276,7 @@ export const AllPaymentsPage = () => {
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Pending Approvals</p>
-            <p className="text-xl font-bold tracking-tight text-amber-600 mt-0.5">{formatCurrency(summary.totalPending)}</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-amber-600 mt-0.5">{formatCurrency(summary.totalPending)}</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <Clock className="h-4 w-4" />
@@ -290,7 +285,7 @@ export const AllPaymentsPage = () => {
         <div className="bg-card border rounded-xl p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground font-medium">Failed Transactions</p>
-            <p className="text-xl font-bold tracking-tight text-red-600 mt-0.5">{formatCurrency(summary.totalFailed)}</p>
+            <p className="text-xl font-bold tracking-tight tabular-nums text-red-600 mt-0.5">{formatCurrency(summary.totalFailed)}</p>
           </div>
           <div className="h-9 w-9 rounded-lg bg-red-500/10 text-red-600 flex items-center justify-center">
             <XCircle className="h-4 w-4" />
@@ -378,127 +373,196 @@ export const AllPaymentsPage = () => {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[45px] px-4">
-                  <input
-                    type="checkbox"
-                    className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                    checked={isAllPageSelected}
-                    onChange={(e) => handleSelectAll(e.target.checked)}
-                  />
-                </TableHead>
-                <TableHead className="text-xs">Invoice / Trx ID</TableHead>
-                <TableHead className="text-xs">Customer / Payer</TableHead>
-                <TableHead className="text-xs">Method</TableHead>
-                <TableHead className="text-xs">Payment Date</TableHead>
-                <TableHead className="text-xs">Amount</TableHead>
-                <TableHead className="text-xs">Paid</TableHead>
-                <TableHead className="text-xs">Status</TableHead>
-                <TableHead className="w-[80px] text-right text-xs">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="px-4"><span className="h-4 w-4 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-24 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-32 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-5 w-16 block bg-muted animate-pulse rounded-full" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-16 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-16 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-5 w-16 block bg-muted animate-pulse rounded-full" /></TableCell>
-                    <TableCell className="text-right"><span className="h-8 w-8 ml-auto block bg-muted animate-pulse rounded" /></TableCell>
-                  </TableRow>
-                ))
-              ) : isError ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="h-28 text-center text-red-500 text-xs">
-                    Failed to load payments data. Please click refresh.
-                  </TableCell>
-                </TableRow>
-              ) : payments.length > 0 ? (
-                payments.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell className="w-[45px] px-4">
+        <ResponsiveDataTable
+          rows={payments}
+          isLoading={isLoading}
+          isError={isError}
+          errorTitle="Failed to load payments data"
+          errorDescription="Please click retry to reload payments."
+          onRetry={refetch}
+          emptyTitle="No payments found"
+          emptyDescription="No payments found matching your filter criteria."
+          emptyFiltered={Boolean(searchQuery || statusFilter !== 'All' || methodFilter !== 'All' || dateRange.preset !== 'all')}
+          onResetFilters={() => {
+            setSearchQuery('');
+            setStatusFilter('All');
+            setMethodFilter('All');
+            setDateRange({ startDate: '', endDate: '', preset: 'all' });
+            setCurrentPage(1);
+          }}
+          renderMobileCard={(p) => {
+            const checked = selectedIds.includes(p.id);
+            const paidVal = p.paidAmount || (p.status === 'Completed' ? p.amount : 0);
+            return (
+              <MobileRecordCard key={p.id} selected={checked}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 shrink-0 cursor-pointer"
+                      checked={checked}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedIds([...selectedIds, p.id]);
+                        else setSelectedIds(selectedIds.filter((id) => id !== p.id));
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
+                          <ArrowDownRight className="h-3 w-3" />
+                        </span>
+                        <span className="font-semibold text-sm text-foreground truncate">{p.customerName}</span>
+                      </div>
+                      <p className="text-[11px] font-mono text-muted-foreground truncate mt-0.5">
+                        {p.invoiceId}{p.trxId ? ` · ${p.trxId}` : ''} · {p.date}
+                      </p>
+                    </div>
+                  </div>
+                  {getStatusBadge(p.status)}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                  <div>
+                    <span className="text-[11px] text-muted-foreground block">Amount</span>
+                    <span className="font-bold font-mono tabular-nums text-foreground">{formatCurrency(p.amount)}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] text-muted-foreground block">Paid</span>
+                    <span className="font-semibold font-mono tabular-nums text-emerald-600">{formatCurrency(paidVal)}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
+                  {getMethodBadge(p.method || p.paymentMethod)}
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2.5 text-xs"
+                      onClick={() => setViewPaymentTarget(p)}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      Details
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1 px-2.5 text-xs"
+                      onClick={() => navigate(`/finance/payments/new?edit=${p.id}`)}
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="cancel"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => setSingleDeleteTarget(p)}
+                      title="Delete Payment"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[45px] px-4">
                       <input
                         type="checkbox"
                         className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                        checked={selectedIds.includes(p.id)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedIds([...selectedIds, p.id]);
-                          } else {
-                            setSelectedIds(selectedIds.filter((id) => id !== p.id));
-                          }
-                        }}
+                        checked={isAllPageSelected}
+                        onChange={(e) => handleSelectAll(e.target.checked)}
                       />
-                    </TableCell>
-                    <TableCell className="font-mono text-xs font-semibold text-foreground">
-                      <div>{p.invoiceId}</div>
-                      {p.trxId && (
-                        <div className="text-[10px] text-muted-foreground">{p.trxId}</div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="font-semibold text-xs text-foreground line-clamp-1">{p.customerName}</div>
-                      {p.notes && <div className="text-[11px] text-muted-foreground line-clamp-1">{p.notes}</div>}
-                    </TableCell>
-                    <TableCell>{getMethodBadge(p.method || p.paymentMethod)}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{p.date}</TableCell>
-                    <TableCell className="text-xs font-bold text-foreground whitespace-nowrap">{formatCurrency(p.amount)}</TableCell>
-                    <TableCell className="text-xs font-semibold text-emerald-600 whitespace-nowrap">{formatCurrency(p.paidAmount || (p.status === 'Completed' ? p.amount : 0))}</TableCell>
-                    <TableCell>{getStatusBadge(p.status)}</TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger render={
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        } />
-                        <DropdownMenuContent align="end" className="text-xs">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem
-                            className="cursor-pointer gap-2"
-                            onClick={() => setViewPaymentTarget(p)}
-                          >
-                            <Eye className="w-3.5 h-3.5 text-primary" />
-                            <span>View Details</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="cursor-pointer gap-2"
-                            onClick={() => navigate(`/finance/payments/new?edit=${p.id}`)}
-                          >
-                            <Edit className="w-3.5 h-3.5 text-primary" />
-                            <span>Edit Payment</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive cursor-pointer gap-2"
-                            onClick={() => setSingleDeleteTarget(p)}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Delete Payment</span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+                    </TableHead>
+                    <TableHead className="text-xs">Invoice / Trx ID</TableHead>
+                    <TableHead className="text-xs">Customer / Payer</TableHead>
+                    <TableHead className="text-xs">Method</TableHead>
+                    <TableHead className="text-xs">Payment Date</TableHead>
+                    <TableHead className="text-xs">Amount</TableHead>
+                    <TableHead className="text-xs">Paid</TableHead>
+                    <TableHead className="text-xs">Status</TableHead>
+                    <TableHead className="w-[80px] text-right text-xs">Actions</TableHead>
                   </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={9} className="h-28 text-center text-muted-foreground text-xs">
-                    No payments found matching your filter criteria.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                </TableHeader>
+                <TableBody>
+                  {payments.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell className="w-[45px] px-4">
+                        <input
+                          type="checkbox"
+                          className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                          checked={selectedIds.includes(p.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedIds([...selectedIds, p.id]);
+                            } else {
+                              setSelectedIds(selectedIds.filter((id) => id !== p.id));
+                            }
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell className="font-mono text-xs font-semibold text-foreground">
+                        <div>{p.invoiceId}</div>
+                        {p.trxId && (
+                          <div className="text-[10px] text-muted-foreground">{p.trxId}</div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-semibold text-xs text-foreground line-clamp-1">{p.customerName}</div>
+                        {p.notes && <div className="text-[11px] text-muted-foreground line-clamp-1">{p.notes}</div>}
+                      </TableCell>
+                      <TableCell>{getMethodBadge(p.method || p.paymentMethod)}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{p.date}</TableCell>
+                      <TableCell className="text-xs font-bold font-mono tabular-nums text-foreground whitespace-nowrap">{formatCurrency(p.amount)}</TableCell>
+                      <TableCell className="text-xs font-semibold font-mono tabular-nums text-emerald-600 whitespace-nowrap">{formatCurrency(p.paidAmount || (p.status === 'Completed' ? p.amount : 0))}</TableCell>
+                      <TableCell>{getStatusBadge(p.status)}</TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger render={
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          } />
+                          <DropdownMenuContent align="end" className="text-xs">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              className="cursor-pointer gap-2"
+                              onClick={() => setViewPaymentTarget(p)}
+                            >
+                              <Eye className="w-3.5 h-3.5 text-primary" />
+                              <span>View Details</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="cursor-pointer gap-2"
+                              onClick={() => navigate(`/finance/payments/new?edit=${p.id}`)}
+                            >
+                              <Edit className="w-3.5 h-3.5 text-primary" />
+                              <span>Edit Payment</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive cursor-pointer gap-2"
+                              onClick={() => setSingleDeleteTarget(p)}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete Payment</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        />
 
         {/* Pagination */}
         {totalPages > 1 && (
@@ -625,7 +689,7 @@ export const AllPaymentsPage = () => {
           )}
 
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setViewPaymentTarget(null)}>
+            <Button variant="cancel" size="sm" onClick={() => setViewPaymentTarget(null)}>
               Close
             </Button>
             <Button

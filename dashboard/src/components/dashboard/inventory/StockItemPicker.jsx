@@ -76,7 +76,7 @@ export const StockItemPicker = ({ value, onChange, className = 'w-full', disable
         type="button"
         disabled={disabled}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-xs transition-colors hover:bg-accent/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+        className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-raised px-3 py-1.5 text-sm shadow-xs transition-colors hover:bg-muted/60 focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
       >
         <span className={`truncate text-left ${!value ? 'text-muted-foreground' : 'text-foreground'}`}>
           {selected?.label || noneLabel}
@@ -86,25 +86,27 @@ export const StockItemPicker = ({ value, onChange, className = 'w-full', disable
 
       {open && (
         <div className="absolute left-0 z-50 mt-1 w-full min-w-[260px] rounded-md border border-border bg-popover text-popover-foreground shadow-md">
-          <div className="flex items-center gap-2 border-b border-border px-2.5 py-2">
-            <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <input
-              ref={inputRef}
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search stock item..."
-              className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="text-destructive hover:text-destructive/80 cursor-pointer"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            )}
+          <div className="border-b border-border p-2">
+            <div className="flex h-9 items-center gap-2 rounded-md border border-input bg-raised px-2.5">
+              <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search stock item..."
+                className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="text-destructive hover:text-destructive/80 cursor-pointer"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
           </div>
           <div className="max-h-60 overflow-y-auto p-1">
             {filtered.length === 0 ? (

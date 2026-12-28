@@ -107,7 +107,7 @@ export const DateRangeFilter = ({
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <Select value={selectedPreset} onValueChange={handleSelectPreset}>
-        <SelectTrigger className={`h-9 text-xs sm:w-44 bg-card ${size === 'sm' ? 'h-8 text-[11px]' : ''}`}>
+        <SelectTrigger className={`text-xs sm:w-44 ${size === 'sm' ? 'text-[11px]' : ''}`}>
           <Calendar className="w-3.5 h-3.5 mr-1.5 text-muted-foreground shrink-0" />
           <span className="truncate">
             Date: {selectedPreset === 'custom' ? 'Custom' : getDateRangeBounds(selectedPreset).label}

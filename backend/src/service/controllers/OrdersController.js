@@ -10,6 +10,7 @@ import { ItemModel } from '../../common/models/item.model.js';
 import { CouponModel } from '../../common/models/coupon.model.js';
 import { PaymentModel } from '../../common/models/payment.model.js';
 import { StoreSettingsModel } from '../../common/models/storeSettings.model.js';
+import { StorefrontModel } from '../../common/models/storefront.model.js';
 import { buildAllowedOrderUpdates,
   buildOrderDocument,
   syncPaymentDocument,
@@ -20,6 +21,7 @@ import { SpamListModel } from '../../common/models/spamList.model.js';
 import { addToSpamList } from '../../common/services/spamList.service.js';
 import { sendFakeOrderCapiEventToAllSites } from '../../common/services/facebookCapi.service.js';
 import { getClientInvoiceHtml } from '../../common/templates/invoices/index.js';
+import { generateInvoicePngBuffer } from '../../common/services/invoiceImage.service.js';
 import { LogModel } from '../../common/models/log.model.js';
 import { broadcastLiveNotification } from "../../common/websocket.js";
 import { config } from '../../common/config/index.js';
@@ -1146,6 +1148,53 @@ export const getOrderInvoiceView = async (req, res, next) => {
     res.setHeader("Content-Type", "text/html");
     res.setHeader("Content-Disposition", `inline; filename="Invoice-${formattedOrderData.orderId}.pdf"`);
     return res.send(invoiceHtml);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Generates and downloads a PNG invoice image named directly after the order ID (e.g. SH-1001.png)
+export const getOrderInvoiceImage = async (req, res, next) => {
+  try {
+    const { orderId } = req.params;
+    const query = Types.ObjectId.isValid(orderId) ? { _id: orderId } : { $or: [{ did: orderId }, { orderNumber: orderId }] };
+    const order = await OrderModel.findOne(query).lean();
+    if (!order) {
+      return res.status(404).json({ status: 'error', message: 'Order not found' });
+    }
+
+    const subtotal = Number(order.totals?.subtotal || order.subtotal || 0);
+    const shippingFee = Number(order.totals?.shippingFee || order.totals?.deliveryCharge || order.shippingFee || order.shippingTotalAmount || 0);
+    const discountAmount = Number(order.discountTotalAmount || order.totals?.discount || 0);
+    const totalAmount = Number(order.totals?.total ?? order.totalAmount ?? (subtotal + shippingFee - discountAmount));
+
+    const payment = await PaymentModel.findOne({ orderId: order._id }).lean();
+    const effectivePaymentStatus = payment?.status || order.paymentStatus || (order.status === 'completed' ? 'paid' : 'pending');
+    const effectivePaid = payment?.paidAmount ?? order.paidAmount ?? (effectivePaymentStatus === 'paid' ? totalAmount : 0);
+
+    const rawOrderNumber = String(order.orderNumber || order.did || order._id.toString().slice(-6)).replace(/[^a-zA-Z0-9._-]/g, '');
+    const storefront = order.siteSlug ? await StorefrontModel.findOne({ slug: order.siteSlug }).lean().catch(() => null) : null;
+    const pngBuffer = await generateInvoicePngBuffer({
+      orderId: rawOrderNumber,
+      siteSlug: order.siteSlug || storefront?.slug || '',
+      siteName: storefront?.name || order.siteName || 'Surokkha Store',
+      siteContact: storefront?.contact || null,
+      createdAt: order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '',
+      customerName: order.billingInfo?.fullName || order.shippingInfo?.fullName || 'Valued Customer',
+      customerPhone: order.billingInfo?.phone || order.shippingInfo?.phone || '',
+      billingAddress: order.billingInfo || {},
+      shippingAddress: order.shippingInfo || order.billingInfo || {},
+      items: Array.isArray(order.items) ? order.items : [],
+      subtotal,
+      shippingFee,
+      totalAmount,
+      paymentStatus: effectivePaymentStatus,
+      paidAmount: effectivePaid,
+    });
+
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Content-Disposition', `attachment; filename="${rawOrderNumber}.png"`);
+    return res.send(pngBuffer);
   } catch (error) {
     next(error);
   }

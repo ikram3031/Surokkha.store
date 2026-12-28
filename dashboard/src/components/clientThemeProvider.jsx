@@ -19,8 +19,7 @@ const updateFavicon = (version = '') => {
   link.href = finalUrl;
 };
 
-// Dashboard-wide border radius, independent of the tenant storefront theme
-const DASHBOARD_RADIUS = '0.25rem';
+const PRESERVED_DASHBOARD_TOKENS = new Set(['--radius', '--font-sans', '--font-mono']);
 
 // Injects tenant theme variables, browser title, and dynamic favicon matching active client
 export const ClientThemeProvider = ({ children }) => {
@@ -51,13 +50,17 @@ export const ClientThemeProvider = ({ children }) => {
       let cssText = ':root {\n';
       if (themeConfig.light) {
         Object.entries(themeConfig.light).forEach(([property, value]) => {
-          cssText += `  ${property}: ${value} !important;\n`;
+          if (!PRESERVED_DASHBOARD_TOKENS.has(property)) {
+            cssText += `  ${property}: ${value} !important;\n`;
+          }
         });
       }
       cssText += '}\n\n.dark {\n';
       if (themeConfig.dark) {
         Object.entries(themeConfig.dark).forEach(([property, value]) => {
-          cssText += `  ${property}: ${value} !important;\n`;
+          if (!PRESERVED_DASHBOARD_TOKENS.has(property)) {
+            cssText += `  ${property}: ${value} !important;\n`;
+          }
         });
       }
       cssText += '}\n';

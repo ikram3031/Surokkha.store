@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CircleCheck, Eye, Plus, Search, Send, TriangleAlert, Upload, X } from 'lucide-react';
+import { CircleCheck, Eye, Plus, Search, Send, TriangleAlert, Upload, X } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { RichTextEditor } from '@/components/dashboard/rich-text-editor';
 import { Field, LoadingBlocks, NativeSelect, PageHeader, TabBar, ToneBadge, scoreTone } from '@/components/dashboard/blog/blog-ui';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 import { useBlogCategories, useBlogPost, useSavePost, useUploadBlogImage } from '@/hooks/use-blog';
 import { clientConfig } from '@/clientConfig';
 import { resolveImageUrl } from '@/lib/api-client';
@@ -102,6 +103,7 @@ const PostEditor = () => {
   const [form, setForm] = useState(EMPTY_FORM);
   const [slugTouched, setSlugTouched] = useState(false);
   const [tagDraft, setTagDraft] = useState('');
+  const [mobileSection, setMobileSection] = useState('write');
 
   useEffect(() => {
     if (post) {
@@ -177,21 +179,39 @@ const PostEditor = () => {
   const canSave = form.title.trim().length > 0 && !save.isPending;
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={post ? 'Edit Post' : 'New Post'} description={post ? post.title : 'Write something worth ranking for.'}>
-        <Link to="/blog/posts" className={buttonVariants({ variant: 'outline' })}><ArrowLeft />Back</Link>
+    <div className="space-y-6 pb-24 md:pb-8">
+      <PageHeader back="/blog/posts" title={post ? 'Edit Post' : 'New Post'} description={post ? post.title : 'Write something worth ranking for.'}>
         {post && siteBase && post.status === 'published' && (
           <a href={`${siteBase}/blog/${post.slug}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'outline' })}><Eye />View</a>
         )}
-        {!isPublished && <Button variant="outline" disabled={!canSave} onClick={() => submit('draft')}>Save Draft</Button>}
-        <Button disabled={!canSave || (isFuture && !form.publishAt)} onClick={isPublished ? () => submit('published') : publish}>
+        {!isPublished && <Button variant="outline" className="hidden md:inline-flex" disabled={!canSave} onClick={() => submit('draft')}>Save Draft</Button>}
+        <Button className="hidden md:inline-flex" disabled={!canSave || (isFuture && !form.publishAt)} onClick={isPublished ? () => submit('published') : publish}>
           <Send />{isPublished ? 'Update' : isFuture ? 'Schedule' : 'Publish'}
         </Button>
       </PageHeader>
 
+      <div className="grid grid-cols-3 gap-1 rounded-xl border bg-muted/40 p-1 md:hidden">
+        {[
+          { id: 'write', label: 'Write' },
+          { id: 'seo', label: `SEO (${score})` },
+          { id: 'settings', label: 'Settings' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setMobileSection(tab.id)}
+            className={`min-h-9 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              mobileSection === tab.id ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-4">
-          <Card>
+          <Card className={mobileSection !== 'write' ? 'hidden md:flex' : ''}>
             <CardContent className="space-y-4">
               <Field label="Title">
                 <Input className="!h-10 !text-base font-semibold" placeholder="Enter post title…" value={form.title} onChange={(e) => onTitle(e.target.value)} />
@@ -202,7 +222,7 @@ const PostEditor = () => {
                   <input className="h-8 min-w-0 flex-1 bg-transparent px-2.5 font-mono text-xs outline-none" value={form.slug} onChange={(e) => { setSlugTouched(true); set('slug', slugify(e.target.value)); }} />
                 </div>
               </Field>
-              <Field label="Content" right={<span className="text-[11px] text-muted-foreground">{words} words</span>}>
+              <Field label="Content" right={<span className="text-[11px] tabular-nums text-muted-foreground">{words} words</span>}>
                 <RichTextEditor key={post?.id || 'new'} value={form.content} onChange={(html) => set('content', html)} />
               </Field>
               <Field label="Excerpt">
@@ -211,7 +231,7 @@ const PostEditor = () => {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={mobileSection !== 'seo' ? 'hidden md:flex' : ''}>
             <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
               <CardTitle className="flex items-center gap-2"><Search className="h-4 w-4 text-primary" />Search Engine Optimization (SEO)</CardTitle>
               <ToneBadge tone={scoreTone(score)}>Score {score}</ToneBadge>
@@ -255,7 +275,7 @@ const PostEditor = () => {
           </Card>
         </div>
 
-        <div className="space-y-4">
+        <div className={`space-y-4 ${mobileSection !== 'settings' ? 'hidden md:block' : ''}`}>
           <Card>
             <CardHeader><CardTitle>Publish</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm">
@@ -338,6 +358,25 @@ const PostEditor = () => {
           </Card>
         </div>
       </div>
+
+      <MobileActionBar
+        summary={
+          <>
+            <span className="tabular-nums">{words} words</span>
+            <span className="tabular-nums">SEO: {score}/100</span>
+          </>
+        }
+      >
+        {!isPublished && (
+          <Button type="button" variant="outline" className="flex-1 text-xs" disabled={!canSave} onClick={() => submit('draft')}>
+            Save Draft
+          </Button>
+        )}
+        <Button type="button" className="flex-[1.5] text-xs" disabled={!canSave || (isFuture && !form.publishAt)} onClick={isPublished ? () => submit('published') : publish}>
+          <Send className="mr-1.5 h-3.5 w-3.5" />
+          {isPublished ? 'Update' : isFuture ? 'Schedule' : 'Publish'}
+        </Button>
+      </MobileActionBar>
     </div>
   );
 };

@@ -23,6 +23,7 @@ const SECTIONS = [
 ];
 
 import { useSitesData } from '@/pages/sites/useSitesData';
+import { clientConfig } from '@/clientConfig';
 
 const QUERY_KEY = (site) => ['cms-content', 'section-bg', 'home', site];
 
@@ -30,7 +31,8 @@ const QUERY_KEY = (site) => ['cms-content', 'section-bg', 'home', site];
 const SectionBackgroundsPage = ({ site: siteProp = '' }) => {
   const { sites } = useSitesData();
   const activeSite = sites.find((s) => s.slug === siteProp) || sites[0];
-  const site = siteProp || activeSite?.slug || 'ssh';
+  const fallbackSlug = Object.values(clientConfig?.sites || {})[0]?.slug || clientConfig?.clientKey || '';
+  const site = siteProp || activeSite?.slug || fallbackSlug;
   const queryClient = useQueryClient();
   const fileInputRefs = useRef({});
   const [docId, setDocId] = useState(null);
@@ -115,7 +117,7 @@ const SectionBackgroundsPage = ({ site: siteProp = '' }) => {
 
   if (isLoading) {
     return (
-      <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+      <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -123,7 +125,7 @@ const SectionBackgroundsPage = ({ site: siteProp = '' }) => {
   }
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         icon={<ImageIcon />}
         title="Section Backgrounds"

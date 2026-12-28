@@ -19,7 +19,7 @@ const generateKey = () => {
 };
 
 // Settings → Integrations → Plexivia Sync: the shared key Plexivia uses to read the daily summaries
-export default function PlexiviaSyncSettingsPage() {
+const PlexiviaSyncSettingsPage = () => {
   const queryClient = useQueryClient();
   const [key, setKey] = useState('');
   const [showKey, setShowKey] = useState(true);
@@ -50,10 +50,22 @@ export default function PlexiviaSyncSettingsPage() {
   return (
     <div className="space-y-6 p-4 md:p-6">
       <PageHeader
-          icon={<Link2 />}
-          title="Plexivia Sync"
-          description="Lets the Plexivia dashboard read the daily payment and bill summaries."
-        />
+        back={false}
+        icon={<Link2 />}
+        title="Plexivia Sync"
+        badge={
+          data?.hasKey && isEnabled ? (
+            <Badge className="gap-1 bg-emerald-500/10 text-emerald-600 border-emerald-500/30" variant="outline">
+              <CheckCircle2 className="size-3" /> Active
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="gap-1 text-muted-foreground">
+              <AlertCircle className="size-3" /> {data?.hasKey ? 'Off' : 'No key'}
+            </Badge>
+          )
+        }
+        description="Lets the Plexivia dashboard read the daily payment and bill summaries."
+      />
 
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
@@ -151,4 +163,6 @@ export default function PlexiviaSyncSettingsPage() {
       </Card>
     </div>
   );
-}
+};
+
+export default PlexiviaSyncSettingsPage;

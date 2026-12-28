@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { WhatsAppIcon, handleCopyText } from '@/utils/orderDetailsHelper';
 import { LIGHT_BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from './orderList/constants';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
 
 const formatMoney = (v) => `৳${Number(v || 0).toLocaleString('en-US')}`;
 
@@ -316,19 +317,23 @@ export default function AbandonedCheckouts() {
     onError: (err) => toast.error(getApiErrorMessage(err, t('spam.added_error', 'Failed to add to spam list'))),
   });
 
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
   const deleteMutation = useMutation({
     mutationFn: async (id) => {
       await apiClient.delete(`/api/v1/checkout-leads/${id}`);
     },
     onSuccess: () => {
       toast.success(t('abandoned.deleted', 'Checkout deleted'));
+      setDeleteTarget(null);
       queryClient.invalidateQueries({ queryKey: ['checkout-leads'] });
     },
     onError: () => toast.error(t('abandoned.delete_error', 'Failed to delete checkout')),
   });
 
-  const handleDelete = (id) => {
-    if (confirm(t('abandoned.confirm_delete', 'Delete this checkout record?'))) deleteMutation.mutate(id);
+  // Opens confirmation dialog before deleting an abandoned checkout record
+  const handleDelete = (lead) => {
+    setDeleteTarget(lead);
   };
 
   const selection = useTableSelection(list, (l) => l._id);
@@ -358,9 +363,11 @@ export default function AbandonedCheckouts() {
   };
 
   return (
-    <div className="page-container flex-1 space-y-4 p-2 sm:p-3 md:p-4">
+    <div className="page-container flex-1 space-y-4 p-0 md:p-4">
       <PageHeader
+        back={false}
         title={t('nav.abandoned_checkouts', 'Abandoned Checkouts')}
+        description={t('abandoned.subtitle', 'Recover unfinished storefront checkouts via Call, WhatsApp, or direct order creation.')}
       />
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -399,135 +406,226 @@ export default function AbandonedCheckouts() {
             onClear={selection.clear}
             deleting={isBulkDeleting}
           />
-          <div className="rounded-md border overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <TableCheckbox
-                      checked={selection.allOnPage}
-                      indeterminate={selection.someOnPage}
-                      onChange={selection.togglePage}
-                      label="Select all on page"
-                    />
-                  </TableHead>
-                  <TableHead>{t('abandoned.name', 'Name')}</TableHead>
-                  <TableHead>{t('abandoned.phone', 'Phone')}</TableHead>
-                  <TableHead className="text-center">{t('abandoned.details', 'Details')}</TableHead>
-                  <TableHead>{t('abandoned.total', 'Total')}</TableHead>
-                  <TableHead>{t('abandoned.activity', 'Activity')}</TableHead>
-                  <TableHead className="w-[60px] text-right">{t('common.actions', 'Actions')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center h-24">{t('common.loading', 'Loading...')}</TableCell>
-                  </TableRow>
-                ) : isError ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center h-24 text-red-500">
-                      {t('abandoned.error_loading', 'Error loading checkouts.')}
-                    </TableCell>
-                  </TableRow>
-                ) : list.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
-                      {t('abandoned.no_data', 'No abandoned checkouts.')}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  list.map((lead) => (
-                    <TableRow
-                      key={lead._id}
-                      className="cursor-pointer"
-                      data-state={selection.isSelected(lead._id) ? 'selected' : undefined}
-                      onClick={() => setSelectedLead(lead)}
-                    >
-                      <TableCell onClick={(e) => e.stopPropagation()}>
-                        <TableCheckbox
-                          checked={selection.isSelected(lead._id)}
-                          onChange={(on) => selection.toggle(lead._id, on)}
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium">{lead.fullName || '-'}</TableCell>
-                      <TableCell onClick={(e) => e.stopPropagation()}>
+          <div className="rounded-md border overflow-hidden">
+            <ResponsiveDataTable
+              rows={list}
+              isLoading={isLoading}
+              isError={isError}
+              errorDescription={t('abandoned.error_loading', 'Error loading checkouts.')}
+              emptyTitle={t('abandoned.no_data', 'No abandoned checkouts.')}
+              emptyDescription={t('abandoned.no_data_desc', 'Incomplete checkouts from your storefronts will appear here.')}
+              renderMobileCard={(lead) => (
+                <MobileRecordCard
+                  key={lead._id}
+                  selected={selection.isSelected(lead._id)}
+                  onClick={() => setSelectedLead(lead)}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      <TableCheckbox
+                        checked={selection.isSelected(lead._id)}
+                        onChange={(on) => selection.toggle(lead._id, on)}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">{lead.fullName || '-'}</p>
                         {lead.phone ? (
-                          <a href={`tel:${lead.phone}`} className="font-mono text-sm text-muted-foreground hover:text-foreground">
+                          <a href={`tel:${lead.phone}`} className="font-mono text-xs text-muted-foreground hover:text-foreground">
                             {lead.phone}
                           </a>
                         ) : (
-                          '-'
+                          <span className="text-xs text-muted-foreground">-</span>
                         )}
-                      </TableCell>
-                      <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedLead(lead)}
-                          className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                          title={t('abandoned.view', 'View details')}
-                          aria-label={t('abandoned.view', 'View details')}
-                        >
-                          <Eye className="size-4" />
-                        </button>
-                      </TableCell>
-                      <TableCell>{formatMoney(lead.cartTotal)}</TableCell>
-                      <TableCell className="whitespace-nowrap">{formatDateTime(lead.lastActivityAt)}</TableCell>
-                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                        <TableRowActions label={t('common.actions', 'Actions')}>
-                          <DropdownMenuItem onClick={() => setSelectedLead(lead)}>
-                            <Eye className="size-4" /> {t('abandoned.view', 'View details')}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => createOrderFromLead(lead)}>
-                            <FilePlus className="size-4" /> {t('abandoned.create_order', 'Create order')}
-                          </DropdownMenuItem>
-                          {lead.phone && (
-                            <DropdownMenuItem onClick={() => window.open(whatsAppUrl(lead), '_blank')}>
-                              <WhatsAppIcon className="size-4" /> WhatsApp
-                            </DropdownMenuItem>
-                          )}
-                          {(lead.phone || lead.email) && (
-                            <DropdownMenuItem disabled={spamMutation.isPending} onClick={() => spamMutation.mutate(lead)}>
-                              <ShieldAlert className="size-4" /> {t('abandoned.add_to_spam', 'Add to spam list')}
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            disabled={deleteMutation.isPending}
-                            onClick={() => handleDelete(lead._id)}
-                          >
-                            <Trash2 className="size-4" /> {t('common.delete', 'Delete')}
-                          </DropdownMenuItem>
-                        </TableRowActions>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="text-sm font-bold tabular-nums text-foreground">{formatMoney(lead.cartTotal)}</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {(lead.items || []).reduce((n, i) => n + (Number(i.quantity) || 1), 0)} items
+                      </div>
+                    </div>
+                  </div>
 
-          {pagination && pagination.totalPages > 1 && (
-            <div className="flex items-center justify-end space-x-2 py-4">
-              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
-                {t('common.previous', 'Previous')}
-              </Button>
-              <div className="text-sm text-muted-foreground">
-                {t('common.page', 'Page')} {page} {t('common.of', 'of')} {pagination.totalPages}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                disabled={page === pagination.totalPages}
-              >
-                {t('common.next', 'Next')}
-              </Button>
-            </div>
-          )}
+                  <div className="text-xs text-muted-foreground">
+                    {formatDateTime(lead.lastActivityAt)}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2" onClick={(e) => e.stopPropagation()}>
+                    {lead.phone && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        nativeButton={false}
+                        render={<a href={`tel:${lead.phone}`} />}
+                        className="h-8 gap-1 px-2.5 text-xs"
+                      >
+                        <Phone className="size-3.5" />
+                        {t('abandoned.call', 'Call')}
+                      </Button>
+                    )}
+                    {lead.phone && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        nativeButton={false}
+                        render={<a href={whatsAppUrl(lead)} target="_blank" rel="noopener noreferrer" />}
+                        className="h-8 gap-1 border-emerald-500/40 px-2.5 text-xs text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+                      >
+                        <WhatsAppIcon className="size-3.5" />
+                        WhatsApp
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      onClick={() => createOrderFromLead(lead)}
+                      className={cn('h-8 flex-1 gap-1 px-2.5 text-xs', PRIMARY_BUTTON_CLASS)}
+                    >
+                      <FilePlus className="size-3.5" />
+                      {t('abandoned.create_order', 'Create order')}
+                    </Button>
+                    <TableRowActions label={t('common.actions', 'Actions')}>
+                      <DropdownMenuItem onClick={() => setSelectedLead(lead)}>
+                        <Eye className="size-4" /> {t('abandoned.view', 'View details')}
+                      </DropdownMenuItem>
+                      {(lead.phone || lead.email) && (
+                        <DropdownMenuItem disabled={spamMutation.isPending} onClick={() => spamMutation.mutate(lead)}>
+                          <ShieldAlert className="size-4" /> {t('abandoned.add_to_spam', 'Add to spam list')}
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        disabled={deleteMutation.isPending}
+                        onClick={() => handleDelete(lead)}
+                      >
+                        <Trash2 className="size-4" /> {t('common.delete', 'Delete')}
+                      </DropdownMenuItem>
+                    </TableRowActions>
+                  </div>
+                </MobileRecordCard>
+              )}
+              renderTable={() => (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10">
+                        <TableCheckbox
+                          checked={selection.allOnPage}
+                          indeterminate={selection.someOnPage}
+                          onChange={selection.togglePage}
+                          label="Select all on page"
+                        />
+                      </TableHead>
+                      <TableHead>{t('abandoned.name', 'Name')}</TableHead>
+                      <TableHead>{t('abandoned.phone', 'Phone')}</TableHead>
+                      <TableHead className="text-center">{t('abandoned.details', 'Details')}</TableHead>
+                      <TableHead>{t('abandoned.total', 'Total')}</TableHead>
+                      <TableHead>{t('abandoned.activity', 'Activity')}</TableHead>
+                      <TableHead className="w-[60px] text-right">{t('common.actions', 'Actions')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {list.map((lead) => (
+                      <TableRow
+                        key={lead._id}
+                        className="cursor-pointer"
+                        data-state={selection.isSelected(lead._id) ? 'selected' : undefined}
+                        onClick={() => setSelectedLead(lead)}
+                      >
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                          <TableCheckbox
+                            checked={selection.isSelected(lead._id)}
+                            onChange={(on) => selection.toggle(lead._id, on)}
+                          />
+                        </TableCell>
+                        <TableCell className="font-medium">{lead.fullName || '-'}</TableCell>
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                          {lead.phone ? (
+                            <a href={`tel:${lead.phone}`} className="font-mono text-sm text-muted-foreground hover:text-foreground">
+                              {lead.phone}
+                            </a>
+                          ) : (
+                            '-'
+                          )}
+                        </TableCell>
+                        <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedLead(lead)}
+                            className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                            title={t('abandoned.view', 'View details')}
+                            aria-label={t('abandoned.view', 'View details')}
+                          >
+                            <Eye className="size-4" />
+                          </button>
+                        </TableCell>
+                        <TableCell className="tabular-nums">{formatMoney(lead.cartTotal)}</TableCell>
+                        <TableCell className="whitespace-nowrap">{formatDateTime(lead.lastActivityAt)}</TableCell>
+                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                          <TableRowActions label={t('common.actions', 'Actions')}>
+                            <DropdownMenuItem onClick={() => setSelectedLead(lead)}>
+                              <Eye className="size-4" /> {t('abandoned.view', 'View details')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => createOrderFromLead(lead)}>
+                              <FilePlus className="size-4" /> {t('abandoned.create_order', 'Create order')}
+                            </DropdownMenuItem>
+                            {lead.phone && (
+                              <DropdownMenuItem onClick={() => window.open(whatsAppUrl(lead), '_blank')}>
+                                <WhatsAppIcon className="size-4" /> WhatsApp
+                              </DropdownMenuItem>
+                            )}
+                            {(lead.phone || lead.email) && (
+                              <DropdownMenuItem disabled={spamMutation.isPending} onClick={() => spamMutation.mutate(lead)}>
+                                <ShieldAlert className="size-4" /> {t('abandoned.add_to_spam', 'Add to spam list')}
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              disabled={deleteMutation.isPending}
+                              onClick={() => handleDelete(lead)}
+                            >
+                              <Trash2 className="size-4" /> {t('common.delete', 'Delete')}
+                            </DropdownMenuItem>
+                          </TableRowActions>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+              pagination={
+                pagination && pagination.totalPages > 1 ? (
+                  <div className="flex items-center justify-end space-x-2">
+                    <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
+                      {t('common.previous', 'Previous')}
+                    </Button>
+                    <div className="text-sm text-muted-foreground">
+                      {t('common.page', 'Page')} {page} {t('common.of', 'of')} {pagination.totalPages}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                      disabled={page === pagination.totalPages}
+                    >
+                      {t('common.next', 'Next')}
+                    </Button>
+                  </div>
+                ) : null
+              }
+            />
+          </div>
         </CardContent>
       </Card>
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget._id)}
+        isDeleting={deleteMutation.isPending}
+        title={t('abandoned.confirm_delete', 'Delete this checkout record?')}
+        description={`Remove abandoned checkout for ${deleteTarget?.fullName || deleteTarget?.phone || 'this customer'}.`}
+      />
 
       <ConfirmDeleteDialog
         open={bulkDeleteOpen}

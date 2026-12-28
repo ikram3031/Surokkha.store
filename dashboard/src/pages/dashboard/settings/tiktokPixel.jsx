@@ -143,7 +143,7 @@ const TikTokPixelPage = () => {
   const isFailed = pixelData?.lastTestStatus === 'failed';
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       {/* Page Header */}
       <PageHeader
         title={<><span className="p-1.5 rounded-lg bg-black text-white dark:bg-zinc-800 dark:text-zinc-100 flex items-center justify-center"> <TikTokBrandIcon className="h-6 w-6" /> </span> TikTok Pixel & Events API</>}

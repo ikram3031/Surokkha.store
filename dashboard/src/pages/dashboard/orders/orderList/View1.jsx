@@ -45,7 +45,7 @@ const View1 = ({ list }) => {
   const optionLabel = (opt) => (opt.labelKey ? t(opt.labelKey, opt.label) : opt.label);
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
         title={t('orders.title', 'Orders Management')}
         description={<><PathaoSyncBar /></>}
@@ -53,7 +53,7 @@ const View1 = ({ list }) => {
           <>
             <div className="flex items-center gap-2">
           {newOrderAction && (
-            <Button size="lg" className="h-9 px-4" nativeButton={false} render={<Link to={newOrderAction.to} />}>
+            <Button className="px-4" nativeButton={false} render={<Link to={newOrderAction.to} />}>
               <PlusCircle className="mr-2 h-4 w-4" />
               {t(newOrderAction.labelKey, newOrderAction.label)}
             </Button>
@@ -74,11 +74,11 @@ const View1 = ({ list }) => {
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-4">
         <div className="relative flex-1 w-full max-w-sm">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="text"
             placeholder={t('orders.search_orders', 'Search by customer name, phone or order ID...')}
-            className="pl-8 pr-8 h-9 text-xs"
+            className="pl-8 pr-8 text-xs"
             value={search.input}
             onChange={(e) => search.setInput(e.target.value)}
           />
@@ -86,7 +86,7 @@ const View1 = ({ list }) => {
             <button
               type="button"
               onClick={() => search.setInput('')}
-              className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>

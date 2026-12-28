@@ -513,10 +513,10 @@ export function CouponDialog({ open, onOpenChange, couponToEdit }) {
                     Categories ({selectedCategories.length})
                   </span>
                   <div className="relative">
-                    <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground/60" />
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/60" />
                     <Input
                       placeholder="Search categories..."
-                      className="pl-7 h-7 text-xs"
+                      className="pl-8 text-xs"
                       value={categorySearch}
                       onChange={(e) => setCategorySearch(e.target.value)}
                     />
@@ -549,10 +549,10 @@ export function CouponDialog({ open, onOpenChange, couponToEdit }) {
                     Brands ({selectedBrands.length})
                   </span>
                   <div className="relative">
-                    <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground/60" />
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/60" />
                     <Input
                       placeholder="Search brands..."
-                      className="pl-7 h-7 text-xs"
+                      className="pl-8 text-xs"
                       value={brandSearch}
                       onChange={(e) => setBrandSearch(e.target.value)}
                     />
@@ -585,10 +585,10 @@ export function CouponDialog({ open, onOpenChange, couponToEdit }) {
                     Products ({selectedProducts.length})
                   </span>
                   <div className="relative">
-                    <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground/60" />
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/60" />
                     <Input
                       placeholder="Search products..."
-                      className="pl-7 h-7 text-xs"
+                      className="pl-8 text-xs"
                       value={productSearch}
                       onChange={(e) => setProductSearch(e.target.value)}
                     />

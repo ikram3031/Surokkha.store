@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CreditCard,
-  ArrowLeft,
   Save,
   CheckCircle2,
   Clock,
@@ -33,6 +32,7 @@ import { useSystemUsers } from '@/hooks/use-users';
 import { AttachmentUploader } from '@/components/dashboard/accounts/AttachmentUploader';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 
 const formatCurrency = (val) => {
   const n = Number(val) || 0;
@@ -171,24 +171,13 @@ export const AddNewPaymentPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 pb-24 md:p-4 md:pb-8">
       {/* Header */}
-      <div className="flex items-center justify-between border-b pb-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate('/finance/payments')}
-            className="h-9 w-9"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <PageHeader
-            title={editId ? 'Edit Payment Record' : t('accounts.add_new_payment', 'Add New Payment')}
-            description="Record manual customer settlements, POS transactions, or gateway collections."
-          />
-        </div>
-      </div>
+      <PageHeader
+        back="/finance/payments"
+        title={editId ? 'Edit Payment Record' : t('accounts.add_new_payment', 'Add New Payment')}
+        description="Record manual customer settlements, POS transactions, or gateway collections."
+      />
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Form Section (8 cols) */}
@@ -480,7 +469,7 @@ export const AddNewPaymentPage = () => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t space-y-2">
+              <div className="hidden md:block pt-3 border-t space-y-2">
                 <Button
                   type="submit"
                   className="w-full text-xs gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground"
@@ -501,6 +490,32 @@ export const AddNewPaymentPage = () => {
             </CardContent>
           </Card>
         </div>
+
+        <MobileActionBar
+          summary={
+            <>
+              <span>Amount: <strong className="font-mono tabular-nums text-foreground">{formatCurrency(amountNum)}</strong></span>
+              <span className="font-mono tabular-nums text-emerald-600">Paid: {formatCurrency(paidAmountNum)}</span>
+            </>
+          }
+        >
+          <Button
+            type="button"
+            variant="cancel"
+            onClick={() => navigate('/finance/payments')}
+            className="flex-1 text-xs"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            className="flex-[2] text-xs gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground"
+            disabled={isCreating || isUpdating}
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{isCreating || isUpdating ? 'Saving...' : editId ? 'Update Payment' : 'Save Payment'}</span>
+          </Button>
+        </MobileActionBar>
       </form>
     </div>
   );

@@ -1,25 +1,37 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOrderInsight } from '@/hooks/use-order-insight';
 
-// Order statuses shown as tiles; colors match the status pills / dropdown palette
 const STATUSES = [
-  { id: 'completed', key: 'orders.status_delivered', label: 'Delivered', color: '#4ADE80' },
-  { id: 'shipped', key: 'orders.status_shipped', label: 'Shipped', color: '#38BDF8' },
-  { id: 'processing', key: 'orders.status_processing', label: 'Processing', color: '#FACC15' },
-  { id: 'pending', key: 'orders.status_pending', label: 'Pending', color: '#A8A29E' },
-  { id: 'hold', key: 'orders.status_hold', label: 'On hold', color: '#C084FC' },
-  { id: 'return', key: 'orders.status_returned', label: 'Returned', color: '#FB923C' },
-  { id: 'cancelled', key: 'orders.status_canceled', label: 'Canceled', color: '#F87171' },
+  { id: 'completed', key: 'orders.status_delivered', label: 'Delivered', color: 'var(--success)' },
+  { id: 'shipped', key: 'orders.status_shipped', label: 'Shipped', color: 'var(--info)' },
+  { id: 'processing', key: 'orders.status_processing', label: 'Processing', color: 'var(--warning)' },
+  { id: 'pending', key: 'orders.status_pending', label: 'Pending', color: 'var(--muted-foreground)' },
+  {
+    id: 'hold',
+    key: 'orders.status_hold',
+    label: 'On hold',
+    color: 'color-mix(in oklab, var(--info) 55%, var(--destructive))',
+  },
+  {
+    id: 'return',
+    key: 'orders.status_returned',
+    label: 'Returned',
+    color: 'color-mix(in oklab, var(--warning) 55%, var(--destructive))',
+  },
+  { id: 'cancelled', key: 'orders.status_canceled', label: 'Canceled', color: 'var(--destructive)' },
 ];
 
+// Formats a numeric value as BDT currency
 const money = (v) => `৳${Number(v || 0).toLocaleString()}`;
+
+// Computes rounded percentage share relative to total orders
 const pct = (n, total) => (total ? ((n / total) * 100).toFixed(1) : '0.0');
 
-// Orders overview at the top of the dashboard: status donut with per-status count, share and amount, plus a range filter
+// Renders the orders insight card with mobile compact breakdown and desktop donut chart
 export const OrdersInsight = ({ filter }) => {
   const { t } = useTranslation();
   const [view, setView] = useState('insight');
@@ -47,112 +59,171 @@ export const OrdersInsight = ({ filter }) => {
     { label: t('overview.cancel_rate', 'Cancel Rate'), value: `${pct(byId.cancelled.count, totalOrders)}%` },
   ];
 
+  const tabs = [
+    { id: 'insight', label: t('overview.insight', 'Insight') },
+    { id: 'summary', label: t('overview.summary', 'Summary') },
+  ];
+
   return (
-    <Card>
-      <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <CardTitle className="text-xl">{t('nav.orders', 'Orders')}</CardTitle>
-          <CardDescription>{t('overview.orders_insight_desc', 'Order status breakdown with amounts. Updates every 30 seconds.')}</CardDescription>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-md border border-border p-0.5 text-sm">
-            {[
-              { id: 'insight', label: t('overview.order_insight', 'Order Insight') },
-              { id: 'summary', label: t('overview.summary', 'Summary') },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setView(tab.id)}
-                className={`cursor-pointer rounded px-3 py-1 font-medium transition-colors ${
-                  view === tab.id ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+    <Card className="rounded-[20px] border border-border bg-card ring-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
+        <CardTitle className="text-xl">{t('nav.orders', 'Orders')}</CardTitle>
+        <div className="flex shrink-0 items-center gap-1 rounded-[13px] border border-border/60 bg-background p-1">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={view === tab.id}
+              onClick={() => setView(tab.id)}
+              className={`min-h-[32px] cursor-pointer rounded-[10px] px-3 py-1 text-[13px] transition-colors md:min-h-[30px] ${
+                view === tab.id
+                  ? 'bg-primary text-primary-foreground font-semibold'
+                  : 'font-medium text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </CardHeader>
 
-      <CardContent className="border-t pt-5">
+      <CardContent className="border-t border-border pt-4 md:pt-5">
         {isLoading ? (
-          <div className="grid gap-6 md:grid-cols-[220px_1fr]">
-            <Skeleton className="mx-auto h-[200px] w-[200px] rounded-full" />
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
+          <>
+            <div className="space-y-2.5 md:hidden">
+              <Skeleton className="h-10 w-full" />
+              {Array.from({ length: 7 }).map((_, i) => (
+                <Skeleton key={i} className="h-8 w-full" />
+              ))}
             </div>
-          </div>
-        ) : (
-          <div className="grid items-center gap-6 md:grid-cols-[220px_1fr]">
-            <div className="relative mx-auto h-[200px] w-[200px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={chartData.length ? chartData : [{ name: '-', count: 1, color: 'var(--muted)' }]}
-                    dataKey="count"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={65}
-                    outerRadius={95}
-                    paddingAngle={chartData.length > 1 ? 2 : 0}
-                    stroke="transparent"
-                  >
-                    {(chartData.length ? chartData : [{ color: 'var(--muted)' }]).map((e, i) => (
-                      <Cell key={i} fill={e.color} />
-                    ))}
-                  </Pie>
-                  {chartData.length > 0 && (
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'var(--popover)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--popover-foreground)',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                      }}
-                      formatter={(value, name) => [`${value} (${pct(value, totalOrders)}%)`, name]}
-                    />
-                  )}
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-xs text-muted-foreground">{t('overview.total_orders', 'Total Orders')}</span>
-                <span className="text-3xl font-bold">{totalOrders.toLocaleString()}</span>
-                <span className="text-sm text-muted-foreground">{money(totalAmount)}</span>
+            <div className="hidden gap-6 md:grid md:grid-cols-[220px_1fr]">
+              <Skeleton className="mx-auto h-[200px] w-[200px] rounded-full" />
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <Skeleton key={i} className="h-16 w-full" />
+                ))}
               </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="md:hidden">
+              {view === 'insight' ? (
+                <div>
+                  <div className="flex items-center gap-3 border-b border-border pb-3">
+                    <span className="mr-auto text-[13px] text-muted-foreground">
+                      {t('overview.total_orders', 'Total Orders')}
+                    </span>
+                    <strong className="text-xl font-bold tabular-nums text-foreground">
+                      {totalOrders.toLocaleString()}
+                    </strong>
+                    <span className="border-l border-border pl-3 text-[15px] font-semibold tabular-nums text-foreground">
+                      {money(totalAmount)}
+                    </span>
+                  </div>
+                  <div className="divide-y divide-border/70">
+                    {rows.map((r) => (
+                      <div
+                        key={r.id}
+                        className="grid min-h-[37px] grid-cols-[minmax(0,1.5fr)_minmax(2.25rem,auto)_minmax(3.25rem,auto)_minmax(4.25rem,auto)] items-center gap-2 py-1.5 text-right text-[13px]"
+                      >
+                        <span className="flex min-w-0 items-center gap-2 text-left">
+                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: r.color }} />
+                          <span className="truncate text-foreground">{r.name}</span>
+                        </span>
+                        <strong className="font-semibold tabular-nums text-foreground">
+                          {r.count.toLocaleString()}
+                        </strong>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {pct(r.count, totalOrders)}%
+                        </span>
+                        <span className="tabular-nums text-foreground">{money(r.amount)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="divide-y divide-border/70">
+                  {summary.map((s) => (
+                    <div key={s.label} className="flex items-center justify-between py-2.5 text-sm">
+                      <span className="text-muted-foreground">{s.label}</span>
+                      <strong className="font-semibold tabular-nums text-foreground">{s.value}</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {view === 'insight' ? (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
-                {rows.map((r) => (
-                  <div key={r.id} className="min-w-0">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} />
-                      <span className="truncate">{r.name}</span>
-                    </div>
-                    <div className="mt-1 flex items-baseline gap-2">
-                      <span className="text-2xl font-bold">{r.count.toLocaleString()}</span>
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                        {pct(r.count, totalOrders)}%
-                      </span>
-                    </div>
-                    <div className="mt-0.5 text-sm text-muted-foreground">{money(r.amount)}</div>
-                  </div>
-                ))}
+            <div className="hidden items-center gap-6 md:grid md:grid-cols-[220px_1fr]">
+              <div className="relative mx-auto h-[200px] w-[200px]">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 200, height: 200 }}>
+                  <PieChart>
+                    <Pie
+                      data={chartData.length ? chartData : [{ name: '-', count: 1, color: 'var(--muted)' }]}
+                      dataKey="count"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={65}
+                      outerRadius={95}
+                      paddingAngle={chartData.length > 1 ? 2 : 0}
+                      stroke="transparent"
+                    >
+                      {(chartData.length ? chartData : [{ color: 'var(--muted)' }]).map((e, i) => (
+                        <Cell key={i} fill={e.color} />
+                      ))}
+                    </Pie>
+                    {chartData.length > 0 && (
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'var(--popover)',
+                          borderColor: 'var(--border)',
+                          color: 'var(--popover-foreground)',
+                          borderRadius: '6px',
+                          fontSize: '12px',
+                        }}
+                        formatter={(value, name) => [`${value} (${pct(value, totalOrders)}%)`, name]}
+                      />
+                    )}
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-xs text-muted-foreground">{t('overview.total_orders', 'Total Orders')}</span>
+                  <span className="text-3xl font-bold tabular-nums">{totalOrders.toLocaleString()}</span>
+                  <span className="text-sm tabular-nums text-muted-foreground">{money(totalAmount)}</span>
+                </div>
               </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-3">
-                {summary.map((s) => (
-                  <div key={s.label}>
-                    <div className="text-sm text-muted-foreground">{s.label}</div>
-                    <div className="mt-1 text-2xl font-bold">{s.value}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+
+              {view === 'insight' ? (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
+                  {rows.map((r) => (
+                    <div key={r.id} className="min-w-0">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} />
+                        <span className="truncate">{r.name}</span>
+                      </div>
+                      <div className="mt-1 flex items-baseline gap-2">
+                        <span className="text-2xl font-bold tabular-nums">{r.count.toLocaleString()}</span>
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground">
+                          {pct(r.count, totalOrders)}%
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-sm tabular-nums text-muted-foreground">{money(r.amount)}</div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="divide-y divide-border/70">
+                  {summary.map((s) => (
+                    <div key={s.label} className="flex items-center justify-between py-2.5 text-sm">
+                      <span className="text-muted-foreground">{s.label}</span>
+                      <strong className="font-semibold tabular-nums text-foreground">{s.value}</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
         )}
       </CardContent>
     </Card>

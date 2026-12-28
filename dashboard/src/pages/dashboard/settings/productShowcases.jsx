@@ -20,9 +20,10 @@ const ProductShowcasesPage = () => {
   ];
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
-        title="Products Showcases"
+        back={false}
+        title="Product Showcases"
         description="Curate featured, on sale, and best selling product collections highlighted across your storefront."
       />
 

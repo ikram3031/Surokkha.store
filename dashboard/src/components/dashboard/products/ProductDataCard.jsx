@@ -106,7 +106,7 @@ export const ProductDataCard = ({
               setProductType(val === "__none__" ? "" : val)
             }
           >
-            <SelectTrigger className="h-9 w-full cursor-pointer bg-background">
+            <SelectTrigger className="w-full cursor-pointer">
               <SelectValue placeholder="Product Type" />
             </SelectTrigger>
             <SelectContent className="bg-popover border shadow-md">
@@ -219,7 +219,7 @@ export const ProductDataCard = ({
                       value={selectedAttributeGroup}
                       onValueChange={(val) => setSelectedAttributeGroup(val || "")}
                     >
-                      <SelectTrigger className="h-9 w-full cursor-pointer bg-background">
+                      <SelectTrigger className="w-full cursor-pointer">
                         <SelectValue placeholder="Select type (e.g. Size)" />
                       </SelectTrigger>
                       <SelectContent className="bg-popover border shadow-md">

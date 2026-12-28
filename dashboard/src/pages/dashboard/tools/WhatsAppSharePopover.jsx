@@ -381,7 +381,7 @@ const ShareProductTab = ({ onSelectProduct, onClose }) => {
     [collections]
   );
 
-  const [activeKey, setActiveKey] = useState(() => allCollections[0]?.key || 'ssh');
+  const [activeKey, setActiveKey] = useState(() => allCollections[0]?.key || '');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);

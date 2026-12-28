@@ -17,6 +17,8 @@ import {
   SidebarCards,
 } from "@/components/dashboard/products";
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
+import { SiteBadge } from '@/components/common/SiteBadge';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB limit
 
@@ -717,27 +719,33 @@ const EditProductPage = () => {
     return (
       <div className="flex-1 flex items-center justify-center p-8 min-h-[300px]">
         <div className="text-sm font-semibold text-muted-foreground animate-pulse">
-          Loading product details...
+          Loading item details...
         </div>
       </div>
     );
   }
 
+  // Scrolls smoothly to a form section by element id
+  const scrollToSection = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 pb-24 md:p-4 md:pb-8">
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Header Actions */}
         <PageHeader
           back={() => window.history.length > 1 ? navigate(-1) : navigate("/dashboard/items")}
-          title="Edit Product"
+          title="Edit Shared Item (IT)"
+          badge={<SiteBadge siteKey="items" showName />}
+          description="Update shared catalog item details, pricing, stock, and media."
           actions={
             <>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
-              variant="ghost"
+              variant="cancel"
               type="button"
               onClick={() => window.history.length > 1 ? navigate(-1) : navigate("/dashboard/items")}
-              className="text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+              className="text-xs font-semibold cursor-pointer"
             >
               Discard
             </Button>
@@ -764,10 +772,28 @@ const EditProductPage = () => {
           }
         />
 
-        {/* Content Layout Grid */}
+        <nav aria-label="Shared item sections" className="sticky top-0 z-20 -mx-1 flex items-center gap-1.5 overflow-x-auto rounded-xl border border-border/80 bg-card/95 px-2.5 py-2 backdrop-blur-md">
+          {[
+            { id: "sec-item-details", label: "Basic Info" },
+            { id: "sec-item-pricing", label: "Pricing & Variants" },
+            { id: "sec-item-description", label: "Description" },
+            { id: "sec-item-sidebar", label: "Media & Taxonomies" },
+            { id: "sec-item-seo", label: "SEO" },
+          ].map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => scrollToSection(sec.id)}
+              className="shrink-0 cursor-pointer rounded-lg border border-border/70 bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+            >
+              {sec.label}
+            </button>
+          ))}
+        </nav>
+
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
-          {/* Left Column: Form Details */}
           <div className="space-y-6">
+            <div id="sec-item-details" className="scroll-mt-16">
             <ProductDetailsCard
               name={name}
               handleNameChange={handleNameChange}
@@ -780,7 +806,9 @@ const EditProductPage = () => {
               description={description}
               setDescription={setDescription}
             />
+            </div>
 
+            <div id="sec-item-pricing" className="scroll-mt-16">
             <ProductDataCard
               productType={productType}
               setProductType={setProductType}
@@ -812,15 +840,15 @@ const EditProductPage = () => {
               getFullPreviewUrl={getFullPreviewUrl}
               clientConfig={clientConfig}
             />
+            </div>
 
-            {/* Long Description Card */}
-            <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
+            <div id="sec-item-description" className="scroll-mt-16 rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
               <div className="space-y-2.5">
                 <label className="text-xs font-semibold text-foreground block">
                   Long Description (Optional)
                 </label>
                 <RichTextEditor
-                  placeholder="Write a detailed long description for this product..."
+                  placeholder="Write a detailed long description for this item..."
                   value={longDescription}
                   onChange={(val) => setLongDescription(val)}
                 />
@@ -828,8 +856,7 @@ const EditProductPage = () => {
             </div>
           </div>
 
-          {/* Right Column: Sidebar Cards & SEO */}
-          <div className="space-y-6">
+          <div id="sec-item-sidebar" className="space-y-6 scroll-mt-16">
             <SidebarCards
               productSlug={slug}
               isActive={isActive}
@@ -861,14 +888,45 @@ const EditProductPage = () => {
               getFullPreviewUrl={getFullPreviewUrl}
             />
 
+            <div id="sec-item-seo" className="scroll-mt-16">
             <SEOOverviewCard
               metaTitle={metaTitle}
               setMetaTitle={setMetaTitle}
               metaDescription={metaDescription}
               setMetaDescription={setMetaDescription}
             />
+            </div>
           </div>
         </div>
+
+        <MobileActionBar>
+          <Button
+            variant="cancel"
+            type="button"
+            onClick={() => window.history.length > 1 ? navigate(-1) : navigate("/dashboard/items")}
+            className="text-xs font-semibold cursor-pointer"
+          >
+            Discard
+          </Button>
+          <Button
+            variant="outline"
+            type="button"
+            onClick={() => {
+              setIsActive(false);
+              toast.success("Draft status set (Inactive). Click Update to save.");
+            }}
+            className="flex-1 text-xs font-semibold"
+          >
+            Save Draft
+          </Button>
+          <Button
+            type="submit"
+            disabled={isUpdating || isUploading}
+            className="flex-1 text-xs font-semibold"
+          >
+            {isUpdating ? "Updating..." : "Update"}
+          </Button>
+        </MobileActionBar>
       </form>
     </div>
   );

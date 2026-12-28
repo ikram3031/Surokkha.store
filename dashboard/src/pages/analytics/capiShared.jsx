@@ -93,9 +93,11 @@ export const SiteBadge = ({ site, sites = [] }) => {
   );
   const matched = matchIdx >= 0 ? sites[matchIdx] : null;
   const colorIdx = matchIdx >= 0 ? matchIdx % SITE_BADGE_STYLES.length : 0;
-  const label = matched?.slug
-    ? matched.slug.toUpperCase()
-    : matched?.orderPrefix || (site ? String(site).toUpperCase() : '—');
+  const label = matched?.storePrefix
+    ? matched.storePrefix
+    : matched?.slug
+      ? matched.slug.toUpperCase()
+      : (site ? String(site).toUpperCase() : '—');
   return (
     <Badge
       variant="outline"

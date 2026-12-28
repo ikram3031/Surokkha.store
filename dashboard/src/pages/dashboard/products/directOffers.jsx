@@ -20,6 +20,7 @@ import { getApiErrorMessage } from '@/lib/error-handler';
 import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { useProductCollections } from '@/config/productCollections';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
 
 const ALL_CATEGORIES = '__all__';
 
@@ -314,7 +315,7 @@ const DirectOfferDialog = ({ open, onOpenChange, offerToEdit }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className={label}>Starts (optional)</label>
               <Input type="date" value={form.validFrom} onChange={(e) => patch({ validFrom: e.target.value })} disabled={saving} />
@@ -445,7 +446,7 @@ const DirectOffersPage = () => {
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
-  const { data: offers = [], isLoading } = useQuery({
+  const { data: offers = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['direct-offers'],
     queryFn: async () => {
       const res = await apiClient.get('/api/v1/direct-offers');
@@ -498,8 +499,9 @@ const DirectOffersPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
+        back={false}
         title="Direct Offers"
         description="Discount many products at once, or give them free delivery."
         actions={
@@ -524,38 +526,30 @@ const DirectOffersPage = () => {
         }
       />
 
-      <div className="bg-card text-card-foreground shadow-sm border rounded-lg p-6 overflow-x-auto">
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading...</p>
-        ) : offers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No direct offers yet.</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
-                <th className="py-2 pr-3 w-8">
-                  <input type="checkbox" className="rounded border-border" checked={allSelected} onChange={toggleAll} />
-                </th>
-                <th className="py-2 pr-4">Name</th>
-                <th className="py-2 pr-4">Storefronts</th>
-                <th className="py-2 pr-4">Scope</th>
-                <th className="py-2 pr-4">Offer</th>
-                <th className="py-2 pr-4">Dates</th>
-                <th className="py-2 pr-4">Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {offers.map((o) => (
-                <tr key={o.id} className="border-b last:border-0">
-                  <td className="py-3 pr-3">
-                    {!o.systemKey && (
-                      <input type="checkbox" className="rounded border-border" checked={selectedIds.includes(o.id)} onChange={() => toggleRow(o.id)} />
-                    )}
-                  </td>
-                  <td className="py-3 font-medium">
+      <div className="bg-card text-card-foreground shadow-sm border rounded-xl overflow-hidden">
+        <ResponsiveDataTable
+          rows={offers}
+          isLoading={isLoading}
+          isError={isError}
+          errorDescription="Failed to load direct offers."
+          onRetry={refetch}
+          emptyTitle="No direct offers yet"
+          emptyDescription="Create a direct offer to discount selected products or offer free delivery."
+          renderMobileCard={(o) => (
+            <MobileRecordCard key={o.id} selected={selectedIds.includes(o.id)}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-start gap-2">
+                  {!o.systemKey && (
+                    <input
+                      type="checkbox"
+                      className="mt-1 rounded border-border shrink-0"
+                      checked={selectedIds.includes(o.id)}
+                      onChange={() => toggleRow(o.id)}
+                    />
+                  )}
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span>{o.name}</span>
+                      <span className="text-sm font-semibold text-foreground">{o.name}</span>
                       {o.systemKey && (
                         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
                           Default
@@ -567,61 +561,159 @@ const DirectOffersPage = () => {
                         </span>
                       )}
                     </div>
-                  </td>
-                  <td>
-                    <div className="flex flex-wrap gap-1">
-                      {!Array.isArray(o.sites) || o.sites.length === 0 ? (
-                        <Badge variant="outline" className="text-[10px] h-5 px-1.5">
-                          All Sites
+                    <p className="mt-0.5 text-xs font-medium text-primary tabular-nums">{describeOffer(o)}</p>
+                  </div>
+                </div>
+                <Switch checked={!!o.isActive} onCheckedChange={() => handleToggleStatus(o)} />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap gap-1">
+                  {!Array.isArray(o.sites) || o.sites.length === 0 ? (
+                    <Badge variant="outline" className="text-[10px] h-5 px-1.5">All Sites</Badge>
+                  ) : (
+                    o.sites.map((siteKey) => {
+                      const cfg = collectionMap[siteKey];
+                      return (
+                        <Badge
+                          key={siteKey}
+                          variant="outline"
+                          className={`text-[10px] h-5 px-1.5 ${cfg?.badgeClass || ''}`}
+                        >
+                          {cfg?.prefix || siteKey.toUpperCase()}
                         </Badge>
-                      ) : (
-                        o.sites.map((siteKey) => {
-                          const cfg = collectionMap[siteKey];
-                          return (
-                            <Badge
-                              key={siteKey}
-                              variant="outline"
-                              className={`text-[10px] h-5 px-1.5 ${cfg?.badgeClass || ''}`}
-                            >
-                              {cfg?.prefix || siteKey.toUpperCase()}
-                            </Badge>
-                          );
-                        })
-                      )}
-                    </div>
-                  </td>
-                  <td>
-                    {o.siteWide
-                      ? `Site-wide${(o.excludedProducts || []).length > 0 ? ` (${o.excludedProducts.length} excl.)` : ''}`
-                      : `${(o.products || []).length} product(s)`}
-                  </td>
-                  <td>{describeOffer(o)}</td>
-                  <td className="whitespace-nowrap">{describeDates(o)}</td>
-                  <td>
-                    <Switch checked={!!o.isActive} onCheckedChange={() => handleToggleStatus(o)} />
-                  </td>
-                  <td className="text-right whitespace-nowrap">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        setEditing(o);
-                        setDialogOpen(true);
-                      }}
-                    >
-                      <Pencil className="h-4 w-4" />
+                      );
+                    })
+                  )}
+                </div>
+                <span className="text-muted-foreground tabular-nums">
+                  {o.siteWide
+                    ? `Site-wide${(o.excludedProducts || []).length > 0 ? ` (${o.excludedProducts.length} excl.)` : ''}`
+                    : `${(o.products || []).length} product(s)`}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-xs">
+                <span className="text-muted-foreground">{describeDates(o)}</span>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setEditing(o);
+                      setDialogOpen(true);
+                    }}
+                    className="h-8 gap-1 px-2.5 text-xs"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                  {!o.systemKey && (
+                    <Button variant="cancel" size="sm" onClick={() => setToDelete(o)} className="h-8 gap-1 px-2.5 text-xs">
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
                     </Button>
-                    {!o.systemKey && (
-                      <Button variant="cancel" size="icon" onClick={() => setToDelete(o)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+                  )}
+                </div>
+              </div>
+            </MobileRecordCard>
+          )}
+          renderTable={() => (
+            <div className="p-4 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <th className="py-2 pr-3 w-8">
+                      <input type="checkbox" className="rounded border-border" checked={allSelected} onChange={toggleAll} />
+                    </th>
+                    <th className="py-2 pr-4">Name</th>
+                    <th className="py-2 pr-4">Storefronts</th>
+                    <th className="py-2 pr-4">Scope</th>
+                    <th className="py-2 pr-4">Offer</th>
+                    <th className="py-2 pr-4">Dates</th>
+                    <th className="py-2 pr-4">Status</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {offers.map((o) => (
+                    <tr key={o.id} className="border-b last:border-0">
+                      <td className="py-3 pr-3">
+                        {!o.systemKey && (
+                          <input type="checkbox" className="rounded border-border" checked={selectedIds.includes(o.id)} onChange={() => toggleRow(o.id)} />
+                        )}
+                      </td>
+                      <td className="py-3 font-medium">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{o.name}</span>
+                          {o.systemKey && (
+                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                              Default
+                            </span>
+                          )}
+                          {o.membersOnly && (
+                            <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-600">
+                              Members only
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="flex flex-wrap gap-1">
+                          {!Array.isArray(o.sites) || o.sites.length === 0 ? (
+                            <Badge variant="outline" className="text-[10px] h-5 px-1.5">
+                              All Sites
+                            </Badge>
+                          ) : (
+                            o.sites.map((siteKey) => {
+                              const cfg = collectionMap[siteKey];
+                              return (
+                                <Badge
+                                  key={siteKey}
+                                  variant="outline"
+                                  className={`text-[10px] h-5 px-1.5 ${cfg?.badgeClass || ''}`}
+                                >
+                                  {cfg?.prefix || siteKey.toUpperCase()}
+                                </Badge>
+                              );
+                            })
+                          )}
+                        </div>
+                      </td>
+                      <td className="tabular-nums">
+                        {o.siteWide
+                          ? `Site-wide${(o.excludedProducts || []).length > 0 ? ` (${o.excludedProducts.length} excl.)` : ''}`
+                          : `${(o.products || []).length} product(s)`}
+                      </td>
+                      <td className="tabular-nums">{describeOffer(o)}</td>
+                      <td className="whitespace-nowrap">{describeDates(o)}</td>
+                      <td>
+                        <Switch checked={!!o.isActive} onCheckedChange={() => handleToggleStatus(o)} />
+                      </td>
+                      <td className="text-right whitespace-nowrap space-x-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setEditing(o);
+                            setDialogOpen(true);
+                          }}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        {!o.systemKey && (
+                          <Button variant="cancel" size="icon" onClick={() => setToDelete(o)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        />
       </div>
 
       <DirectOfferDialog open={dialogOpen} onOpenChange={setDialogOpen} offerToEdit={editing} />

@@ -209,6 +209,16 @@ export const normalizeOrderItems = async (items = [], options = {}) => {
   return normalized;
 };
 
+// Finds the primary active storefront ordered by creation date when DB is connected
+const findPrimaryStorefront = async () => {
+  if (mongoose.connection?.readyState !== 1) return null;
+  return StorefrontModel.findOne({ status: 'active' })
+    .sort({ createdAt: 1 })
+    .select('slug domain orderPrefix')
+    .lean()
+    .catch(() => null);
+};
+
 // Resolves siteKey, clientDomain, and orderPrefix dynamically from payload, request domain, or StorefrontModel
 const resolveOrderSiteContext = async (payload, req, isCustom, isInstore) => {
   const explicitSiteKey = normalizeText(payload.siteKey).toLowerCase();
@@ -216,43 +226,60 @@ const resolveOrderSiteContext = async (payload, req, isCustom, isInstore) => {
     payload.clientDomain || req?.headers?.['x-tenant-domain'] || req?.headers?.origin || req?.headers?.referer || ''
   );
   const rawPrefix = normalizeText(payload.orderPrefix).toUpperCase();
+  const firstConfigSite = Object.values(config.sites || {})[0] || {};
 
   if (isCustom || isInstore) {
     const explicitCustomPrefix = isCustom && /^[A-Z]{2}$/.test(rawPrefix) ? rawPrefix : null;
-    const siteKey = explicitSiteKey || (isCustom ? normalizeText(payload.metaSite).toLowerCase() : '') || 'shop';
-    const domain = rawDomain || 'surokkha.shop';
+    const primaryStorefront = (!explicitSiteKey || !rawDomain) ? await findPrimaryStorefront() : null;
+    const siteKey =
+      explicitSiteKey ||
+      (isCustom ? normalizeText(payload.metaSite).toLowerCase() : '') ||
+      normalizeText(primaryStorefront?.slug).toLowerCase() ||
+      normalizeText(firstConfigSite.key || config.clientKey).toLowerCase();
+    const domain =
+      rawDomain ||
+      normalizeDomain(primaryStorefront?.domain) ||
+      normalizeDomain(firstConfigSite.domain || config.domain);
     const orderPrefix = explicitCustomPrefix || (isCustom ? 'CO' : 'IS');
     return { siteKey, domain, orderPrefix, useCustomPrefix: Boolean(explicitCustomPrefix) };
   }
 
   let storefront = null;
-  if (rawDomain) {
-    const candidateDomains = [rawDomain];
-    if (rawDomain.startsWith('api.') || rawDomain.startsWith('server.')) {
-      const bare = rawDomain.replace(/^(api|server)\./, '');
-      if (bare) candidateDomains.push(bare);
+  if (mongoose.connection?.readyState === 1) {
+    if (rawDomain) {
+      const candidateDomains = [rawDomain];
+      if (rawDomain.startsWith('api.') || rawDomain.startsWith('server.')) {
+        const bare = rawDomain.replace(/^(api|server)\./, '');
+        if (bare) candidateDomains.push(bare);
+      }
+      storefront =
+        (await StorefrontModel.findOne({ domain: { $in: candidateDomains }, status: 'active' }).select('slug domain orderPrefix').lean().catch(() => null)) ||
+        (await SiteConfigModel.findOne({ domain: { $in: candidateDomains }, status: 'active' }).select('slug domain').lean().catch(() => null));
+    } else if (explicitSiteKey) {
+      storefront =
+        (await StorefrontModel.findOne({ slug: explicitSiteKey, status: 'active' }).select('slug domain orderPrefix').lean().catch(() => null)) ||
+        (await SiteConfigModel.findOne({ slug: explicitSiteKey, status: 'active' }).select('slug domain').lean().catch(() => null));
     }
-    storefront =
-      (await StorefrontModel.findOne({ domain: { $in: candidateDomains }, status: 'active' }).select('slug domain orderPrefix').lean()) ||
-      (await SiteConfigModel.findOne({ domain: { $in: candidateDomains }, status: 'active' }).select('slug domain').lean());
-  } else if (explicitSiteKey) {
-    storefront =
-      (await StorefrontModel.findOne({ slug: explicitSiteKey, status: 'active' }).select('slug domain orderPrefix').lean()) ||
-      (await SiteConfigModel.findOne({ slug: explicitSiteKey, status: 'active' }).select('slug domain').lean());
   }
 
+  const primaryStorefront = !storefront ? await findPrimaryStorefront() : null;
   const siteKey =
     explicitSiteKey ||
     normalizeText(storefront?.slug).toLowerCase() ||
-    (rawPrefix === 'ST' ? 'store' : 'shop');
+    normalizeText(primaryStorefront?.slug).toLowerCase() ||
+    normalizeText(firstConfigSite.key || config.clientKey).toLowerCase();
+  const matchedConfigSite = config.sites?.[siteKey] || firstConfigSite;
   const domain =
     rawDomain ||
     normalizeDomain(storefront?.domain) ||
-    (siteKey === 'store' ? 'plexivia.online' : 'surokkha.shop');
+    normalizeDomain(primaryStorefront?.domain) ||
+    normalizeDomain(matchedConfigSite.domain || config.domain);
   const orderPrefix =
-    rawPrefix ||
     normalizeText(storefront?.orderPrefix).toUpperCase() ||
-    (siteKey === 'store' ? 'ST' : 'SH');
+    rawPrefix ||
+    normalizeText(primaryStorefront?.orderPrefix).toUpperCase() ||
+    normalizeText(matchedConfigSite.orderPrefix || config.orderPrefix).toUpperCase() ||
+    siteKey.slice(0, 2).toUpperCase();
 
   return { siteKey, domain, orderPrefix, useCustomPrefix: false };
 };

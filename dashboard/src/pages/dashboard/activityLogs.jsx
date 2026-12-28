@@ -42,6 +42,7 @@ import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { toast } from 'sonner';
 import { formatDateTime } from '@/utils/dateHelper';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 const ActivityLogsPage = () => {
   const queryClient = useQueryClient();
@@ -164,26 +165,28 @@ const ActivityLogsPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Header */}
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
-            icon={<Activity />}
-            title="Activity Logs"
-            description={<>Audit trail of user actions, order events, updates, and system activities ({totalItems} total).</>}
-            actions={
-              <>
-                <Button
-          size="sm"
-          variant="outline"
-          onClick={() => refetch()}
-          className="text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh
-        </Button>
-              </>
-            }
-          />
+        back={false}
+        title="Activity Logs"
+        description={
+          <>
+            Audit trail of user actions, order events, updates, and system activities (
+            <span className="tabular-nums font-medium">{totalItems}</span> total).
+          </>
+        }
+        actions={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => refetch()}
+            className="text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh
+          </Button>
+        }
+      />
 
       {/* Toolbar / Search & Filter */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -243,13 +246,12 @@ const ActivityLogsPage = () => {
         </div>
       </div>
 
-      {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 animate-in fade-in">
-          <span className="text-xs font-semibold text-primary">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 animate-in fade-in">
+          <span className="text-xs font-semibold text-primary tabular-nums">
             {selectedIds.length} item{selectedIds.length > 1 ? 's' : ''} selected
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
               variant="outline"
@@ -284,159 +286,212 @@ const ActivityLogsPage = () => {
         </div>
       )}
 
-      {/* Dedicated Activity Logs Table */}
-      <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-12 text-center">
+      <ResponsiveDataTable
+        rows={logs}
+        isLoading={isLoading}
+        isError={isError}
+        errorTitle="Failed to load activity logs."
+        onRetry={refetch}
+        emptyTitle="No activity logs found"
+        emptyDescription="There are no active log records matching the criteria."
+        renderMobileCard={(log) => {
+          const id = log.id || log._id;
+          const isSelected = selectedIds.includes(id);
+          const isUnread = !log.readStatus;
+
+          return (
+            <MobileRecordCard
+              key={id}
+              selected={isSelected}
+              className={isUnread && !isSelected ? 'bg-primary/[0.03] border-primary/20' : ''}
+            >
+              <div className="flex items-start gap-3">
                 <input
                   type="checkbox"
-                  className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                  checked={logs.length > 0 && selectedIds.length === logs.length}
-                  onChange={(e) => handleSelectAll(e.target.checked)}
+                  className="mt-1 rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer shrink-0"
+                  checked={isSelected}
+                  onChange={() => handleToggleSelect(id)}
                 />
-              </TableHead>
-              <TableHead>Log Description</TableHead>
-              <TableHead className="w-52">Time</TableHead>
-              <TableHead className="w-24 text-right">Action</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: 6 }).map((_, idx) => (
-                <TableRow key={idx}>
-                  <TableCell><Skeleton className="h-4 w-4 mx-auto" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-72" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                  <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
-                </TableRow>
-              ))
-            ) : isError ? (
-              <TableRow>
-                <TableCell colSpan={4} className="text-center py-12 text-destructive">
-                  <AlertCircle className="h-6 w-6 mx-auto mb-2" />
-                  Failed to load activity logs.
-                </TableCell>
-              </TableRow>
-            ) : logs.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} className="text-center py-12 text-muted-foreground">
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <CheckCircle className="h-8 w-8 text-emerald-500/70" />
-                    <p className="font-semibold text-sm">No activity logs found</p>
-                    <p className="text-xs">There are no active log records matching the criteria.</p>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ) : (
-              logs.map((log) => {
-                const id = log.id || log._id;
-                const isSelected = selectedIds.includes(id);
-                const isUnread = !log.readStatus;
-
-                return (
-                  <TableRow
-                    key={id}
-                    className={`transition-colors ${
-                      isSelected
-                        ? 'bg-primary/10'
-                        : isUnread
-                        ? 'bg-primary/[0.03] font-medium'
-                        : 'hover:bg-muted/20 opacity-85'
-                    }`}
-                  >
-                    <TableCell className="text-center">
-                      <input
-                        type="checkbox"
-                        className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                        checked={isSelected}
-                        onChange={() => handleToggleSelect(id)}
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <span
+                        className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${
+                          isUnread ? 'bg-primary animate-pulse shadow-xs' : 'bg-muted-foreground/30'
+                        }`}
                       />
-                    </TableCell>
+                      <p className={`text-xs leading-relaxed ${isUnread ? 'font-semibold text-foreground' : 'text-foreground/85'}`}>
+                        {log.description}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="cancel"
+                      onClick={() => setSingleDeleteTarget(log)}
+                      title="Delete log entry (soft delete)"
+                      className="h-7 w-7 p-0 shrink-0 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span className="sr-only">Delete</span>
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge
+                        variant="outline"
+                        className={`text-[9px] px-1.5 py-0 uppercase font-mono ${
+                          log.type === 'newOrder'
+                            ? 'bg-blue-500/10 text-blue-600 border-blue-500/30'
+                            : log.type === 'created' || log.type === 'backup'
+                            ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                            : log.type === 'updated'
+                            ? 'bg-amber-500/10 text-amber-600 border-amber-500/30'
+                            : 'bg-red-500/10 text-red-600 border-red-500/30'
+                        }`}
+                      >
+                        {log.type} {log.typeDid ? `(${log.typeDid})` : ''}
+                      </Badge>
+                      {log.createdBy && (
+                        <span className="text-[10px] font-mono text-muted-foreground">
+                          by: {log.createdBy}
+                        </span>
+                      )}
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-mono text-muted-foreground tabular-nums">
+                      <Clock className="h-3 w-3 shrink-0 text-muted-foreground/60" />
+                      {log.createdAt ? formatDateTime(log.createdAt) : '—'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </MobileRecordCard>
+          );
+        }}
+        renderTable={() => (
+          <div className="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12 text-center">
+                    <input
+                      type="checkbox"
+                      className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                      checked={logs.length > 0 && selectedIds.length === logs.length}
+                      onChange={(e) => handleSelectAll(e.target.checked)}
+                    />
+                  </TableHead>
+                  <TableHead>Log Description</TableHead>
+                  <TableHead className="w-52">Time</TableHead>
+                  <TableHead className="w-24 text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {logs.map((log) => {
+                  const id = log.id || log._id;
+                  const isSelected = selectedIds.includes(id);
+                  const isUnread = !log.readStatus;
 
-                    <TableCell>
-                      <div className="flex items-center gap-2.5">
-                        {/* Unread indicator dot */}
-                        {isUnread ? (
-                          <span
-                            className="h-2 w-2 rounded-full bg-primary shrink-0 animate-pulse shadow-xs"
-                            title="Unread Log"
-                          />
-                        ) : (
-                          <span className="h-2 w-2 rounded-full bg-muted-foreground/30 shrink-0" />
-                        )}
+                  return (
+                    <TableRow
+                      key={id}
+                      className={`transition-colors ${
+                        isSelected
+                          ? 'bg-primary/10'
+                          : isUnread
+                          ? 'bg-primary/[0.03] font-medium'
+                          : 'hover:bg-muted/20 opacity-85'
+                      }`}
+                    >
+                      <TableCell className="text-center">
+                        <input
+                          type="checkbox"
+                          className="rounded border-input text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelect(id)}
+                        />
+                      </TableCell>
 
-                        <div className="space-y-0.5">
-                          <span
-                            className={`text-xs ${
-                              isUnread
-                                ? 'font-semibold text-foreground'
-                                : 'text-foreground/80'
-                            }`}
-                          >
-                            {log.description}
-                          </span>
+                      <TableCell>
+                        <div className="flex items-center gap-2.5">
+                          {isUnread ? (
+                            <span
+                              className="h-2 w-2 rounded-full bg-primary shrink-0 animate-pulse shadow-xs"
+                              title="Unread Log"
+                            />
+                          ) : (
+                            <span className="h-2 w-2 rounded-full bg-muted-foreground/30 shrink-0" />
+                          )}
 
-                          {/* Event Type Badge & User DID info */}
-                          <div className="flex items-center gap-2 pt-0.5">
-                            <Badge
-                              variant="outline"
-                              className={`text-[9px] px-1.5 py-0 uppercase font-mono ${
-                                log.type === 'newOrder'
-                                  ? 'bg-blue-500/10 text-blue-600 border-blue-500/30'
-                                  : log.type === 'created'
-                                  ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
-                                  : log.type === 'backup'
-                                  ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
-                                  : log.type === 'updated'
-                                  ? 'bg-amber-500/10 text-amber-600 border-amber-500/30'
-                                  : 'bg-red-500/10 text-red-600 border-red-500/30'
+                          <div className="space-y-0.5">
+                            <span
+                              className={`text-xs ${
+                                isUnread
+                                  ? 'font-semibold text-foreground'
+                                  : 'text-foreground/80'
                               }`}
                             >
-                              {log.type} {log.typeDid ? `(${log.typeDid})` : ''}
-                            </Badge>
+                              {log.description}
+                            </span>
 
-                            {log.createdBy && (
-                              <span className="text-[10px] font-mono text-muted-foreground">
-                                by: {log.createdBy}
-                              </span>
-                            )}
+                            <div className="flex items-center gap-2 pt-0.5">
+                              <Badge
+                                variant="outline"
+                                className={`text-[9px] px-1.5 py-0 uppercase font-mono ${
+                                  log.type === 'newOrder'
+                                    ? 'bg-blue-500/10 text-blue-600 border-blue-500/30'
+                                    : log.type === 'created'
+                                    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                                    : log.type === 'backup'
+                                    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                                    : log.type === 'updated'
+                                    ? 'bg-amber-500/10 text-amber-600 border-amber-500/30'
+                                    : 'bg-red-500/10 text-red-600 border-red-500/30'
+                                }`}
+                              >
+                                {log.type} {log.typeDid ? `(${log.typeDid})` : ''}
+                              </Badge>
+
+                              {log.createdBy && (
+                                <span className="text-[10px] font-mono text-muted-foreground">
+                                  by: {log.createdBy}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </TableCell>
+                      </TableCell>
 
-                    <TableCell>
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono">
-                        <Clock className="h-3 w-3 shrink-0 text-muted-foreground/60" />
-                        <span>
-                          {log.createdAt
-                            ? formatDateTime(log.createdAt)
-                            : '—'}
-                        </span>
-                      </div>
-                    </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono tabular-nums">
+                          <Clock className="h-3 w-3 shrink-0 text-muted-foreground/60" />
+                          <span>
+                            {log.createdAt
+                              ? formatDateTime(log.createdAt)
+                              : '—'}
+                          </span>
+                        </div>
+                      </TableCell>
 
-                    <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="cancel"
-                        onClick={() => setSingleDeleteTarget(log)}
-                        title="Delete log entry (soft delete)"
-                        className="h-8 w-8 p-0 cursor-pointer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">Delete</span>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          variant="cancel"
+                          onClick={() => setSingleDeleteTarget(log)}
+                          title="Delete log entry (soft delete)"
+                          className="h-8 w-8 p-0 cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          <span className="sr-only">Delete</span>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      />
 
       {/* Pagination */}
       {totalPages > 1 && (

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { useSitesData } from '@/pages/sites/useSitesData';
@@ -126,8 +127,9 @@ const LandingPagesSettings = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24 md:pb-6">
       <PageHeader
+        back={false}
         title="Landing Pages"
         description="Manage marketing landing pages, active status, and cart discount thresholds."
         icon={LayoutTemplate}
@@ -364,7 +366,7 @@ const LandingPagesSettings = () => {
                     </div>
                   </div>
 
-                  <div className="flex justify-end border-t pt-4">
+                  <div className="hidden md:flex justify-end border-t pt-4">
                     <Button type="button" onClick={handleSave} disabled={saveMutation.isPending}>
                       <Save className="mr-2 h-4 w-4" />
                       {saveMutation.isPending ? 'Saving...' : 'Save Settings'}
@@ -375,6 +377,22 @@ const LandingPagesSettings = () => {
             )}
           </div>
         </div>
+      )}
+
+      {draft && (
+        <MobileActionBar
+          summary={
+            <>
+              <span className="font-medium text-foreground truncate">{draft.name}</span>
+              <span className="font-mono text-[11px]">{draft.path}</span>
+            </>
+          }
+        >
+          <Button type="button" className="w-full text-xs" onClick={handleSave} disabled={saveMutation.isPending}>
+            <Save className="mr-1.5 h-3.5 w-3.5" />
+            {saveMutation.isPending ? 'Saving...' : 'Save Settings'}
+          </Button>
+        </MobileActionBar>
       )}
     </div>
   );

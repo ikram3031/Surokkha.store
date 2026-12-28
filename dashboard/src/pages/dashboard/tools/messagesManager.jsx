@@ -405,8 +405,9 @@ const MessagesManager = () => {
     <div className="space-y-4 w-full min-w-0 max-w-full overflow-hidden">
       {/* Top Header Bar */}
       <PageHeader
-        icon={<Mail />}
+        back={false}
         title="Webmail & Inquiries"
+        description="Manage incoming emails and storefront contact inquiries."
         actions={
           <>
             <Button
@@ -436,16 +437,12 @@ const MessagesManager = () => {
       {/* Main Webmail 3-Pane / Split-Pane Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 min-h-[640px] rounded-xl border border-border bg-card overflow-hidden shadow-xs w-full min-w-0 max-w-full">
         {/* Left Navigation: Folders Sidebar */}
-        <div className="lg:col-span-3 xl:col-span-2 border-r border-border bg-muted/20 p-3 flex flex-col justify-between min-w-0 shrink-0">
+        <div
+          className={`lg:col-span-3 xl:col-span-2 border-b lg:border-b-0 lg:border-r border-border bg-muted/20 p-3 flex-col justify-between min-w-0 shrink-0 ${
+            selectedMessageId ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
           <div className="space-y-1">
-            <Button
-              onClick={() => setIsComposeOpen(true)}
-              className="w-full justify-start gap-2 h-9 text-xs mb-3 font-semibold shadow-xs"
-            >
-              <Plus className="h-4 w-4" />
-              Compose Email
-            </Button>
-
             {folderList.map((folder) => {
               const isActive = activeFolder === folder.id;
               const IconComponent =
@@ -512,12 +509,12 @@ const MessagesManager = () => {
           {/* List Search & Batch Action Bar */}
           <div className="p-3 border-b border-border bg-muted/10 space-y-2.5">
             <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 placeholder="Search sender, subject, keywords..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-8.5 pl-8 text-xs bg-background"
+                className="pl-8 text-xs"
               />
             </div>
 
@@ -722,9 +719,10 @@ const MessagesManager = () => {
               <div className="p-4 border-b border-border flex items-start justify-between gap-3 bg-muted/10 min-w-0">
                 <div className="flex items-start gap-3 overflow-hidden min-w-0 flex-1">
                   <Button
-                    variant="ghost"
+                    variant="cancel"
                     size="icon"
                     onClick={() => setSelectedMessageId(null)}
+                    aria-label="Back to message list"
                     className="lg:hidden shrink-0 h-8 w-8 -ml-1 cursor-pointer"
                   >
                     <ArrowLeft className="h-4 w-4" />

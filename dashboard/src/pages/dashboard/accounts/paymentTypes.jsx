@@ -66,6 +66,7 @@ import { DateRangeFilter } from '@/components/dashboard/accounts/DateRangeFilter
 import { toast } from 'sonner';
 import { PaymentFeesEditor, cleanFees, formatFeeRate } from '@/components/dashboard/accounts/PaymentFeesEditor';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 const CATEGORY_OPTIONS = [
   { value: 'mfs', label: 'MFS / Mobile Wallet', icon: Smartphone, color: 'text-pink-500 bg-pink-500/10 border-pink-500/20' },
@@ -310,31 +311,24 @@ export const PaymentTypesPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-sm">
-              <CreditCard className="w-6 h-6" />
-            </div>
-            <PageHeader
-              title={t('accounts.payment_methods_title', 'Payment Methods & Types')}
-              description={t('accounts.payment_methods_subtitle', 'Configure, add, edit, and manage payment methods, bank accounts, and wallet details.')}
-            />
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
+      <PageHeader
+        back={false}
+        icon={<CreditCard />}
+        title={t('accounts.payment_methods_title', 'Payment Methods & Types')}
+        description={t('accounts.payment_methods_subtitle', 'Configure, add, edit, and manage payment methods, bank accounts, and wallet details.')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              onClick={handleOpenAdd}
+              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-emerald-600 dark:hover:bg-emerald-700 cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>{t('accounts.add_payment_method_btn', 'Add Payment Method')}</span>
+            </Button>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            onClick={handleOpenAdd}
-            className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-emerald-600 dark:hover:bg-emerald-700 cursor-pointer"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>{t('accounts.add_payment_method_btn', 'Add Payment Method')}</span>
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -342,7 +336,7 @@ export const PaymentTypesPage = () => {
           <CardContent className="p-4 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground">Total Methods</p>
-              <p className="text-xl font-bold tracking-tight text-foreground">{summaryStats.total}</p>
+              <p className="text-xl font-bold tracking-tight tabular-nums text-foreground">{summaryStats.total}</p>
             </div>
             <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
               <Layers className="w-4 h-4" />
@@ -354,7 +348,7 @@ export const PaymentTypesPage = () => {
           <CardContent className="p-4 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground">Active Methods</p>
-              <p className="text-xl font-bold tracking-tight text-emerald-600">{summaryStats.active}</p>
+              <p className="text-xl font-bold tracking-tight tabular-nums text-emerald-600">{summaryStats.active}</p>
             </div>
             <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
               <ShieldCheck className="w-4 h-4" />
@@ -366,7 +360,7 @@ export const PaymentTypesPage = () => {
           <CardContent className="p-4 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground">MFS & Wallets</p>
-              <p className="text-xl font-bold tracking-tight text-pink-600">{summaryStats.mfs}</p>
+              <p className="text-xl font-bold tracking-tight tabular-nums text-pink-600">{summaryStats.mfs}</p>
             </div>
             <div className="p-2.5 rounded-lg bg-pink-500/10 text-pink-600 border border-pink-500/20">
               <Smartphone className="w-4 h-4" />
@@ -378,7 +372,7 @@ export const PaymentTypesPage = () => {
           <CardContent className="p-4 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground">Bank Accounts</p>
-              <p className="text-xl font-bold tracking-tight text-blue-600">{summaryStats.bank}</p>
+              <p className="text-xl font-bold tracking-tight tabular-nums text-blue-600">{summaryStats.bank}</p>
             </div>
             <div className="p-2.5 rounded-lg bg-blue-500/10 text-blue-600 border border-blue-500/20">
               <Landmark className="w-4 h-4" />
@@ -491,246 +485,327 @@ export const PaymentTypesPage = () => {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[45px] px-4">
-                  <input
-                    type="checkbox"
-                    className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4 cursor-pointer"
-                    checked={isAllPageSelected}
-                    onChange={(e) => handleSelectAll(e.target.checked)}
-                  />
-                </TableHead>
-                <TableHead className="text-xs font-semibold">Payment Method</TableHead>
-                <TableHead className="text-xs font-semibold">Category</TableHead>
-                <TableHead className="text-xs font-semibold">Account / Wallet Details</TableHead>
-                <TableHead className="text-xs font-semibold">Charge Fee</TableHead>
-                <TableHead className="text-xs font-semibold">Linked Payments</TableHead>
-                <TableHead className="text-xs font-semibold">Total Volume</TableHead>
-                <TableHead className="text-xs font-semibold">Status</TableHead>
-                <TableHead className="w-[120px] text-right text-xs font-semibold">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="px-4"><span className="h-4 w-4 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-32 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-5 w-24 block bg-muted animate-pulse rounded-full" /></TableCell>
-                    <TableCell><span className="h-4 w-40 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-12 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-16 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-4 w-20 block bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell><span className="h-5 w-16 block bg-muted animate-pulse rounded-full" /></TableCell>
-                    <TableCell><span className="h-8 w-20 block bg-muted animate-pulse rounded ml-auto" /></TableCell>
-                  </TableRow>
-                ))
-              ) : paymentTypes.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="h-48 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                      <div className="p-3 bg-muted/40 rounded-full">
-                        <CreditCard className="w-8 h-8 opacity-40" />
+        <ResponsiveDataTable
+          rows={paymentTypes}
+          isLoading={isLoading}
+          emptyTitle="No payment methods found"
+          emptyDescription="Add payment methods such as bKash Personal, Nagad Merchant, BRAC Bank, or Cash on Delivery to organize and track your receipts."
+          emptyAction={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleOpenAdd}
+              className="text-xs gap-1.5 cursor-pointer"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              <span>Add First Payment Method</span>
+            </Button>
+          }
+          renderMobileCard={(type) => {
+            const linkedCount = typeStats.counts[type.name] || 0;
+            const totalVolume = typeStats.volumes[type.name] || 0;
+            const checked = selectedIds.includes(type.id);
+            return (
+              <MobileRecordCard key={type.id} selected={checked}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4 shrink-0 cursor-pointer"
+                      checked={checked}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedIds([...selectedIds, type.id]);
+                        else setSelectedIds(selectedIds.filter((id) => id !== type.id));
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-sm text-foreground truncate">{type.name}</span>
+                        {type.isDefault && (
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border border-primary/20">
+                            Default
+                          </Badge>
+                        )}
                       </div>
-                      <p className="text-sm font-semibold text-foreground">No payment methods found</p>
-                      <p className="text-xs max-w-sm">
-                        Add payment methods such as bKash Personal, Nagad Merchant, BRAC Bank, or Cash on Delivery to organize and track your receipts.
-                      </p>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleOpenAdd}
-                        className="mt-2 text-xs gap-1.5 cursor-pointer"
-                      >
-                        <PlusCircle className="w-3.5 h-3.5" />
-                        <span>Add First Payment Method</span>
-                      </Button>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {getCategoryBadge(type.category)}
+                        {type.provider && <span className="text-[11px] text-muted-foreground">{type.provider}</span>}
+                      </div>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paymentTypes.map((type) => {
-                  const linkedCount = typeStats.counts[type.name] || 0;
-                  const totalVolume = typeStats.volumes[type.name] || 0;
+                  </div>
+                  <Badge
+                    variant={type.status === 'Active' ? 'default' : 'secondary'}
+                    className={
+                      type.status === 'Active'
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[11px] font-medium shrink-0'
+                        : 'bg-muted text-muted-foreground text-[11px] shrink-0'
+                    }
+                  >
+                    {type.status}
+                  </Badge>
+                </div>
 
-                  return (
-                    <TableRow key={type.id}>
-                      {/* Selection Checkbox */}
-                      <TableCell className="w-[45px] px-4">
-                        <input
-                          type="checkbox"
-                          className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4 cursor-pointer"
-                          checked={selectedIds.includes(type.id)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedIds([...selectedIds, type.id]);
-                            } else {
-                              setSelectedIds(selectedIds.filter((id) => id !== type.id));
-                            }
-                          }}
-                        />
-                      </TableCell>
+                {type.accountNumber && (
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-2 text-xs">
+                    <div className="min-w-0">
+                      <span className="font-mono font-semibold text-foreground">{type.accountNumber}</span>
+                      {type.accountName && (
+                        <p className="text-[11px] text-muted-foreground truncate">{type.accountName}</p>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 shrink-0"
+                      onClick={() => handleCopy(type.accountNumber, type.id)}
+                      title="Copy Account Number"
+                    >
+                      {copiedId === type.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    </Button>
+                  </div>
+                )}
 
-                      {/* Method Name & Provider */}
-                      <TableCell className="font-semibold text-xs text-foreground">
-                        <div className="flex items-center gap-2.5">
-                          <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                            {type.category === 'bank' ? (
-                              <Landmark className="w-3.5 h-3.5" />
-                            ) : type.category === 'cash' ? (
-                              <Banknote className="w-3.5 h-3.5" />
-                            ) : type.category === 'mfs' ? (
-                              <Smartphone className="w-3.5 h-3.5" />
-                            ) : (
-                              <CreditCard className="w-3.5 h-3.5" />
-                            )}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-semibold text-foreground">{type.name}</span>
-                              {type.isDefault && (
-                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border border-primary/20">
-                                  Default
-                                </Badge>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span className="text-[11px] text-muted-foreground block">Linked Txns</span>
+                    <span className="font-semibold font-mono tabular-nums text-foreground">{linkedCount} txns</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] text-muted-foreground block">Total Volume</span>
+                    <span className="font-bold font-mono tabular-nums text-foreground">
+                      ৳{totalVolume.toLocaleString('en-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-border/60">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1 px-2.5 text-xs"
+                    onClick={() => handleOpenDetails(type)}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    Details
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1 px-2.5 text-xs"
+                    onClick={() => handleOpenEdit(type)}
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                    Edit
+                  </Button>
+                  <Button
+                    variant="cancel"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setDeleteTarget(type)}
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[45px] px-4">
+                      <input
+                        type="checkbox"
+                        className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4 cursor-pointer"
+                        checked={isAllPageSelected}
+                        onChange={(e) => handleSelectAll(e.target.checked)}
+                      />
+                    </TableHead>
+                    <TableHead className="text-xs font-semibold">Payment Method</TableHead>
+                    <TableHead className="text-xs font-semibold">Category</TableHead>
+                    <TableHead className="text-xs font-semibold">Account / Wallet Details</TableHead>
+                    <TableHead className="text-xs font-semibold">Charge Fee</TableHead>
+                    <TableHead className="text-xs font-semibold">Linked Payments</TableHead>
+                    <TableHead className="text-xs font-semibold">Total Volume</TableHead>
+                    <TableHead className="text-xs font-semibold">Status</TableHead>
+                    <TableHead className="w-[120px] text-right text-xs font-semibold">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paymentTypes.map((type) => {
+                    const linkedCount = typeStats.counts[type.name] || 0;
+                    const totalVolume = typeStats.volumes[type.name] || 0;
+
+                    return (
+                      <TableRow key={type.id}>
+                        <TableCell className="w-[45px] px-4">
+                          <input
+                            type="checkbox"
+                            className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4 cursor-pointer"
+                            checked={selectedIds.includes(type.id)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedIds([...selectedIds, type.id]);
+                              } else {
+                                setSelectedIds(selectedIds.filter((id) => id !== type.id));
+                              }
+                            }}
+                          />
+                        </TableCell>
+
+                        <TableCell className="font-semibold text-xs text-foreground">
+                          <div className="flex items-center gap-2.5">
+                            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                              {type.category === 'bank' ? (
+                                <Landmark className="w-3.5 h-3.5" />
+                              ) : type.category === 'cash' ? (
+                                <Banknote className="w-3.5 h-3.5" />
+                              ) : type.category === 'mfs' ? (
+                                <Smartphone className="w-3.5 h-3.5" />
+                              ) : (
+                                <CreditCard className="w-3.5 h-3.5" />
                               )}
                             </div>
-                            {type.provider && (
-                              <p className="text-[11px] text-muted-foreground font-normal">
-                                Provider: <span className="font-medium text-foreground/80">{type.provider}</span>
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </TableCell>
-
-                      {/* Category Badge */}
-                      <TableCell>
-                        {getCategoryBadge(type.category)}
-                      </TableCell>
-
-                      {/* Account / Wallet Details */}
-                      <TableCell className="text-xs">
-                        {type.accountNumber ? (
-                          <div className="space-y-0.5">
-                            <div className="flex items-center gap-1.5 font-mono text-foreground font-semibold">
-                              <span>{type.accountNumber}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleCopy(type.accountNumber, type.id)}
-                                className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
-                                title="Copy Account Number"
-                              >
-                                {copiedId === type.id ? (
-                                  <Check className="w-3 h-3 text-emerald-600" />
-                                ) : (
-                                  <Copy className="w-3 h-3" />
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-semibold text-foreground">{type.name}</span>
+                                {type.isDefault && (
+                                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border border-primary/20">
+                                    Default
+                                  </Badge>
                                 )}
-                              </button>
+                              </div>
+                              {type.provider && (
+                                <p className="text-[11px] text-muted-foreground font-normal">
+                                  Provider: <span className="font-medium text-foreground/80">{type.provider}</span>
+                                </p>
+                              )}
                             </div>
-                            {type.accountName && (
-                              <p className="text-[11px] text-muted-foreground">
-                                Holder: <span className="text-foreground/80">{type.accountName}</span> ({type.accountType || 'Personal'})
-                              </p>
-                            )}
-                            {type.branchName && (
-                              <p className="text-[10px] text-muted-foreground/80">
-                                Branch: {type.branchName} {type.routingNumber ? `• Routing: ${type.routingNumber}` : ''}
-                              </p>
-                            )}
                           </div>
-                        ) : (
-                          <span className="text-muted-foreground/50 italic text-[11px]">No account details</span>
-                        )}
-                      </TableCell>
+                        </TableCell>
 
-                      {/* Charge Fee */}
-                      <TableCell className="text-xs font-mono font-medium">
-                        {(type.fees || []).length > 0 ? (
-                          <div className="flex flex-wrap gap-1">
-                            {type.fees.map((fee) => (
-                              <Badge key={fee.name} variant="outline" className="text-[11px] font-mono text-amber-600 border-amber-500/30 bg-amber-500/5">
-                                {fee.name}: {formatFeeRate(fee)}
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground text-[11px]">No fees</span>
-                        )}
-                      </TableCell>
+                        <TableCell>
+                          {getCategoryBadge(type.category)}
+                        </TableCell>
 
-                      {/* Linked Payments */}
-                      <TableCell className="text-xs font-mono font-medium">
-                        <Badge variant="outline" className="text-[11px] font-mono px-2 py-0.5">
-                          {linkedCount} {linkedCount === 1 ? 'txn' : 'txns'}
-                        </Badge>
-                      </TableCell>
-
-                      {/* Total Volume */}
-                      <TableCell className="text-xs font-mono font-semibold text-foreground">
-                        ৳{totalVolume.toLocaleString('en-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </TableCell>
-
-                      {/* Status */}
-                      <TableCell>
-                        <Badge
-                          variant={type.status === 'Active' ? 'default' : 'secondary'}
-                          className={
-                            type.status === 'Active'
-                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[11px] font-medium'
-                              : 'bg-muted text-muted-foreground text-[11px]'
-                          }
-                        >
-                          {type.status === 'Active' ? (
-                            <CheckCircle2 className="w-3 h-3 mr-1 inline" />
+                        <TableCell className="text-xs">
+                          {type.accountNumber ? (
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-1.5 font-mono text-foreground font-semibold">
+                                <span>{type.accountNumber}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopy(type.accountNumber, type.id)}
+                                  className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
+                                  title="Copy Account Number"
+                                >
+                                  {copiedId === type.id ? (
+                                    <Check className="w-3 h-3 text-emerald-600" />
+                                  ) : (
+                                    <Copy className="w-3 h-3" />
+                                  )}
+                                </button>
+                              </div>
+                              {type.accountName && (
+                                <p className="text-[11px] text-muted-foreground">
+                                  Holder: <span className="text-foreground/80">{type.accountName}</span> ({type.accountType || 'Personal'})
+                                </p>
+                              )}
+                              {type.branchName && (
+                                <p className="text-[10px] text-muted-foreground/80">
+                                  Branch: {type.branchName} {type.routingNumber ? `• Routing: ${type.routingNumber}` : ''}
+                                </p>
+                              )}
+                            </div>
                           ) : (
-                            <XCircle className="w-3 h-3 mr-1 inline" />
+                            <span className="text-muted-foreground/50 italic text-[11px]">No account details</span>
                           )}
-                          {type.status}
-                        </Badge>
-                      </TableCell>
+                        </TableCell>
 
-                      {/* Action Buttons */}
-                      <TableCell className="text-right">
-                        <TableActionMenu>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-emerald-600 cursor-pointer"
-                            onClick={() => handleOpenDetails(type)}
-                            title="View Full Details"
+                        <TableCell className="text-xs font-mono font-medium">
+                          {(type.fees || []).length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {type.fees.map((fee) => (
+                                <Badge key={fee.name} variant="outline" className="text-[11px] font-mono text-amber-600 border-amber-500/30 bg-amber-500/5">
+                                  {fee.name}: {formatFeeRate(fee)}
+                                </Badge>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground text-[11px]">No fees</span>
+                          )}
+                        </TableCell>
+
+                        <TableCell className="text-xs font-mono font-medium tabular-nums">
+                          <Badge variant="outline" className="text-[11px] font-mono px-2 py-0.5 tabular-nums">
+                            {linkedCount} {linkedCount === 1 ? 'txn' : 'txns'}
+                          </Badge>
+                        </TableCell>
+
+                        <TableCell className="text-xs font-mono font-semibold tabular-nums text-foreground">
+                          ৳{totalVolume.toLocaleString('en-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </TableCell>
+
+                        <TableCell>
+                          <Badge
+                            variant={type.status === 'Active' ? 'default' : 'secondary'}
+                            className={
+                              type.status === 'Active'
+                                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[11px] font-medium'
+                                : 'bg-muted text-muted-foreground text-[11px]'
+                            }
                           >
-                            <Eye className="w-3.5 h-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-foreground cursor-pointer"
-                            onClick={() => handleOpenEdit(type)}
-                            title="Edit"
-                          >
-                            <Edit className="w-3.5 h-3.5" />
-                          </Button>
-                          <Button
-                            variant="cancel"
-                            size="icon"
-                            className="h-7 w-7 cursor-pointer"
-                            onClick={() => setDeleteTarget(type)}
-                            title="Delete"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
-                        </TableActionMenu>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                            {type.status === 'Active' ? (
+                              <CheckCircle2 className="w-3 h-3 mr-1 inline" />
+                            ) : (
+                              <XCircle className="w-3 h-3 mr-1 inline" />
+                            )}
+                            {type.status}
+                          </Badge>
+                        </TableCell>
+
+                        <TableCell className="text-right">
+                          <TableActionMenu>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-emerald-600 cursor-pointer"
+                              onClick={() => handleOpenDetails(type)}
+                              title="View Full Details"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-foreground cursor-pointer"
+                              onClick={() => handleOpenEdit(type)}
+                              title="Edit"
+                            >
+                              <Edit className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button
+                              variant="cancel"
+                              size="icon"
+                              className="h-7 w-7 cursor-pointer"
+                              onClick={() => setDeleteTarget(type)}
+                              title="Delete"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </TableActionMenu>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        />
 
         {/* Pagination */}
         {totalPages > 1 && (
@@ -1100,7 +1175,7 @@ export const PaymentTypesPage = () => {
               <DialogFooter className="border-t pt-3">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="cancel"
                   size="sm"
                   onClick={() => setDetailsModalOpen(false)}
                   className="text-xs cursor-pointer"

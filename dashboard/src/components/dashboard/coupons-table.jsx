@@ -20,17 +20,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, Ticket, Copy, Check, Percent, Tag, Truck } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle } from 'lucide-react';
+import { MoreHorizontal, Ticket, Copy, Check, Percent, Tag, Truck, Pencil, Trash2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { apiClient } from '@/lib/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { formatDate } from '@/utils/dateHelper';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
 
-export function CouponsTable({
+// Renders the coupons table and mobile coupon cards with toggle, copy, edit, and delete actions
+export const CouponsTable = ({
   searchQuery,
   statusFilter,
   typeFilter,
@@ -39,9 +40,9 @@ export function CouponsTable({
   onEditClick,
   selectedIds,
   onSelectedIdsChange,
-}) {
+}) => {
   const queryClient = useQueryClient();
-  const { data: coupons = [], isLoading, isError, error } = useCoupons();
+  const { data: coupons = [], isLoading, isError, error, refetch } = useCoupons();
 
   const [copiedCode, setCopiedCode] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -111,18 +112,6 @@ export function CouponsTable({
     }
   }, [totalPages, onTotalPagesChange]);
 
-  if (isError) {
-    return (
-      <Alert variant="destructive" className="my-4">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Error</AlertTitle>
-        <AlertDescription>
-          Failed to fetch coupons. {error instanceof Error ? error.message : 'Unknown error occurred.'}
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
   const formatDiscount = (type, value) => {
     if (type === 'free_shipping') return 'Free Delivery';
     return type === 'percentage' ? `${value}% OFF` : `৳${value.toFixed(0)} OFF`;
@@ -144,205 +133,279 @@ export function CouponsTable({
 
   const isAllPageSelected = paginatedCoupons.length > 0 && paginatedCoupons.every(c => selectedIds.includes(c.id));
 
+  // Toggles selection for a single coupon row
+  const toggleCouponSelection = (id, checked) => {
+    if (checked) {
+      onSelectedIdsChange(Array.from(new Set([...selectedIds, id])));
+    } else {
+      onSelectedIdsChange(selectedIds.filter((item) => item !== id));
+    }
+  };
+
   return (
     <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[50px] px-4">
-              <input
-                type="checkbox"
-                className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                checked={isAllPageSelected}
-                onChange={(e) => {
-                  if (e.target.checked) {
-                    const pageIds = paginatedCoupons.map(c => c.id);
-                    const newSelected = Array.from(new Set([...selectedIds, ...pageIds]));
-                    onSelectedIdsChange(newSelected);
-                  } else {
-                    const pageIds = paginatedCoupons.map(c => c.id);
-                    onSelectedIdsChange(selectedIds.filter(id => !pageIds.includes(id)));
-                  }
-                }}
-              />
-            </TableHead>
-            <TableHead className="w-[180px]">Coupon Code</TableHead>
-            <TableHead className="w-[140px]">Discount</TableHead>
-            <TableHead className="w-[130px]">Min Purchase</TableHead>
-            <TableHead className="w-[130px]">Usage (Used/Max)</TableHead>
-            <TableHead className="min-w-[180px]">Restrictions</TableHead>
-            <TableHead className="w-[180px]">Validity</TableHead>
-            <TableHead className="w-[90px]">Status</TableHead>
-            <TableHead className="w-[90px] text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            Array.from({ length: 5 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell className="w-[50px] px-4">
-                  <Skeleton className="h-4 w-4 rounded" />
-                </TableCell>
-                <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-28" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-10" /></TableCell>
-                <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto rounded-md" /></TableCell>
-              </TableRow>
-            ))
-          ) : paginatedCoupons.length > 0 ? (
-            paginatedCoupons.map((coupon) => {
-              const restrictions = [];
-              if (coupon.applicableCategories && coupon.applicableCategories.length > 0) {
-                restrictions.push(`Cats: ${coupon.applicableCategories.map((c) => c.name).join(', ')}`);
-              }
-              if (coupon.applicableBrands && coupon.applicableBrands.length > 0) {
-                restrictions.push(`Brands: ${coupon.applicableBrands.map((b) => b.name).join(', ')}`);
-              }
-              if (coupon.applicableProducts && coupon.applicableProducts.length > 0) {
-                restrictions.push(`Prods: ${coupon.applicableProducts.map((p) => p.name).join(', ')}`);
-              }
+      <ResponsiveDataTable
+        rows={paginatedCoupons}
+        isLoading={isLoading}
+        isError={isError}
+        errorTitle="Error"
+        errorDescription={`Failed to fetch coupons. ${error instanceof Error ? error.message : 'Unknown error occurred.'}`}
+        onRetry={refetch}
+        emptyTitle="No coupons found"
+        emptyDescription="No coupons match your current search or filter settings."
+        renderMobileCard={(coupon) => {
+          const isSelected = selectedIds.includes(coupon.id);
+          return (
+            <MobileRecordCard key={coupon.id} selected={isSelected}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Checkbox
+                    checked={isSelected}
+                    onCheckedChange={(checked) => toggleCouponSelection(coupon.id, Boolean(checked))}
+                    aria-label={`Select coupon ${coupon.code}`}
+                  />
+                  <span className="inline-flex items-center gap-1.5 font-mono text-sm font-bold tracking-wide bg-primary/5 px-2 py-0.5 rounded border border-primary/15 text-foreground">
+                    <Ticket className="h-3.5 w-3.5 text-primary shrink-0" />
+                    {coupon.code}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(coupon.code)}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-primary cursor-pointer"
+                    title="Copy code"
+                  >
+                    {copiedCode === coupon.code ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                  </button>
+                </div>
+                <Switch
+                  checked={coupon.active}
+                  onCheckedChange={() => handleToggleActive(coupon, coupon.active)}
+                  aria-label={`Toggle coupon ${coupon.code}`}
+                />
+              </div>
 
-              return (
-                <TableRow key={coupon.id}>
-                  <TableCell className="w-[50px] px-4">
-                    <input
-                      type="checkbox"
-                      className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                      checked={selectedIds.includes(coupon.id)}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          onSelectedIdsChange([...selectedIds, coupon.id]);
-                        } else {
-                          onSelectedIdsChange(selectedIds.filter(id => id !== coupon.id));
-                        }
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell className="font-semibold">
-                    <div className="flex items-center gap-1.5 group/code">
-                      <Ticket className="h-3.5 w-3.5 text-primary shrink-0" />
-                      <span className="font-mono text-sm tracking-wide bg-primary/5 px-2 py-0.5 rounded border border-primary/10">
-                        {coupon.code}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(coupon.code)}
-                        className="opacity-0 group-hover/code:opacity-100 hover:text-primary transition-all p-1 rounded hover:bg-muted shrink-0 cursor-pointer"
-                        title="Copy code"
-                      >
-                        {copiedCode === coupon.code ? (
-                          <Check className="h-3 w-3 text-emerald-600" />
-                        ) : (
-                          <Copy className="h-3 w-3" />
-                        )}
-                      </button>
-                    </div>
-                  </TableCell>
-
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      {coupon.discountType === 'free_shipping' ? (
-                        <Truck className="h-3.5 w-3.5 text-primary shrink-0" />
-                      ) : coupon.discountType === 'percentage' ? (
-                        <Percent className="h-3.5 w-3.5 text-primary shrink-0" />
-                      ) : (
-                        <Tag className="h-3.5 w-3.5 text-primary shrink-0" />
-                      )}
-                      <span className={`font-medium ${coupon.discountType === 'free_shipping' ? 'text-teal-700 dark:text-teal-300 font-semibold' : ''}`}>
-                        {formatDiscount(coupon.discountType, coupon.discountValue)}
-                      </span>
-                    </div>
-                  </TableCell>
-
-                  <TableCell className="font-medium text-muted-foreground">
-                    ৳{(coupon.minOrderAmount ?? 0).toFixed(0)}
-                  </TableCell>
-
-                  <TableCell className="font-mono text-xs">
-                    <span className="font-semibold text-foreground">{coupon.usedCount ?? 0}</span>
-                    <span className="text-muted-foreground"> / </span>
-                    <span className="text-muted-foreground">
-                      {coupon.usageLimit !== undefined && coupon.usageLimit !== null
-                        ? coupon.usageLimit
-                        : 'Unlimited'}
-                    </span>
-                  </TableCell>
-
-                  <TableCell className="max-w-[240px]">
-                    {restrictions.length > 0 ? (
-                      <div className="flex flex-col gap-1">
-                        {restrictions.map((r, idx) => (
-                          <span
-                            key={idx}
-                            className="text-[10px] font-medium text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-900/30 px-1.5 py-0.5 rounded truncate block"
-                            title={r}
-                          >
-                            {r}
-                          </span>
-                        ))}
-                      </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="secondary" className="gap-1 font-semibold tabular-nums">
+                    {coupon.discountType === 'free_shipping' ? (
+                      <Truck className="h-3 w-3 text-primary" />
+                    ) : coupon.discountType === 'percentage' ? (
+                      <Percent className="h-3 w-3 text-primary" />
                     ) : (
-                      <span className="text-xs text-muted-foreground italic">None (Site-wide)</span>
+                      <Tag className="h-3 w-3 text-primary" />
                     )}
-                  </TableCell>
+                    {formatDiscount(coupon.discountType, coupon.discountValue)}
+                  </Badge>
+                  <span className="tabular-nums text-muted-foreground">
+                    Min ৳{(coupon.minOrderAmount ?? 0).toFixed(0)}
+                  </span>
+                </div>
+                <div className="font-mono tabular-nums text-muted-foreground">
+                  Used <span className="font-semibold text-foreground">{coupon.usedCount ?? 0}</span> / {coupon.usageLimit ?? '∞'}
+                </div>
+              </div>
 
-                  <TableCell>
-                    <div className="flex flex-col gap-1">
-                      <div className="text-xs font-medium text-foreground">
-                        {coupon.validTo ? formatDate(coupon.validTo) : 'Permanent'}
-                      </div>
-                      <div className="text-[10px] text-muted-foreground whitespace-nowrap">
-                        {getValidityBadge(coupon.validFrom, coupon.validTo)}
-                      </div>
-                    </div>
-                  </TableCell>
+              <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-xs">
+                <div className="flex items-center gap-1.5">
+                  {getValidityBadge(coupon.validFrom, coupon.validTo)}
+                  <span className="text-muted-foreground">{coupon.validTo ? formatDate(coupon.validTo) : 'Permanent'}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onEditClick(coupon)}
+                    className="h-8 gap-1 px-2.5 text-xs"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="cancel"
+                    size="sm"
+                    onClick={() => setDeleteTarget({ id: coupon.id, code: coupon.code })}
+                    className="h-8 gap-1 px-2.5 text-xs"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            </MobileRecordCard>
+          );
+        }}
+        renderTable={() => (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[50px] px-4">
+                  <input
+                    type="checkbox"
+                    className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                    checked={isAllPageSelected}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        const pageIds = paginatedCoupons.map(c => c.id);
+                        const newSelected = Array.from(new Set([...selectedIds, ...pageIds]));
+                        onSelectedIdsChange(newSelected);
+                      } else {
+                        const pageIds = paginatedCoupons.map(c => c.id);
+                        onSelectedIdsChange(selectedIds.filter(id => !pageIds.includes(id)));
+                      }
+                    }}
+                  />
+                </TableHead>
+                <TableHead className="w-[180px]">Coupon Code</TableHead>
+                <TableHead className="w-[140px]">Discount</TableHead>
+                <TableHead className="w-[130px]">Min Purchase</TableHead>
+                <TableHead className="w-[130px]">Usage (Used/Max)</TableHead>
+                <TableHead className="min-w-[180px]">Restrictions</TableHead>
+                <TableHead className="w-[180px]">Validity</TableHead>
+                <TableHead className="w-[90px]">Status</TableHead>
+                <TableHead className="w-[90px] text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {paginatedCoupons.map((coupon) => {
+                const restrictions = [];
+                if (coupon.applicableCategories && coupon.applicableCategories.length > 0) {
+                  restrictions.push(`Cats: ${coupon.applicableCategories.map((c) => c.name).join(', ')}`);
+                }
+                if (coupon.applicableBrands && coupon.applicableBrands.length > 0) {
+                  restrictions.push(`Brands: ${coupon.applicableBrands.map((b) => b.name).join(', ')}`);
+                }
+                if (coupon.applicableProducts && coupon.applicableProducts.length > 0) {
+                  restrictions.push(`Prods: ${coupon.applicableProducts.map((p) => p.name).join(', ')}`);
+                }
 
-                  <TableCell>
-                    <Switch
-                      checked={coupon.active}
-                      onCheckedChange={() => handleToggleActive(coupon, coupon.active)}
-                    />
-                  </TableCell>
-
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger render={
-                        <Button variant="ghost" className="h-8 w-8 p-0" title="Actions menu">
-                          <span className="sr-only">Open menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      } />
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => onEditClick(coupon)}>
-                          Edit Coupon
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive focus:bg-destructive focus:text-destructive-foreground"
-                          onClick={() => setDeleteTarget({ id: coupon.id, code: coupon.code })}
+                return (
+                  <TableRow key={coupon.id}>
+                    <TableCell className="w-[50px] px-4">
+                      <input
+                        type="checkbox"
+                        className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                        checked={selectedIds.includes(coupon.id)}
+                        onChange={(e) => toggleCouponSelection(coupon.id, e.target.checked)}
+                      />
+                    </TableCell>
+                    <TableCell className="font-semibold">
+                      <div className="flex items-center gap-1.5 group/code">
+                        <Ticket className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <span className="font-mono text-sm tracking-wide bg-primary/5 px-2 py-0.5 rounded border border-primary/10">
+                          {coupon.code}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(coupon.code)}
+                          className="opacity-0 group-hover/code:opacity-100 hover:text-primary transition-all p-1 rounded hover:bg-muted shrink-0 cursor-pointer"
+                          title="Copy code"
                         >
-                          Delete Coupon
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              );
-            })
-          ) : (
-            <TableRow>
-              <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
-                No coupons found.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+                          {copiedCode === coupon.code ? (
+                            <Check className="h-3 w-3 text-emerald-600" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </button>
+                      </div>
+                    </TableCell>
+
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        {coupon.discountType === 'free_shipping' ? (
+                          <Truck className="h-3.5 w-3.5 text-primary shrink-0" />
+                        ) : coupon.discountType === 'percentage' ? (
+                          <Percent className="h-3.5 w-3.5 text-primary shrink-0" />
+                        ) : (
+                          <Tag className="h-3.5 w-3.5 text-primary shrink-0" />
+                        )}
+                        <span className={`font-medium tabular-nums ${coupon.discountType === 'free_shipping' ? 'text-teal-700 dark:text-teal-300 font-semibold' : ''}`}>
+                          {formatDiscount(coupon.discountType, coupon.discountValue)}
+                        </span>
+                      </div>
+                    </TableCell>
+
+                    <TableCell className="font-medium tabular-nums text-muted-foreground">
+                      ৳{(coupon.minOrderAmount ?? 0).toFixed(0)}
+                    </TableCell>
+
+                    <TableCell className="font-mono text-xs tabular-nums">
+                      <span className="font-semibold text-foreground">{coupon.usedCount ?? 0}</span>
+                      <span className="text-muted-foreground"> / </span>
+                      <span className="text-muted-foreground">
+                        {coupon.usageLimit !== undefined && coupon.usageLimit !== null
+                          ? coupon.usageLimit
+                          : 'Unlimited'}
+                      </span>
+                    </TableCell>
+
+                    <TableCell className="max-w-[240px]">
+                      {restrictions.length > 0 ? (
+                        <div className="flex flex-col gap-1">
+                          {restrictions.map((r, idx) => (
+                            <span
+                              key={idx}
+                              className="text-[10px] font-medium text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-900/30 px-1.5 py-0.5 rounded truncate block"
+                              title={r}
+                            >
+                              {r}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground italic">None (Site-wide)</span>
+                      )}
+                    </TableCell>
+
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        <div className="text-xs font-medium text-foreground">
+                          {coupon.validTo ? formatDate(coupon.validTo) : 'Permanent'}
+                        </div>
+                        <div className="text-[10px] text-muted-foreground whitespace-nowrap">
+                          {getValidityBadge(coupon.validFrom, coupon.validTo)}
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    <TableCell>
+                      <Switch
+                        checked={coupon.active}
+                        onCheckedChange={() => handleToggleActive(coupon, coupon.active)}
+                      />
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger render={
+                          <Button variant="ghost" className="h-8 w-8 p-0" title="Actions menu">
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        } />
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => onEditClick(coupon)}>
+                            Edit Coupon
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-destructive focus:bg-destructive focus:text-destructive-foreground"
+                            onClick={() => setDeleteTarget({ id: coupon.id, code: coupon.code })}
+                          >
+                            Delete Coupon
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      />
 
       <ConfirmDeleteDialog
         open={!!deleteTarget}
@@ -358,4 +421,4 @@ export function CouponsTable({
       />
     </>
   );
-}
+};

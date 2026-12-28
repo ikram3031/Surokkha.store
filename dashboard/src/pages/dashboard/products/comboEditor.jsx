@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, Layers, Plus, Trash2, Search, Loader2, PenLine, Package, Boxes, Warehouse, Check, ImageIcon, X, AlertTriangle } from 'lucide-react';
+import { Layers, Plus, Trash2, Search, Loader2, PenLine, Package, Boxes, Warehouse, Check, ImageIcon, X, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -374,22 +374,20 @@ const ComboEditor = () => {
   }
 
   return (
-    <form onSubmit={save} className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button type="button" variant="outline" size="icon" render={<Link to="/dashboard/products/combos" />}><ChevronLeft className="h-4 w-4" /></Button>
-          <PageHeader
-            icon={<Layers />}
-            title={<>{isNew ? (copyId ? 'Duplicate group product' : 'New group product') : `Edit ${source?.name || ''}`}</>}
-            description="Set pieces sold together. One discount on the whole group."
-          />
-        </div>
-        {!readOnly && (
-          <Button type="submit" className={ACTION_BTN} disabled={saving}>
-            {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{isNew ? 'Create group' : 'Save'}
-          </Button>
-        )}
-      </div>
+    <form onSubmit={save} className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
+      <PageHeader
+        back="/dashboard/products/combos"
+        icon={<Layers />}
+        title={<>{isNew ? (copyId ? 'Duplicate group product' : 'New group product') : `Edit ${source?.name || ''}`}</>}
+        description="Set pieces sold together. One discount on the whole group."
+        actions={
+          !readOnly && (
+            <Button type="submit" className={ACTION_BTN} disabled={saving}>
+              {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{isNew ? 'Create group' : 'Save'}
+            </Button>
+          )
+        }
+      />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
@@ -445,7 +443,7 @@ const ComboEditor = () => {
                     {p.imageUrl ? <img src={fullUrl(p.imageUrl)} alt="" className="h-10 w-10 shrink-0 rounded border object-cover" /> : <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border bg-muted">{p.source === 'custom' ? <PenLine className="h-4 w-4 text-muted-foreground" /> : p.source === 'stock' ? <Warehouse className="h-4 w-4 text-muted-foreground" /> : p.source === 'item' ? <Boxes className="h-4 w-4 text-muted-foreground" /> : <Package className="h-4 w-4 text-muted-foreground" />}</div>}
                     <div className="min-w-[10rem] flex-1">
                       {p.source === 'custom' ? (
-                        <Input value={p.name} onChange={(e) => setPiece(p.key, { name: e.target.value })} placeholder="Piece name" className="h-8" />
+                        <Input value={p.name} onChange={(e) => setPiece(p.key, { name: e.target.value })} placeholder="Piece name" />
                       ) : (
                         <div className="truncate text-sm font-medium" title={p.name}>{p.name}</div>
                       )}
@@ -463,13 +461,13 @@ const ComboEditor = () => {
                       </div>
                     </div>
                     <label className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Input type="number" min={1} step={1} className="h-8 w-16" value={p.quantity} onChange={(e) => setPiece(p.key, { quantity: e.target.value === '' ? '' : Math.max(1, Math.round(Number(e.target.value) || 1)) })} /> pcs ×
+                      <Input type="number" min={1} step={1} className="w-16" value={p.quantity} onChange={(e) => setPiece(p.key, { quantity: e.target.value === '' ? '' : Math.max(1, Math.round(Number(e.target.value) || 1)) })} /> pcs ×
                     </label>
                     <label className="flex items-center gap-1 text-xs text-muted-foreground">
-                      ৳<Input type="number" min={0} step="any" className="h-8 w-24" value={p.unitPrice} onChange={(e) => setPiece(p.key, { unitPrice: e.target.value })} />
+                      ৳<Input type="number" min={0} step="any" className="w-24" value={p.unitPrice} onChange={(e) => setPiece(p.key, { unitPrice: e.target.value })} />
                     </label>
                     <span className="w-20 text-right text-sm font-semibold">{taka(lineTotal)}</span>
-                    <Button type="button" size="icon" variant="cancel" className="h-8 w-8" aria-label="Remove piece" onClick={() => set({ pieces: form.pieces.filter((x) => x.key !== p.key) })}><Trash2 className="h-4 w-4" /></Button>
+                    <Button type="button" size="icon" variant="cancel" aria-label="Remove piece" onClick={() => set({ pieces: form.pieces.filter((x) => x.key !== p.key) })}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 );
               })}

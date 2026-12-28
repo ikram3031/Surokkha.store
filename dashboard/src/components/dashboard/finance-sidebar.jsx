@@ -12,7 +12,7 @@ import {
 } from './secondary-sidebar-shell';
 
 // Builds RBAC-filtered navigation sections and mobile links for the /finance workspace
-const useFinanceNav = () => {
+export const useFinanceNav = () => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { user } = useAuth();

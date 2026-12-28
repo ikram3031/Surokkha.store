@@ -56,6 +56,7 @@ import {
   Cell
 } from 'recharts';
 import { PageHeader } from '@/components/ui/page-header';
+import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
 const reportsConfig = clientConfig?.reports || {
   enableInStoreFilter: true,
@@ -371,8 +372,9 @@ const ReportsV2Page = () => {
   const showExport = reportsConfig.enableExport;
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
+        back={false}
         title="Reports & Analytics"
         icon={<BarChart3 />}
         description={<span className="flex items-center gap-2">Real-time performance metrics <span className="h-1 w-1 rounded-full bg-muted-foreground" /> <span className="font-medium text-foreground/80">{dateRangeDescription}</span></span>}
@@ -539,12 +541,12 @@ const ReportsV2Page = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold tracking-tight text-foreground">
+                <div className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
                   {formatCurrency(summary.data?.netSales)}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
                   <span>Gross:</span>
-                  <span className="font-semibold text-foreground/80">{formatCurrency(summary.data?.grossSales)}</span>
+                  <span className="font-semibold tabular-nums text-foreground/80">{formatCurrency(summary.data?.grossSales)}</span>
                 </p>
               </CardContent>
             </Card>
@@ -560,13 +562,13 @@ const ReportsV2Page = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold tracking-tight text-foreground">
+                <div className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
                   {(summary.data?.totalOrders || 0).toLocaleString()}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1.5 truncate">
-                  Online: <span className="font-medium text-foreground/80">{formatCurrency(summary.data?.onlineSales)}</span>
+                  Online: <span className="font-medium tabular-nums text-foreground/80">{formatCurrency(summary.data?.onlineSales)}</span>
                   {' '}&bull;{' '}
-                  POS: <span className="font-medium text-foreground/80">{formatCurrency(summary.data?.posSales)}</span>
+                  POS: <span className="font-medium tabular-nums text-foreground/80">{formatCurrency(summary.data?.posSales)}</span>
                 </p>
               </CardContent>
             </Card>
@@ -582,7 +584,7 @@ const ReportsV2Page = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold tracking-tight text-foreground">
+                <div className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
                   {formatCurrency(summary.data?.aov)}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1.5">
@@ -602,7 +604,7 @@ const ReportsV2Page = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400">
+                <div className="text-2xl font-bold tracking-tight tabular-nums text-rose-600 dark:text-rose-400">
                   -{formatCurrency(summary.data?.totalDiscount)}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1.5">
@@ -753,51 +755,73 @@ const ReportsV2Page = () => {
                     </div>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="text-xs">
-                          <TableHead className="font-semibold">Date</TableHead>
-                          <TableHead className="font-semibold text-center">Orders Count</TableHead>
-                          <TableHead className="font-semibold text-right">Gross Sales</TableHead>
-                          <TableHead className="font-semibold text-right">Discounts</TableHead>
-                          <TableHead className="font-semibold text-right">Net Sales</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody className="text-xs">
-                        {timeline.data?.map((row) => (
-                          <TableRow key={row._id}>
-                            <TableCell className="font-medium text-foreground">
-                              {row._id}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <Badge variant="secondary" className="font-normal text-[11px]">
-                                {row.ordersCount || 0} orders
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right text-muted-foreground">
-                              {formatCurrency(row.grossSales)}
-                            </TableCell>
-                            <TableCell className="text-right text-rose-500 font-medium">
-                              -{formatCurrency(row.discount)}
-                            </TableCell>
-                            <TableCell className="text-right font-bold text-emerald-600 dark:text-emerald-400">
-                              {formatCurrency(row.netSales)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                        {!timeline.data?.length && (
-                          <TableRow>
-                            <TableCell colSpan={5} className="text-center h-32">
-                              <EmptyState
-                                title="No timeline records"
-                                description="No orders or financial activity recorded for this period."
-                                icon={Calendar}
-                              />
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
+                    <ResponsiveDataTable
+                      rows={timeline.data || []}
+                      emptyTitle="No timeline records"
+                      emptyDescription="No orders or financial activity recorded for this period."
+                      renderMobileCard={(row) => (
+                        <MobileRecordCard key={row._id}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-sm text-foreground">{row._id}</span>
+                            <Badge variant="secondary" className="font-normal text-[11px] tabular-nums">
+                              {row.ordersCount || 0} orders
+                            </Badge>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                            <div>
+                              <span className="text-[10px] text-muted-foreground block">Gross</span>
+                              <span className="font-medium tabular-nums text-foreground">{formatCurrency(row.grossSales)}</span>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-muted-foreground block">Discounts</span>
+                              <span className="font-medium tabular-nums text-rose-500">-{formatCurrency(row.discount)}</span>
+                            </div>
+                            <div className="text-right">
+                              <span className="text-[10px] text-muted-foreground block">Net Sales</span>
+                              <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{formatCurrency(row.netSales)}</span>
+                            </div>
+                          </div>
+                        </MobileRecordCard>
+                      )}
+                      renderTable={() => (
+                        <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow className="text-xs">
+                                <TableHead className="font-semibold">Date</TableHead>
+                                <TableHead className="font-semibold text-center">Orders Count</TableHead>
+                                <TableHead className="font-semibold text-right">Gross Sales</TableHead>
+                                <TableHead className="font-semibold text-right">Discounts</TableHead>
+                                <TableHead className="font-semibold text-right">Net Sales</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody className="text-xs">
+                              {timeline.data?.map((row) => (
+                                <TableRow key={row._id}>
+                                  <TableCell className="font-medium text-foreground">
+                                    {row._id}
+                                  </TableCell>
+                                  <TableCell className="text-center">
+                                    <Badge variant="secondary" className="font-normal text-[11px] tabular-nums">
+                                      {row.ordersCount || 0} orders
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                                    {formatCurrency(row.grossSales)}
+                                  </TableCell>
+                                  <TableCell className="text-right tabular-nums text-rose-500 font-medium">
+                                    -{formatCurrency(row.discount)}
+                                  </TableCell>
+                                  <TableCell className="text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                                    {formatCurrency(row.netSales)}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      )}
+                    />
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -883,65 +907,90 @@ const ReportsV2Page = () => {
                     </div>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="text-xs">
-                          <TableHead className="w-16 text-center font-semibold">Rank</TableHead>
-                          <TableHead className="font-semibold">Product Name</TableHead>
-                          <TableHead className="font-semibold">SKU</TableHead>
-                          <TableHead className="text-right font-semibold">Units Sold</TableHead>
-                          <TableHead className="text-right font-semibold">Total Revenue</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody className="text-xs">
-                        {products.data?.map((product, i) => (
-                          <TableRow key={i}>
-                            <TableCell className="text-center font-bold">
-                              {i === 0 ? (
-                                <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 text-[10px] px-2 py-0.5">
-                                  #1
+                    <ResponsiveDataTable
+                      rows={products.data || []}
+                      emptyTitle="No Products Data"
+                      emptyDescription="No product orders recorded for this period."
+                      renderMobileCard={(product, i) => (
+                        <MobileRecordCard key={i}>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <Badge variant="outline" className="text-[10px] px-1.5 py-0 tabular-nums">
+                                  #{i + 1}
                                 </Badge>
-                              ) : i === 1 ? (
-                                <Badge className="bg-slate-400/15 text-slate-600 dark:text-slate-300 border-slate-400/30 text-[10px] px-2 py-0.5">
-                                  #2
-                                </Badge>
-                              ) : i === 2 ? (
-                                <Badge className="bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30 text-[10px] px-2 py-0.5">
-                                  #3
-                                </Badge>
-                              ) : (
-                                <span className="text-muted-foreground text-[11px]">#{i + 1}</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="font-medium text-foreground max-w-xs truncate">
-                              {product._id}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground font-mono text-[11px]">
-                              {product.sku || 'N/A'}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Badge variant="outline" className="font-normal text-[11px]">
-                                {product.unitsSold} sold
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right text-emerald-600 dark:text-emerald-400 font-bold">
-                              {formatCurrency(product.revenue)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                        {!products.data?.length && (
-                          <TableRow>
-                            <TableCell colSpan={5} className="text-center h-32">
-                              <EmptyState
-                                title="No Products Data"
-                                description="No product orders recorded for this period."
-                                icon={Package}
-                              />
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
+                                <span className="font-semibold text-sm text-foreground truncate">{product._id}</span>
+                              </div>
+                              <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                                SKU: {product.sku || 'N/A'}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                            <div>
+                              <span className="text-[10px] text-muted-foreground block">Units Sold</span>
+                              <span className="font-semibold tabular-nums text-foreground">{product.unitsSold} sold</span>
+                            </div>
+                            <div className="text-right">
+                              <span className="text-[10px] text-muted-foreground block">Revenue</span>
+                              <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{formatCurrency(product.revenue)}</span>
+                            </div>
+                          </div>
+                        </MobileRecordCard>
+                      )}
+                      renderTable={() => (
+                        <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow className="text-xs">
+                                <TableHead className="w-16 text-center font-semibold">Rank</TableHead>
+                                <TableHead className="font-semibold">Product Name</TableHead>
+                                <TableHead className="font-semibold">SKU</TableHead>
+                                <TableHead className="text-right font-semibold">Units Sold</TableHead>
+                                <TableHead className="text-right font-semibold">Total Revenue</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody className="text-xs">
+                              {products.data?.map((product, i) => (
+                                <TableRow key={i}>
+                                  <TableCell className="text-center font-bold tabular-nums">
+                                    {i === 0 ? (
+                                      <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 text-[10px] px-2 py-0.5">
+                                        #1
+                                      </Badge>
+                                    ) : i === 1 ? (
+                                      <Badge className="bg-slate-400/15 text-slate-600 dark:text-slate-300 border-slate-400/30 text-[10px] px-2 py-0.5">
+                                        #2
+                                      </Badge>
+                                    ) : i === 2 ? (
+                                      <Badge className="bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30 text-[10px] px-2 py-0.5">
+                                        #3
+                                      </Badge>
+                                    ) : (
+                                      <span className="text-muted-foreground text-[11px]">#{i + 1}</span>
+                                    )}
+                                  </TableCell>
+                                  <TableCell className="font-medium text-foreground max-w-xs truncate">
+                                    {product._id}
+                                  </TableCell>
+                                  <TableCell className="text-muted-foreground font-mono text-[11px]">
+                                    {product.sku || 'N/A'}
+                                  </TableCell>
+                                  <TableCell className="text-right tabular-nums">
+                                    <Badge variant="outline" className="font-normal text-[11px] tabular-nums">
+                                      {product.unitsSold} sold
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-right tabular-nums text-emerald-600 dark:text-emerald-400 font-bold">
+                                    {formatCurrency(product.revenue)}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      )}
+                    />
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -1030,50 +1079,71 @@ const ReportsV2Page = () => {
                       </div>
                     </CardHeader>
                     <CardContent className="p-0">
-                      <Table>
-                        <TableHeader>
-                          <TableRow className="text-xs">
-                            <TableHead className="font-semibold">Payment Method</TableHead>
-                            <TableHead className="font-semibold text-center">Transactions</TableHead>
-                            <TableHead className="text-right font-semibold">Total Volume</TableHead>
-                            <TableHead className="text-right font-semibold">Paid Amount</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody className="text-xs">
-                          {payments.data?.map((method, i) => (
-                            <TableRow key={i}>
-                              <TableCell className="font-medium uppercase text-foreground">
-                                <div className="flex items-center gap-2">
-                                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
-                                  <span>{method._id || 'Unknown'}</span>
-                                </div>
-                              </TableCell>
-                              <TableCell className="text-center">
-                                <Badge variant="secondary" className="font-normal text-[11px]">
-                                  {method.transactionCount || 0} txns
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="text-right text-muted-foreground">
-                                {formatCurrency(method.totalAmount)}
-                              </TableCell>
-                              <TableCell className="text-right font-bold text-emerald-600 dark:text-emerald-400">
-                                {formatCurrency(method.paidAmount)}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                          {!payments.data?.length && (
-                            <TableRow>
-                              <TableCell colSpan={4} className="text-center h-32">
-                                <EmptyState
-                                  title="No Payment Records"
-                                  description="No payment methods activity detected in this period."
-                                  icon={CreditCard}
-                                />
-                              </TableCell>
-                            </TableRow>
-                          )}
-                        </TableBody>
-                      </Table>
+                      <ResponsiveDataTable
+                        rows={payments.data || []}
+                        emptyTitle="No Payment Records"
+                        emptyDescription="No payment methods activity detected in this period."
+                        renderMobileCard={(method, i) => (
+                          <MobileRecordCard key={i}>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
+                                <span className="font-semibold text-sm uppercase text-foreground">{method._id || 'Unknown'}</span>
+                              </div>
+                              <Badge variant="secondary" className="font-normal text-[11px] tabular-nums">
+                                {method.transactionCount || 0} txns
+                              </Badge>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                              <div>
+                                <span className="text-[10px] text-muted-foreground block">Total Volume</span>
+                                <span className="font-medium tabular-nums text-foreground">{formatCurrency(method.totalAmount)}</span>
+                              </div>
+                              <div className="text-right">
+                                <span className="text-[10px] text-muted-foreground block">Paid Amount</span>
+                                <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{formatCurrency(method.paidAmount)}</span>
+                              </div>
+                            </div>
+                          </MobileRecordCard>
+                        )}
+                        renderTable={() => (
+                          <div className="overflow-x-auto">
+                            <Table>
+                              <TableHeader>
+                                <TableRow className="text-xs">
+                                  <TableHead className="font-semibold">Payment Method</TableHead>
+                                  <TableHead className="font-semibold text-center">Transactions</TableHead>
+                                  <TableHead className="text-right font-semibold">Total Volume</TableHead>
+                                  <TableHead className="text-right font-semibold">Paid Amount</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody className="text-xs">
+                                {payments.data?.map((method, i) => (
+                                  <TableRow key={i}>
+                                    <TableCell className="font-medium uppercase text-foreground">
+                                      <div className="flex items-center gap-2">
+                                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
+                                        <span>{method._id || 'Unknown'}</span>
+                                      </div>
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                      <Badge variant="secondary" className="font-normal text-[11px] tabular-nums">
+                                        {method.transactionCount || 0} txns
+                                      </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                                      {formatCurrency(method.totalAmount)}
+                                    </TableCell>
+                                    <TableCell className="text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                                      {formatCurrency(method.paidAmount)}
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        )}
+                      />
                     </CardContent>
                   </Card>
                 </div>
@@ -1093,7 +1163,7 @@ const ReportsV2Page = () => {
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-2xl font-bold tracking-tight text-foreground">
+                      <div className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
                         {formatCurrency(inventory.data?.totalValuation)}
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">Total catalog stock value</p>
@@ -1110,7 +1180,7 @@ const ReportsV2Page = () => {
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400">
+                      <div className="text-2xl font-bold tracking-tight tabular-nums text-rose-600 dark:text-rose-400">
                         {inventory.data?.outOfStockCount || 0}
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">Products requiring urgent restock</p>
@@ -1127,7 +1197,7 @@ const ReportsV2Page = () => {
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400">
+                      <div className="text-2xl font-bold tracking-tight tabular-nums text-amber-600 dark:text-amber-400">
                         {inventory.data?.lowStockCount || 0}
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">Products nearing depletion</p>
@@ -1144,68 +1214,86 @@ const ReportsV2Page = () => {
                           Active inventory stock warnings for simple and variant items.
                         </CardDescription>
                       </div>
-                      <Badge variant="outline" className="text-xs font-normal">
+                      <Badge variant="outline" className="text-xs font-normal tabular-nums">
                         {inventory.data?.alerts?.length || 0} alerts active
                       </Badge>
                     </div>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="text-xs">
-                          <TableHead className="font-semibold">Product Name</TableHead>
-                          <TableHead className="font-semibold">SKU</TableHead>
-                          <TableHead className="font-semibold">Type</TableHead>
-                          <TableHead className="text-right font-semibold">Current Stock</TableHead>
-                          <TableHead className="text-right font-semibold">Status</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody className="text-xs">
-                        {inventory.data?.alerts?.map((alert, i) => (
-                          <TableRow key={i}>
-                            <TableCell className="font-medium text-foreground max-w-sm truncate">
-                              {alert.name}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground font-mono text-[11px]">
-                              {alert.sku || 'N/A'}
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="outline" className="capitalize text-[10px]">
-                                {alert.type}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right font-bold">
-                              <span className={alert.stock === 0 ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}>
-                                {alert.stock}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Badge
-                                variant={alert.stock === 0 ? 'destructive' : 'secondary'}
-                                className={alert.stock > 0 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' : ''}
-                              >
-                                {alert.status}
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                        {!inventory.data?.alerts?.length && (
-                          <TableRow>
-                            <TableCell colSpan={5} className="text-center h-32">
-                              <div className="flex flex-col items-center justify-center p-6 text-center">
-                                <div className="p-3 rounded-full bg-emerald-500/10 text-emerald-600 mb-2">
-                                  <CheckCircle2 className="w-6 h-6" />
-                                </div>
-                                <h4 className="text-sm font-semibold text-foreground">All Inventory Healthy</h4>
-                                <p className="text-xs text-muted-foreground mt-1">
-                                  All products and variants are well above stock threshold levels.
-                                </p>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
+                    <ResponsiveDataTable
+                      rows={inventory.data?.alerts || []}
+                      emptyTitle="All Inventory Healthy"
+                      emptyDescription="All products and variants are well above stock threshold levels."
+                      renderMobileCard={(alert, i) => (
+                        <MobileRecordCard key={i}>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-sm text-foreground truncate">{alert.name}</div>
+                              <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                                {alert.sku || 'N/A'} · <span className="capitalize">{alert.type}</span>
+                              </p>
+                            </div>
+                            <Badge
+                              variant={alert.stock === 0 ? 'destructive' : 'secondary'}
+                              className={alert.stock > 0 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 shrink-0' : 'shrink-0'}
+                            >
+                              {alert.status}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center justify-between rounded-lg bg-muted/40 px-2.5 py-2 text-xs">
+                            <span className="text-muted-foreground">Current Stock</span>
+                            <span className={`font-bold tabular-nums ${alert.stock === 0 ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                              {alert.stock}
+                            </span>
+                          </div>
+                        </MobileRecordCard>
+                      )}
+                      renderTable={() => (
+                        <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow className="text-xs">
+                                <TableHead className="font-semibold">Product Name</TableHead>
+                                <TableHead className="font-semibold">SKU</TableHead>
+                                <TableHead className="font-semibold">Type</TableHead>
+                                <TableHead className="text-right font-semibold">Current Stock</TableHead>
+                                <TableHead className="text-right font-semibold">Status</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody className="text-xs">
+                              {inventory.data?.alerts?.map((alert, i) => (
+                                <TableRow key={i}>
+                                  <TableCell className="font-medium text-foreground max-w-sm truncate">
+                                    {alert.name}
+                                  </TableCell>
+                                  <TableCell className="text-muted-foreground font-mono text-[11px]">
+                                    {alert.sku || 'N/A'}
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge variant="outline" className="capitalize text-[10px]">
+                                      {alert.type}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-right font-bold tabular-nums">
+                                    <span className={alert.stock === 0 ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}>
+                                      {alert.stock}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    <Badge
+                                      variant={alert.stock === 0 ? 'destructive' : 'secondary'}
+                                      className={alert.stock > 0 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' : ''}
+                                    >
+                                      {alert.status}
+                                    </Badge>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      )}
+                    />
                   </CardContent>
                 </Card>
               </TabsContent>

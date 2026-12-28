@@ -2,7 +2,7 @@ import { SITE_CONFIG } from '../config/siteConfig';
 import { getCustomerToken } from '../utils/customerAuth';
 import { isLiveDomain, getCheckoutSessionId, resetCheckoutSession, getFbp, getFbc, getExternalId, getFbLoginId } from '../utils/analytics';
 import { collectClientSignals, minDelay } from './botGuard';
-import { ORDER_PREFIX, PAYMENT_METHOD } from './config';
+import { getOrderPrefix, PAYMENT_METHOD } from './config';
 
 // Turns a checkout form into the address block the order API expects
 export const toAddress = (c) => ({
@@ -22,6 +22,7 @@ export const toAddress = (c) => ({
 // Returns { ok: true, orderNumber, asLead, data, payload } or { ok: false, reason: 'contact_required' | 'failed', code, message }
 export const sendOrder = async (payload, { honeypot = '', withToken = false } = {}) => {
   const nowIso = new Date().toISOString();
+  const orderPrefix = getOrderPrefix();
   const body = {
     checkoutSessionId: getCheckoutSessionId(),
     fbp: getFbp() || undefined,
@@ -30,7 +31,7 @@ export const sendOrder = async (payload, { honeypot = '', withToken = false } = 
     externalId: getExternalId() || undefined,
     siteKey: SITE_CONFIG.siteKey,
     clientDomain: SITE_CONFIG.domain,
-    orderPrefix: ORDER_PREFIX,
+    ...(orderPrefix ? { orderPrefix } : {}),
     paymentMethod: PAYMENT_METHOD,
     giftWrap: false,
     tax: 0,

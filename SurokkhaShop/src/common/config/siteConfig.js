@@ -31,7 +31,7 @@ export const getSiteConfig = () => {
 
   const brandName = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BRAND_NAME) || 'Surokkha Shop';
 
-  const orderPrefix = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ORDER_PREFIX) || 'SH';
+  const orderPrefix = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ORDER_PREFIX) || '';
 
   const pixelId = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_META_PIXEL_ID) || '';
 

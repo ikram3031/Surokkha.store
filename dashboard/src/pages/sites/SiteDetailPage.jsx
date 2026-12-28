@@ -5,6 +5,8 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Copy,
+  Download,
   Eye,
   EyeOff,
   ExternalLink,
@@ -30,7 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { resolveImageUrl } from '@/lib/api-client';
+import { getStorefrontApiBaseUrl, resolveImageUrl } from '@/lib/api-client';
 import { useSitesData } from './useSitesData';
 import { SITE_SECTIONS } from './siteSections';
 import {
@@ -161,7 +163,7 @@ const buildSiteForm = (site) => {
 const SiteDetailPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { sites, isLoading, updateMutation, testMetaPixelMutation, uploadAsset } = useSitesData();
 
   const currentSite = useMemo(
@@ -186,6 +188,35 @@ const SiteDetailPage = () => {
     setDirty(false);
     setCapiTestOutput(null);
   }, [currentSite]);
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const handleBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [dirty]);
+
+  // Handles navigating back to the sites registry with an unsaved-changes confirmation
+  const handleBackToSites = () => {
+    if (dirty && !window.confirm('You have unsaved storefront changes. Leave without saving?')) {
+      return;
+    }
+    navigate('/sites');
+  };
+
+  // Switches active section tab via URL search params
+  const handleSectionChange = (nextTab) => {
+    if (!nextTab || nextTab === activeTab) return;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextTab === 'general') next.delete('tab');
+      else next.set('tab', nextTab);
+      return next;
+    });
+  };
 
   const updateForm = (updater) => {
     setDirty(true);
@@ -332,8 +363,9 @@ const SiteDetailPage = () => {
   return (
     <div className="flex flex-col -m-2 sm:-m-6">
       <div className="sticky top-0 z-20 bg-card/95 backdrop-blur-md border-b border-border/70">
-        <div className="page-container px-4 sm:px-6 pt-4">
+        <div className="page-container px-2 sm:px-6 pt-2 sm:pt-4">
           <PageHeader
+            back={handleBackToSites}
             title={form.name || currentSite.name}
             className="border-b-0 pb-4"
             description={
@@ -379,7 +411,23 @@ const SiteDetailPage = () => {
         </div>
       </div>
 
-      <div className="page-container p-4 sm:p-6 space-y-6 pb-12">
+      <div className="page-container p-2 sm:p-6 space-y-4 sm:space-y-6 pb-8 sm:pb-12">
+        <div className="md:hidden space-y-1.5">
+          <Label className="text-xs font-semibold text-muted-foreground">Configuration Section</Label>
+          <Select value={activeTab} onValueChange={handleSectionChange}>
+            <SelectTrigger className="w-full text-sm font-medium">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SITE_SECTIONS.map((sec) => (
+                <SelectItem key={sec.key} value={sec.key}>
+                  {sec.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
         {activeTab === 'general' && (
           <Card className="rounded-2xl border-border/70 bg-card shadow-xs">
             <CardContent className="p-6 space-y-5">
@@ -392,14 +440,14 @@ const SiteDetailPage = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <Label className="text-xs font-semibold">Storefront Name</Label>
                   <Input
                     value={form.name}
                     onChange={(e) => updateForm({ name: e.target.value })}
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <Label className="text-xs font-semibold">Primary Domain</Label>
                   <Input
                     value={form.domain}
@@ -407,11 +455,11 @@ const SiteDetailPage = () => {
                     className="font-mono text-primary"
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <Label className="text-xs font-semibold">Site Slug (Immutable Key)</Label>
                   <Input value={form.slug} readOnly className="font-mono bg-muted/50 text-muted-foreground cursor-not-allowed" />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <Label className="text-xs font-semibold">Deployment Status</Label>
                   <Select value={form.status} onValueChange={(value) => updateForm({ status: value })}>
                     <SelectTrigger className="w-full">
@@ -423,7 +471,7 @@ const SiteDetailPage = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <Label className="text-xs font-semibold">Main Product Collection</Label>
                   <Select
                     value={form.catalogCollection}
@@ -441,7 +489,7 @@ const SiteDetailPage = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <Label className="text-xs font-semibold">Order Number Prefix</Label>
                   <Input
                     maxLength={4}
@@ -453,9 +501,11 @@ const SiteDetailPage = () => {
               </div>
 
               <div className="rounded-xl bg-muted/35 border border-border/70 px-4 py-2.5 text-xs text-muted-foreground">
-                Prefix Hint: Standard system prefixes include <code className="text-primary font-mono">SH</code> (Shop),{' '}
-                <code className="text-primary font-mono">PX</code> (Plexivia Store), <code className="text-foreground font-mono">D</code> (Direct),{' '}
-                <code className="text-foreground font-mono">SU</code> (Sub-order), and <code className="text-foreground font-mono">CO</code> (Custom Order).
+                Prefix Hint: Use a unique 2–4 letter uppercase prefix for each storefront. System prefixes include{' '}
+                <code className="text-foreground font-mono">D</code> (Direct),{' '}
+                <code className="text-foreground font-mono">SU</code> (Sub-order),{' '}
+                <code className="text-foreground font-mono">CO</code> (Custom Order), and{' '}
+                <code className="text-foreground font-mono">IS</code> (In-Store).
               </div>
             </CardContent>
           </Card>
@@ -1209,9 +1259,78 @@ const SiteDetailPage = () => {
           </div>
         )}
 
+        {activeTab === 'meta-catalog' && (
+          <Card className="border-border/70 bg-card/85 shadow-sm">
+            <CardContent className="p-4 sm:p-6 space-y-6">
+              <div>
+                <h2 className="text-lg font-bold text-foreground">Meta Catalog</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Scheduled product feed and catalog mapping for {form.name || currentSite.name} ({form.domain || currentSite.domain}).
+                </p>
+              </div>
+
+              {(() => {
+                const domainClean = String(form.domain || currentSite.domain || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+                const explicitApi = String(form.instance?.apiBaseUrl || '').trim().replace(/\/$/, '');
+                const base = (explicitApi || (domainClean ? `https://api.${domainClean}` : getStorefrontApiBaseUrl()) || '').replace(/\/$/, '');
+                const collection = form.catalogCollection || 'products';
+                const feedPath = collection === 'items' ? '/api/v1/items/feed/meta-catalog.csv' : '/api/v1/products/feed/meta-catalog.csv';
+                const feedParams = new URLSearchParams({
+                  collection,
+                  ...(domainClean ? { domain: domainClean } : {}),
+                  ...(currentSite.slug ? { site: currentSite.slug } : {}),
+                });
+                const feedUrl = `${base}${feedPath}?${feedParams.toString()}`;
+                const collectionLabel =
+                  CATALOG_COLLECTION_OPTIONS.find((opt) => opt.value === collection)?.label ||
+                  collection;
+                return (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Scheduled Feed URL (CSV)</Label>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <Input readOnly value={feedUrl} className="font-mono text-xs min-w-0" />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(feedUrl);
+                            toast.success('Meta Catalog Feed URL copied');
+                          }}
+                          className="shrink-0"
+                        >
+                          <Copy className="size-4 mr-1.5" />
+                          Copy URL
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => window.open(feedUrl, '_blank', 'noopener,noreferrer')}
+                          className="shrink-0"
+                        >
+                          <Download className="size-4 mr-1.5" />
+                          Download CSV
+                        </Button>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
+                        Paste this URL in Meta Commerce Manager → Catalog → Data Sources → Scheduled Feed.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-muted/35 border border-border/70 p-4 space-y-1">
+                      <div className="text-xs font-semibold text-foreground">Mapped Product Collection</div>
+                      <p className="text-xs text-muted-foreground break-words">{collectionLabel}</p>
+                    </div>
+                  </div>
+                );
+              })()}
+            </CardContent>
+          </Card>
+        )}
+
         {activeTab === 'instance' && (
           <Card className="rounded-2xl border-border/70 bg-card shadow-xs">
-            <CardContent className="p-6 space-y-5">
+            <CardContent className="p-4 sm:p-6 space-y-5">
               <div className="border-b border-border/70 pb-4">
                 <h2 className="text-lg font-bold text-foreground">
                   Database-per-Site Instance Configuration
@@ -1221,8 +1340,8 @@ const SiteDetailPage = () => {
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">
+                <div className="space-y-1.5 min-w-0">
+                  <Label className="text-xs font-semibold flex flex-wrap items-center gap-1">
                     Isolated Database Name (<code className="text-primary font-mono">dbName</code>)
                   </Label>
                   <Input
@@ -1237,8 +1356,8 @@ const SiteDetailPage = () => {
                     className="font-mono text-primary"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">
+                <div className="space-y-1.5 min-w-0">
+                  <Label className="text-xs font-semibold flex flex-wrap items-center gap-1">
                     Storefront Surface API (<code className="text-primary font-mono">apiBaseUrl</code>)
                   </Label>
                   <Input
@@ -1254,7 +1373,7 @@ const SiteDetailPage = () => {
                     className="font-mono"
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <Label className="text-xs font-semibold">Central Accounting Sync Mode</Label>
                   <Select
                     value={form.instance.accountingSync}
@@ -1275,11 +1394,11 @@ const SiteDetailPage = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="rounded-xl bg-muted/35 border border-border/70 p-4">
+                <div className="rounded-xl bg-muted/35 border border-border/70 p-4 min-w-0">
                   <div className="text-xs font-semibold text-foreground">
                     Catalog Match &amp; Inventory Isolation
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed break-words">
                     {form.instance.catalogRef || 'No custom catalog isolation note configured.'}
                   </p>
                 </div>

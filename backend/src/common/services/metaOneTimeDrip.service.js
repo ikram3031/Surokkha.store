@@ -8,6 +8,7 @@ import { toIntlBdPhone } from "../utils/phone.js";
 import { ProductModel } from "../models/product.model.js";
 import { MetaCapiEventModel } from "../models/metaCapiEvent.model.js";
 import { StorefrontModel } from "../models/storefront.model.js";
+import { config } from "../config/index.js";
 import {
   loadStoreCatalogProducts,
   buildComboCart,
@@ -83,11 +84,11 @@ const runtimeMap = new Map();
 const STOREFRONT_CACHE_TTL_MS = 30 * 1000;
 const storefrontCache = { list: [], loadedAt: 0 };
 
-// Reloads the active storefront list (slug, domain, catalog) used to map a drip target to its own site
+// Reloads the active storefront list (slug, domain, catalog, orderPrefix) used to map a drip target to its own site
 const refreshStorefrontCache = async () => {
   if (Date.now() - storefrontCache.loadedAt < STOREFRONT_CACHE_TTL_MS) return;
   if (mongoose.connection?.readyState !== 1) return;
-  const docs = await StorefrontModel.find({ status: "active" }).select("slug domain catalogCollection").lean().catch(() => null);
+  const docs = await StorefrontModel.find({ status: "active" }).select("slug domain catalogCollection orderPrefix").lean().catch(() => null);
   if (!Array.isArray(docs)) return;
   storefrontCache.list = docs.map((d) => {
     const col = String(d.catalogCollection || "").trim().toLowerCase();
@@ -96,6 +97,7 @@ const refreshStorefrontCache = async () => {
     return {
       slug,
       domain: String(d.domain || "").trim().toLowerCase(),
+      orderPrefix: String(d.orderPrefix || "").trim().toUpperCase(),
       mode,
     };
   });
@@ -121,6 +123,7 @@ const resolveTarget = (raw) => {
       slug: match.slug,
       site: match.slug,
       domain: match.domain,
+      orderPrefix: match.orderPrefix || "",
       baseUrl: `https://${match.domain}`,
     };
   }
@@ -353,14 +356,31 @@ const querySstOrders = async (scope = "completed_gte700_non_sst") => {
     .toArray();
 };
 
-// Generates a unique PX26 + 3-digit uppercase hex order ID map for every queued store order
-const buildStoreOrderIdMap = (queue = []) => {
+// Resolves the dynamic outbound order ID prefix from StorefrontModel orderPrefix and 2-digit year
+const resolveOutboundPrefix = (targetKey = "store") => {
+  const target = resolveTarget(targetKey);
+  const rawPrefix = String(
+    target.orderPrefix ||
+    config.sites?.[target.slug]?.orderPrefix ||
+    config.sites?.[target.key]?.orderPrefix ||
+    target.slug ||
+    target.key ||
+    ""
+  ).trim().toUpperCase();
+  const basePrefix = rawPrefix.slice(0, 3) || "OR";
+  const yy = String(new Date().getFullYear()).slice(-2);
+  return `${basePrefix}${yy}`;
+};
+
+// Generates a unique outbound prefix + 3-digit uppercase hex order ID map for every queued store order
+const buildStoreOrderIdMap = (queue = [], targetKey = "store") => {
+  const outboundPrefix = resolveOutboundPrefix(targetKey);
   const used = new Set();
   const map = {};
   queue.forEach((orig) => {
     let candidate = "";
     do {
-      candidate = `PX26${crypto.randomBytes(2).toString("hex").slice(0, 3).toUpperCase()}`;
+      candidate = `${outboundPrefix}${crypto.randomBytes(2).toString("hex").slice(0, 3).toUpperCase()}`;
     } while (used.has(candidate));
     used.add(candidate);
     map[orig] = candidate;
@@ -368,18 +388,19 @@ const buildStoreOrderIdMap = (queue = []) => {
   return map;
 };
 
-// Resolves the outbound Meta order_id for a target (unique PX26 + 3-hex for store, original for shop)
+// Resolves the outbound Meta order_id for a target using dynamic prefix + 3-hex for store or original for shop
 const resolveOutboundOrderId = (rawOrderNumber, targetKey, orderIdMap = null) => {
   const orig = String(rawOrderNumber || "");
   if (resolveTarget(targetKey).key !== "store") return orig;
   if (orderIdMap && orderIdMap[orig]) return orderIdMap[orig];
-  return `PX26${sha256(`px26:${orig}`).slice(0, 3).toUpperCase()}`;
+  const outboundPrefix = resolveOutboundPrefix(targetKey);
+  return `${outboundPrefix}${sha256(`${outboundPrefix.toLowerCase()}:${orig}`).slice(0, 3).toUpperCase()}`;
 };
 
 // Builds normalized Meta CAPI user_data, custom_data, and product URL for an order and target
 const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDids = [], orderIdMap = null) => {
   const target = resolveTarget(targetKey);
-  const resolvedOrderNumber = resolveOutboundOrderId(order.orderNumber || order._id, target.key, orderIdMap);
+  const resolvedOrderNumber = resolveOutboundOrderId(order.orderNumber || order._id, target.slug || target.key, orderIdMap);
   const customer = order.billingInfo || order.shippingInfo || {};
   const nameParts = String(customer.fullName || "").trim().split(/\s+/);
   const firstName = nameParts[0] || "";
@@ -1441,7 +1462,7 @@ export const startOneTimeDrip = async ({
   }
 
   const queue = orders.map((o) => String(o.orderNumber));
-  const orderIdMap = target.key === "store" ? buildStoreOrderIdMap(queue) : null;
+  const orderIdMap = target.key === "store" ? buildStoreOrderIdMap(queue, target.slug || target.key) : null;
   const nextOrganicAt = new Date(Date.now() + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000);
 
   await saveState(target.key, {

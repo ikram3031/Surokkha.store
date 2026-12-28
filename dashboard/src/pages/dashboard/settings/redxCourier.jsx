@@ -10,11 +10,13 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { apiClient } from '@/lib/api-client';
 import { formatDateTime } from '@/utils/dateHelper';
+import { PageHeader } from '@/components/ui/page-header';
+import { MobileActionBar } from '@/components/common/MobileActionBar';
 
 const KEY = ['redx-courier-settings'];
 
 // RedX OpenAPI credentials, pickup store, dispatch defaults and webhook URL
-export default function RedxCourierSettingsPage() {
+const RedxCourierSettingsPage = () => {
   const queryClient = useQueryClient();
   const [environment, setEnvironment] = useState('production');
   const [accessToken, setAccessToken] = useState('');
@@ -111,12 +113,18 @@ export default function RedxCourierSettingsPage() {
   if (isLoading) return <div className="p-6 text-sm text-muted-foreground">Loading…</div>;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6">
+    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6 pb-24 md:pb-6">
+      <PageHeader
+        back={false}
+        icon={<Truck />}
+        title="RedX Courier"
+        badge={statusBadge}
+        description="Configure RedX OpenAPI credentials, pickup store, parcel defaults, and status webhook sync."
+      />
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2"><Truck className="size-5" /> RedX Courier</span>
-            {statusBadge}
+          <CardTitle className="flex items-center justify-between gap-2 text-base">
+            <span className="flex items-center gap-2"><Truck className="size-4" /> API Credentials &amp; Pickup Store</span>
           </CardTitle>
           <CardDescription>
             Get the API token from the RedX merchant panel → Developer API (
@@ -231,6 +239,17 @@ export default function RedxCourierSettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <MobileActionBar>
+        <Button type="button" variant="outline" onClick={() => test.mutate()} disabled={test.isPending} className="flex-1 text-xs gap-1.5">
+          <Activity className="size-3.5" /> {test.isPending ? 'Testing…' : 'Test'}
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => save.mutate()} disabled={save.isPending} className="flex-[1.5] text-xs gap-1.5">
+          <Save className="size-3.5" /> {save.isPending ? 'Saving…' : 'Save'}
+        </Button>
+      </MobileActionBar>
     </div>
   );
-}
+};
+
+export default RedxCourierSettingsPage;

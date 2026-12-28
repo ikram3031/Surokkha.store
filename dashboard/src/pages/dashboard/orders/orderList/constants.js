@@ -96,7 +96,7 @@ export const statusChipClass = (tone, className) =>
 
 // Toolbar date range + filters: gray background with a primary border
 export const FILTER_CONTROL_CLASS =
-  'inline-flex h-9 min-w-0 items-center justify-between gap-2 rounded-md border border-primary/70 bg-zinc-100 px-2.5 text-sm whitespace-nowrap shadow-xs transition-colors outline-none hover:border-primary hover:bg-zinc-200 focus-visible:ring-2 focus-visible:ring-ring/40 data-[active=true]:border-primary sm:min-w-44 sm:px-3 dark:bg-zinc-800 dark:hover:bg-zinc-700';
+  'inline-flex h-9 min-w-0 items-center justify-between gap-2 rounded-lg border border-input bg-raised px-2.5 text-sm whitespace-nowrap shadow-xs transition-colors outline-none hover:border-primary/60 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/40 data-[active=true]:border-primary sm:min-w-44 sm:px-3';
 
 // Light mode: outline. Dark mode: white background, black text (Export, Print invoice)
 export const LIGHT_BUTTON_CLASS =

@@ -18,6 +18,8 @@ import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { PageHeader } from '@/components/ui/page-header';
+import { Badge } from '@/components/ui/badge';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
 
 const EMPTY_DISCOUNT = { discountType: 'percentage', discountValue: '' };
 
@@ -28,7 +30,7 @@ const PRESET_PRODUCTS = [
   'DUREX BUBBLEGUM',
   'DUREX EXTRA TIME',
   'SKORE NOTOUT',
-  'MO DOTTED PLEASURE',
+  'MO Multi-Texture',
 ];
 
 const initialForm = (offer) =>
@@ -183,10 +185,10 @@ function GroupOfferDialog({ open, onOpenChange, offerToEdit }) {
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6 py-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className={label}>Name</label>
-              <Input value={form.name} onChange={(e) => patch({ name: e.target.value })} placeholder="e.g. Mix & Match Condoms" disabled={saving} />
+              <Input value={form.name} onChange={(e) => patch({ name: e.target.value })} placeholder="e.g. Mix & Match Pack" disabled={saving} />
             </div>
             <div className="space-y-1">
               <label className={label}>Slug (optional)</label>
@@ -199,7 +201,7 @@ function GroupOfferDialog({ open, onOpenChange, offerToEdit }) {
             <Input value={form.description} onChange={(e) => patch({ description: e.target.value })} disabled={saving} />
           </div>
 
-          <div className="grid grid-cols-3 gap-4 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
             <div className="space-y-1">
               <label className={label}>Min order amount (৳)</label>
               <Input type="number" min="0" value={form.minOrderAmount} onChange={(e) => patch({ minOrderAmount: e.target.value })} disabled={saving} />
@@ -229,7 +231,7 @@ function GroupOfferDialog({ open, onOpenChange, offerToEdit }) {
                 <div key={i} className="flex items-center gap-2">
                   <Input className="flex-1" placeholder="Product name" value={p.name} onChange={(e) => setProduct(i, { name: e.target.value })} disabled={saving} />
                   <Input type="number" min="0" step="any" className="w-[130px]" placeholder="৳ / piece" value={p.unitPrice} onChange={(e) => setProduct(i, { unitPrice: e.target.value })} disabled={saving} />
-                  <Button type="button" variant="ghost" size="icon" onClick={() => removeProduct(i)} disabled={saving}>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => removeProduct(i)} disabled={saving} className="text-destructive hover:bg-destructive/15 hover:text-destructive">
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
@@ -269,7 +271,7 @@ function GroupOfferDialog({ open, onOpenChange, offerToEdit }) {
                     <Input type="number" min="0" className="w-[110px]" value={c.minOrderAmount} onChange={(e) => setCondition(i, { minOrderAmount: e.target.value })} disabled={saving} />
                     <span className="text-sm text-muted-foreground">Discount</span>
                     <DiscountFields value={c} onChange={(v) => setCondition(i, v)} disabled={saving} />
-                    <Button type="button" variant="ghost" size="icon" onClick={() => patch({ conditions: form.conditions.filter((_, idx) => idx !== i) })}>
+                    <Button type="button" variant="ghost" size="icon" onClick={() => patch({ conditions: form.conditions.filter((_, idx) => idx !== i) })} className="text-destructive hover:bg-destructive/15 hover:text-destructive">
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
@@ -303,7 +305,7 @@ const GroupOffersPage = () => {
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const { data: offers = [], isLoading } = useQuery({
+  const { data: offers = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['group-offers'],
     queryFn: async () => {
       const res = await apiClient.get('/api/v1/group-offers');
@@ -326,8 +328,9 @@ const GroupOffersPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
+        back={false}
         title="Group Offers"
         description="Bundle products by the piece and discount the whole group."
         actions={
@@ -346,58 +349,110 @@ const GroupOffersPage = () => {
         }
       />
 
-      <div className="bg-card text-card-foreground shadow-sm border rounded-lg p-6">
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading...</p>
-        ) : offers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No group offers yet.</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
-                <th className="py-2">Name</th>
-                <th>Products</th>
-                <th>Min order</th>
-                <th>Offer</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {offers.map((o) => (
-                <tr key={o.id} className="border-b last:border-0">
-                  <td className="py-3 font-medium">
-                    {o.name}
-                    <div className="text-xs font-normal text-muted-foreground">/group-offer/{o.slug}</div>
-                  </td>
-                  <td>{(o.products || []).length}</td>
-                  <td>৳{o.minOrderAmount}</td>
-                  <td>
-                    {o.pricingMode === 'fixed'
-                      ? describeDiscount(o.fixedDiscount || {})
-                      : (o.conditions || []).map((c) => `≥৳${c.minOrderAmount}: ${describeDiscount(c)}`).join(' · ')}
-                  </td>
-                  <td>{o.isActive ? 'Active' : 'Inactive'}</td>
-                  <td className="text-right whitespace-nowrap">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        setEditing(o);
-                        setDialogOpen(true);
-                      }}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button variant="cancel" size="icon" onClick={() => setToDelete(o)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+      <div className="bg-card text-card-foreground shadow-sm border rounded-xl overflow-hidden">
+        <ResponsiveDataTable
+          rows={offers}
+          isLoading={isLoading}
+          isError={isError}
+          errorDescription="Failed to load group offers."
+          onRetry={refetch}
+          emptyTitle="No group offers yet"
+          emptyDescription="Create a mix-and-match piece bundle offer for your customers."
+          renderMobileCard={(o) => (
+            <MobileRecordCard key={o.id}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-foreground">{o.name}</p>
+                  <p className="truncate font-mono text-xs text-muted-foreground">/group-offer/{o.slug}</p>
+                </div>
+                <Badge variant={o.isActive ? 'default' : 'secondary'} className="shrink-0">
+                  {o.isActive ? 'Active' : 'Inactive'}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="tabular-nums text-muted-foreground">
+                  {(o.products || []).length} products · Min <span className="font-semibold text-foreground">৳{o.minOrderAmount}</span>
+                </span>
+                <span className="font-semibold text-primary tabular-nums">
+                  {o.pricingMode === 'fixed'
+                    ? describeDiscount(o.fixedDiscount || {})
+                    : (o.conditions || []).map((c) => `≥৳${c.minOrderAmount}: ${describeDiscount(c)}`).join(' · ')}
+                </span>
+              </div>
+              <div className="flex items-center justify-end gap-1.5 border-t border-border/60 pt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEditing(o);
+                    setDialogOpen(true);
+                  }}
+                  className="h-8 gap-1 px-2.5 text-xs"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+                <Button variant="cancel" size="sm" onClick={() => setToDelete(o)} className="h-8 gap-1 px-2.5 text-xs">
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </Button>
+              </div>
+            </MobileRecordCard>
+          )}
+          renderTable={() => (
+            <div className="p-4">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <th className="py-2">Name</th>
+                    <th>Products</th>
+                    <th>Min order</th>
+                    <th>Offer</th>
+                    <th>Status</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {offers.map((o) => (
+                    <tr key={o.id} className="border-b last:border-0">
+                      <td className="py-3 font-medium">
+                        {o.name}
+                        <div className="text-xs font-normal text-muted-foreground">/group-offer/{o.slug}</div>
+                      </td>
+                      <td className="tabular-nums">{(o.products || []).length}</td>
+                      <td className="tabular-nums">৳{o.minOrderAmount}</td>
+                      <td className="tabular-nums">
+                        {o.pricingMode === 'fixed'
+                          ? describeDiscount(o.fixedDiscount || {})
+                          : (o.conditions || []).map((c) => `≥৳${c.minOrderAmount}: ${describeDiscount(c)}`).join(' · ')}
+                      </td>
+                      <td>
+                        <Badge variant={o.isActive ? 'default' : 'secondary'}>
+                          {o.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </td>
+                      <td className="text-right whitespace-nowrap space-x-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setEditing(o);
+                            setDialogOpen(true);
+                          }}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="cancel" size="icon" onClick={() => setToDelete(o)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        />
       </div>
 
       <GroupOfferDialog open={dialogOpen} onOpenChange={setDialogOpen} offerToEdit={editing} />

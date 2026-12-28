@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, FileText, HandCoins, PlusCircle, Printer, Save, Trash2 } from 'lucide-react';
+import { FileText, HandCoins, PlusCircle, Printer, Save, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -84,7 +83,7 @@ const Signatures = ({ left, right }) => (
 const ReceiptSheet = ({ shop, r }) => {
   const received = r.direction === 'received';
   return (
-    <div className="p-8 text-black text-[13px] leading-relaxed">
+    <div className="p-4 sm:p-8 print:p-8 text-black text-[13px] leading-relaxed">
       <ShopHeader shop={shop} title="Money Receipt" no={r.no} date={r.date} />
       <div className="mt-6 space-y-3">
         <div className="flex gap-2">
@@ -126,7 +125,7 @@ const ReceiptSheet = ({ shop, r }) => {
 };
 
 const InvoiceSheet = ({ shop, v, totals }) => (
-  <div className="p-8 text-black text-[13px] leading-relaxed">
+  <div className="p-4 sm:p-8 print:p-8 text-black text-[13px] leading-relaxed">
     <ShopHeader shop={shop} title="Invoice" no={v.no} date={v.date} />
     <div className="mt-5 flex justify-between gap-6 text-[12px]">
       <div>
@@ -287,7 +286,7 @@ export const BillSlipsPage = () => {
   const input = 'h-9 text-xs';
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <style>{`
         @media print {
           @page { size: A4; margin: 10mm; }
@@ -297,49 +296,51 @@ export const BillSlipsPage = () => {
         }
       `}</style>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 print:hidden">
-        <div className="flex items-center gap-3">
-          <Button asChild variant="ghost" size="icon" className="h-8 w-8">
-            <Link to="/finance/bills"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <PageHeader
-            title="Receipt & Invoice"
-            description="Fill in the left side, the print-ready slip appears on the right."
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border p-0.5 bg-muted/30">
-            <button
-              type="button"
-              onClick={() => setTab('receipt')}
-              className={`px-3 py-1.5 text-xs rounded-md flex items-center gap-1.5 ${tab === 'receipt' ? 'bg-background shadow-sm font-semibold' : 'text-muted-foreground'}`}
-            >
-              <HandCoins className="h-3.5 w-3.5" /> Money Receipt
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('invoice')}
-              className={`px-3 py-1.5 text-xs rounded-md flex items-center gap-1.5 ${tab === 'invoice' ? 'bg-background shadow-sm font-semibold' : 'text-muted-foreground'}`}
-            >
-              <FileText className="h-3.5 w-3.5" /> Invoice
-            </button>
+      <PageHeader
+        back="/finance/bills"
+        title="Receipt & Invoice"
+        className="print:hidden"
+        description={
+          <>
+            <span className="xl:hidden">Fill in the form below to generate a print-ready slip preview.</span>
+            <span className="hidden xl:inline">Fill in the left side, the print-ready slip appears on the right.</span>
+          </>
+        }
+        actions={
+          <div className="flex w-full sm:w-auto flex-wrap items-center justify-start sm:justify-end gap-2">
+            <div className="inline-flex rounded-lg border p-0.5 bg-muted/30">
+              <button
+                type="button"
+                onClick={() => setTab('receipt')}
+                className={`px-3 py-1.5 text-xs rounded-md flex items-center gap-1.5 ${tab === 'receipt' ? 'bg-background shadow-sm font-semibold' : 'text-muted-foreground'}`}
+              >
+                <HandCoins className="h-3.5 w-3.5" /> Money Receipt
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('invoice')}
+                className={`px-3 py-1.5 text-xs rounded-md flex items-center gap-1.5 ${tab === 'invoice' ? 'bg-background shadow-sm font-semibold' : 'text-muted-foreground'}`}
+              >
+                <FileText className="h-3.5 w-3.5" /> Invoice
+              </button>
+            </div>
+            <label className="flex items-center gap-1.5 text-xs cursor-pointer select-none">
+              <input type="checkbox" className="h-4 w-4" checked={syncBill} onChange={(e) => setSyncBill(e.target.checked)} />
+              Also add to Bills
+            </label>
+            <Button variant="outline" onClick={handleSave} disabled={isCreating || isUpdating} className="h-9 text-xs gap-1.5">
+              <Save className="h-4 w-4" /> Save
+            </Button>
+            <Button onClick={() => window.print()} className="h-9 text-xs gap-1.5">
+              <Printer className="h-4 w-4" /> Print / Save PDF
+            </Button>
           </div>
-          <label className="flex items-center gap-1.5 text-xs cursor-pointer select-none">
-            <input type="checkbox" className="h-4 w-4" checked={syncBill} onChange={(e) => setSyncBill(e.target.checked)} />
-            Also add to Bills
-          </label>
-          <Button variant="outline" onClick={handleSave} disabled={isCreating || isUpdating} className="h-9 text-xs gap-1.5">
-            <Save className="h-4 w-4" /> Save
-          </Button>
-          <Button onClick={() => window.print()} className="h-9 text-xs gap-1.5">
-            <Printer className="h-4 w-4" /> Print / Save PDF
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] gap-6 items-start">
         {/* INPUT */}
-        <div className="space-y-4 print:hidden">
+        <div className="min-w-0 space-y-4 print:hidden">
           <div className="bg-card border rounded-xl p-4 space-y-3">
             <div className="text-xs font-semibold">Shop details (saved on this device)</div>
             <Field label="Shop name"><Input className={input} value={shop.name} onChange={(e) => setShop({ ...shop, name: e.target.value })} /></Field>
@@ -417,12 +418,14 @@ export const BillSlipsPage = () => {
               <div className="space-y-2 pt-1">
                 <div className="text-xs font-semibold">Items</div>
                 {v.items.map((it, i) => (
-                  <div key={i} className="grid grid-cols-[1fr_56px_80px_32px] gap-2 items-center">
-                    <Input className={input} placeholder="Description" value={it.desc} onChange={(e) => setItem(i, 'desc', e.target.value)} />
-                    <Input type="number" min="0" className={input} placeholder="Qty" value={it.qty} onChange={(e) => setItem(i, 'qty', e.target.value)} />
-                    <Input type="number" min="0" className={input} placeholder="Price" value={it.price} onChange={(e) => setItem(i, 'price', e.target.value)} />
+                  <div key={i} className="grid grid-cols-[1fr_32px] sm:grid-cols-[1fr_56px_80px_32px] gap-2 items-center">
+                    <Input className={`${input} col-span-2 sm:col-span-1`} placeholder="Description" value={it.desc} onChange={(e) => setItem(i, 'desc', e.target.value)} />
+                    <div className="grid grid-cols-2 gap-2 sm:contents">
+                      <Input type="number" min="0" className={input} placeholder="Qty" value={it.qty} onChange={(e) => setItem(i, 'qty', e.target.value)} />
+                      <Input type="number" min="0" className={input} placeholder="Price" value={it.price} onChange={(e) => setItem(i, 'price', e.target.value)} />
+                    </div>
                     <Button
-                      type="button" variant="cancel" size="icon" className="h-8 w-8"
+                      type="button" variant="cancel" size="icon" className="h-8 w-8 justify-self-end"
                       disabled={v.items.length === 1}
                       onClick={() => setV((s) => ({ ...s, items: s.items.filter((_, idx) => idx !== i) }))}
                     >
@@ -446,8 +449,8 @@ export const BillSlipsPage = () => {
         </div>
 
         {/* OUTPUT */}
-        <div className="overflow-x-auto">
-          <div id="slip-sheet" className="bg-white text-black border shadow-md rounded-sm mx-auto w-full max-w-[794px] min-h-[420px]">
+        <div className="min-w-0 overflow-x-auto">
+          <div id="slip-sheet" className="bg-white text-black border shadow-md rounded-sm mx-auto w-full min-w-[300px] max-w-[794px] min-h-[420px]">
             {tab === 'receipt' ? <ReceiptSheet shop={shop} r={r} /> : <InvoiceSheet shop={shop} v={v} totals={totals} />}
           </div>
         </div>

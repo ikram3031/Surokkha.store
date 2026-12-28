@@ -1,30 +1,10 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table-v2';
-import { Badge } from '@/components/ui/badge';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useProducts } from '@/hooks/use-products';
-import { useSoldCounts } from '@/hooks/use-sold-counts';
-import { getCategoryName, getBrandName } from '@/lib/category-cache';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, ImageIcon, PackageX, Trash2, Eye, Copy, Check, X, AlertCircle } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   Dialog,
   DialogContent,
@@ -40,22 +20,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { apiClient } from '@/lib/api-client';
-import { useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { useDashboardStore } from '@/store/use-dashboard-store';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
-
+import { ProductCatalogGrid } from '@/components/dashboard/products/ProductCatalogGrid';
+import { useProducts } from '@/hooks/use-products';
+import { useSoldCounts } from '@/hooks/use-sold-counts';
+import { apiClient } from '@/lib/api-client';
+import { useDashboardStore } from '@/store/use-dashboard-store';
 import { clientConfig } from '@/clientConfig';
 
-// Renders the products data table with status badges, variant stock controls, quick actions, and pagination
+// Renders the paginated products catalog table with stock modal, duplication, and delete confirmation
 export const ProductsTable = ({
   searchQuery,
   categoryFilter,
   brandFilter,
   stockStatusFilter = 'all',
+  sortBy = 'default',
   page = 1,
+  pageSize = 15,
   onTotalPagesChange,
+  onMetaChange,
+  onResetFilters,
   selectedIds,
   onSelectedIdsChange,
   fixedOnSale = false,
@@ -72,68 +56,49 @@ export const ProductsTable = ({
   const hasBrand = clientConfig?.features?.brand !== false && clientConfig?.features?.brands !== false;
 
   const [duplicatingId, setDuplicatingId] = useState(null);
-
-  const handleDuplicate = async (product) => {
-    setDuplicatingId(product.id);
-    try {
-      const res = await apiClient.get(`${apiEndpoint}/${product.id}`);
-      const fullProduct = res.data?.data || res.data;
-      if (!fullProduct) throw new Error('No product data received');
-      setDuplicateDraft(fullProduct);
-      navigate(addNewRoute);
-    } catch {
-      toast.error(t('products.duplicate_failed', { name: product.name, defaultValue: `Failed to duplicate "${product.name}". Please try again.` }));
-    } finally {
-      setDuplicatingId(null);
-    }
-  };
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [stockTarget, setStockTarget] = useState(null);
+  const [targetStockStatus, setTargetStockStatus] = useState('instock');
+  const [targetVariants, setTargetVariants] = useState([]);
+  const [isUpdatingStock, setIsUpdatingStock] = useState(false);
 
   const { data: soldCounts = {} } = useSoldCounts();
-  const { data: responseData, isLoading, isError, error } = useProducts({
+  const { data: responseData, isLoading, isError, error, refetch } = useProducts({
     apiEndpoint,
     queryKey,
     search: searchQuery,
     category: categoryFilter !== 'All' && categoryFilter !== 'LowStock' ? categoryFilter : undefined,
     brand: brandFilter !== 'All' ? brandFilter : undefined,
     stockStatus: stockStatusFilter !== 'all' ? stockStatusFilter : undefined,
+    sort: sortBy !== 'default' ? sortBy : undefined,
     onSale: fixedOnSale ? true : undefined,
     isActive: true,
     page,
-    limit: 15,
+    limit: pageSize,
   });
 
-  const products = responseData?.data ?? [];
+  const rawProducts = responseData?.data ?? [];
   const totalPages = responseData?.meta?.totalPages ?? 1;
+  const totalCount = responseData?.meta?.total ?? rawProducts.length;
+
+  const products = useMemo(() => {
+    if (sortBy === 'best-selling') {
+      return [...rawProducts].sort(
+        (a, b) => (soldCounts[b.id]?.orderCount || 0) - (soldCounts[a.id]?.orderCount || 0)
+      );
+    }
+    return rawProducts;
+  }, [rawProducts, sortBy, soldCounts]);
 
   useEffect(() => {
     if (onTotalPagesChange && responseData?.meta) {
       onTotalPagesChange(totalPages);
     }
-  }, [totalPages, onTotalPagesChange, responseData]);
-
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const handleDeleteProduct = async () => {
-    if (!deleteTarget) return;
-    setIsDeleting(true);
-    try {
-      await apiClient.delete(`${apiEndpoint}/${deleteTarget.id}`);
-      toast.success(`"${deleteTarget.name}" moved to Trash.`);
-      queryClient.invalidateQueries({ queryKey: [queryKey] });
-      onSelectedIdsChange(selectedIds.filter(id => id !== deleteTarget.id));
-      setDeleteTarget(null);
-    } catch {
-      toast.error(t('common.error'));
-    } finally {
-      setIsDeleting(false);
+    if (onMetaChange && responseData?.meta) {
+      onMetaChange({ total: totalCount, totalPages, shown: rawProducts.length });
     }
-  };
-
-  const [stockTarget, setStockTarget] = useState(null);
-  const [targetStockStatus, setTargetStockStatus] = useState('instock');
-  const [targetVariants, setTargetVariants] = useState([]);
-  const [isUpdatingStock, setIsUpdatingStock] = useState(false);
+  }, [totalPages, totalCount, rawProducts.length, onTotalPagesChange, onMetaChange, responseData]);
 
   useEffect(() => {
     if (stockTarget) {
@@ -151,18 +116,55 @@ export const ProductsTable = ({
     }
   }, [stockTarget]);
 
+  // Duplicates an existing product into the creation draft and opens the editor
+  const handleDuplicate = async (product) => {
+    setDuplicatingId(product.id);
+    try {
+      const res = await apiClient.get(`${apiEndpoint}/${product.id}`);
+      const fullProduct = res.data?.data || res.data;
+      if (!fullProduct) throw new Error('No product data received');
+      setDuplicateDraft(fullProduct);
+      navigate(addNewRoute);
+    } catch {
+      toast.error(t('products.duplicate_failed', { name: product.name, defaultValue: `Failed to duplicate "${product.name}". Please try again.` }));
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
+
+  // Moves the selected product to Trash and refreshes list + tab counts
+  const handleDeleteProduct = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    try {
+      await apiClient.delete(`${apiEndpoint}/${deleteTarget.id}`);
+      toast.success(`"${deleteTarget.name}" moved to Trash.`);
+      queryClient.invalidateQueries({ queryKey: [queryKey] });
+      queryClient.invalidateQueries({ queryKey: ['product-tab-count', queryKey] });
+      onSelectedIdsChange(selectedIds.filter((id) => id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch {
+      toast.error(t('common.error'));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Updates an individual variant's stock status inside the stock modal
   const handleVariantStockChange = (size, newStatus) => {
     setTargetVariants((prev) =>
       prev.map((v) => (v.size === size ? { ...v, stockStatus: newStatus } : v))
     );
   };
 
+  // Applies one availability status across all variants in the stock modal
   const handleMarkAllVariants = (status) => {
     setTargetVariants((prev) =>
       prev.map((v) => ({ ...v, stockStatus: status }))
     );
   };
 
+  // Persists product or variant stock changes and refreshes queries
   const handleUpdateStockStatus = async () => {
     if (!stockTarget) return;
     setIsUpdatingStock(true);
@@ -180,6 +182,7 @@ export const ProductsTable = ({
       }
       toast.success(t('products.stock_updated_success', { name: stockTarget.name, defaultValue: `Stock status of "${stockTarget.name}" updated successfully.` }));
       queryClient.invalidateQueries({ queryKey: [queryKey] });
+      queryClient.invalidateQueries({ queryKey: ['product-tab-count', queryKey] });
       setStockTarget(null);
     } catch {
       toast.error(t('common.error'));
@@ -188,220 +191,68 @@ export const ProductsTable = ({
     }
   };
 
-  if (isError) {
-    return (
-      <Alert variant="destructive" className="my-4">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>{t('common.error')}</AlertTitle>
-        <AlertDescription>
-          {error instanceof Error ? error.message : t('common.error')}
-        </AlertDescription>
-      </Alert>
-    );
-  }
+  // Toggles selection for a single product row
+  const toggleProductSelection = (id, checked) => {
+    if (checked) {
+      onSelectedIdsChange(Array.from(new Set([...selectedIds, id])));
+    } else {
+      onSelectedIdsChange(selectedIds.filter((item) => item !== id));
+    }
+  };
 
-  const isAllPageSelected = products.length > 0 && products.every(p => selectedIds.includes(p.id));
+  // Toggles selection for all rows currently visible on this page
+  const togglePageSelection = (checked) => {
+    const pageIds = products.map((p) => p.id);
+    if (checked) {
+      onSelectedIdsChange(Array.from(new Set([...selectedIds, ...pageIds])));
+    } else {
+      onSelectedIdsChange(selectedIds.filter((id) => !pageIds.includes(id)));
+    }
+  };
+
+  const hasActiveFilter = Boolean(
+    searchQuery ||
+    (categoryFilter && categoryFilter !== 'All') ||
+    (brandFilter && brandFilter !== 'All') ||
+    (stockStatusFilter && stockStatusFilter !== 'all')
+  );
 
   return (
     <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[50px] px-4">
-              <input
-                type="checkbox"
-                className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                checked={isAllPageSelected}
-                onChange={(e) => {
-                  if (e.target.checked) {
-                    const pageIds = products.map(p => p.id);
-                    const newSelected = Array.from(new Set([...selectedIds, ...pageIds]));
-                    onSelectedIdsChange(newSelected);
-                  } else {
-                    const pageIds = products.map(p => p.id);
-                    onSelectedIdsChange(selectedIds.filter(id => !pageIds.includes(id)));
-                  }
-                }}
-              />
-            </TableHead>
-            <TableHead className="w-[280px] min-w-[180px]">{t('products.product_name')}</TableHead>
-            <TableHead className="w-[90px] text-center">{t('products.sold', 'Sold')}</TableHead>
-            <TableHead className="w-[140px]">{t('products.category')}</TableHead>
-            {hasBrand && <TableHead className="w-[120px]">{t('products.brand')}</TableHead>}
-            <TableHead className="w-[100px]">{t('common.price')}</TableHead>
-            <TableHead className="w-[100px]">{t('products.offer_price', 'Offer Price')}</TableHead>
-            <TableHead className="w-[120px] min-w-[120px]">{t('common.status')}</TableHead>
-            <TableHead className="w-[60px] text-right">{t('common.actions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            Array.from({ length: 5 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell className="w-[50px] px-4">
-                  <Skeleton className="h-4 w-4 rounded" />
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-9 w-9 rounded-md flex-shrink-0" />
-                    <Skeleton className="h-4 w-32" />
-                  </div>
-                </TableCell>
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                {hasBrand && <TableCell><Skeleton className="h-4 w-20" /></TableCell>}
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
-                <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto rounded-md" /></TableCell>
-              </TableRow>
-            ))
-          ) : products && products.length > 0 ? (
-            products.map((product) => (
-              <TableRow key={product.id}>
-                <TableCell className="w-[50px] px-4">
-                  <input
-                    type="checkbox"
-                    className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                    checked={selectedIds.includes(product.id)}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        onSelectedIdsChange([...selectedIds, product.id]);
-                      } else {
-                        onSelectedIdsChange(selectedIds.filter(id => id !== product.id));
-                      }
-                    }}
-                  />
-                </TableCell>
-                <TableCell className="max-w-[200px]">
-                  <Link to={`${detailBaseRoute}/${product.id}`} className="flex items-center gap-3 min-w-0 hover:underline">
-                    {product.image ? (
-                      <div className="relative h-9 w-9 overflow-hidden rounded-md border flex-shrink-0">
-                        <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
-                      </div>
-                    ) : (
-                      <div className="flex h-9 w-9 items-center justify-center rounded-md border bg-muted flex-shrink-0">
-                        <ImageIcon className="h-4 w-4 text-muted-foreground" />
-                      </div>
-                    )}
-                    <span className="font-medium truncate" title={product.name}>{product.name}</span>
-                    {product.inventoryLinked && (
-                      <Badge variant="outline" className="shrink-0 border-sky-500/30 bg-sky-500/10 px-1.5 text-[10px] text-sky-600 dark:text-sky-400" title="Linked to inventory">
-                        Inventory
-                      </Badge>
-                    )}
-                  </Link>
-                </TableCell>
-
-                <TableCell className="text-center">
-                  {(() => {
-                    const sold = soldCounts[product.id];
-                    return sold?.orderCount ? (
-                      <span className="font-semibold tabular-nums" title={`${sold.orderCount} completed orders · ${sold.unitsSold} units`}>{sold.orderCount}</span>
-                    ) : (
-                      <span className="text-muted-foreground">0</span>
-                    );
-                  })()}
-                </TableCell>
-
-                <TableCell className="max-w-[140px]">
-                  <span className="truncate block" title={getCategoryName(product.category) || product.category}>
-                    {getCategoryName(product.category) || product.category}
-                  </span>
-                </TableCell>
-
-                {hasBrand && (
-                  <TableCell className="max-w-[120px]">
-                    <span className="truncate block text-muted-foreground" title={product.brand ? (getBrandName(product.brand) || product.brand) : '—'}>
-                      {product.brand ? (getBrandName(product.brand) || product.brand) : '—'}
-                    </span>
-                  </TableCell>
-                )}
-
-                <TableCell className="w-[100px] font-medium">৳{product.price.toFixed(2)}</TableCell>
-
-                <TableCell className="w-[100px] font-medium text-muted-foreground">
-                  {product.offerPrice != null && product.offerPrice > 0
-                    ? `৳${product.offerPrice.toFixed(2)}`
-                    : '—'}
-                </TableCell>
-
-                <TableCell className="w-[120px] min-w-[120px]">
-                  {product.status === 'In Stock' ? (
-                    <Badge className="w-[100px] inline-flex items-center justify-center text-center bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 whitespace-nowrap shrink-0" variant="outline">
-                      {t('products.in_stock')}
-                    </Badge>
-                  ) : (
-                    <Badge variant="destructive" className="w-[100px] inline-flex items-center justify-center text-center bg-destructive/10 text-destructive border-destructive/20 whitespace-nowrap shrink-0">
-                      {t('products.out_of_stock')}
-                    </Badge>
-                  )}
-                </TableCell>
-
-                <TableCell className="text-right w-[60px]">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger render={
-                      <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    } />
-                    <DropdownMenuContent align="end" className="min-w-[150px]">
-                      <DropdownMenuLabel className="text-xs">{t('common.actions')}</DropdownMenuLabel>
-                      <DropdownMenuItem render={
-                        <Link to={`${detailBaseRoute}/${product.id}`} className="cursor-pointer text-xs flex items-center gap-2">
-                          <Eye className="h-3.5 w-3.5 text-muted-foreground" />
-                          {t('products.view_edit_product', 'View / Edit Product')}
-                        </Link>
-                      } />
-                      {!isReadOnly && (
-                        <DropdownMenuItem
-                          className="cursor-pointer text-xs flex items-center gap-2"
-                          onClick={() => setStockTarget(product)}
-                        >
-                          <PackageX className="h-3.5 w-3.5 text-muted-foreground" />
-                          {t('products.change_stock')}
-                        </DropdownMenuItem>
-                      )}
-                      {!isReadOnly && (
-                        <DropdownMenuItem
-                          className="cursor-pointer text-xs flex items-center gap-2"
-                          onClick={() => handleDuplicate(product)}
-                          disabled={duplicatingId === product.id}
-                        >
-                          <Copy className="h-3.5 w-3.5 text-muted-foreground" />
-                          {duplicatingId === product.id ? t('products.duplicating', 'Duplicating...') : t('products.duplicate_product', 'Duplicate Product')}
-                        </DropdownMenuItem>
-                      )}
-                      {!isReadOnly && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive cursor-pointer text-xs flex items-center gap-2"
-                            onClick={() => setDeleteTarget({ id: product.id, name: product.name })}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            {t('products.delete_product', 'Delete Product')}
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={hasBrand ? 9 : 8} className="h-24 text-center">
-                {t('products.no_products_found', 'No products found.')}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+      <ProductCatalogGrid
+        rows={products}
+        soldCounts={soldCounts}
+        selectedIds={selectedIds}
+        hasBrand={hasBrand}
+        isReadOnly={isReadOnly}
+        isLoading={isLoading}
+        isError={isError}
+        errorMessage={error instanceof Error ? error.message : ''}
+        duplicatingId={duplicatingId}
+        detailBaseRoute={detailBaseRoute}
+        nameColumnHeader={t('products.product_name', 'Product')}
+        emptyTitle={t('products.no_products_found', 'No matching products')}
+        emptyDescription={t('products.no_products_desc', 'No products match your current filters.')}
+        emptyFiltered={hasActiveFilter}
+        onResetFilters={onResetFilters}
+        onRetry={refetch}
+        onToggleRow={toggleProductSelection}
+        onTogglePage={togglePageSelection}
+        onChangeStock={setStockTarget}
+        onDuplicate={handleDuplicate}
+        onDelete={(row) => setDeleteTarget({ id: row.id, name: row.name })}
+        labels={{
+          actions: t('common.actions', 'Actions'),
+          viewEdit: t('products.view_edit_product', 'View / Edit Product'),
+          changeStock: t('products.change_stock', 'Change Stock'),
+          duplicating: t('products.duplicating', 'Duplicating...'),
+          duplicate: t('products.duplicate_product', 'Duplicate Product'),
+          deleteLabel: t('products.delete_product', 'Delete Product'),
+        }}
+      />
 
       <Dialog open={!!stockTarget} onOpenChange={(open) => !open && setStockTarget(null)}>
-        <DialogContent className={stockTarget?.type === 'variant' && targetVariants.length > 0 ? "sm:max-w-[520px]" : "sm:max-w-[420px]"}>
+        <DialogContent className={stockTarget?.type === 'variant' && targetVariants.length > 0 ? 'sm:max-w-[520px]' : 'sm:max-w-[420px]'}>
           <DialogHeader>
             <DialogTitle>
               {stockTarget?.type === 'variant' && targetVariants.length > 0 ? t('products.change_variation_stock', 'Change Variation Stock') : t('products.change_stock')}
@@ -422,7 +273,7 @@ export const ProductsTable = ({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 text-[11px] px-2 gap-1 text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10 cursor-pointer"
+                    className="h-7 text-[11px] px-2 gap-1 text-success border-success/30 hover:bg-success/10 cursor-pointer"
                     onClick={() => handleMarkAllVariants('instock')}
                   >
                     <Check className="h-3 w-3" /> {t('products.all_in', 'All In')}
@@ -431,7 +282,7 @@ export const ProductsTable = ({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 text-[11px] px-2 gap-1 text-red-600 border-red-500/30 hover:bg-red-500/10 cursor-pointer"
+                    className="h-7 text-[11px] px-2 gap-1 text-destructive border-destructive/30 hover:bg-destructive/10 cursor-pointer"
                     onClick={() => handleMarkAllVariants('outofstock')}
                   >
                     <X className="h-3 w-3" /> {t('products.all_out', 'All Out')}
@@ -452,19 +303,19 @@ export const ProductsTable = ({
                         value={v.stockStatus || 'instock'}
                         onValueChange={(val) => handleVariantStockChange(v.size, val || 'instock')}
                       >
-                        <SelectTrigger className="h-8 text-xs bg-background">
+                        <SelectTrigger className="text-xs">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-popover border shadow-md">
                           <SelectItem value="instock" className="text-xs cursor-pointer">
-                            <span className="flex items-center gap-1.5 font-medium text-emerald-600">
-                              <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
+                            <span className="flex items-center gap-1.5 font-medium text-success">
+                              <span className="h-2 w-2 rounded-full bg-current inline-block" />
                               {t('products.in_stock')}
                             </span>
                           </SelectItem>
                           <SelectItem value="outofstock" className="text-xs cursor-pointer">
-                            <span className="flex items-center gap-1.5 font-medium text-red-600">
-                              <span className="h-2 w-2 rounded-full bg-red-500 inline-block" />
+                            <span className="flex items-center gap-1.5 font-medium text-destructive">
+                              <span className="h-2 w-2 rounded-full bg-current inline-block" />
                               {t('products.out_of_stock')}
                             </span>
                           </SelectItem>
@@ -481,15 +332,15 @@ export const ProductsTable = ({
                 <span className="text-xs font-semibold text-muted-foreground">{t('products.current_status', 'Current Status:')}</span>
                 <span className="text-sm font-semibold">
                   {stockTarget?.status === 'In Stock' ? (
-                    <span className="text-emerald-600">{t('products.in_stock')}</span>
+                    <span className="text-success">{t('products.in_stock')}</span>
                   ) : (
-                    <span className="text-red-600">{t('products.out_of_stock')}</span>
+                    <span className="text-destructive">{t('products.out_of_stock')}</span>
                   )}
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-muted-foreground">{t('products.new_availability', 'New Availability:')}</span>
-                <Select value={targetStockStatus} onValueChange={(val) => setTargetStockStatus(val || "")}>
+                <Select value={targetStockStatus} onValueChange={(val) => setTargetStockStatus(val || '')}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder={t('common.select_option')} />
                   </SelectTrigger>

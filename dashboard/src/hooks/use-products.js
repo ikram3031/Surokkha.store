@@ -24,6 +24,7 @@ const fetchProducts = async (params) => {
   if (params?.category) queryParams.category = params.category;
   if (params?.brand) queryParams.brand = params.brand;
   if (params?.stockStatus && params.stockStatus !== 'all') queryParams.stockStatus = params.stockStatus;
+  if (params?.sort && params.sort !== 'default') queryParams.sort = params.sort;
   if (params?.onSale) queryParams.onSale = true;
   if (params?.isActive !== undefined) queryParams.isActive = params.isActive;
 

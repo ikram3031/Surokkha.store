@@ -104,6 +104,7 @@ const AnalyticsSettingsPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader
+        back={false}
         title="Analytics Settings"
         description="Block Meta Pixel & CAPI events from internal, office, or testing IP addresses."
       />

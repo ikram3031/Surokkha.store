@@ -11,7 +11,7 @@ export const ACCESS_GROUPS = [
   { key: 'reports', label: 'Reports', description: 'Sales and finance reports', menus: ['reports'] },
   { key: 'accounts', label: 'Accounts', description: 'Balance, bills, payments, investments', menus: ['accounts', 'billing'] },
   { key: 'blog', label: 'Blog', description: 'Posts, categories and blog SEO', menus: ['blog'] },
-  { key: 'media', label: 'Media & Tools', description: 'Media library, image resize, Meta catalog', menus: ['tools.media', 'tools.assets', 'tools.bulk-image-resize', 'tools.meta-catalog'] },
+  { key: 'media', label: 'Media & Tools', description: 'Media library and image resize', menus: ['tools.media', 'tools.assets', 'tools.bulk-image-resize'] },
   { key: 'support', label: 'Support Desk', description: 'Customer support tickets', menus: ['tools.support'] },
   { key: 'webmail', label: 'Webmail', description: 'Store mailbox', menus: ['webmail', 'tools.messages'] },
 ];

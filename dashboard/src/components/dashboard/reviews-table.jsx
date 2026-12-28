@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Table,
   TableBody,
@@ -10,7 +10,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useReviews } from '@/hooks/use-reviews';
 import {
@@ -46,20 +45,38 @@ import { getApiErrorMessage } from '@/lib/error-handler';
 import { formatDate, formatDateTime } from '@/utils/dateHelper';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
 
-export function ReviewsTable({
+const PAGE_SIZE = 15;
+
+// Renders the product reviews moderation table, mobile cards, pagination, and detail modal
+export const ReviewsTable = ({
   searchQuery = '',
   statusFilter = 'All',
   selectedIds = [],
   onSelectedIdsChange,
-}) {
+}) => {
   const queryClient = useQueryClient();
-  const { data: reviews = [], isLoading, isError } = useReviews();
+  const { data: reviews = [], isLoading, isError, refetch } = useReviews();
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [viewReview, setViewReview] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, statusFilter]);
 
   const handleToggleApproval = async (review, currentStatus) => {
     setUpdatingId(review.id);
@@ -152,224 +169,365 @@ export function ReviewsTable({
     );
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-3 p-4 border rounded-md bg-card">
-        {[...Array(5)].map((_, i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
-    );
-  }
+  const totalPages = Math.max(1, Math.ceil(filteredReviews.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedReviews = filteredReviews.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageIds = paginatedReviews.map((r) => r.id);
+  const allOnPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
 
-  if (isError) {
-    return (
-      <div className="rounded-md border border-destructive/20 bg-destructive/5 p-6 text-center text-destructive">
-        Failed to load reviews. Please refresh or try again later.
-      </div>
-    );
-  }
+  // Toggles selection for a single review item
+  const toggleReviewSelection = (id, checked) => {
+    if (!onSelectedIdsChange) return;
+    if (checked) {
+      onSelectedIdsChange(Array.from(new Set([...selectedIds, id])));
+    } else {
+      onSelectedIdsChange(selectedIds.filter((item) => item !== id));
+    }
+  };
 
   return (
     <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[45px] px-4">
-              <Checkbox
-                checked={
-                  filteredReviews.length > 0 &&
-                  selectedIds.length === filteredReviews.length
-                }
-                onCheckedChange={(checked) => {
-                  if (checked) {
-                    onSelectedIdsChange(filteredReviews.map((r) => r.id));
-                  } else {
-                    onSelectedIdsChange([]);
-                  }
-                }}
-                aria-label="Select all"
-              />
-            </TableHead>
-            <TableHead className="min-w-[180px]">Product</TableHead>
-            <TableHead className="min-w-[170px]">Customer</TableHead>
-            <TableHead className="min-w-[120px]">Rating</TableHead>
-            <TableHead className="min-w-[220px]">Review Content</TableHead>
-            <TableHead className="w-[140px]">Status</TableHead>
-            <TableHead className="w-[120px]">Date</TableHead>
-            <TableHead className="w-[80px] text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filteredReviews.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="h-32 text-center text-muted-foreground">
-                No reviews found matching your search and filter criteria.
-              </TableCell>
-            </TableRow>
-          ) : (
-            filteredReviews.map((review) => {
-              const isApproved = Boolean(review.isApproved);
-              const isSelected = selectedIds.includes(review.id);
-
-              return (
-                <TableRow
-                  key={review.id}
-                  data-state={isSelected ? 'selected' : undefined}
-                  className="transition-colors"
-                >
-                  <TableCell className="px-4">
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <ResponsiveDataTable
+          rows={paginatedReviews}
+          isLoading={isLoading}
+          isError={isError}
+          errorDescription="Failed to load reviews. Please refresh or try again later."
+          onRetry={refetch}
+          emptyTitle="No reviews found"
+          emptyDescription="No reviews found matching your search and filter criteria."
+          renderMobileCard={(review) => {
+            const isApproved = Boolean(review.isApproved);
+            const isSelected = selectedIds.includes(review.id);
+            return (
+              <MobileRecordCard key={review.id} selected={isSelected}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
                     <Checkbox
                       checked={isSelected}
+                      onCheckedChange={(checked) => toggleReviewSelection(review.id, Boolean(checked))}
+                      aria-label={`Select review for ${review.productId?.name || review.productDid}`}
+                      className="mt-0.5"
+                    />
+                    <div className="min-w-0">
+                      <p className="line-clamp-2 text-sm font-semibold text-foreground" title={review.productId?.name || 'Product'}>
+                        {review.productId?.name || 'Product'}
+                      </p>
+                      <span className="font-mono text-[11px] text-muted-foreground">DID: {review.productDid}</span>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Switch
+                      size="sm"
+                      checked={isApproved}
+                      disabled={updatingId === review.id}
+                      onCheckedChange={() => handleToggleApproval(review, isApproved)}
+                      aria-label={isApproved ? 'Unapprove review' : 'Approve review'}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  {renderStars(review.rating)}
+                  {isApproved ? (
+                    <Badge
+                      variant="outline"
+                      className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      <span>Approved</span>
+                    </Badge>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                    >
+                      <XCircle className="h-3 w-3" />
+                      <span>Pending</span>
+                    </Badge>
+                  )}
+                </div>
+
+                {review.description && (
+                  <p
+                    className="text-xs text-foreground/85 line-clamp-3 cursor-pointer"
+                    onClick={() => setViewReview(review)}
+                  >
+                    {review.description}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-xs">
+                  <div className="min-w-0">
+                    <span className="font-medium text-foreground truncate block">
+                      {review.memberId?.name || 'Customer'}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {review.createdAt ? formatDate(review.createdAt) : '—'}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setViewReview(review)}
+                      className="h-8 gap-1 px-2.5 text-xs"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      View
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDeleteTarget(review)}
+                      className="h-8 gap-1 border-destructive/40 px-2.5 text-xs text-destructive hover:bg-destructive/15 hover:text-destructive"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[45px] px-4">
+                    <Checkbox
+                      checked={allOnPageSelected}
                       onCheckedChange={(checked) => {
+                        if (!onSelectedIdsChange) return;
                         if (checked) {
-                          onSelectedIdsChange([...selectedIds, review.id]);
+                          onSelectedIdsChange(Array.from(new Set([...selectedIds, ...pageIds])));
                         } else {
-                          onSelectedIdsChange(
-                            selectedIds.filter((id) => id !== review.id)
-                          );
+                          onSelectedIdsChange(selectedIds.filter((id) => !pageIds.includes(id)));
                         }
                       }}
-                      aria-label={`Select review for ${review.productId?.name || review.productDid}`}
+                      aria-label="Select all"
                     />
-                  </TableCell>
-
-                  {/* Product */}
-                  <TableCell>
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-medium text-foreground line-clamp-1">
-                        {review.productId?.name || 'Product'}
-                      </span>
-                      <span className="text-[11px] font-mono text-muted-foreground">
-                        DID: {review.productDid}
-                      </span>
-                    </div>
-                  </TableCell>
-
-                  {/* Customer */}
-                  <TableCell>
-                    <div className="flex items-center gap-2.5">
-                      <Avatar className="h-7 w-7 border border-border shrink-0">
-                        <AvatarFallback className="text-[10px] font-semibold bg-primary/10 text-primary">
-                          {getInitials(review.memberId?.name || review.memberDid)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-medium text-xs text-foreground truncate">
-                          {review.memberId?.name || 'Customer'}
-                        </span>
-                        <span className="text-[11px] text-muted-foreground truncate">
-                          {review.memberId?.email || review.memberDid}
-                        </span>
-                      </div>
-                    </div>
-                  </TableCell>
-
-                  {/* Rating */}
-                  <TableCell>{renderStars(review.rating)}</TableCell>
-
-                  {/* Description */}
-                  <TableCell>
-                    <p
-                      className="text-xs text-foreground/85 line-clamp-2 max-w-[280px] cursor-pointer hover:text-foreground transition-colors"
-                      onClick={() => setViewReview(review)}
-                      title="Click to view full review"
-                    >
-                      {review.description}
-                    </p>
-                  </TableCell>
-
-                  {/* Status & Quick Toggle */}
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {isApproved ? (
-                        <Badge
-                          variant="outline"
-                          className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0"
-                        >
-                          <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                          <span>Approved</span>
-                        </Badge>
-                      ) : (
-                        <Badge
-                          variant="outline"
-                          className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0"
-                        >
-                          <XCircle className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                          <span>Not Approved</span>
-                        </Badge>
-                      )}
-                      <Switch
-                        size="sm"
-                        checked={isApproved}
-                        disabled={updatingId === review.id}
-                        onCheckedChange={() =>
-                          handleToggleApproval(review, isApproved)
-                        }
-                        title={isApproved ? 'Click to Unapprove' : 'Click to Approve'}
-                      />
-                    </div>
-                  </TableCell>
-
-                  {/* Date */}
-                  <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                    {review.createdAt ? formatDate(review.createdAt) : '—'}
-                  </TableCell>
-
-                  {/* Actions */}
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <Button
-                            variant="ghost"
-                            className="h-8 w-8 p-0"
-                            title="Actions"
-                          >
-                            <span className="sr-only">Open menu</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        }
-                      />
-                      <DropdownMenuContent align="end" className="w-44">
-                        <DropdownMenuItem onClick={() => setViewReview(review)}>
-                          <Eye className="mr-2 h-4 w-4 text-muted-foreground" />
-                          View Details
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() =>
-                            handleToggleApproval(review, isApproved)
-                          }
-                        >
-                          {isApproved ? (
-                            <>
-                              <XCircle className="mr-2 h-4 w-4 text-amber-600" />
-                              Unapprove
-                            </>
-                          ) : (
-                            <>
-                              <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
-                              Approve
-                            </>
-                          )}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="text-destructive focus:text-destructive focus:bg-destructive/10"
-                          onClick={() => setDeleteTarget(review)}
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                  </TableHead>
+                  <TableHead className="min-w-[180px]">Product</TableHead>
+                  <TableHead className="min-w-[170px]">Customer</TableHead>
+                  <TableHead className="min-w-[120px]">Rating</TableHead>
+                  <TableHead className="min-w-[220px]">Review Content</TableHead>
+                  <TableHead className="w-[140px]">Status</TableHead>
+                  <TableHead className="w-[120px]">Date</TableHead>
+                  <TableHead className="w-[80px] text-right">Actions</TableHead>
                 </TableRow>
-              );
-            })
+              </TableHeader>
+              <TableBody>
+                {paginatedReviews.map((review) => {
+                  const isApproved = Boolean(review.isApproved);
+                  const isSelected = selectedIds.includes(review.id);
+
+                  return (
+                    <TableRow
+                      key={review.id}
+                      data-state={isSelected ? 'selected' : undefined}
+                      className="transition-colors"
+                    >
+                      <TableCell className="px-4">
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={(checked) => toggleReviewSelection(review.id, Boolean(checked))}
+                          aria-label={`Select review for ${review.productId?.name || review.productDid}`}
+                        />
+                      </TableCell>
+
+                      <TableCell>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="font-medium text-foreground line-clamp-1">
+                            {review.productId?.name || 'Product'}
+                          </span>
+                          <span className="text-[11px] font-mono text-muted-foreground">
+                            DID: {review.productDid}
+                          </span>
+                        </div>
+                      </TableCell>
+
+                      <TableCell>
+                        <div className="flex items-center gap-2.5">
+                          <Avatar className="h-7 w-7 border border-border shrink-0">
+                            <AvatarFallback className="text-[10px] font-semibold bg-primary/10 text-primary">
+                              {getInitials(review.memberId?.name || review.memberDid)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-medium text-xs text-foreground truncate">
+                              {review.memberId?.name || 'Customer'}
+                            </span>
+                            <span className="text-[11px] text-muted-foreground truncate">
+                              {review.memberId?.email || review.memberDid}
+                            </span>
+                          </div>
+                        </div>
+                      </TableCell>
+
+                      <TableCell>{renderStars(review.rating)}</TableCell>
+
+                      <TableCell>
+                        <p
+                          className="text-xs text-foreground/85 line-clamp-2 max-w-[280px] cursor-pointer hover:text-foreground transition-colors"
+                          onClick={() => setViewReview(review)}
+                          title="Click to view full review"
+                        >
+                          {review.description}
+                        </p>
+                      </TableCell>
+
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {isApproved ? (
+                            <Badge
+                              variant="outline"
+                              className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0"
+                            >
+                              <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                              <span>Approved</span>
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0"
+                            >
+                              <XCircle className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                              <span>Not Approved</span>
+                            </Badge>
+                          )}
+                          <Switch
+                            size="sm"
+                            checked={isApproved}
+                            disabled={updatingId === review.id}
+                            onCheckedChange={() =>
+                              handleToggleApproval(review, isApproved)
+                            }
+                            title={isApproved ? 'Click to Unapprove' : 'Click to Approve'}
+                          />
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                        {review.createdAt ? formatDate(review.createdAt) : '—'}
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                className="h-8 w-8 p-0"
+                                title="Actions"
+                              >
+                                <span className="sr-only">Open menu</span>
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            }
+                          />
+                          <DropdownMenuContent align="end" className="w-44">
+                            <DropdownMenuItem onClick={() => setViewReview(review)}>
+                              <Eye className="mr-2 h-4 w-4 text-muted-foreground" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                handleToggleApproval(review, isApproved)
+                              }
+                            >
+                              {isApproved ? (
+                                <>
+                                  <XCircle className="mr-2 h-4 w-4 text-amber-600" />
+                                  Unapprove
+                                </>
+                              ) : (
+                                <>
+                                  <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
+                                  Approve
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                              onClick={() => setDeleteTarget(review)}
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           )}
-        </TableBody>
-      </Table>
+          pagination={
+            totalPages > 1 ? (
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (safePage > 1) setPage(safePage - 1);
+                      }}
+                      aria-disabled={safePage === 1}
+                      className={safePage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                    />
+                  </PaginationItem>
+                  {Array.from({ length: totalPages }).map((_, i) => {
+                    const p = i + 1;
+                    const showPage = p === 1 || p === totalPages || Math.abs(p - safePage) <= 1;
+                    if (!showPage) {
+                      if (p === 2 || p === totalPages - 1) {
+                        return (
+                          <PaginationItem key={`ellipsis-${p}`}>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        );
+                      }
+                      return null;
+                    }
+                    return (
+                      <PaginationItem key={p}>
+                        <PaginationLink
+                          href="#"
+                          isActive={safePage === p}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setPage(p);
+                          }}
+                          className="cursor-pointer"
+                        >
+                          {p}
+                        </PaginationLink>
+                      </PaginationItem>
+                    );
+                  })}
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (safePage < totalPages) setPage(safePage + 1);
+                      }}
+                      aria-disabled={safePage === totalPages}
+                      className={safePage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            ) : null
+          }
+        />
+      </div>
 
       {/* View Review Modal */}
       {viewReview && (
@@ -457,7 +615,7 @@ export function ReviewsTable({
               >
                 {viewReview.isApproved ? 'Mark as Not Approved' : 'Approve Review'}
               </Button>
-              <Button variant="secondary" onClick={() => setViewReview(null)}>
+              <Button variant="cancel" onClick={() => setViewReview(null)}>
                 Close
               </Button>
             </DialogFooter>
@@ -476,4 +634,4 @@ export function ReviewsTable({
       />
     </>
   );
-}
+};

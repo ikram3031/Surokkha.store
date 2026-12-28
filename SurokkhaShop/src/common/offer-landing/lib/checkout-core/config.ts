@@ -1,6 +1,9 @@
+import { SITE_CONFIG } from '@common/config/siteConfig'
+
 export const PAYMENT_METHOD = 'Cash on Delivery'
 
-export const ORDER_PREFIX = 'SH'
+// Resolves the active order prefix dynamically from SITE_CONFIG
+export const getOrderPrefix = (): string => SITE_CONFIG.orderPrefix || ''
 
 export const LEAD_DEBOUNCE_MS = 1500
 

@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Clock,
   MessageSquare,
-  RefreshCw,
   Paperclip,
   FileText,
   X,
@@ -402,27 +401,12 @@ export const SupportDesk = () => {
   const selectedSla = selected ? slaInfo(selected) : null;
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
-            icon={<LifeBuoy />}
-            title="Support & Engineering Desk"
-            badge={<><Badge variant="outline" className="text-[11px] font-mono font-medium">
-                {brandName}
-              </Badge></>}
-            actions={
-              <>
-                <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => loadData({ manual: true })}
-            disabled={refreshing}
-            className="text-xs gap-1.5 h-9 px-2.5 sm:px-3 bg-secondary/20 text-secondary-foreground border border-secondary/30 hover:bg-secondary/30 cursor-pointer"
-            title="Refresh"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-primary" : ""}`} />
-            <span className="hidden sm:inline">Refresh</span>
-          </Button>
+        back={false}
+        title="Support & Engineering Desk"
+        description="Submit engineering tickets, track SLA response times, and collaborate with support."
+        actions={
           <Button
             size="sm"
             onClick={() => openNewTicketDialog()}
@@ -430,12 +414,10 @@ export const SupportDesk = () => {
             className="text-xs gap-1.5 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            New
+            Ticket
           </Button>
-        </div>
-              </>
-            }
-          />
+        }
+      />
 
       {billingInfo?.showWarningBanner && (
         <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-start gap-3 shadow-sm animate-in fade-in duration-200">
@@ -553,7 +535,7 @@ export const SupportDesk = () => {
             <p className="text-sm font-medium text-foreground">{tickets.length === 0 ? "No support tickets found" : "No tickets with this status"}</p>
             {tickets.length === 0 && !loadError && (
               <p className="text-xs text-muted-foreground">
-                If you notice any bug or discrepancy, click "Report Issue / Bug" above.
+                If you notice any bug or discrepancy, click "New Ticket" above.
               </p>
             )}
           </div>
@@ -706,7 +688,7 @@ export const SupportDesk = () => {
                             type="button"
                             aria-label={`Remove ${displayName(f.name)}`}
                             onClick={() => setReplyFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                            className="p-0.5 rounded hover:bg-background text-muted-foreground hover:text-foreground"
+                            className="p-0.5 rounded text-destructive hover:bg-destructive/15 hover:text-destructive"
                           >
                             <X className="w-3 h-3" />
                           </button>

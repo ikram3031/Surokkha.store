@@ -14,7 +14,8 @@ const buttonVariants = cva(styles.button.base, {
   defaultVariants: styles.button.defaults,
 })
 
-function Button({
+// Renders a styled button primitive with variant and size tokens from styles.json
+const Button = ({
   className,
   variant = "default",
   size = "default",
@@ -22,7 +23,7 @@ function Button({
   render,
   children,
   ...props
-}) {
+}) => {
   const finalRender = render || (asChild && isValidElement(children) ? children : undefined);
   const finalChildren = asChild && isValidElement(children) ? undefined : children;
 

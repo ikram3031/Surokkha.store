@@ -1,70 +1,135 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { ChevronRight, ChevronUp, ShoppingBag } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOrders } from '@/hooks/use-orders';
 
-const STATUS_COLORS = {
-  pending: '#A8A29E',
-  processing: '#FACC15',
-  confirmed: '#FACC15',
-  hold: '#C084FC',
-  shipped: '#38BDF8',
-  completed: '#4ADE80',
-  delivered: '#4ADE80',
-  cancelled: '#F87171',
-  canceled: '#F87171',
-  return: '#FB923C',
-  returned: '#FB923C',
+const STATUS_META = {
+  completed: { tone: 'var(--success)', key: 'orders.status_delivered', label: 'Delivered' },
+  delivered: { tone: 'var(--success)', key: 'orders.status_delivered', label: 'Delivered' },
+  shipped: { tone: 'var(--info)', key: 'orders.status_shipped', label: 'Shipped' },
+  processing: { tone: 'var(--warning)', key: 'orders.status_processing', label: 'Processing' },
+  confirmed: { tone: 'var(--warning)', key: 'orders.status_confirmed', label: 'Confirmed' },
+  pending: { tone: 'var(--muted-foreground)', key: 'orders.status_pending', label: 'Pending' },
+  hold: {
+    tone: 'color-mix(in oklab, var(--info) 55%, var(--destructive))',
+    key: 'orders.status_hold',
+    label: 'On hold',
+  },
+  return: {
+    tone: 'color-mix(in oklab, var(--warning) 55%, var(--destructive))',
+    key: 'orders.status_returned',
+    label: 'Returned',
+  },
+  returned: {
+    tone: 'color-mix(in oklab, var(--warning) 55%, var(--destructive))',
+    key: 'orders.status_returned',
+    label: 'Returned',
+  },
+  cancelled: { tone: 'var(--destructive)', key: 'orders.status_canceled', label: 'Canceled' },
+  canceled: { tone: 'var(--destructive)', key: 'orders.status_canceled', label: 'Canceled' },
 };
 
-const LIMIT = 8;
+const COLLAPSED_LIMIT = 4;
+const EXPANDED_LIMIT = 8;
 
-// Latest orders list shown beside the sales chart on the overview
+// Resolves theme status tone and localized label for an order status
+const getStatusMeta = (t, status) => {
+  const entry = STATUS_META[status];
+  if (entry) {
+    return { tone: entry.tone, label: t(entry.key, entry.label) };
+  }
+  const fallback = status ? status.charAt(0).toUpperCase() + status.slice(1) : t('orders.status_pending', 'Pending');
+  return { tone: 'var(--primary)', label: fallback };
+};
+
+// Renders the recent orders card with inline 4/8 expansion and two-line order rows
 export const RecentOrdersCard = () => {
   const { t } = useTranslation();
-  const { data: ordersData, isLoading } = useOrders({ limit: LIMIT, page: 1 });
-  const orders = (ordersData?.data || []).slice(0, LIMIT);
+  const [expanded, setExpanded] = useState(false);
+  const { data: ordersData, isLoading } = useOrders({ limit: EXPANDED_LIMIT, page: 1 });
+  const visibleLimit = expanded ? EXPANDED_LIMIT : COLLAPSED_LIMIT;
+  const orders = (ordersData?.data || []).slice(0, visibleLimit);
 
   return (
-    <Card className="col-span-1 min-w-0 flex flex-col">
+    <Card className="col-span-1 flex min-w-0 flex-col rounded-[20px] border border-border bg-card ring-0">
       <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
         <div className="space-y-1">
           <CardTitle>{t('overview.recent_orders', 'Recent Orders')}</CardTitle>
-          <CardDescription>{t('orders.subtitle', 'Latest orders placed in the store.')}</CardDescription>
+          <CardDescription>{t('overview.recent_orders_subtitle', 'Latest orders placed across your storefronts.')}</CardDescription>
         </div>
-        <Link to="/dashboard/orders" className="shrink-0 text-xs font-medium text-primary hover:underline">
-          {t('common.view_all', 'View all')}
-        </Link>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[9px] bg-primary/12 px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+        >
+          {expanded ? t('common.show_less', 'Show less') : t('common.view_all', 'View All')}
+          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+        </button>
       </CardHeader>
-      <CardContent className="flex-1 space-y-3">
+      <CardContent className="flex flex-1 flex-col">
         {isLoading ? (
-          Array.from({ length: LIMIT }).map((_, i) => <Skeleton key={i} className="h-5 w-full" />)
+          <div className="space-y-3">
+            {Array.from({ length: COLLAPSED_LIMIT }).map((_, i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
+          </div>
         ) : orders.length > 0 ? (
-          orders.map((order) => {
-            const status = String(order.orderStatus || order.paymentStatus || '').toLowerCase();
-            return (
-              <div key={order.id || order.orderNumber} className="flex items-center gap-2 text-sm">
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: STATUS_COLORS[status] || '#8b5cf6' }}
-                  title={status}
-                />
+          <>
+            <div className="divide-y divide-border/70 border-t border-border/70">
+              {orders.map((order) => {
+                const status = String(order.orderStatus || order.paymentStatus || '').toLowerCase();
+                const { tone, label } = getStatusMeta(t, status);
+                const orderRef = order.id || order.orderNumber;
+                return (
+                  <div key={orderRef} className="flex items-center justify-between gap-3 py-3 first:pt-3 last:pb-0">
+                    <Link to={`/dashboard/orders/${orderRef}`} className="group min-w-0 flex-1">
+                      <div className="break-words text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+                        {order.customerName || t('common.guest', 'Guest')}
+                      </div>
+                      <div className="mt-1 font-mono text-xs text-muted-foreground">
+                        #{order.orderNumber}
+                      </div>
+                    </Link>
+                    <div className="grid shrink-0 justify-items-end gap-1">
+                      <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">
+                        ৳{Number(order.totalAmount || 0).toLocaleString()}
+                      </span>
+                      <span
+                        className="rounded-md px-2 py-0.5 text-[11px] font-semibold leading-4"
+                        style={{
+                          '--tone': tone,
+                          color: 'var(--tone)',
+                          backgroundColor: 'color-mix(in srgb, var(--tone) 12%, transparent)',
+                        }}
+                      >
+                        {label}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {expanded && (
+              <div className="mt-3 flex justify-end border-t border-border/70 pt-3">
                 <Link
-                  to={`/dashboard/orders/${order.id || order.orderNumber}`}
-                  className="shrink-0 font-mono text-xs text-primary hover:underline"
+                  to="/dashboard/orders"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                 >
-                  {order.orderNumber}
+                  {t('overview.all_orders', 'All Orders')}
+                  <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
-                <span className="flex-1 truncate text-muted-foreground" title={order.customerName}>
-                  {order.customerName}
-                </span>
-                <span className="shrink-0 font-semibold">৳{Number(order.totalAmount || 0).toLocaleString()}</span>
               </div>
-            );
-          })
+            )}
+          </>
         ) : (
-          <div className="text-sm text-muted-foreground">{t('overview.no_recent_orders', 'No orders found.')}</div>
+          <div className="flex h-24 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+            <ShoppingBag className="h-6 w-6 text-primary" />
+            <span>{t('overview.no_recent_orders', 'No orders found.')}</span>
+          </div>
         )}
       </CardContent>
     </Card>

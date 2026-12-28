@@ -246,8 +246,9 @@ export default function PathaoSameDayPage() {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
+        back={false}
         icon={<Truck />}
         title={t('nav.pathao_same_day', 'Same Day Order')}
         description="Create a Same Day delivery on Pathao. Pick-up entry closes at 12:00 PM; inside Dhaka only."

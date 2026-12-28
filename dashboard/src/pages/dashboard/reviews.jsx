@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ReviewsTable } from '@/components/dashboard/reviews-table';
 import { Input } from '@/components/ui/input';
-import { Search, ChevronDown, Trash2, CheckCircle2, XCircle } from 'lucide-react';
+import { Search, ChevronDown, Trash2, CheckCircle2, XCircle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -74,10 +74,11 @@ const ReviewsPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
-        title={t('categories_brands.reviews_title')}
-        description={t('products.subtitle')}
+        back={false}
+        title={t('categories_brands.reviews_title', 'Product Reviews')}
+        description="Review customer feedback, manage ratings, and moderate published reviews."
       />
 
       <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
@@ -87,20 +88,35 @@ const ReviewsPage = () => {
             placeholder={t('common.search_placeholder')}
             value={searchQuery}
             onChange={handleSearch}
-            className="pl-8 w-full"
+            className="pl-8 pr-8 w-full"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedIds([]);
+              }}
+              aria-label={t('common.clear', 'Clear')}
+              className="absolute right-2 top-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-destructive/15"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
           {selectedIds.length > 0 && (
             <>
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="shadow-sm">
-                    {t('common.actions')} ({selectedIds.length})
-                    <ChevronDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
+                <DropdownMenuTrigger
+                  render={
+                    <Button variant="outline" className="shadow-sm">
+                      {t('common.actions')} ({selectedIds.length})
+                      <ChevronDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  }
+                />
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => handleBulkApprove(true)}>
                     <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />

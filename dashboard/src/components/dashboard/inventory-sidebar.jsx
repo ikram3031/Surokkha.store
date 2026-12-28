@@ -12,7 +12,7 @@ import {
 } from './secondary-sidebar-shell';
 
 // Builds RBAC-filtered navigation sections and mobile links for the /inventory workspace
-const useInventoryNav = () => {
+export const useInventoryNav = () => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { user } = useAuth();

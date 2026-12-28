@@ -105,7 +105,6 @@ import Billings from './pages/dashboard/billing/billings';
 // Tools
 import MessagesManager from './pages/dashboard/tools/messagesManager';
 import BulkImageResize from './pages/dashboard/tools/bulkImageResize';
-import MetaCatalog from './pages/dashboard/tools/metaCatalog';
 import SystemLogs from './pages/dashboard/tools/systemLogs';
 import SupportDesk from './pages/dashboard/tools/supportDesk';
 import WhatsappInbox from './pages/dashboard/tools/whatsappInbox';
@@ -360,14 +359,7 @@ const dashboardRoutes = [
               </RoleGuard>
             ),
           },
-          {
-            path: 'meta-catalog',
-            element: (
-              <RoleGuard menuKey="tools.meta-catalog">
-                <MetaCatalog />
-              </RoleGuard>
-            ),
-          },
+          { path: 'meta-catalog', element: <Navigate to="/sites" replace /> },
           {
             path: 'support',
             element: (
@@ -405,7 +397,7 @@ const dashboardRoutes = [
         path: 'developer',
         children: [
           { path: 'bulk-image-resize', element: <Navigate to="/dashboard/tools/bulk-image-resize" replace /> },
-          { path: 'meta-catalog', element: <Navigate to="/dashboard/tools/meta-catalog" replace /> },
+          { path: 'meta-catalog', element: <Navigate to="/sites" replace /> },
           { path: 'logs', element: <Navigate to="/dashboard/logs" replace /> },
         ],
       },

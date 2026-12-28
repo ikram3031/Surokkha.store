@@ -33,6 +33,7 @@ import { toast } from 'sonner';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { PageHeader } from '@/components/ui/page-header';
+import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
 
 function slugify(text) {
   return text
@@ -47,7 +48,7 @@ function slugify(text) {
 // Renders the categories management page with parent-child relationships, creation dialog, and hierarchy list
 const CategoriesPage = () => {
   const { t } = useTranslation();
-  const { data: categories = [], isLoading } = useCategories();
+  const { data: categories = [], isLoading, isError, refetch } = useCategories();
   const queryClient = useQueryClient();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -190,10 +191,11 @@ const CategoriesPage = () => {
   );
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-4 sm:space-y-6 p-0 md:p-4">
       <PageHeader
+        back={false}
         title={t('categories_brands.category_title')}
-        description={t('products.subtitle')}
+        description="Organize your product categories and parent-child hierarchies."
         actions={
           <>
             <Button onClick={openAddDialog}>
@@ -206,84 +208,146 @@ const CategoriesPage = () => {
       <div className="relative max-w-sm">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
-          type="search"
+          type="text"
           placeholder={t('common.search_placeholder')}
-          className="pl-8"
+          className="pl-8 pr-8"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label={t('common.clear', 'Clear')}
+            className="absolute right-2 top-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-destructive/15"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
-      {isLoading ? (
-        <div className="text-center py-12">{t('common.loading')}</div>
-      ) : filteredCategories.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground">{t('common.no_data')}</div>
-      ) : (
-        <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('common.name')}</TableHead>
-                <TableHead>{t('products.slug')}</TableHead>
-                <TableHead>{t('categories_brands.parent_category')}</TableHead>
-                <TableHead className="text-right">{t('common.actions')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredCategories.map((cat) => {
-                const parentName = getParentCategoryName(cat);
-                return (
-                  <TableRow key={cat.did}>
-                    <TableCell className="font-medium flex items-center gap-2">
-                      {cat.imageUrl ? (
-                        <img src={resolveImageUrl(cat.imageUrl)} alt="" className="h-8 w-8 rounded object-cover shrink-0" />
-                      ) : (
-                        <FolderTree className="h-4 w-4 text-muted-foreground shrink-0" />
-                      )}
-                      {cat.name}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">{cat.slug}</TableCell>
-                    <TableCell>
-                      {parentName ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground border border-border/50">
-                          {parentName}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground/60">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right space-x-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openEditDialog(cat)}
-                        className="h-8 w-8 p-0"
-                      >
-                        <Edit2 className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="cancel"
-                        size="sm"
-                        onClick={() => setDeleteTarget({ did: cat.did, name: cat.name })}
-                        className="h-8 w-8 p-0"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+        <ResponsiveDataTable
+          rows={filteredCategories}
+          isLoading={isLoading}
+          isError={isError}
+          errorDescription="Failed to load categories."
+          onRetry={refetch}
+          emptyTitle={t('common.no_data', 'No categories found')}
+          emptyDescription="Add your first category or adjust your search query."
+          renderMobileCard={(cat) => {
+            const parentName = getParentCategoryName(cat);
+            return (
+              <MobileRecordCard key={cat.did}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {cat.imageUrl ? (
+                      <img src={resolveImageUrl(cat.imageUrl)} alt="" className="h-10 w-10 rounded-lg object-cover shrink-0 border" />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-muted">
+                        <FolderTree className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">{cat.name}</p>
+                      <p className="truncate font-mono text-xs text-muted-foreground">{cat.slug}</p>
+                    </div>
+                  </div>
+                  {parentName && (
+                    <span className="inline-flex shrink-0 items-center px-2 py-0.5 rounded text-[11px] font-medium bg-muted text-muted-foreground border border-border/50">
+                      {parentName}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-end gap-1.5 border-t border-border/60 pt-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openEditDialog(cat)}
+                    className="h-8 gap-1 px-2.5 text-xs"
+                  >
+                    <Edit2 className="h-3.5 w-3.5" />
+                    {t('common.edit', 'Edit')}
+                  </Button>
+                  <Button
+                    variant="cancel"
+                    size="sm"
+                    onClick={() => setDeleteTarget({ did: cat.did, name: cat.name })}
+                    className="h-8 gap-1 px-2.5 text-xs"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {t('common.delete', 'Delete')}
+                  </Button>
+                </div>
+              </MobileRecordCard>
+            );
+          }}
+          renderTable={() => (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead>{t('products.slug')}</TableHead>
+                  <TableHead>{t('categories_brands.parent_category')}</TableHead>
+                  <TableHead className="text-right">{t('common.actions')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredCategories.map((cat) => {
+                  const parentName = getParentCategoryName(cat);
+                  return (
+                    <TableRow key={cat.did}>
+                      <TableCell className="font-medium flex items-center gap-2">
+                        {cat.imageUrl ? (
+                          <img src={resolveImageUrl(cat.imageUrl)} alt="" className="h-8 w-8 rounded object-cover shrink-0" />
+                        ) : (
+                          <FolderTree className="h-4 w-4 text-muted-foreground shrink-0" />
+                        )}
+                        {cat.name}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">{cat.slug}</TableCell>
+                      <TableCell>
+                        {parentName ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground border border-border/50">
+                            {parentName}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground/60">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right space-x-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openEditDialog(cat)}
+                          className="h-8 w-8 p-0"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="cancel"
+                          size="sm"
+                          onClick={() => setDeleteTarget({ did: cat.did, name: cat.name })}
+                          className="h-8 w-8 p-0"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        />
+      </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>{editingCategory ? t('categories_brands.edit_category') : t('categories_brands.add_category')}</DialogTitle>
             <DialogDescription>
-              {t('products.subtitle')}
+              Create or update a product category and its optional parent hierarchy.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
@@ -302,7 +366,7 @@ const CategoriesPage = () => {
                 <label className="text-xs font-semibold">{t('products.slug')}</label>
                 <button
                   type="button"
-                  className="text-[10px] text-muted-foreground underline"
+                  className="inline-flex min-h-8 items-center rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground underline-offset-4 hover:underline cursor-pointer"
                   onClick={() => setSlugManual(!slugManual)}
                 >
                   {slugManual ? 'Auto-generate' : 'Edit manually'}

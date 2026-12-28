@@ -1,6 +1,21 @@
-const SANDBOX_SITES_KEY = 'sandbox_storefronts_v3';
+import { createSandboxDataset, annotateSandboxReturningCustomers } from './sandboxSeed';
+import surokkhaLogo from '@/assets/surokkha_logo.png';
+import surokkhaStoreLogo from '@/assets/surokkha_store_logo.png';
+import plexiviaLogo from '@/assets/plexivia.png';
+
+const SANDBOX_SITES_KEY = 'sandbox_storefronts_v4';
 const SANDBOX_STOCK_ITEMS_KEY = 'sandbox_stock_items_v1';
-const SANDBOX_PRODUCTS_KEY = 'sandbox_products_v1';
+const SANDBOX_DASH_ASSETS_KEY = 'sandbox_dash_assets_v1';
+
+let _demoStore = null;
+
+// Lazily initializes and returns the in-memory demo dataset
+const getDemoStore = () => {
+  if (!_demoStore) {
+    _demoStore = createSandboxDataset();
+  }
+  return _demoStore;
+};
 
 const SANDBOX_USER_DEFAULT = {
   id: 'sandbox-owner-01',
@@ -14,6 +29,36 @@ const SANDBOX_USER_DEFAULT = {
 };
 
 const INITIAL_SANDBOX_SITES = [];
+
+// Reads persisted sandbox dashboard assets from localStorage
+const readSandboxDashAssets = () => {
+  try {
+    const raw = localStorage.getItem(SANDBOX_DASH_ASSETS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    return [];
+  }
+  return [];
+};
+
+// Persists sandbox dashboard assets to localStorage
+const writeSandboxDashAssets = (assets) => {
+  try {
+    localStorage.setItem(SANDBOX_DASH_ASSETS_KEY, JSON.stringify(assets));
+  } catch {
+    return assets;
+  }
+  return assets;
+};
+
+// Returns the uploaded sandbox dashboard-logo.webp Data URL if present
+export const readSandboxDashboardLogoUrl = () => {
+  const found = readSandboxDashAssets().find((a) => String(a.filename || '').toLowerCase() === 'dashboard-logo.webp');
+  return found?.url || '';
+};
 
 // Checks whether the dashboard is running in isolated demo/sandbox mode
 export const isSandboxMode = () =>
@@ -59,7 +104,7 @@ export const readSandboxSites = () => {
   } catch {
     return INITIAL_SANDBOX_SITES.map((s) => structuredClone(s));
   }
-  const seeded = INITIAL_SANDBOX_SITES.map((s) => structuredClone(s));
+  const seeded = getDemoStore().sites.map((s) => structuredClone(s));
   try {
     localStorage.setItem(SANDBOX_SITES_KEY, JSON.stringify(seeded));
   } catch {
@@ -109,28 +154,17 @@ const writeSandboxStockItems = (items) => {
   return items;
 };
 
-// Reads persisted sandbox products from localStorage
-const readSandboxProducts = () => {
-  try {
-    const raw = localStorage.getItem(SANDBOX_PRODUCTS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {
-    return [];
-  }
-  return [];
+// Parses query parameters from both Axios config.params and URL search string
+const getQueryParams = (config, rawUrl) => {
+  const urlSearch = rawUrl.includes('?') ? Object.fromEntries(new URLSearchParams(rawUrl.split('?')[1])) : {};
+  return { ...urlSearch, ...(config.params || {}) };
 };
 
-// Persists sandbox products to localStorage
-const writeSandboxProducts = (items) => {
-  try {
-    localStorage.setItem(SANDBOX_PRODUCTS_KEY, JSON.stringify(items));
-  } catch {
-    return items;
-  }
-  return items;
+const COLLECTION_ROUTE_MAP = {
+  '/products': 'products',
+  '/store-products': 'store_products',
+  '/plexi-products': 'plexi_products',
+  '/items': 'items',
 };
 
 // Normalizes a sandbox stock item into the dashboard view shape
@@ -219,6 +253,302 @@ const SANDBOX_OBJECT_ENDPOINTS = new Set([
   '/courier/redx/config',
   '/capi-events/one-time-drip/status',
 ]);
+
+// Draws a rounded rectangle path on a 2D canvas context
+const roundRectPath = (ctx, x, y, w, h, r) => {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+};
+
+// Loads an image URL into an HTMLImageElement for canvas drawing
+const loadCanvasImage = (src) =>
+  new Promise((resolve) => {
+    if (!src) {
+      resolve(null);
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+
+// Generates a 900x1200 PNG invoice Blob matching surokkhaOrderInvoice.js for sandbox/demo downloads
+const renderSandboxInvoicePng = (order) =>
+  new Promise(async (resolve) => {
+    const items = Array.isArray(order.items) ? order.items.slice(0, 7) : [];
+    const width = 900;
+    const height = 1200;
+
+    const sites = readSandboxSites();
+    const matchedSite =
+      sites.find(
+        (s) =>
+          s.slug === order.siteSlug ||
+          s.name === order.siteName ||
+          (s.orderPrefix && String(order.orderNumber || '').toUpperCase().startsWith(String(s.orderPrefix).toUpperCase()))
+      ) || sites[0];
+    const contactPhone = matchedSite?.contact?.phone || '01600905774';
+    const contactEmail = matchedSite?.contact?.email || (matchedSite?.domain ? `support@${matchedSite.domain}` : '');
+    const siteDomain = matchedSite?.domain || '';
+
+    const siteSlug = String(matchedSite?.slug || order.siteSlug || '').toLowerCase();
+    const collectionName = String(matchedSite?.catalogCollection || '').toLowerCase();
+    const logoSrc =
+      siteSlug === 'sst' || collectionName === 'store_products'
+        ? surokkhaStoreLogo
+        : siteSlug === 'plx' || collectionName === 'plexi_products'
+          ? plexiviaLogo
+          : surokkhaLogo;
+    const logoImg = await loadCanvasImage(logoSrc);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      resolve(new Blob([], { type: 'image/png' }));
+      return;
+    }
+
+    const maroon = '#4a0d22';
+    const maroon2 = '#6b1530';
+    const crimson = '#c0264b';
+    const blush = '#fbf1f4';
+    const line = '#ecdde2';
+    const ink = 'rgba(0, 0, 0, 0.9)';
+    const muted = 'rgba(0, 0, 0, 0.9)';
+    const isPaid = String(order.paymentStatus || '').toLowerCase() === 'paid';
+    const subtotal = Number(order.totals?.subtotal ?? order.totalAmount ?? 0);
+    const delivery = Number(order.totals?.deliveryCharge ?? order.totals?.shippingFee ?? 0);
+    const total = Number(order.totalAmount ?? 0);
+    const itemCount = items.reduce((s, i) => s + Number(i.quantity || 1), 0);
+    const fmt = (n) => `৳${Number(n || 0).toLocaleString('en-US')}`;
+    const fmtDate = (v) => new Date(v || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+
+    const topGrad = ctx.createLinearGradient(0, 0, width, 0);
+    topGrad.addColorStop(0, maroon);
+    topGrad.addColorStop(1, crimson);
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(0, 0, width, 8);
+
+    if (logoImg && logoImg.naturalHeight > 0) {
+      const targetH = 54;
+      const targetW = (logoImg.naturalWidth / logoImg.naturalHeight) * targetH;
+      ctx.drawImage(logoImg, 56, 38, targetW, targetH);
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = maroon;
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText(String(order.siteName || 'SUROKKHA').toUpperCase(), 56, 76);
+    }
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = muted;
+    ctx.font = '13px sans-serif';
+    ctx.fillText('North Mugda Para', 56, 114);
+    ctx.fillText('Dhaka 1214', 56, 133);
+    ctx.fillStyle = ink;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(contactPhone, 56, 152);
+    ctx.fillStyle = muted;
+    ctx.font = '13px sans-serif';
+    ctx.fillText(contactEmail, 56, 171);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = crimson;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('INVOICE', 844, 60);
+    ctx.fillStyle = maroon;
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText(`#${order.orderNumber || order.id}`, 844, 94);
+    ctx.fillStyle = muted;
+    ctx.font = '14px sans-serif';
+    ctx.fillText(`Issued ${fmtDate()}`, 844, 122);
+    ctx.fillText(`Ordered ${fmtDate(order.createdAt)}`, 844, 144);
+
+    ctx.fillStyle = blush;
+    roundRectPath(ctx, 56, 204, 436, 162, 14);
+    ctx.fill();
+    roundRectPath(ctx, 512, 204, 332, 162, 14);
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = crimson;
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('DELIVER TO', 78, 232);
+    ctx.fillText('ORDER DETAILS', 534, 232);
+
+    ctx.fillStyle = ink;
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText(order.billingInfo?.fullName || order.customerName || 'Guest Customer', 78, 262);
+    ctx.fillStyle = muted;
+    ctx.font = '15px sans-serif';
+    ctx.fillText(order.billingInfo?.phone || 'N/A', 78, 288);
+    ctx.fillStyle = ink;
+    ctx.fillText(String(order.billingInfo?.address || 'Bangladesh').slice(0, 44), 78, 320);
+
+    ctx.fillStyle = muted;
+    ctx.fillText('Payment', 534, 266);
+    ctx.fillText('Items', 534, 298);
+    ctx.fillText('Source', 534, 330);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = ink;
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('Cash on Delivery', 822, 266);
+    ctx.fillText(`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`, 822, 298);
+    ctx.fillText(order.isCustomOrder ? 'Custom order' : 'Online order', 822, 330);
+
+    const tableHeaderY = 414;
+    const itemsStartY = tableHeaderY + 38;
+    const rowHeight = 50;
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = muted;
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('PRODUCT', 56, tableHeaderY);
+    ctx.textAlign = 'center';
+    ctx.fillText('QTY', 530, tableHeaderY);
+    ctx.textAlign = 'right';
+    ctx.fillText('UNIT PRICE', 685, tableHeaderY);
+    ctx.fillText('TOTAL', 844, tableHeaderY);
+    ctx.strokeStyle = maroon;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(56, tableHeaderY + 14);
+    ctx.lineTo(844, tableHeaderY + 14);
+    ctx.stroke();
+
+    items.forEach((item, idx) => {
+      const y = itemsStartY + idx * rowHeight;
+      const qty = Number(item.quantity || 1);
+      const unit = Number(item.price ?? item.unitPrice ?? 0);
+      const sub = Number(item.total ?? item.subtotal ?? unit * qty);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = ink;
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(String(item.title || item.name || 'Item').slice(0, 40), 56, y + 22);
+      ctx.textAlign = 'center';
+      ctx.font = '16px sans-serif';
+      ctx.fillText(String(qty), 530, y + 22);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = muted;
+      ctx.fillText(fmt(unit), 685, y + 22);
+      ctx.fillStyle = ink;
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(fmt(sub), 844, y + 22);
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(56, y + 42);
+      ctx.lineTo(844, y + 42);
+      ctx.stroke();
+    });
+
+    const bottomY = itemsStartY + Math.max(1, items.length) * rowHeight + 28;
+    const boxGrad = ctx.createLinearGradient(56, bottomY, 436, bottomY + 144);
+    boxGrad.addColorStop(0, maroon);
+    boxGrad.addColorStop(1, maroon2);
+    ctx.fillStyle = boxGrad;
+    roundRectPath(ctx, 56, bottomY, 380, 144, 14);
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(isPaid ? 'PAYMENT RECEIVED' : 'COLLECT ON DELIVERY', 80, bottomY + 36);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText(isPaid ? 'Paid' : fmt(total), 80, bottomY + 82);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = '14px sans-serif';
+    ctx.fillText(isPaid ? 'Cash on Delivery · nothing to collect' : 'Courier: collect this exact amount in cash', 80, bottomY + 114);
+
+    ctx.fillStyle = muted;
+    ctx.font = '15px sans-serif';
+    ctx.fillText('Subtotal', 466, bottomY + 28);
+    ctx.fillText('Delivery fee', 466, bottomY + 58);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = ink;
+    ctx.fillText(fmt(subtotal), 844, bottomY + 28);
+    ctx.fillText(fmt(delivery), 844, bottomY + 58);
+
+    ctx.strokeStyle = maroon;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(466, bottomY + 100);
+    ctx.lineTo(844, bottomY + 100);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = maroon;
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('Grand total', 466, bottomY + 132);
+    ctx.textAlign = 'right';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText(fmt(total), 844, bottomY + 134);
+
+    const noteY = bottomY + 174;
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1.5;
+    roundRectPath(ctx, 56, noteY, 788, 54, 12);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = ink;
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText('Packed with care.', 80, noteY + 32);
+    ctx.fillStyle = muted;
+    ctx.font = '14px sans-serif';
+    ctx.fillText('Sturdy sealed packaging so your order arrives intact.', 212, noteY + 32);
+
+    const footerY = 1048;
+    ctx.fillStyle = blush;
+    ctx.fillRect(0, footerY, width, height - footerY);
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, footerY);
+    ctx.lineTo(width, footerY);
+    ctx.stroke();
+
+    ctx.fillStyle = maroon;
+    ctx.font = 'bold 21px Inter, system-ui, sans-serif';
+    ctx.fillText(`Thank you for choosing ${order.siteName || 'Surokkha Shop'}`, 56, footerY + 60);
+    ctx.fillStyle = muted;
+    ctx.font = '14px sans-serif';
+    ctx.fillText(`WhatsApp ${contactPhone} · ${contactEmail} · ${siteDomain}`, 56, footerY + 92);
+
+    const qrX = 760;
+    const qrY = footerY + 26;
+    const cell = 6;
+    ctx.fillStyle = maroon;
+    for (let r = 0; r < 14; r++) {
+      for (let c = 0; c < 14; c++) {
+        const isFinder = (r < 4 && c < 4) || (r < 4 && c > 9) || (r > 9 && c < 4);
+        if (isFinder || ((r * 7 + c * 13) % 3 === 0)) {
+          ctx.fillRect(qrX + c * cell, qrY + r * cell, cell - 1, cell - 1);
+        }
+      }
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = muted;
+    ctx.font = '11px sans-serif';
+    ctx.fillText('Chat with us', qrX + 42, footerY + 126);
+
+    canvas.toBlob((blob) => resolve(blob || new Blob([], { type: 'image/png' })), 'image/png');
+  });
 
 // Intercepts and fulfills API requests locally when running in sandbox/demo mode
 export const handleSandboxApiRequest = async (config) => {
@@ -514,73 +844,437 @@ export const handleSandboxApiRequest = async (config) => {
     });
   }
 
+  if (pathname === '/dash/assets' && method === 'get') {
+    return okResponse(config, { status: 'success', data: readSandboxDashAssets() });
+  }
+
+  if (pathname === '/dash/assets/upload-slot' && method === 'post') {
+    const form = config.data;
+    const file = form instanceof FormData ? form.get('file') : null;
+    const rawTarget = form instanceof FormData ? String(form.get('targetFilename') || form.get('slotKey') || 'asset.webp') : 'asset.webp';
+    const filename = rawTarget.trim() || 'asset.webp';
+    const dataUrl = await fileToDataUrl(file);
+    const asset = {
+      filename,
+      relativePath: `/uploads/assets/${filename}`,
+      url: dataUrl,
+      size: file?.size || 1024,
+      sizeFormatted: `${Math.max(1, Math.round((file?.size || 1024) / 1024))} KB`,
+      updatedAt: new Date().toISOString(),
+    };
+    const next = readSandboxDashAssets().filter((a) => String(a.filename || '').toLowerCase() !== filename.toLowerCase());
+    next.unshift(asset);
+    writeSandboxDashAssets(next);
+    return okResponse(config, { status: 'success', message: `Saved as ${filename}`, data: asset });
+  }
+
+  if (pathname.startsWith('/dash/assets/') && method === 'delete') {
+    const filename = decodeURIComponent(pathname.slice('/dash/assets/'.length));
+    const next = readSandboxDashAssets().filter((a) => String(a.filename || '').toLowerCase() !== filename.toLowerCase());
+    writeSandboxDashAssets(next);
+    return okResponse(config, { status: 'success', message: `Asset "${filename}" deleted` });
+  }
+
+  if (pathname === '/dashboard/orders/status-distribution' && method === 'get') {
+    const q = getQueryParams(config, rawUrl);
+    const store = getDemoStore();
+    const orderType = String(q.orderType || '').toLowerCase();
+    const filtered = store.orders.filter((o) => {
+      const isFake = String(o.status || '').toLowerCase() === 'fake';
+      if (!o.active && !isFake) return false;
+      if (orderType === 'lead') return Boolean(o.isLead);
+      if (o.isLead) return false;
+      if (orderType === 'custom') return Boolean(o.isCustomOrder || o.orderType === 'custom');
+      if (orderType === 'instore') return o.orderType === 'instore';
+      if (orderType === 'online' || orderType === 'regular') {
+        return !o.isCustomOrder && o.orderType !== 'custom' && o.orderType !== 'instore';
+      }
+      return true;
+    });
+    const statusCounts = {};
+    const statusAmounts = {};
+    for (const o of filtered) {
+      const st = String(o.status || 'pending').toLowerCase();
+      statusCounts[st] = (statusCounts[st] || 0) + 1;
+      statusAmounts[st] = (statusAmounts[st] || 0) + (Number(o.totals?.subtotal ?? o.totalAmount) || 0);
+    }
+    return okResponse(config, {
+      status: 'success',
+      data: { statusCounts, statusAmounts },
+    });
+  }
+
   if (pathname === '/dashboard/kpi' || pathname.includes('/kpi')) {
+    const store = getDemoStore();
+    const completed = store.orders.filter((o) => o.status === 'completed');
+    const sales = completed.reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
     return okResponse(config, {
       status: 'success',
       data: {
-        sales: 482500,
-        completedOrders: 132,
-        aov: 3655,
-        members: 98,
-        trends: {
-          sales: '12.4',
-          orders: '8.2',
-          aov: '4.1',
-          members: '6.5',
-        },
+        sales,
+        completedOrders: completed.length,
+        aov: completed.length ? Math.round(sales / completed.length) : 0,
+        members: store.customers.length,
+        trends: { sales: '12.4', orders: '8.2', aov: '4.1', members: '6.5' },
       },
     });
   }
 
-  if (pathname === '/products' && method === 'get') {
-    const all = readSandboxProducts();
-    return okResponse(config, {
-      status: 'success',
-      data: all,
-      products: all,
-      pagination: { total: all.length, page: 1, limit: 50, totalPages: 1 },
-    });
+  const matchedCollectionPrefix = Object.keys(COLLECTION_ROUTE_MAP).find(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+  if (matchedCollectionPrefix) {
+    const collectionKey = COLLECTION_ROUTE_MAP[matchedCollectionPrefix];
+    const store = getDemoStore();
+    const list = store.collections[collectionKey];
+    const subId = pathname === matchedCollectionPrefix ? '' : pathname.slice(matchedCollectionPrefix.length + 1);
+
+    if (!subId && method === 'get') {
+      const q = getQueryParams(config, rawUrl);
+      const limit = Math.max(1, parseInt(q.limit || '15', 10) || 15);
+      const skip = q.skip !== undefined ? Math.max(0, parseInt(q.skip || '0', 10) || 0) : (Math.max(1, parseInt(q.page || '1', 10) || 1) - 1) * limit;
+      const page = Math.floor(skip / limit) + 1;
+      const search = String(q.search || q.q || '').trim().toLowerCase();
+      const status = String(q.status || '').trim().toLowerCase();
+      const catFilter = String(q.category || '').trim().toLowerCase();
+      const brandFilter = String(q.brand || '').trim().toLowerCase();
+      const stockStatus = String(q.stockStatus || '').trim().toLowerCase();
+      const filtered = list.filter((p) => {
+        if (status && status !== 'all' && String(p.status || '').toLowerCase() !== status) return false;
+        if (catFilter && String(p.category?.name || '').toLowerCase() !== catFilter && String(p.category?.slug || '').toLowerCase() !== catFilter) return false;
+        if (brandFilter && !(p.brand || []).some((b) => String(b).toLowerCase() === brandFilter)) return false;
+        if (stockStatus && String(p.stockStatus || '').toLowerCase() !== stockStatus) return false;
+        if (search && !`${p.title} ${p.sku} ${p.category?.name || ''}`.toLowerCase().includes(search)) return false;
+        return true;
+      });
+      const sortParam = String(q.sort || '').trim().toLowerCase();
+      const sorted = [...filtered].sort((a, b) => {
+        const sellA = Number(a.offerPrice > 0 ? a.offerPrice : a.price) || 0;
+        const sellB = Number(b.offerPrice > 0 ? b.offerPrice : b.price) || 0;
+        if (sortParam === 'price-asc') return sellA - sellB;
+        if (sortParam === 'price-desc') return sellB - sellA;
+        if (sortParam === 'name-asc') return String(a.title || a.name || '').localeCompare(String(b.title || b.name || ''));
+        if (sortParam === 'best-selling') return (Number(b.sold || 0) - Number(a.sold || 0));
+        return 0;
+      });
+      const total = sorted.length;
+      const sliced = sorted.slice(skip, skip + limit);
+      return okResponse(config, {
+        status: 'success',
+        data: sliced,
+        products: sliced,
+        items: sliced,
+        pagination: { total, total_products: total, page, current_page: page, limit, totalPages: Math.max(1, Math.ceil(total / limit)), total_pages: Math.max(1, Math.ceil(total / limit)) },
+      });
+    }
+
+    if (!subId && method === 'post') {
+      const body = parseBody(config.data);
+      const now = new Date().toISOString();
+      const created = {
+        ...body,
+        _id: `sbx-${collectionKey}-${Date.now()}`,
+        id: `sbx-${collectionKey}-${Date.now()}`,
+        createdAt: now,
+        updatedAt: now,
+      };
+      list.unshift(created);
+      return okResponse(config, { status: 'success', data: created }, 201);
+    }
+
+    if (subId && method === 'get') {
+      const found = list.find((p) => p.id === subId || p._id === subId || p.slug === subId);
+      if (!found) return errorResponse(config, 404, 'Product not found.');
+      return okResponse(config, { status: 'success', data: found });
+    }
+
+    if (subId && method === 'put') {
+      const body = parseBody(config.data);
+      const idx = list.findIndex((p) => p.id === subId || p._id === subId);
+      if (idx === -1) return errorResponse(config, 404, 'Product not found.');
+      list[idx] = { ...list[idx], ...body, updatedAt: new Date().toISOString() };
+      return okResponse(config, { status: 'success', data: list[idx] });
+    }
+
+    if (subId && method === 'delete') {
+      const idx = list.findIndex((p) => p.id === subId || p._id === subId);
+      if (idx !== -1) list.splice(idx, 1);
+      return okResponse(config, { status: 'success', message: 'Deleted' });
+    }
   }
 
-  if (pathname === '/products' && method === 'post') {
+  if (pathname === '/categories' && method === 'get') {
+    return okResponse(config, { status: 'success', data: getDemoStore().categories });
+  }
+
+  if (pathname === '/categories' && method === 'post') {
     const body = parseBody(config.data);
-    const now = new Date().toISOString();
+    const store = getDemoStore();
     const created = {
-      ...body,
-      _id: `sbx-prod-${Date.now()}`,
-      id: `sbx-prod-${Date.now()}`,
-      createdAt: now,
-      updatedAt: now,
+      _id: `cat-${Date.now()}`,
+      id: `cat-${Date.now()}`,
+      did: `CAT-${String(store.categories.length + 1).padStart(3, '0')}`,
+      name: String(body.name || 'New Category'),
+      slug: toSlug(body.slug || body.name || 'category'),
+      description: String(body.description || ''),
+      imageUrl: 'https://picsum.photos/seed/cat-new/300/300',
+      parent: body.parent || null,
     };
-    const items = readSandboxProducts();
-    items.unshift(created);
-    writeSandboxProducts(items);
+    store.categories.push(created);
     return okResponse(config, { status: 'success', data: created }, 201);
   }
 
-  if (pathname.startsWith('/products/') && method === 'get') {
-    const id = pathname.slice('/products/'.length);
-    const found = readSandboxProducts().find((p) => p.id === id || p._id === id);
-    if (!found) return errorResponse(config, 404, 'Product not found.');
-    return okResponse(config, { status: 'success', data: found });
-  }
-
-  if (pathname.startsWith('/products/') && method === 'put') {
-    const id = pathname.slice('/products/'.length);
-    const body = parseBody(config.data);
-    const items = readSandboxProducts();
-    const idx = items.findIndex((p) => p.id === id || p._id === id);
-    if (idx === -1) return errorResponse(config, 404, 'Product not found.');
-    items[idx] = { ...items[idx], ...body, updatedAt: new Date().toISOString() };
-    writeSandboxProducts(items);
-    return okResponse(config, { status: 'success', data: items[idx] });
-  }
-
-  if (pathname.startsWith('/products/') && method === 'delete') {
-    const id = pathname.slice('/products/'.length);
-    const items = readSandboxProducts().filter((p) => p.id !== id && p._id !== id);
-    writeSandboxProducts(items);
+  if (pathname.startsWith('/categories/') && method === 'delete') {
+    const did = pathname.slice('/categories/'.length);
+    const store = getDemoStore();
+    store.categories = store.categories.filter((c) => c.did !== did && c._id !== did && c.id !== did);
     return okResponse(config, { status: 'success', message: 'Deleted' });
+  }
+
+  if (pathname === '/brands' && method === 'get') {
+    return okResponse(config, { status: 'success', data: getDemoStore().brands });
+  }
+
+  if (pathname === '/orders/status-counts' && method === 'get') {
+    const q = getQueryParams(config, rawUrl);
+    const store = getDemoStore();
+    const isCustom = q.orderType === 'custom';
+    const base = store.orders.filter((o) => o.active && (isCustom ? o.isCustomOrder : !o.isCustomOrder));
+    const counts = { all: base.length };
+    for (const o of base) {
+      counts[o.status] = (counts[o.status] || 0) + 1;
+    }
+    return okResponse(config, { status: 'success', data: counts });
+  }
+
+  if (pathname === '/orders' && method === 'get') {
+    const q = getQueryParams(config, rawUrl);
+    const store = getDemoStore();
+    const page = Math.max(1, parseInt(q.page || '1', 10) || 1);
+    const limit = Math.max(1, parseInt(q.limit || '15', 10) || 15);
+    const search = String(q.search || '').trim().toLowerCase();
+    const statuses = q.status ? String(q.status).toLowerCase().split(',').map((s) => s.trim()).filter(Boolean) : [];
+    const paymentStatuses = q.paymentStatus ? String(q.paymentStatus).toLowerCase().split(',').map((s) => s.trim()).filter(Boolean) : [];
+    const showTrash = q.active === 'false' || q.active === false;
+    const isCustom = q.orderType === 'custom';
+
+    let filtered = store.orders.filter((o) => {
+      if (showTrash ? o.active : !o.active) return false;
+      if (q.orderType === 'lead' || q.isLead === 'true') {
+        if (!o.isLead) return false;
+      } else if (o.isLead) {
+        return false;
+      }
+      if (q.orderType === 'custom' && !o.isCustomOrder) return false;
+      if (q.orderType === 'instore' && o.orderType !== 'instore') return false;
+      if ((!q.orderType || q.orderType === 'regular' || q.orderType === 'online') && (o.isCustomOrder || o.orderType === 'instore')) return false;
+      if (statuses.length > 0 && !statuses.includes(String(o.status || '').toLowerCase())) return false;
+      if (paymentStatuses.length > 0 && !paymentStatuses.includes(String(o.paymentStatus || '').toLowerCase())) return false;
+      if (search) {
+        const hay = `${o.orderNumber} ${o.billingInfo?.fullName} ${o.billingInfo?.phone} ${o.orderNotes}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    });
+
+    if (q.sortBy === 'orderNumber') {
+      const dir = q.sortDir === 'asc' ? 1 : -1;
+      filtered = [...filtered].sort((a, b) => a.orderNumber.localeCompare(b.orderNumber) * dir);
+    }
+
+    const total = filtered.length;
+    const sliced = filtered.slice((page - 1) * limit, page * limit);
+    return okResponse(config, {
+      status: 'success',
+      data: sliced,
+      meta: { total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    });
+  }
+
+  if (pathname === '/orders/new-order' && method === 'post') {
+    const body = parseBody(config.data);
+    const store = getDemoStore();
+    const isCustom = body.orderType === 'custom' || Boolean(body.isCustomOrder);
+    const now = new Date().toISOString();
+    const orderPrefix = String(body.orderPrefix || readSandboxSites()[0]?.orderPrefix || 'OR').trim().toUpperCase();
+    const created = {
+      ...body,
+      _id: `sbx-ord-${Date.now()}`,
+      id: `sbx-ord-${Date.now()}`,
+      orderNumber: `${isCustom ? 'CU' : orderPrefix}${1000 + store.orders.length + 1}`,
+      orderType: isCustom ? 'custom' : 'regular',
+      isCustomOrder: isCustom,
+      status: body.status || 'pending',
+      paymentStatus: body.paymentStatus || 'pending',
+      active: true,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.orders = annotateSandboxReturningCustomers([created, ...store.orders]);
+    return okResponse(config, { status: 'success', data: created }, 201);
+  }
+
+  if (pathname === '/orders/bulk-update' && method === 'post') {
+    const body = parseBody(config.data);
+    const ids = new Set(body.ids || []);
+    const store = getDemoStore();
+    store.orders = annotateSandboxReturningCustomers(
+      store.orders.map((o) => {
+        if (!ids.has(o._id) && !ids.has(o.id)) return o;
+        return {
+          ...o,
+          ...(body.status ? { status: String(body.status).toLowerCase() } : {}),
+          ...(body.paymentStatus ? { paymentStatus: String(body.paymentStatus).toLowerCase() } : {}),
+        };
+      })
+    );
+    return okResponse(config, { status: 'success', message: 'Updated' });
+  }
+
+  if (pathname === '/orders/bulk-delete' && method === 'post') {
+    const body = parseBody(config.data);
+    const ids = new Set(body.ids || []);
+    const store = getDemoStore();
+    store.orders = annotateSandboxReturningCustomers(
+      store.orders.map((o) => (ids.has(o._id) || ids.has(o.id) ? { ...o, active: false } : o))
+    );
+    return okResponse(config, { status: 'success', message: 'Deleted' });
+  }
+
+  if (pathname.startsWith('/orders/') && pathname.endsWith('/invoice-image') && method === 'get') {
+    const subId = pathname.slice('/orders/'.length, -'/invoice-image'.length);
+    const store = getDemoStore();
+    const order = store.orders.find((o) => o._id === subId || o.id === subId || o.orderNumber === subId);
+    if (!order) return errorResponse(config, 404, 'Order not found.');
+    const blob = await renderSandboxInvoicePng(order);
+    return {
+      data: blob,
+      status: 200,
+      statusText: 'OK',
+      headers: { 'content-type': 'image/png' },
+      config,
+      request: {},
+    };
+  }
+
+  if (pathname.startsWith('/orders/') && !pathname.includes('/spam')) {
+    const subId = pathname.slice('/orders/'.length).split('/')[0];
+    const store = getDemoStore();
+    const idx = store.orders.findIndex((o) => o._id === subId || o.id === subId || o.orderNumber === subId);
+    if (method === 'get') {
+      if (idx === -1) return errorResponse(config, 404, 'Order not found.');
+      return okResponse(config, { status: 'success', data: store.orders[idx] });
+    }
+    if (method === 'put') {
+      if (idx === -1) return errorResponse(config, 404, 'Order not found.');
+      const body = parseBody(config.data);
+      const updated = {
+        ...store.orders[idx],
+        ...body,
+        ...(body.status ? { status: String(body.status).toLowerCase() } : {}),
+        ...(body.paymentStatus ? { paymentStatus: String(body.paymentStatus).toLowerCase() } : {}),
+        updatedAt: new Date().toISOString(),
+      };
+      store.orders[idx] = updated;
+      store.orders = annotateSandboxReturningCustomers(store.orders);
+      return okResponse(config, { status: 'success', data: store.orders[idx] });
+    }
+    if (method === 'delete') {
+      if (idx !== -1) {
+        store.orders[idx] = { ...store.orders[idx], active: false };
+        store.orders = annotateSandboxReturningCustomers(store.orders);
+      }
+      return okResponse(config, { status: 'success', message: 'Deleted' });
+    }
+  }
+
+  if ((pathname === '/customers/lookup' || pathname === '/customers/search') && method === 'get') {
+    const q = getQueryParams(config, rawUrl);
+    const term = String(q.phone || q.q || q.email || '').trim().toLowerCase();
+    const store = getDemoStore();
+    const matches = store.customers.filter(
+      (c) => c.phone.includes(term) || c.fullName.toLowerCase().includes(term) || c.email.toLowerCase().includes(term)
+    );
+    return okResponse(config, {
+      status: 'success',
+      data: pathname.endsWith('/lookup') ? matches[0] || null : matches.slice(0, 15),
+    });
+  }
+
+  if (pathname === '/customers' && method === 'get') {
+    const q = getQueryParams(config, rawUrl);
+    const store = getDemoStore();
+    const page = Math.max(1, parseInt(q.page || '1', 10) || 1);
+    const limit = Math.max(1, parseInt(q.limit || '15', 10) || 15);
+    const search = String(q.search || '').trim().toLowerCase();
+    const filtered = store.customers.filter((c) => {
+      if (!search) return true;
+      return `${c.fullName} ${c.phone} ${c.email} ${c.did}`.toLowerCase().includes(search);
+    });
+    const total = filtered.length;
+    const sliced = filtered.slice((page - 1) * limit, page * limit);
+    return okResponse(config, {
+      status: 'success',
+      data: sliced,
+      pagination: { total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    });
+  }
+
+  if (pathname.startsWith('/customers/')) {
+    const id = pathname.slice('/customers/'.length);
+    const store = getDemoStore();
+    const idx = store.customers.findIndex((c) => c._id === id || c.id === id);
+    if (method === 'get') {
+      if (idx === -1) return errorResponse(config, 404, 'Customer not found.');
+      const cust = store.customers[idx];
+      const custOrders = store.orders.filter((o) => o.customer?._id === cust._id);
+      return okResponse(config, { status: 'success', data: { ...cust, orders: custOrders } });
+    }
+    if (method === 'delete') {
+      if (idx !== -1) store.customers.splice(idx, 1);
+      return okResponse(config, { status: 'success', message: 'Deleted' });
+    }
+  }
+
+  if (pathname === '/members' && method === 'get') {
+    const q = getQueryParams(config, rawUrl);
+    const store = getDemoStore();
+    const page = Math.max(1, parseInt(q.page || '1', 10) || 1);
+    const limit = Math.max(1, parseInt(q.limit || '20', 10) || 20);
+    const search = String(q.q || q.search || '').trim().toLowerCase();
+    const filtered = store.members.filter((m) => {
+      if (!search) return true;
+      return `${m.fullName} ${m.phone} ${m.email} ${m.did}`.toLowerCase().includes(search);
+    });
+    const total = filtered.length;
+    const sliced = filtered.slice((page - 1) * limit, page * limit);
+    return okResponse(config, {
+      status: 'success',
+      data: sliced,
+      meta: { total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    });
+  }
+
+  if (pathname.startsWith('/members/')) {
+    const id = pathname.slice('/members/'.length);
+    const store = getDemoStore();
+    const idx = store.members.findIndex((m) => m._id === id || m.id === id);
+    if (method === 'get') {
+      if (idx === -1) return errorResponse(config, 404, 'Member not found.');
+      const member = store.members[idx];
+      const memberOrders = store.orders.filter((o) => o.billingInfo?.phone === member.phone);
+      return okResponse(config, { status: 'success', data: { ...member, orders: memberOrders } });
+    }
+    if (method === 'put') {
+      if (idx === -1) return errorResponse(config, 404, 'Member not found.');
+      const body = parseBody(config.data);
+      store.members[idx] = { ...store.members[idx], ...body };
+      return okResponse(config, { status: 'success', data: store.members[idx] });
+    }
+    if (method === 'delete') {
+      if (idx !== -1) store.members.splice(idx, 1);
+      return okResponse(config, { status: 'success', message: 'Deleted' });
+    }
   }
 
   if (pathname === '/stock-items' && method === 'get') {

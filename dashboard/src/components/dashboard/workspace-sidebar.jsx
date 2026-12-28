@@ -78,7 +78,7 @@ export const WorkspaceSidebar = ({ title, children, ...props }) => {
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="h-8 w-8 rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground transition-colors flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              className="h-8 w-8 rounded-lg bg-primary/5 border border-primary text-primary hover:bg-primary/15 transition-colors flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
               title="Open Sidebar"
             >
               <Menu className="h-4 w-4" />

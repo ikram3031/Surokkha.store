@@ -42,15 +42,15 @@ const BlogCategories = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Categories" description="Organise posts into topics." />
+      <PageHeader back={false} title="Categories" description="Organise posts into topics." />
 
       <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-        <Card className="self-start">
+        <Card className="self-start min-w-0">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>{editing ? 'Edit Category' : 'Add Category'}</CardTitle>
             {editing && <Button variant="cancel" size="sm" onClick={reset}><X />Cancel</Button>}
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3 min-w-0">
             <Field label="Name"><Input placeholder="e.g. Care Tips" value={form.name} onChange={(e) => onName(e.target.value)} /></Field>
             <Field label="Slug"><Input className="font-mono text-xs" placeholder="care-tips" value={form.slug} onChange={(e) => { setSlugTouched(true); set('slug', slugify(e.target.value)); }} /></Field>
             <Field label="Parent">
@@ -69,31 +69,33 @@ const BlogCategories = () => {
           </CardFooter>
         </Card>
 
-        <Card className="!gap-0 !py-0">
+        <Card className="!gap-0 !py-0 min-w-0 overflow-hidden">
           <div className="flex items-center gap-2 border-b p-3">
             <SearchBox placeholder="Search categories…" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-          <Table>
-            <TableHeader>
-              <TableRow><TableHead>Name</TableHead><TableHead>Slug</TableHead><TableHead>Parent</TableHead><TableHead className="text-right">Posts</TableHead><TableHead className="w-24" /></TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell className="font-medium">{c.name}</TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">{c.slug}</TableCell>
-                  <TableCell className="text-muted-foreground">{nameOf(c.parent) || '—'}</TableCell>
-                  <TableCell className="text-right">{c.postCount}</TableCell>
-                  <TableCell>
-                    <RowActions>
-                      <Button variant="ghost" size="icon" title="Edit" onClick={() => edit(c)}><Pencil /></Button>
-                      <Button variant="cancel" size="icon" className="" title="Delete" onClick={() => setToDelete(c)}><Trash2 /></Button>
-                    </RowActions>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow><TableHead>Name</TableHead><TableHead>Slug</TableHead><TableHead>Parent</TableHead><TableHead className="text-right">Posts</TableHead><TableHead className="w-24" /></TableRow>
+              </TableHeader>
+              <TableBody>
+                {visible.map((c) => (
+                  <TableRow key={c.id}>
+                    <TableCell className="font-medium">{c.name}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{c.slug}</TableCell>
+                    <TableCell className="text-muted-foreground">{nameOf(c.parent) || '—'}</TableCell>
+                    <TableCell className="text-right tabular-nums">{c.postCount}</TableCell>
+                    <TableCell>
+                      <RowActions>
+                        <Button variant="ghost" size="icon" title="Edit" onClick={() => edit(c)}><Pencil /></Button>
+                        <Button variant="cancel" size="icon" className="" title="Delete" onClick={() => setToDelete(c)}><Trash2 /></Button>
+                      </RowActions>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
           {isLoading && <EmptyState>Loading categories…</EmptyState>}
           {!isLoading && visible.length === 0 && <EmptyState>{query ? 'No categories match your search.' : 'No categories yet. Add your first one.'}</EmptyState>}
         </Card>

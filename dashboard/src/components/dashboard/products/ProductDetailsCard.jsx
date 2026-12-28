@@ -38,7 +38,7 @@ export const ProductDetailsCard = ({
           </label>
           <button
             type="button"
-            className="text-[10px] text-muted-foreground hover:text-foreground underline cursor-pointer"
+            className="inline-flex min-h-8 items-center rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground underline-offset-4 hover:underline cursor-pointer"
             onClick={() => setSlugManual(!slugManual)}
           >
             {slugManual ? "Auto-generate" : "Edit manually"}

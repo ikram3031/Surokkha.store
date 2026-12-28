@@ -31,7 +31,6 @@ import {
   Minus,
   Trash2,
   ShoppingBag,
-  ArrowLeft,
   CheckCircle,
   Package,
   Boxes,
@@ -573,21 +572,12 @@ const NewInStoreOrderPage = () => {
   };
 
   return (
-    <div className="page-container flex-1 space-y-0 p-2 sm:p-3 md:p-4">
-      <div className="flex items-center gap-3 mb-6">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => window.history.back()}
-          className="h-9 w-9 cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <PageHeader
-          title={t("nav.new_in_store_order", "New In-Store Order")}
-          description={<>{t("orders.pos_title", "Walk-in counter sale — order ID prefixed with")}{" "} <span className="font-mono font-semibold text-primary">S</span></>}
-        />
-      </div>
+    <div className="page-container flex-1 space-y-0 p-0 md:p-4">
+      <PageHeader
+        className="mb-6"
+        title={t("nav.new_in_store_order", "New In-Store Order")}
+        description={<>{t("orders.pos_title", "Walk-in counter sale — order ID prefixed with")}{" "} <span className="font-mono font-semibold text-primary">S</span></>}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <div className="lg:col-span-3 space-y-4">
@@ -681,16 +671,18 @@ const NewInStoreOrderPage = () => {
             </div>
 
             <div className="relative mb-4">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder={catalogType === "products" ? t("products.search_products", "Search products by name or SKU...") : "Search items by name or SKU..."}
-                className="pl-9"
+                className="pl-9 pr-9"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               {searchQuery && (
                 <button
-                  className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  type="button"
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                   onClick={() => setSearchQuery("")}
                 >
                   <X className="h-4 w-4" />
@@ -1270,7 +1262,7 @@ const NewInStoreOrderPage = () => {
                   setPaymentMethod(v ?? "cash");
                 }}
               >
-                <SelectTrigger className="h-8 w-full cursor-pointer">
+                <SelectTrigger className="w-full cursor-pointer">
                   <SelectValue placeholder={t("orders.payment_method", "Select Payment Method")}>
                     {(val) => getPaymentMethodLabel(val || paymentMethod)}
                   </SelectValue>
