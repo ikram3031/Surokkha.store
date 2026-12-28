@@ -28,7 +28,7 @@ import {
 } from './secondary-sidebar-shell';
 
 // Builds editorial and SEO navigation groups and mobile links for the /blog workspace
-const useBlogNav = () => {
+export const useBlogNav = () => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
 

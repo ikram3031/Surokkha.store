@@ -2,13 +2,14 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useScrollRestore } from '@/hooks/use-scroll-restore';
 import { AppSidebar } from '@/components/dashboard/app-sidebar';
-import { SitesSidebar, SitesMobileStrip } from '@/components/dashboard/sites-sidebar';
-import { SettingsSidebar, SettingsMobileStrip } from '@/components/dashboard/settings-sidebar';
-import { InventorySidebar, InventoryMobileStrip } from '@/components/dashboard/inventory-sidebar';
-import { AnalyticsSidebar, AnalyticsMobileStrip } from '@/components/dashboard/analytics-sidebar';
-import { FinanceSidebar, FinanceMobileStrip } from '@/components/dashboard/finance-sidebar';
-import { BlogSidebar, BlogMobileStrip } from '@/components/dashboard/blog-sidebar';
+import { SitesSidebar } from '@/components/dashboard/sites-sidebar';
+import { SettingsSidebar } from '@/components/dashboard/settings-sidebar';
+import { InventorySidebar } from '@/components/dashboard/inventory-sidebar';
+import { AnalyticsSidebar } from '@/components/dashboard/analytics-sidebar';
+import { FinanceSidebar } from '@/components/dashboard/finance-sidebar';
+import { BlogSidebar } from '@/components/dashboard/blog-sidebar';
 import { Header } from '@/components/dashboard/header';
+import { MobileBottomNav } from '@/components/dashboard/MobileBottomNav';
 import { ClientSidebarProvider } from '@/components/dashboard/client-sidebar-provider';
 import { AuthGuard } from '@/components/auth-guard';
 import { ClientRouteGuard } from '@/components/clientRouteGuard';
@@ -22,15 +23,6 @@ const WORKSPACE_SIDEBARS = {
   analytics: AnalyticsSidebar,
   finance: FinanceSidebar,
   blog: BlogSidebar,
-};
-
-const WORKSPACE_MOBILE_STRIPS = {
-  sites: SitesMobileStrip,
-  settings: SettingsMobileStrip,
-  inventory: InventoryMobileStrip,
-  analytics: AnalyticsMobileStrip,
-  finance: FinanceMobileStrip,
-  blog: BlogMobileStrip,
 };
 
 // Resolves whether the current pathname belongs to a dual-rail contextual workspace
@@ -58,7 +50,6 @@ const DashboardLayout = ({ children }) => {
   const activeWorkspace = getActiveWorkspace(pathname);
   const hasSecondarySidebar = activeWorkspace !== null;
   const ActiveSecondarySidebar = activeWorkspace ? WORKSPACE_SIDEBARS[activeWorkspace] : null;
-  const ActiveMobileStrip = activeWorkspace ? WORKSPACE_MOBILE_STRIPS[activeWorkspace] : null;
   const wrapPageContainer = Boolean(activeWorkspace && activeWorkspace !== 'sites');
 
   useEffect(() => {
@@ -91,10 +82,9 @@ const DashboardLayout = ({ children }) => {
 
         <div className="flex flex-1 flex-col overflow-hidden min-w-0 w-full">
           <Header hasSecondarySidebar={hasSecondarySidebar} />
-          {ActiveMobileStrip && <ActiveMobileStrip />}
           <div className="flex flex-1 min-h-0 overflow-hidden">
             {ActiveSecondarySidebar && <ActiveSecondarySidebar />}
-            <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 min-w-0 p-2 sm:p-6">
+            <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 min-w-0 p-2 pb-24 sm:p-6 md:pb-6">
               <ClientRouteGuard>
                 {wrapPageContainer ? (
                   <div className="page-container">{children || <Outlet />}</div>
@@ -106,6 +96,7 @@ const DashboardLayout = ({ children }) => {
           </div>
         </div>
 
+        <MobileBottomNav activeWorkspace={activeWorkspace} />
         {activeWorkspace === 'sites' && <AddSiteModal />}
       </ClientSidebarProvider>
     </AuthGuard>

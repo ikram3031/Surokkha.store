@@ -10,7 +10,7 @@ import {
 } from './secondary-sidebar-shell';
 
 // Builds navigation links and mobile items for the /analytics workspace
-const useAnalyticsNav = () => {
+export const useAnalyticsNav = () => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
 

@@ -56,11 +56,11 @@ import { hasMenuAccess } from '@/lib/rbac';
 import { useProductCollections, ITEMS_COLLECTION_CONFIG } from '@/config/productCollections';
 import { cn } from '@/lib/utils';
 
-const RECENT_STORAGE_KEY = 'dashboard_recent_pages';
+export const RECENT_STORAGE_KEY = 'dashboard_recent_pages';
 const PINNED_STORAGE_KEY = 'dashboard_pinned_pages';
 const MAX_RECENT_PAGES = 6;
 
-const STATIC_PALETTE_ITEMS = [
+export const STATIC_PALETTE_ITEMS = [
   { id: 'action-new-order', label: 'New In-Store Order', group: 'Quick Actions', path: '/dashboard/orders/new', keywords: 'pos create order bill', menuKey: 'orders.new', icon: PlusCircle, isQuickAction: true },
   { id: 'action-new-custom-order', label: 'New Custom Order', group: 'Quick Actions', path: '/dashboard/orders/custom/new', keywords: 'custom order create', menuKey: 'orders.custom-new', icon: PlusCircle, isQuickAction: true },
   { id: 'action-new-product', label: 'New Product', group: 'Quick Actions', path: '/dashboard/products/new', keywords: 'add product catalog', menuKey: 'products.new', icon: PlusCircle, isQuickAction: true },
@@ -136,7 +136,8 @@ export const Header = ({ hasSecondarySidebar = false }) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  const paletteOpen = useDashboardStore((state) => state.isPaletteOpen);
+  const setPaletteOpen = useDashboardStore((state) => state.setPaletteOpen);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [recentPaths, setRecentPaths] = useState(() => readStoredPaths(RECENT_STORAGE_KEY));
@@ -181,7 +182,7 @@ export const Header = ({ hasSecondarySidebar = false }) => {
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
+  }, [setPaletteOpen]);
 
   useEffect(() => {
     if (paletteOpen) {
@@ -235,7 +236,6 @@ export const Header = ({ hasSecondarySidebar = false }) => {
     }
   }, [displayedItems.length, activeIndex]);
 
-  // Refreshes active react-query caches with brief spinner feedback
   const handleRefresh = async () => {
     if (isRefreshing) return;
     setIsRefreshing(true);
@@ -248,13 +248,11 @@ export const Header = ({ hasSecondarySidebar = false }) => {
     }
   };
 
-  // Navigates to a selected command palette target and closes the dialog
   const handleSelectRoute = (path) => {
     setPaletteOpen(false);
     navigate(path);
   };
 
-  // Toggles a route path in the persistent pinned favourites list
   const handleTogglePin = (e, path) => {
     e.stopPropagation();
     setPinnedPaths((prev) => {
@@ -264,7 +262,6 @@ export const Header = ({ hasSecondarySidebar = false }) => {
     });
   };
 
-  // Handles keyboard arrow and enter navigation inside the command palette input
   const handlePaletteKeyDown = (e) => {
     if (displayedItems.length === 0) return;
     if (e.key === 'ArrowDown') {
@@ -281,22 +278,22 @@ export const Header = ({ hasSecondarySidebar = false }) => {
   };
 
   return (
-    <header className="dark v2-shell sticky top-0 z-30 flex h-14 sm:h-16 shrink-0 items-center justify-between gap-2 sm:gap-4 border-b border-sidebar-border bg-sidebar px-3 sm:px-5 text-sidebar-foreground">
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+    <header className="dark v2-shell sticky top-0 z-30 flex h-14 sm:h-16 shrink-0 items-center justify-between gap-1 sm:gap-4 border-b border-sidebar-border bg-sidebar px-2.5 sm:px-5 text-sidebar-foreground">
+      <div className="flex flex-1 md:flex-initial items-center gap-1 sm:gap-3 min-w-0">
         {hasSecondarySidebar && !isMobile ? (
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
             onClick={toggleSecondarySidebar}
-            className="h-8.5 w-8.5 rounded-lg border border-primary bg-transparent text-primary hover:bg-primary/10 hover:text-primary shrink-0 cursor-pointer"
+            className="h-8 w-8 sm:h-8.5 sm:w-8.5 rounded-lg border border-primary bg-transparent text-primary hover:bg-primary/10 hover:text-primary shrink-0 cursor-pointer"
             title="Toggle Workspace Sidebar"
             aria-label="Toggle Workspace Sidebar"
           >
             <PanelLeftIcon className="h-4 w-4" />
           </Button>
         ) : (
-          <SidebarTrigger className="h-8.5 w-8.5 rounded-lg border border-primary bg-transparent text-primary hover:bg-primary/10 hover:text-primary shrink-0 cursor-pointer" />
+          <SidebarTrigger className="h-8 w-8 sm:h-8.5 sm:w-8.5 rounded-lg border border-primary bg-transparent text-primary hover:bg-primary/10 hover:text-primary shrink-0 cursor-pointer" />
         )}
         <Button
           type="button"
@@ -304,45 +301,48 @@ export const Header = ({ hasSecondarySidebar = false }) => {
           size="icon"
           onClick={handleRefresh}
           disabled={isRefreshing}
-          className="h-8.5 w-8.5 rounded-lg border-primary! bg-primary! text-primary-foreground! hover:bg-primary/85! shrink-0 cursor-pointer"
+          className="h-8 w-8 sm:h-8.5 sm:w-8.5 rounded-lg border-info/45! bg-info/10! text-info! hover:bg-info/20! shrink-0 cursor-pointer"
           title={t('common.refresh', 'Refresh')}
           aria-label={t('common.refresh', 'Refresh')}
         >
-          <RotateCw className={`h-4 w-4 text-primary-foreground ${isRefreshing ? 'animate-spin' : ''}`} />
+          <RotateCw className={`h-4 w-4 text-info ${isRefreshing ? 'animate-spin' : ''}`} />
         </Button>
-        <div className="md:hidden flex items-center">
-          <BrandLogo className="w-[85px] sm:w-[110px] h-8" />
-        </div>
       </div>
 
-      <div className="flex flex-1 items-center justify-end gap-1.5 sm:gap-2.5 min-w-0">
+      <div className="md:hidden flex items-center justify-center shrink-0">
+        <BrandLogo centered className="w-[82px] min-[370px]:w-[96px] sm:w-[110px] h-7 sm:h-8" />
+      </div>
+
+      <div className="flex flex-1 items-center justify-end gap-1 sm:gap-2.5 min-w-0">
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="inline-flex h-8.5 items-center gap-2 rounded-lg border border-sidebar-border bg-sidebar-accent/40 px-2.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:bg-sidebar-accent hover:text-sidebar-foreground cursor-pointer sm:min-w-[200px] lg:min-w-[260px]"
+          className="hidden md:inline-flex h-9 items-center gap-2 rounded-lg border border-input bg-raised px-2.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/60 hover:text-foreground cursor-pointer md:min-w-[200px] lg:min-w-[260px]"
           title="Quick Search (Ctrl+K)"
           aria-label="Open Global Search"
         >
           <Search className="h-3.5 w-3.5 shrink-0 text-primary" />
-          <span className="hidden sm:inline truncate">{t('common.global_search', 'Search pages & actions...')}</span>
-          <kbd className="ml-auto hidden sm:inline-flex items-center gap-0.5 rounded border border-sidebar-border bg-sidebar px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+          <span className="truncate">{t('common.global_search', 'Search pages & actions...')}</span>
+          <kbd className="ml-auto inline-flex items-center gap-0.5 rounded border border-sidebar-border bg-sidebar px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
             Ctrl K
           </kbd>
         </button>
 
         {isSandboxMode() && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/10 px-2.5 py-1 text-[11px] font-mono font-semibold text-success">
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/10 px-2.5 py-1 text-[11px] font-mono font-semibold text-success shrink-0">
             <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
             SANDBOX
           </span>
         )}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <CacheCleanButton />
-          <LanguageToggle
-            variant="outline"
-            className="h-8.5 border-sidebar-border bg-sidebar-accent/40 text-sidebar-foreground hover:bg-sidebar-accent"
-          />
-          <ThemeToggle />
+          <div className="hidden md:flex items-center gap-2">
+            <LanguageToggle
+              variant="outline"
+              className="h-9 px-2.5"
+            />
+            <ThemeToggle />
+          </div>
           <NotificationBell />
         </div>
       </div>
@@ -365,7 +365,7 @@ export const Header = ({ hasSecondarySidebar = false }) => {
               }}
               onKeyDown={handlePaletteKeyDown}
               placeholder="Jump to page, storefront, or quick action..."
-              className="h-8 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
+              className="h-9 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
             />
             {searchQuery && (
               <button

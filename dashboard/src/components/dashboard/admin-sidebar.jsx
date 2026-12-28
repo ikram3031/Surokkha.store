@@ -106,7 +106,8 @@ export const AdminSidebar = ({ ...props }) => {
   const { user, logout } = useAuth()
   const { state, setOpen, isMobile, setOpenMobile, toggleSidebar } = useSidebar()
   const { sites } = useSitesData()
-  const defaultSiteSlug = sites[0]?.slug || "ssh"
+  const configPrimarySlug = Object.values(clientConfig?.sites || {})[0]?.slug || clientConfig?.clientKey || ""
+  const defaultSiteSlug = sites[0]?.slug || configPrimarySlug
 
   // Profile photo and preferred name, matching the main sidebar's user card
   const displayName = user?.preferredName || user?.name || ""
@@ -186,7 +187,7 @@ export const AdminSidebar = ({ ...props }) => {
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="h-7 w-7 rounded-full bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 transition-all flex items-center justify-center shrink-0 cursor-pointer"
+              className="h-7 w-7 rounded-full bg-primary/5 hover:bg-primary/15 text-primary border border-primary transition-all flex items-center justify-center shrink-0 cursor-pointer"
               title="Open Sidebar"
             >
               <Menu className="h-3.5 w-3.5" />

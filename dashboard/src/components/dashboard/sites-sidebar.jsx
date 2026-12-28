@@ -20,19 +20,64 @@ const extractSiteSlug = (pathname) => {
   return match ? match[1] : null;
 };
 
-// Renders the secondary contextual sidebar for the multi-storefront Sites workspace
-export const SitesSidebar = ({ className = '' }) => {
+// Builds storefront list and section navigation items for the /sites workspace
+export const useSitesNav = () => {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const setAddSiteModalOpen = useDashboardStore((state) => state.setAddSiteModalOpen);
   const { sites, isLoading } = useSitesData();
-  const sandbox = isSandboxMode();
 
-  const isAllSites = pathname === '/sites' || pathname === '/sites/';
   const activeSlug = extractSiteSlug(pathname);
   const requestedTab = searchParams.get('tab');
   const activeTab = SITE_SECTIONS.some((s) => s.key === requestedTab) ? requestedTab : 'general';
+  const isAllSites = pathname === '/sites' || pathname === '/sites/';
+
+  const mobileItems = activeSlug
+    ? [
+        {
+          to: '/sites',
+          label: 'Sites',
+          icon: ArrowLeft,
+          active: false,
+          danger: true,
+        },
+        ...SITE_SECTIONS.map((section) => ({
+          to: `/sites/${activeSlug}?tab=${section.key}`,
+          label: section.label,
+          icon: section.icon,
+          active: activeTab === section.key,
+        })),
+      ]
+    : [
+        {
+          to: '/sites',
+          label: `Sites (${sites.length})`,
+          icon: LayoutGrid,
+          active: isAllSites,
+        },
+        ...sites.map((site) => ({
+          to: `/sites/${site.slug}?tab=general`,
+          label: site.name,
+          dotTone: site.status !== 'inactive' ? 'success' : 'warning',
+          active: false,
+        })),
+      ];
+
+  return {
+    sites,
+    isLoading,
+    activeSlug,
+    activeTab,
+    isAllSites,
+    mobileItems,
+  };
+};
+
+// Renders the secondary contextual sidebar for the multi-storefront Sites workspace
+export const SitesSidebar = ({ className = '' }) => {
+  const navigate = useNavigate();
+  const setAddSiteModalOpen = useDashboardStore((state) => state.setAddSiteModalOpen);
+  const { sites, isLoading, activeSlug, activeTab, isAllSites } = useSitesNav();
+  const sandbox = isSandboxMode();
 
   const [expandedSlug, setExpandedSlug] = useState(activeSlug);
 
@@ -106,7 +151,7 @@ export const SitesSidebar = ({ className = '' }) => {
             const isExpanded = expandedSlug === site.slug;
             const isLive = site.status !== 'inactive';
             const hasTestCode = Boolean(site.pixel?.testEventCode?.trim());
-            const prefixLabel = site.orderPrefix || getBrandInitials(site.name);
+            const prefixLabel = site.storePrefix || (site.slug ? site.slug.toUpperCase() : getBrandInitials(site.name));
 
             return (
               <div key={site._id || site.slug} className="space-y-1">
@@ -220,50 +265,8 @@ export const SitesSidebar = ({ className = '' }) => {
 
 // Renders a compact horizontal Sites switcher bar on mobile viewports below md
 export const SitesMobileStrip = () => {
-  const { pathname } = useLocation();
-  const [searchParams] = useSearchParams();
-  const { sites } = useSitesData();
-
-  const activeSlug = extractSiteSlug(pathname);
-  const requestedTab = searchParams.get('tab');
-  const activeTab = SITE_SECTIONS.some((s) => s.key === requestedTab) ? requestedTab : 'general';
-
-  if (activeSlug) {
-    const sectionItems = [
-      {
-        to: '/sites',
-        label: 'Sites',
-        icon: ArrowLeft,
-        active: false,
-        danger: true,
-      },
-      ...SITE_SECTIONS.map((section) => ({
-        to: `/sites/${activeSlug}?tab=${section.key}`,
-        label: section.label,
-        icon: section.icon,
-        active: activeTab === section.key,
-      })),
-    ];
-    return <SecondaryMobileStrip items={sectionItems} />;
-  }
-
-  const isAllSites = pathname === '/sites' || pathname === '/sites/';
-  const items = [
-    {
-      to: '/sites',
-      label: `Sites (${sites.length})`,
-      icon: LayoutGrid,
-      active: isAllSites,
-    },
-    ...sites.map((site) => ({
-      to: `/sites/${site.slug}?tab=general`,
-      label: site.name,
-      dotTone: site.status !== 'inactive' ? 'success' : 'warning',
-      active: false,
-    })),
-  ];
-
-  return <SecondaryMobileStrip items={items} />;
+  const { mobileItems } = useSitesNav();
+  return <SecondaryMobileStrip items={mobileItems} />;
 };
 
 export default SitesSidebar;

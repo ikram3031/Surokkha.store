@@ -1,8 +1,17 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { cn } from '@/lib/utils';
+import { useDashboardStore } from '@/store/use-dashboard-store';
 
 // Renders a sticky mobile bottom action bar for editors and multi-step forms
 export const MobileActionBar = ({ children, summary = null, className }) => {
+  const incrementMobileActionBar = useDashboardStore((state) => state.incrementMobileActionBar);
+  const decrementMobileActionBar = useDashboardStore((state) => state.decrementMobileActionBar);
+
+  useEffect(() => {
+    incrementMobileActionBar();
+    return () => decrementMobileActionBar();
+  }, [incrementMobileActionBar, decrementMobileActionBar]);
+
   return (
     <div
       className={cn(

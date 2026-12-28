@@ -24,7 +24,7 @@ import {
 } from './secondary-sidebar-shell';
 
 // Builds RBAC-filtered navigation sections and mobile links for the /settings workspace
-const useSettingsNav = () => {
+export const useSettingsNav = () => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { user } = useAuth();

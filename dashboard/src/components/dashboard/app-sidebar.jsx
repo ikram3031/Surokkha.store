@@ -215,7 +215,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
   }, [productCollections])
   const { features } = clientConfig
 
-  const [openMenu, setOpenMenu] = React.useState(null)
+  const [openMenus, setOpenMenus] = React.useState(() => new Set())
   const [menuFilter, setMenuFilter] = React.useState("")
   const [logoutConfirmOpen, setLogoutConfirmOpen] = React.useState(false)
 
@@ -295,18 +295,32 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
       setOpenMobile(false)
     }
     if (activeGroup) {
-      setOpenMenu(activeGroup)
+      setOpenMenus((prev) => {
+        if (prev.has(activeGroup)) return prev
+        const next = new Set(prev)
+        next.add(activeGroup)
+        return next
+      })
     }
   }, [pathname, isMobile, setOpenMobile, activeGroup])
 
-  // Toggles accordion state, expanding the rail first when collapsed
+  // Toggles a submenu independently without collapsing other groups above it
   const toggleMenu = (menuKey) => {
     if (!isMobile && state === "collapsed") {
       setOpen(true)
-      setOpenMenu(menuKey)
+      setOpenMenus((prev) => {
+        const next = new Set(prev)
+        next.add(menuKey)
+        return next
+      })
       return
     }
-    setOpenMenu((prev) => (prev === menuKey ? null : menuKey))
+    setOpenMenus((prev) => {
+      const next = new Set(prev)
+      if (next.has(menuKey)) next.delete(menuKey)
+      else next.add(menuKey)
+      return next
+    })
   }
 
   // Logs out active user and closes modal
@@ -486,7 +500,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
               <button
                 type="button"
                 onClick={handleCloseSidebar}
-                className="h-8 w-8 rounded-lg border border-destructive/40 bg-destructive/15 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+                className="h-8 w-8 rounded-lg border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-destructive"
                 title="Close Sidebar"
                 aria-label="Close Sidebar"
               >
@@ -497,7 +511,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="h-8 w-8 rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              className="h-8 w-8 rounded-lg bg-primary/5 border border-primary text-primary hover:bg-primary/15 transition-colors flex items-center justify-center shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
               title="Open Sidebar"
               aria-label="Open Sidebar"
             >
@@ -513,7 +527,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
               onChange={(e) => setMenuFilter(e.target.value)}
               placeholder={t("nav.filter_menu", "Filter menu...")}
               aria-label={t("nav.filter_menu", "Filter menu")}
-              className="h-8 border-sidebar-border bg-sidebar-accent/30 pl-8 pr-7 text-xs text-sidebar-foreground placeholder:text-muted-foreground"
+              className="pl-8 pr-7 text-xs"
             />
             {menuFilter && (
               <button
@@ -529,7 +543,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
         )}
       </SidebarHeader>
 
-      <SidebarContent className="px-3 pb-3 group-data-[collapsible=icon]:px-1">
+      <SidebarContent className="px-3 pb-3 [overflow-anchor:none] group-data-[collapsible=icon]:px-1">
         <SidebarMenu className="gap-0.5">
           {showMainSection && <NavLabel>{t("nav.group_main", "Main")}</NavLabel>}
           {overviewVisible && (
@@ -568,7 +582,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
           )}
           {showSellSection && <NavLabel>{t("nav.group_sell", "Sell")}</NavLabel>}
           {ordersItems.length > 0 && (
-            <NavGroup id="orders" icon={ShoppingBag} label={ordersLabel} active={activeGroup === "orders"} open={Boolean(filterQuery) || openMenu === "orders"} onToggle={toggleMenu}>
+            <NavGroup id="orders" icon={ShoppingBag} label={ordersLabel} active={activeGroup === "orders"} open={Boolean(filterQuery) || openMenus.has("orders")} onToggle={toggleMenu}>
               {ordersItems.map((item) => (
                 <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon} iconClass={item.iconClass} className={item.className}>
                   {item.label}
@@ -577,7 +591,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
             </NavGroup>
           )}
           {pathaoItems.length > 0 && (
-            <NavGroup id="pathao" icon={Truck} label={pathaoLabel} active={activeGroup === "pathao"} open={Boolean(filterQuery) || openMenu === "pathao"} onToggle={toggleMenu}>
+            <NavGroup id="pathao" icon={Truck} label={pathaoLabel} active={activeGroup === "pathao"} open={Boolean(filterQuery) || openMenus.has("pathao")} onToggle={toggleMenu}>
               {pathaoItems.map((item) => (
                 <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon} iconClass={item.iconClass}>
                   {item.label}
@@ -589,7 +603,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
             <NavLink to="/settings/redx-courier" active={pathname.startsWith("/settings/redx")} icon={Truck} label={t("nav.redx", "RedX")} />
           )}
           {customerItems.length > 0 && (
-            <NavGroup id="customers" icon={Users} label={customersLabel} active={activeGroup === "customers"} open={Boolean(filterQuery) || openMenu === "customers"} onToggle={toggleMenu}>
+            <NavGroup id="customers" icon={Users} label={customersLabel} active={activeGroup === "customers"} open={Boolean(filterQuery) || openMenus.has("customers")} onToggle={toggleMenu}>
               {customerItems.map((item) => (
                 <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon}>
                   {item.label}
@@ -603,7 +617,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
 
           {showCatalogSection && <NavLabel>{t("nav.group_catalog", "Catalog")}</NavLabel>}
           {productItems.length > 0 && (
-            <NavGroup id="products" icon={Package} label={productsLabel} active={activeGroup === "products"} open={Boolean(filterQuery) || openMenu === "products"} onToggle={toggleMenu}>
+            <NavGroup id="products" icon={Package} label={productsLabel} active={activeGroup === "products"} open={Boolean(filterQuery) || openMenus.has("products")} onToggle={toggleMenu}>
               {productItems.map((col) => {
                 const isActive = isProductCollectionActive(pathname, col)
                 return (
@@ -641,7 +655,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
             </NavGroup>
           )}
           {metadataItems.length > 0 && (
-            <NavGroup id="metadata" icon={Sliders} label={metadataLabel} active={activeGroup === "metadata"} open={Boolean(filterQuery) || openMenu === "metadata"} onToggle={toggleMenu}>
+            <NavGroup id="metadata" icon={Sliders} label={metadataLabel} active={activeGroup === "metadata"} open={Boolean(filterQuery) || openMenus.has("metadata")} onToggle={toggleMenu}>
               {metadataItems.map((item) => (
                 <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon}>
                   {item.label}
@@ -650,7 +664,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
             </NavGroup>
           )}
           {promotionsItems.length > 0 && (
-            <NavGroup id="promotions" icon={Ticket} label={promotionsLabel} active={activeGroup === "promotions"} open={Boolean(filterQuery) || openMenu === "promotions"} onToggle={toggleMenu}>
+            <NavGroup id="promotions" icon={Ticket} label={promotionsLabel} active={activeGroup === "promotions"} open={Boolean(filterQuery) || openMenus.has("promotions")} onToggle={toggleMenu}>
               {promotionsItems.map((item) => (
                 <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon}>
                   {item.label}
@@ -686,7 +700,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
 
           {showSystemSection && <NavLabel>{t("nav.group_system", "System")}</NavLabel>}
           {mediaItems.length > 0 && (
-            <NavGroup id="media" icon={Images} label={mediaLabel} active={activeGroup === "media"} open={Boolean(filterQuery) || openMenu === "media"} onToggle={toggleMenu}>
+            <NavGroup id="media" icon={Images} label={mediaLabel} active={activeGroup === "media"} open={Boolean(filterQuery) || openMenus.has("media")} onToggle={toggleMenu}>
               {mediaItems.map((item) => (
                 <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon}>
                   {item.label}
@@ -698,7 +712,7 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
             <NavLink to="/settings" active={pathname.startsWith("/settings")} icon={Settings} label={t("nav.settings", "Settings")} />
           )}
           {systemItems.length > 0 && (
-            <NavGroup id="system" icon={Terminal} label={systemLabel} active={activeGroup === "system"} open={Boolean(filterQuery) || openMenu === "system"} onToggle={toggleMenu}>
+            <NavGroup id="system" icon={Terminal} label={systemLabel} active={activeGroup === "system"} open={Boolean(filterQuery) || openMenus.has("system")} onToggle={toggleMenu}>
               {systemItems.map((item) => (
                 <NavSub key={item.to} to={item.to} active={item.active} icon={item.icon} iconClass={item.iconClass} className={item.className}>
                   {item.label}
