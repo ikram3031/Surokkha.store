@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { isCourierDeliveredLocked } from '@/lib/order-lock';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import {
   AlertCircle,
   AlertTriangle,
@@ -8,6 +9,11 @@ import {
   ArrowUp,
   ArrowUpDown,
   Check,
+  CheckCheck,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Copy,
   Eye,
   Fingerprint,
   Loader2,
@@ -26,8 +32,9 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
-import { SiteBadge } from '@/components/common/SiteBadge';
+import { ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
+import { SiteBadge, resolveSiteBadgeFromSites } from '@/components/common/SiteBadge';
+import { useSitesData } from '@/pages/sites/useSitesData';
 import { toWhatsAppNumber } from '@/utils/invoiceImage';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -99,7 +106,8 @@ const StockAlertBadge = ({ order }) => {
   );
 };
 
-function RowActions({ order, list }) {
+// Renders dropdown row actions for a single order
+const RowActions = ({ order, list }) => {
   const { t } = useTranslation();
   const { orderActions, isReadOnly } = list;
 
@@ -113,6 +121,28 @@ function RowActions({ order, list }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuLabel>{t('common.actions', 'Actions')}</DropdownMenuLabel>
+        <DropdownMenuItem
+          onClick={() => {
+            navigator.clipboard?.writeText(String(order.orderNumber || ''));
+            toast.success(`Copied #${order.orderNumber}`);
+          }}
+          className="cursor-pointer"
+        >
+          <Copy className="text-muted-foreground" /> {t('orders.copy_order_id', 'Copy order ID')}
+        </DropdownMenuItem>
+        {getCustomerPhone(order) && (
+          <DropdownMenuItem
+            onClick={() => {
+              const phone = getCustomerPhone(order);
+              navigator.clipboard?.writeText(phone);
+              toast.success(`Copied ${phone}`);
+            }}
+            className="cursor-pointer"
+          >
+            <Copy className="text-muted-foreground" /> {t('orders.copy_phone', 'Copy phone number')}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => orderActions.openQuickView(order)} className="cursor-pointer">
           <Eye className="text-muted-foreground" /> {t('orders.quick_view', 'Quick view')}
         </DropdownMenuItem>
@@ -181,7 +211,8 @@ const noteIconBtn =
   'inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-50';
 
 // Order notes with an inline editor; the input is one line so the row height stays the same
-function NotesCell({ order, list }) {
+// Order notes with an inline editor; the input is one line so the row height stays the same
+const NotesCell = ({ order, list }) => {
   const { t } = useTranslation();
   const { orderActions, isReadOnly } = list;
   const [isEditing, setIsEditing] = useState(false);
@@ -272,137 +303,300 @@ function NotesCell({ order, list }) {
   );
 }
 
-// Renders a mobile-friendly order record card with status, customer contact, and quick actions
-const OrderMobileCard = ({ order, list, stop }) => {
+// Copies text to the clipboard and triggers brief toast feedback
+const copyCardValue = async (text) => {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(String(text));
+    toast.success(`Copied ${text}`);
+  } catch {
+    toast.error('Copy failed');
+  }
+};
+
+// Resolves theme-based payment indicator tone and icon
+const getPaymentIndicator = (status, t) => {
+  const key = String(status || '').toLowerCase();
+  if (key === 'paid') return { tone: 'var(--success)', label: t('orders.status_paid', 'Paid'), Icon: CheckCircle2 };
+  if (key === 'partial') return { tone: 'var(--warning)', label: t('orders.status_partial', 'Partial'), Icon: Clock };
+  if (key === 'failed' || key === 'cancelled' || key === 'canceled' || key === 'refunded' || key === 'returned') {
+    return { tone: 'var(--destructive)', label: t(`orders.status_${key}`, status), Icon: AlertCircle };
+  }
+  return { tone: 'var(--muted-foreground)', label: t('orders.status_pending', 'Pending'), Icon: Clock };
+};
+
+// Resolves theme-based order status pill tone and icon
+const getOrderBadgeMeta = (status, t) => {
+  const key = String(status || '').toLowerCase();
+  if (key === 'completed' || key === 'delivered') {
+    return { tone: 'var(--success)', label: t('orders.status_delivered', 'Delivered'), Icon: CheckCheck };
+  }
+  if (key === 'shipped') return { tone: 'var(--info)', label: t('orders.status_shipped', 'Shipped'), Icon: Truck };
+  if (key === 'processing' || key === 'confirmed') {
+    return { tone: 'var(--warning)', label: t('orders.status_processing', 'Processing'), Icon: Clock };
+  }
+  if (key === 'hold' || key === 'lead') {
+    return {
+      tone: 'color-mix(in oklab, var(--info) 55%, var(--destructive))',
+      label: key === 'lead' ? t('orders.status_lead', 'Lead') : t('orders.status_hold', 'Hold'),
+      Icon: Clock,
+    };
+  }
+  if (key === 'return' || key === 'returned') {
+    return {
+      tone: 'color-mix(in oklab, var(--warning) 55%, var(--destructive))',
+      label: t('orders.status_returned', 'Returned'),
+      Icon: RotateCcw,
+    };
+  }
+  if (key === 'cancelled' || key === 'canceled' || key === 'fake') {
+    return {
+      tone: 'var(--destructive)',
+      label: key === 'fake' ? 'Fake' : t('orders.status_canceled', 'Canceled'),
+      Icon: AlertCircle,
+    };
+  }
+  return { tone: 'var(--muted-foreground)', label: t('orders.status_pending', 'Pending'), Icon: Clock };
+};
+
+// Renders a mobile order card matching mobileNavTemplate/order-card.html with theme tokens
+const OrderMobileCard = ({ order, list, sites = [], stop }) => {
   const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
   const { selection, orderActions, isReadOnly } = list;
   const isSelected = selection.ids.includes(order.id);
   const phone = getCustomerPhone(order);
   const waNumber = toWhatsAppNumber(phone);
   const itemCount = getItemCount(order);
-  const isPartial = String(order.paymentStatus).toLowerCase() === 'partial';
-  const due = order.paymentDetails?.pendingAmount ?? Math.max(0, Number(order.totalAmount || 0) - Number(order.paidAmount || 0));
+  const totalAmount = Number(order.totalAmount || 0);
+  const paidAmount = Number(order.paidAmount || 0);
+  const due = order.paymentDetails?.pendingAmount ?? Math.max(0, totalAmount - paidAmount);
+  const siteMeta = resolveSiteBadgeFromSites(sites, order.site || order.siteKey, order.orderNumber);
+  const resolvedOrderStatus = list.orderType === 'lead' || order.isLead ? 'lead' : order.orderStatus;
+  const paymentMeta = getPaymentIndicator(order.paymentStatus, t);
+  const orderMeta = getOrderBadgeMeta(resolvedOrderStatus, t);
+  const PaymentIcon = paymentMeta.Icon;
+  const OrderIcon = orderMeta.Icon;
+  const courierLabel = order.courier?.provider || (order.courier?.consignmentId ? 'Pathao' : '');
 
   return (
-    <MobileRecordCard
-      key={order.id}
-      selected={isSelected}
+    <article
+      aria-label={`Order ${order.orderNumber}`}
       onClick={() => orderActions.openQuickView(order)}
+      className={cn(
+        '@container relative min-w-0 cursor-pointer rounded-[19px] border bg-raised text-foreground shadow-sm transition-all tabular-nums',
+        isSelected ? 'border-primary ring-3 ring-primary/12' : 'border-hair'
+      )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2" onClick={stop}>
+      <header
+        className="flex items-center justify-between gap-2 border-b border-hair px-4 py-2 @max-[340px]:px-3"
+        onClick={stop}
+      >
+        <label className="flex min-h-[38px] min-w-0 cursor-pointer items-center gap-2 font-semibold @max-[340px]:gap-1.5 @max-[340px]:text-[13px]">
           <Checkbox
             checked={isSelected}
             disabled={isReadOnly}
             onCheckedChange={(checked) => selection.toggle(order.id, Boolean(checked))}
             aria-label={`Select order ${order.orderNumber}`}
           />
-          <span className="truncate font-mono text-sm font-bold text-foreground" title={order.orderNumber}>
+          <span className="truncate font-mono" title={order.orderNumber}>
             #{order.orderNumber}
           </span>
-          <SiteBadge orderNumber={order.orderNumber} />
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <StatusChip kind="order" status={list.orderType === 'lead' || order.isLead ? 'lead' : order.orderStatus} />
-        </div>
-      </div>
+          <SiteBadge siteKey={order.site || order.siteKey} orderNumber={order.orderNumber} className="rounded-[7px] px-1.5 py-0.5 text-[11px]" />
+        </label>
+        <time
+          dateTime={order.date || ''}
+          className="shrink-0 text-xs text-muted-foreground @max-[340px]:text-[11px]"
+        >
+          {formatDate(order.date)}{formatTime(order.date) ? ` · ${formatTime(order.date)}` : ''}
+        </time>
+      </header>
 
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="truncate text-sm font-semibold text-foreground">{order.customerName}</span>
-            {order.isReturningCustomer && (
-              <span className="inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0 text-[10px] font-semibold text-emerald-700">
-                {t('orders.returning_customer', 'Returning')} · {order.previousDeliveredOrders}
-              </span>
+      <div className="px-4 pt-[17px] pb-[14px] @max-[340px]:px-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-[7px] @max-[340px]:gap-[5px]">
+              <h3 className="m-0 text-[18px] leading-[1.3] font-bold tracking-[-0.025em] break-words text-foreground @max-[340px]:text-base">
+                {order.customerName || t('common.guest', 'Guest')}
+              </h3>
+              {order.isReturningCustomer && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-[7px] px-1.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap @max-[340px]:text-[10px]"
+                  style={{
+                    color: 'var(--chart-2)',
+                    backgroundColor: 'color-mix(in oklab, var(--chart-2) 14%, transparent)',
+                  }}
+                >
+                  <RotateCcw className="size-3 stroke-[2.2]" />
+                  {t('orders.returning_customer', 'Returning')} · {order.previousDeliveredOrders}
+                </span>
+              )}
+            </div>
+            {phone && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  stop(e);
+                  copyCardValue(phone);
+                }}
+                aria-label={t('orders.copy_phone', 'Copy phone number')}
+                className="mt-0.5 -mb-1 inline-flex min-h-[31px] cursor-pointer items-center gap-1.5 rounded-md font-mono text-sm font-normal tracking-[0.02em] text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <span>{phone}</span>
+                <Copy className="size-3.5 opacity-75" />
+              </button>
             )}
           </div>
-          {phone && (
-            <span className="block font-mono text-xs text-muted-foreground">{phone}</span>
-          )}
-        </div>
-        <div className="shrink-0 text-right">
-          <div className="text-sm font-bold tabular-nums text-foreground">{formatAmount(order.totalAmount)}</div>
-          <div className="mt-0.5 flex items-center justify-end gap-1">
-            <StatusChip kind="payment" status={order.paymentStatus} />
+
+          <div className="grid shrink-0 justify-items-end gap-1 text-right">
+            <strong className="text-[22px] leading-[1.2] font-bold tracking-[-0.03em] tabular-nums text-foreground @max-[340px]:text-xl">
+              {formatAmount(totalAmount)}
+            </strong>
+            <span
+              className="inline-flex items-center gap-1 text-xs font-semibold"
+              style={{ color: paymentMeta.tone }}
+            >
+              <PaymentIcon className="size-[13px] stroke-[2.2]" />
+              {paymentMeta.label}
+            </span>
           </div>
-          {isPartial && Number(order.paidAmount || 0) > 0 && (
-            <div className="mt-0.5 text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-400">
-              {t('orders.due_short', 'Due')} {formatAmount(due)}
+        </div>
+
+        <div className="mt-[18px] flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2">
+            {courierLabel && (
+              <span className="inline-flex items-center gap-1.5 border-r border-hair pr-2.5 font-medium text-foreground">
+                <Truck className="size-3.5 text-info" />
+                {courierLabel}
+              </span>
+            )}
+            {itemCount > 0 && (
+              <span>
+                {itemCount} {itemCount === 1 ? 'item' : 'items'}
+              </span>
+            )}
+            <StockAlertBadge order={order} />
+          </div>
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap"
+            style={{
+              color: orderMeta.tone,
+              backgroundColor: `color-mix(in oklab, ${orderMeta.tone} 12%, transparent)`,
+            }}
+          >
+            <OrderIcon className="size-[13px] stroke-[2.2]" />
+            {orderMeta.label}
+          </span>
+        </div>
+
+        {order.orderNotes && (
+          <div
+            className="mt-3 flex items-start gap-2 rounded-[9px] px-3 py-2.5 text-[12.5px] font-medium"
+            style={{
+              color: 'var(--warning)',
+              backgroundColor: 'color-mix(in oklab, var(--warning) 10%, transparent)',
+            }}
+          >
+            <StickyNote className="mt-0.5 size-[15px] shrink-0" />
+            <span className="line-clamp-2">{order.orderNotes}</span>
+          </div>
+        )}
+      </div>
+
+      {expanded && (
+        <div
+          className="grid gap-2 border-t border-hair px-4 py-3 text-[13px] text-muted-foreground @max-[340px]:px-3"
+          onClick={stop}
+        >
+          {siteMeta && (
+            <div className="flex items-center justify-between gap-2">
+              <span>{t('orders.storefront', 'Storefront')}</span>
+              <strong className="font-semibold text-foreground">{siteMeta.label}</strong>
             </div>
           )}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          {formatDate(order.date)} {formatTime(order.date) ? `· ${formatTime(order.date)}` : ''}
-        </span>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {itemCount > 0 && (
-            <span>
-              {itemCount} {itemCount === 1 ? 'item' : 'items'}
-            </span>
-          )}
-          {order.courier?.consignmentId && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#082F49] px-1.5 py-px text-[10px] font-semibold text-[#38BDF8] ring-1 ring-[#0369A1] ring-inset">
-              <Truck className="size-2.5" /> Pathao
-            </span>
-          )}
-          <StockAlertBadge order={order} />
-        </div>
-      </div>
-
-      {order.orderNotes && (
-        <div className="flex items-start gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-300">
-          <StickyNote className="mt-0.5 size-3.5 shrink-0" />
-          <span className="line-clamp-2">{order.orderNotes}</span>
+          <div className="flex items-center justify-between gap-2">
+            <span>{t('orders.payment_received', 'Payment received')}</span>
+            <strong className="font-semibold tabular-nums text-foreground">{formatAmount(paidAmount)}</strong>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span>{t('orders.amount_due', 'Amount due')}</span>
+            <strong className="font-semibold tabular-nums text-foreground">{formatAmount(due)}</strong>
+          </div>
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => orderActions.viewDetails(order)}
+              className="cursor-pointer text-xs font-semibold text-primary hover:underline"
+            >
+              {t('common.details', 'View Details')} →
+            </button>
+          </div>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2" onClick={stop}>
-        {phone && (
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={<a href={`tel:${phone}`} />}
-            className="h-8 gap-1 px-2.5 text-xs"
+      <footer
+        className="grid grid-cols-[0.83fr_1.36fr_1.1fr_36px] items-center gap-[7px] border-t border-hair px-3 py-2 @max-[340px]:grid-cols-[0.8fr_1.35fr_1fr_30px] @max-[340px]:gap-1 @max-[340px]:px-2.5"
+        onClick={stop}
+      >
+        {phone ? (
+          <a
+            href={`tel:${phone}`}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-hair bg-foreground/[0.04] text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.08] @max-[340px]:gap-1 @max-[340px]:text-xs"
           >
             <Phone className="size-3.5" />
-            {t('common.call', 'Call')}
-          </Button>
+            <span>{t('common.call', 'Call')}</span>
+          </a>
+        ) : (
+          <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-hair bg-foreground/[0.03] text-[13px] font-semibold text-muted-foreground opacity-50 @max-[340px]:text-xs">
+            <Phone className="size-3.5" />
+            <span>{t('common.call', 'Call')}</span>
+          </span>
         )}
-        {waNumber && (
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={<a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer" />}
-            className="h-8 gap-1 border-emerald-500/40 px-2.5 text-xs text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400"
+
+        {waNumber ? (
+          <a
+            href={`https://wa.me/${waNumber}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border text-[13px] font-semibold transition-opacity hover:opacity-90 @max-[340px]:gap-1 @max-[340px]:text-xs"
+            style={{
+              color: 'var(--success)',
+              backgroundColor: 'color-mix(in oklab, var(--success) 10%, transparent)',
+              borderColor: 'color-mix(in oklab, var(--success) 26%, transparent)',
+            }}
           >
             <MessageCircle className="size-3.5" />
-            WhatsApp
-          </Button>
+            <span>WhatsApp</span>
+          </a>
+        ) : (
+          <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-hair text-[13px] font-semibold text-muted-foreground opacity-50 @max-[340px]:text-xs">
+            <MessageCircle className="size-3.5" />
+            <span>WhatsApp</span>
+          </span>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => orderActions.viewDetails(order)}
-          className="h-8 flex-1 gap-1 px-2.5 text-xs"
+
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+          className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-primary text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 @max-[340px]:gap-1 @max-[340px]:text-xs"
         >
-          <Eye className="size-3.5" />
-          {t('common.details', 'Details')}
-        </Button>
-        <RowActions order={order} list={list} />
-      </div>
-    </MobileRecordCard>
+          <span>{t('common.details', 'Details')}</span>
+          <ChevronDown className={cn('size-3.5 transition-transform duration-200', expanded && 'rotate-180')} />
+        </button>
+
+        <div className="flex items-center justify-center">
+          <RowActions order={order} list={list} />
+        </div>
+      </footer>
+    </article>
   );
 };
 
 // View2 orders table with mobile record cards and desktop fixed-column table
 export const OrdersTableV2 = ({ list }) => {
   const { t } = useTranslation();
+  const { sites } = useSitesData();
   const { data, selection, orderActions, isReadOnly, sort } = list;
   const { orders, isLoading, isError, error } = data;
 
@@ -420,7 +614,8 @@ export const OrdersTableV2 = ({ list }) => {
       errorDescription={`${t('orders.fetch_failed', 'Failed to fetch orders.')} ${error instanceof Error ? error.message : ''}`.trim()}
       emptyTitle={t('overview.no_recent_orders', 'No orders found.')}
       emptyDescription={t('orders.no_orders_desc', 'No orders match your current search or filter settings.')}
-      renderMobileCard={(order) => <OrderMobileCard key={order.id} order={order} list={list} stop={stop} />}
+      mobileListClassName="px-0 py-1"
+      renderMobileCard={(order) => <OrderMobileCard key={order.id} order={order} list={list} sites={sites} stop={stop} />}
       renderTable={() => (
         <Table className="min-w-[1040px] table-fixed">
           <colgroup>
@@ -496,7 +691,7 @@ export const OrdersTableV2 = ({ list }) => {
                       <span className="truncate font-mono text-[13px] font-semibold text-foreground" title={order.orderNumber}>
                         #{order.orderNumber}
                       </span>
-                      <SiteBadge orderNumber={order.orderNumber} />
+                      <SiteBadge siteKey={order.site || order.siteKey} orderNumber={order.orderNumber} />
                     </div>
                     {order.courier?.consignmentId ? (
                       <span

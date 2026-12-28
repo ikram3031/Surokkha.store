@@ -6,7 +6,7 @@ import { getProductCollection, useProductCollections } from '@/config/productCol
 const ProductsPage = ({
   fixedCategory = null,
   pageTitle = null,
-  collectionKey = 'shop',
+  collectionKey = '',
   apiEndpoint = null,
   queryKey = null,
   addNewRoute = null,

@@ -550,8 +550,8 @@ export function useOrderList({ fetchData = true, orderType = 'online' } = {}) {
   }, [statusCountsQuery.data, statusCountsQuery.isLoading, hasActiveFilters, meta?.total]);
 
   // ---------------------------------------------------------------- page actions
-  const customOrderAction = { to: '/dashboard/orders/custom/new', labelKey: 'orders.new_custom_order', label: 'New Custom Order' };
-  const inStoreOrderAction = { to: '/dashboard/orders/new', labelKey: 'orders.new_order', label: 'New In-Store Order' };
+  const customOrderAction = { to: '/dashboard/orders/custom/new', labelKey: 'orders.new_custom_order', label: 'Custom Order' };
+  const inStoreOrderAction = { to: '/dashboard/orders/new', labelKey: 'orders.new_order', label: 'In-Store Order' };
   const newOrderAction = isReadOnly
     ? null
     : orderType === 'custom'

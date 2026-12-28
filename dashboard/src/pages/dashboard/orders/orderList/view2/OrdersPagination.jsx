@@ -50,7 +50,7 @@ export function OrdersPagination({ pagination, shownCount }) {
           <Select value={pageSize} onValueChange={(v) => v && setPageSize(Number(v))}>
             <SelectTrigger
               aria-label={t('orders.rows_per_page', 'Rows per page')}
-              className={cn(FILTER_CONTROL_CLASS, 'h-8 w-20 data-[size=default]:h-8 sm:min-w-0 dark:bg-zinc-800 dark:hover:bg-zinc-700')}
+              className={cn(FILTER_CONTROL_CLASS, 'w-20 sm:min-w-0')}
             >
               <span className="font-medium tabular-nums">{pageSize}</span>
             </SelectTrigger>

@@ -30,7 +30,7 @@ const View2 = ({ list }) => {
   const description = ORDER_DESCRIPTIONS[orderType] || ORDER_DESCRIPTIONS.online;
 
   return (
-    <div className="page-container flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="page-container flex-1 space-y-5 p-0 md:p-4">
       <div className="space-y-3">
         <PageHeader
           back={false}
@@ -69,7 +69,7 @@ const View2 = ({ list }) => {
 
       <Toolbar list={list} />
 
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="md:overflow-hidden md:rounded-lg md:border md:bg-card">
         <OrdersTableV2 list={list} />
       </div>
 

@@ -38,6 +38,7 @@ export const ResponsiveDataTable = ({
   emptyAction = null,
   allowTableToggle = true,
   pagination = null,
+  mobileListClassName = 'p-2.5',
   className,
 }) => {
   const [forceTableOnMobile, setForceTableOnMobile] = useState(false);
@@ -107,7 +108,7 @@ export const ResponsiveDataTable = ({
       )}
 
       {hasCards && !forceTableOnMobile && (
-        <div className="md:hidden space-y-2.5 p-2.5">
+        <div className={cn('md:hidden space-y-2.5', mobileListClassName)}>
           {rows.map((row, idx) => renderMobileCard(row, idx))}
         </div>
       )}
