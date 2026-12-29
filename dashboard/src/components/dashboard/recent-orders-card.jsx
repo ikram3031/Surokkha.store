@@ -5,6 +5,7 @@ import { ChevronRight, ChevronUp, ShoppingBag } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOrders } from '@/hooks/use-orders';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const STATUS_META = {
   completed: { tone: 'var(--success)', key: 'orders.status_delivered', label: 'Delivered' },
@@ -32,8 +33,8 @@ const STATUS_META = {
   canceled: { tone: 'var(--destructive)', key: 'orders.status_canceled', label: 'Canceled' },
 };
 
-const COLLAPSED_LIMIT = 4;
-const EXPANDED_LIMIT = 8;
+const MOBILE_COLLAPSED_LIMIT = 4;
+const DESKTOP_LIMIT = 9;
 
 // Resolves theme status tone and localized label for an order status
 const getStatusMeta = (t, status) => {
@@ -45,12 +46,13 @@ const getStatusMeta = (t, status) => {
   return { tone: 'var(--primary)', label: fallback };
 };
 
-// Renders the recent orders card with inline 4/8 expansion and two-line order rows
+// Renders recent orders (4 with inline toggle on mobile, 9 by default on desktop)
 export const RecentOrdersCard = () => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
-  const { data: ordersData, isLoading } = useOrders({ limit: EXPANDED_LIMIT, page: 1 });
-  const visibleLimit = expanded ? EXPANDED_LIMIT : COLLAPSED_LIMIT;
+  const { data: ordersData, isLoading } = useOrders({ limit: DESKTOP_LIMIT, page: 1 });
+  const visibleLimit = isMobile && !expanded ? MOBILE_COLLAPSED_LIMIT : DESKTOP_LIMIT;
   const orders = (ordersData?.data || []).slice(0, visibleLimit);
 
   return (
@@ -60,20 +62,30 @@ export const RecentOrdersCard = () => {
           <CardTitle>{t('overview.recent_orders', 'Recent Orders')}</CardTitle>
           <CardDescription>{t('overview.recent_orders_subtitle', 'Latest orders placed across your storefronts.')}</CardDescription>
         </div>
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((prev) => !prev)}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[9px] bg-primary/12 px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
-        >
-          {expanded ? t('common.show_less', 'Show less') : t('common.view_all', 'View All')}
-          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        </button>
+        {isMobile ? (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((prev) => !prev)}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[9px] bg-primary/12 px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+          >
+            {expanded ? t('common.show_less', 'Show less') : t('common.view_all', 'View All')}
+            {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          </button>
+        ) : (
+          <Link
+            to="/dashboard/orders"
+            className="inline-flex shrink-0 items-center gap-1 rounded-[9px] bg-primary/12 px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+          >
+            {t('common.view_all', 'View All')}
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+        )}
       </CardHeader>
       <CardContent className="flex flex-1 flex-col">
         {isLoading ? (
           <div className="space-y-3">
-            {Array.from({ length: COLLAPSED_LIMIT }).map((_, i) => (
+            {Array.from({ length: visibleLimit }).map((_, i) => (
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
@@ -113,7 +125,7 @@ export const RecentOrdersCard = () => {
                 );
               })}
             </div>
-            {expanded && (
+            {isMobile && expanded && (
               <div className="mt-3 flex justify-end border-t border-border/70 pt-3">
                 <Link
                   to="/dashboard/orders"
