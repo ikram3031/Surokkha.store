@@ -46,11 +46,10 @@ export const parseCustomerNames = (rawFullName = "", rawFirstName = "", rawLastN
   };
 };
 
-// Lookup existing customer by phone or email scoped by optional siteKey
-export const findCustomerByPhoneOrEmail = async ({ phone = "", email = "", siteKey = "" }) => {
+// Lookup active unified customer by normalized phone or non-dummy email across all sites
+export const findCustomerByPhoneOrEmail = async ({ phone = "", email = "" }) => {
   const cleanPhone = normalizeCustomerPhone(phone);
   const cleanEmail = (email || "").trim().toLowerCase();
-  const siteFilter = buildSiteKeyFilter(siteKey);
   const isDummyEmail =
     !cleanEmail ||
     cleanEmail.includes("@instore") ||
@@ -59,19 +58,22 @@ export const findCustomerByPhoneOrEmail = async ({ phone = "", email = "", siteK
 
   if (cleanPhone) {
     const phoneSuffix = cleanPhone.startsWith("0") ? cleanPhone.slice(1) : cleanPhone;
+    const phoneQuery =
+      phoneSuffix.length >= 10
+        ? { $or: [{ phone: cleanPhone }, { phone: { $regex: `${phoneSuffix}$` } }] }
+        : { phone: cleanPhone };
     const byPhone = await CustomerModel.findOne({
-      $and: [
-        { $or: [{ phone: cleanPhone }, { phone: { $regex: `${phoneSuffix}$` } }] },
-        siteFilter,
-      ],
-    }).sort({ updatedAt: -1 });
+      isActive: true,
+      ...phoneQuery,
+    }).sort({ totalOrders: -1, updatedAt: -1 });
     if (byPhone) return byPhone;
   }
 
   if (!cleanPhone && cleanEmail && !isDummyEmail) {
     return await CustomerModel.findOne({
-      $and: [{ email: cleanEmail }, siteFilter],
-    }).sort({ updatedAt: -1 });
+      isActive: true,
+      email: cleanEmail,
+    }).sort({ totalOrders: -1, updatedAt: -1 });
   }
 
   return null;
@@ -299,11 +301,7 @@ export const isLiveOrder = (order) =>
 export const isAutoRemovable = (customer) =>
   ["online", "custom", "instore"].includes(customer.source) && !String(customer.notes || "").trim();
 
-/**
- * Rebuild a customer's order refs and totals from the orders collection (idempotent, never increments).
- * Looks at orders linked through order.customer, stored order refs, and normalized phone number,
- * so older orders that were never linked still count.
- */
+// Rebuilds a customer's order refs and totals across all sites from live orders (idempotent, never increments)
 export const recomputeCustomerStats = async (customer, { relink = true } = {}) => {
   const refIds = (customer.orders || []).map((o) => o.orderId).filter(Boolean);
   const cleanPhone = normalizeCustomerPhone(customer.phone);
@@ -313,11 +311,7 @@ export const recomputeCustomerStats = async (customer, { relink = true } = {}) =
     orConditions.push({ "billingInfo.phone": { $regex: `${phoneSuffix}$` } });
     orConditions.push({ "shippingInfo.phone": { $regex: `${phoneSuffix}$` } });
   }
-  const orderFilter = { $or: orConditions };
-  if (customer.siteKey) {
-    orderFilter.$and = [buildSiteKeyFilter(customer.siteKey)];
-  }
-  const orders = await OrderModel.find(orderFilter)
+  const orders = await OrderModel.find({ $or: orConditions })
     .select("orderNumber orderType status active totals createdAt customer")
     .lean();
   const live = orders.filter(isLiveOrder).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
