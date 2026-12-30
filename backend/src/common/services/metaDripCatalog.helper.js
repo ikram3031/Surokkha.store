@@ -209,56 +209,96 @@ const formatPrimaryProduct = (product, baseUrl = STORE_BASE_URL) => {
   };
 };
 
-// Builds a realistic 2-3 distinct product combo basket reaching at least max(1000, orderValue) BDT
-export const buildComboCart = (pool, orderValue, orderNumber, baseUrl = STORE_BASE_URL) => {
+// Aligns picked combo contents so item_price * quantity sums cleanly to the real order value
+const alignContentsToValue = (contents, realValue) => {
+  if (!contents.length || realValue <= 0) return contents;
+  if (contents.length === 1) {
+    return [{ id: contents[0].id, quantity: 1, item_price: realValue }];
+  }
+  const totalQty = contents.reduce((acc, c) => acc + (c.quantity || 1), 0);
+  if (realValue < 1000 || totalQty <= 1) {
+    return [{ id: contents[0].id, quantity: 1, item_price: realValue }];
+  }
+  const prefix = contents.slice(0, -1).map((c) => ({ ...c, quantity: 1 }));
+  const prefixSum = prefix.reduce((acc, c) => acc + c.item_price, 0);
+  const last = contents[contents.length - 1];
+  const remainder = Math.round((realValue - prefixSum) * 100) / 100;
+  if (remainder > 0) {
+    return [...prefix, { id: last.id, quantity: 1, item_price: remainder }];
+  }
+  return [{ id: contents[0].id, quantity: 1, item_price: realValue }];
+};
+
+// Builds a realistic 1-3 distinct product combo basket matching orderValue (or >= 1000 BDT by default)
+export const buildComboCart = (pool, orderValue, orderNumber, baseUrl = STORE_BASE_URL, options = {}) => {
   const list = Array.isArray(pool) ? pool.filter((p) => p && p.did) : [];
   if (!list.length) {
     return { contents: [], contentIds: [], value: 0, numItems: 0, primaryProduct: null };
   }
-  const targetValue = Math.max(1000, Number(orderValue) || 1000);
+  const preserveValue = Boolean(options?.preserveValue);
+  const minTargetValue = options?.minTargetValue !== undefined ? Number(options.minTargetValue) : 1000;
+  const rawOrderValue = Math.max(0, Number(orderValue) || 0);
+  const targetValue = preserveValue && rawOrderValue > 0
+    ? rawOrderValue
+    : Math.max(minTargetValue, rawOrderValue || minTargetValue);
   const priced = list.filter((p) => Number(p.price) > 0);
   const candidates = priced.length ? [...priced] : [...list];
   const rngState = { seed: String(orderNumber || "").trim(), counter: 0 };
-  const maxDistinct = Math.min(3, candidates.length);
-  const minDistinct = Math.min(2, candidates.length);
+  const maxDistinct = preserveValue && targetValue < 1000 ? 1 : Math.min(3, candidates.length);
+  const minDistinct = preserveValue && targetValue < 1000 ? 1 : Math.min(2, candidates.length);
   const desiredDistinct = seededNextInt(rngState, minDistinct, maxDistinct);
   const remaining = [...candidates];
   const picked = [];
-  while (picked.length < desiredDistinct && remaining.length) {
-    const idx = seededNextInt(rngState, 0, remaining.length - 1);
-    const [chosen] = remaining.splice(idx, 1);
-    picked.push({ item: chosen, quantity: 1 });
-  }
-  if (calcPickedTotal(picked) < targetValue && picked.length < 3 && remaining.length) {
-    const deficit = targetValue - calcPickedTotal(picked);
-    const sortedRemaining = [...remaining].sort(
-      (a, b) => Math.abs((Number(a.price) || 0) - deficit) - Math.abs((Number(b.price) || 0) - deficit),
+  if (preserveValue && targetValue < 1000) {
+    const sorted = [...remaining].sort(
+      (a, b) => Math.abs((Number(a.price) || 0) - targetValue) - Math.abs((Number(b.price) || 0) - targetValue),
     );
-    const topMatches = sortedRemaining.slice(0, Math.min(3, sortedRemaining.length));
+    const topMatches = sorted.slice(0, Math.min(3, sorted.length));
     const chosen = topMatches[seededNextInt(rngState, 0, topMatches.length - 1)];
     if (chosen) {
       picked.push({ item: chosen, quantity: 1 });
     }
-  }
-  const pricedEntries = picked.filter((entry) => Number(entry.item.price) > 0);
-  if (pricedEntries.length && calcPickedTotal(picked) < targetValue) {
-    const orderedForBump = [...pricedEntries].sort(
-      (a, b) => (Number(b.item.price) || 0) - (Number(a.item.price) || 0),
-    );
-    let guard = 0;
-    while (calcPickedTotal(picked) < targetValue && guard < 50) {
-      const targetEntry = orderedForBump[guard % orderedForBump.length];
-      targetEntry.quantity += 1;
-      guard += 1;
+  } else {
+    while (picked.length < desiredDistinct && remaining.length) {
+      const idx = seededNextInt(rngState, 0, remaining.length - 1);
+      const [chosen] = remaining.splice(idx, 1);
+      picked.push({ item: chosen, quantity: 1 });
+    }
+    if (calcPickedTotal(picked) < targetValue && picked.length < 3 && remaining.length) {
+      const deficit = targetValue - calcPickedTotal(picked);
+      const sortedRemaining = [...remaining].sort(
+        (a, b) => Math.abs((Number(a.price) || 0) - deficit) - Math.abs((Number(b.price) || 0) - deficit),
+      );
+      const topMatches = sortedRemaining.slice(0, Math.min(3, sortedRemaining.length));
+      const chosen = topMatches[seededNextInt(rngState, 0, topMatches.length - 1)];
+      if (chosen) {
+        picked.push({ item: chosen, quantity: 1 });
+      }
+    }
+    const pricedEntries = picked.filter((entry) => Number(entry.item.price) > 0);
+    if (!preserveValue && pricedEntries.length && calcPickedTotal(picked) < targetValue) {
+      const orderedForBump = [...pricedEntries].sort(
+        (a, b) => (Number(b.item.price) || 0) - (Number(a.item.price) || 0),
+      );
+      let guard = 0;
+      while (calcPickedTotal(picked) < targetValue && guard < 50) {
+        const targetEntry = orderedForBump[guard % orderedForBump.length];
+        targetEntry.quantity += 1;
+        guard += 1;
+      }
     }
   }
-  const contents = picked.map((entry) => ({
+  const rawContents = picked.map((entry) => ({
     id: String(entry.item.did),
     quantity: entry.quantity,
     item_price: Number(entry.item.price) || 0,
   }));
+  const realValue = Math.round(targetValue * 100) / 100;
+  const contents = preserveValue && rawOrderValue > 0 ? alignContentsToValue(rawContents, realValue) : rawContents;
   const contentIds = contents.map((c) => c.id);
-  const value = Math.round(calcPickedTotal(picked) * 100) / 100;
+  const value = preserveValue && rawOrderValue > 0
+    ? realValue
+    : Math.round(calcPickedTotal(picked) * 100) / 100;
   const numItems = contents.reduce((acc, c) => acc + c.quantity, 0);
   const primaryEntry = [...picked].sort(
     (a, b) => (Number(b.item.price) || 0) * b.quantity - (Number(a.item.price) || 0) * a.quantity,
@@ -303,7 +343,7 @@ const queryVisitorCollection = async (db, colName, limit) => {
     .find(
       {
         eventName: { $in: ["ViewContent", "AddToCart"] },
-        "requestBody.data.0.user_data.fbp": { $exists: true, $nin: [null, ""] },
+        "requestBody.data.user_data.fbp": { $exists: true, $nin: [null, ""] },
       },
       { projection: { "requestBody.data.user_data": 1 } },
     )

@@ -38,6 +38,8 @@ const DEFAULT_FORM = {
 // Formats a scope key from the drip status payload into a readable button label
 const formatScopeLabel = (key) => {
   if (!key) return '';
+  if (key === 'all_completed_gte750_ratio') return 'All Delivered ≥750৳ (Ratio Mix)';
+  if (key === 'all_completed_gt1000') return 'All Delivered >1000৳';
   if (key === 'sep_oct_1000plus_ssh') return 'Sep–Oct 1000+ (SSH26001)';
   if (key === 'completed_gte700_non_sst') return 'Completed ≥700৳ (Excl. Surokkha Store)';
   if (key === 'completed_gte1000_non_sst') return 'Completed ≥1000৳ (Excl. Surokkha Store)';

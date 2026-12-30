@@ -20,17 +20,16 @@ const COLLECTION = "meta_one_time_drip";
 const GRAPH_VERSION = "v19.0";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SHOP_DRIP_JSON_PATH = path.resolve(__dirname, "../data/surokkhashop_drip_ssh26001.json");
-const DEFAULT_SHOP_DRIP_DIDS = ["3c9a5f2e8b1d704e", "b7b50f02e459d650", "fb8ecaeb2a2281cb"];
 let cachedShopDripOrders = null;
 
 const TARGETS = {
   shop: {
     key: "shop",
-    stateId: "sep_oct_1000plus_v2",
+    stateId: "all_domains_gte750_v1",
     site: "shop",
     baseUrl: "https://surokkha.shop",
     eventPrefix: "drip",
-    defaultScope: "sep_oct_1000plus_ssh",
+    defaultScope: "all_completed_gte750_ratio",
   },
   store: {
     key: "store",
@@ -279,12 +278,64 @@ const findDripOrderByNumber = async (orderNumber) => {
   return mongoose.connection.db.collection("orders").findOne({ orderNumber });
 };
 
-// Queries mid-range delivered orders (500-799 BDT) or curated Sep-Oct 1000+ JSON orders for the shop drip
-const queryShopOrders = async (scope = "sep_oct_1000plus_ssh") => {
+// Interleaves >1000 BDT and 750-1000 BDT shuffled order lists proportionally across the full queue
+const interleaveOrdersByRatio = (highOrders, midOrders) => {
+  const high = shuffleArray(highOrders);
+  const mid = shuffleArray(midOrders);
+  if (!mid.length) return high;
+  if (!high.length) return mid;
+  const total = high.length + mid.length;
+  const result = [];
+  let hi = 0;
+  let mi = 0;
+  for (let i = 0; i < total; i += 1) {
+    const expectedMid = ((i + 1) * mid.length) / total;
+    if (mi < mid.length && (hi >= high.length || mi + 0.5 < expectedMid)) {
+      result.push(mid[mi]);
+      mi += 1;
+    } else {
+      result.push(high[hi]);
+      hi += 1;
+    }
+  }
+  return result;
+};
+
+// Queries eligible delivered orders across all domains or legacy scopes for the surokkha.shop drip
+const queryShopOrders = async (scope = "all_completed_gte750_ratio") => {
   if (scope === "sep_oct_1000plus_ssh") {
     return loadShopDripJsonOrders();
   }
   const ordersCol = mongoose.connection.db.collection("orders");
+  if (scope === "all_completed_gte750_ratio") {
+    const allDocs = await ordersCol
+      .find({
+        active: { $ne: false },
+        status: "completed",
+        orderType: { $ne: "instore" },
+        "totals.total": { $gte: 750 },
+      })
+      .sort({ createdAt: 1 })
+      .toArray();
+    const highOrders = allDocs.filter((d) => Number(d.totals?.total || 0) > 1000);
+    const midOrders = allDocs.filter((d) => {
+      const total = Number(d.totals?.total || 0);
+      return total >= 750 && total <= 1000;
+    });
+    return interleaveOrdersByRatio(highOrders, midOrders);
+  }
+  if (scope === "all_completed_gt1000") {
+    const gt1000Docs = await ordersCol
+      .find({
+        active: { $ne: false },
+        status: "completed",
+        orderType: { $ne: "instore" },
+        "totals.total": { $gt: 1000 },
+      })
+      .sort({ createdAt: 1 })
+      .toArray();
+    return shuffleArray(gt1000Docs);
+  }
   const activeSiteKeys = await resolveActiveSiteKeys();
   const midDocs = await ordersCol
     .find({
@@ -388,11 +439,21 @@ const buildStoreOrderIdMap = (queue = [], targetKey = "store") => {
   return map;
 };
 
-// Resolves the outbound Meta order_id for a target using dynamic prefix + 3-hex for store or original for shop
+// Generates sequential SSH2601..SSH26N outbound order IDs for every queued shop drip order
+const buildSequentialShopOrderIdMap = (queue = []) => {
+  const yy = String(new Date().getFullYear()).slice(-2);
+  const map = {};
+  queue.forEach((orig, idx) => {
+    map[orig] = `SSH${yy}${String(idx + 1).padStart(2, "0")}`;
+  });
+  return map;
+};
+
+// Resolves the outbound Meta order_id for a target using orderIdMap, dynamic prefix, or original ID
 const resolveOutboundOrderId = (rawOrderNumber, targetKey, orderIdMap = null) => {
   const orig = String(rawOrderNumber || "");
-  if (resolveTarget(targetKey).key !== "store") return orig;
   if (orderIdMap && orderIdMap[orig]) return orderIdMap[orig];
+  if (resolveTarget(targetKey).key !== "store") return orig;
   const outboundPrefix = resolveOutboundPrefix(targetKey);
   return `${outboundPrefix}${sha256(`${outboundPrefix.toLowerCase()}:${orig}`).slice(0, 3).toUpperCase()}`;
 };
@@ -402,15 +463,17 @@ const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDid
   const target = resolveTarget(targetKey);
   const resolvedOrderNumber = resolveOutboundOrderId(order.orderNumber || order._id, target.slug || target.key, orderIdMap);
   const customer = order.billingInfo || order.shippingInfo || {};
-  const nameParts = String(customer.fullName || "").trim().split(/\s+/);
+  const fallbackShip = order.shippingInfo || {};
+  const fullName = String(customer.fullName || fallbackShip.fullName || order.customerName || "").trim();
+  const nameParts = fullName.split(/\s+/);
   const firstName = nameParts[0] || "";
   const lastName = nameParts.slice(1).join(" ") || "";
-  const rawEmail = String(customer.email || order.email || "").trim();
-  const rawPhone = String(customer.phone || order.phone || "").trim();
+  const rawEmail = String(customer.email || fallbackShip.email || order.email || order.customerEmail || "").trim();
+  const rawPhone = String(customer.phone || fallbackShip.phone || order.phone || order.customerPhone || "").trim();
   const normPhone = toIntlBdPhone(rawPhone);
-  const rawCity = String(customer.city || customer.district || customer.thana || "dhaka").trim();
-  const rawState = String(customer.state || customer.division || customer.district || "dhaka").trim();
-  const rawZip = String(customer.zip || "").trim();
+  const rawCity = String(customer.city || customer.district || customer.thana || fallbackShip.district || fallbackShip.thana || "dhaka").trim();
+  const rawState = String(customer.state || customer.division || customer.district || fallbackShip.division || fallbackShip.district || "dhaka").trim();
+  const rawZip = String(customer.zip || fallbackShip.zip || "").trim();
   const tracking = order.tracking || {};
 
   const userData = {
@@ -467,7 +530,9 @@ const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDid
     const selectedSet = new Set(sanitizeProductDids(selectedProductDids));
     const selectedPool = selectedSet.size ? catalog.filter((p) => selectedSet.has(p.did)) : [];
     const activePool = selectedPool.length ? selectedPool : catalog;
-    const combo = buildComboCart(activePool, value, resolvedOrderNumber, target.baseUrl);
+    const combo = buildComboCart(activePool, value, resolvedOrderNumber, target.baseUrl, {
+      preserveValue: target.key === "shop",
+    });
     const contents = Array.isArray(combo?.contents) && combo.contents.length
       ? combo.contents
       : [{ id: "product", quantity: 1, item_price: value }];
@@ -1218,22 +1283,20 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
       };
       defaultTotal = gte700.length;
     } else {
-      const [sepOct1000, unsent43, all75] = await Promise.all([
+      const [allGte750, allGt1000, sepOct1000] = await Promise.all([
+        queryShopOrders("all_completed_gte750_ratio"),
+        queryShopOrders("all_completed_gt1000"),
         queryShopOrders("sep_oct_1000plus_ssh"),
-        queryShopOrders("unsent_43"),
-        queryShopOrders("all_75"),
       ]);
       availableCounts = {
+        all_completed_gte750_ratio: allGte750.length,
+        all_completed_gt1000: allGt1000.length,
         sep_oct_1000plus_ssh: sepOct1000.length,
-        unsent_43: unsent43.length,
-        all_75: all75.length,
       };
-      defaultTotal = sepOct1000.length;
+      defaultTotal = allGte750.length;
     }
 
-    const defaultSelectedDids = target.key === "shop" && !selectedProductDids.length
-      ? DEFAULT_SHOP_DRIP_DIDS
-      : selectedProductDids;
+    const defaultSelectedDids = selectedProductDids;
 
     return {
       target: target.key,
@@ -1451,7 +1514,9 @@ export const startOneTimeDrip = async ({
       : "completed_gte700_non_sst";
     orders = shuffleArray(await querySstOrders(normalizedScope));
   } else {
-    normalizedScope = ["sep_oct_1000plus_ssh", "all_75", "unsent_43"].includes(scope) ? scope : "sep_oct_1000plus_ssh";
+    normalizedScope = ["all_completed_gte750_ratio", "all_completed_gt1000", "sep_oct_1000plus_ssh", "all_75", "unsent_43"].includes(scope)
+      ? scope
+      : "all_completed_gte750_ratio";
     orders = await queryShopOrders(normalizedScope);
   }
 
@@ -1462,7 +1527,11 @@ export const startOneTimeDrip = async ({
   }
 
   const queue = orders.map((o) => String(o.orderNumber));
-  const orderIdMap = target.key === "store" ? buildStoreOrderIdMap(queue, target.slug || target.key) : null;
+  const orderIdMap = target.key === "store"
+    ? buildStoreOrderIdMap(queue, target.slug || target.key)
+    : target.key === "shop"
+      ? buildSequentialShopOrderIdMap(queue)
+      : null;
   const nextOrganicAt = new Date(Date.now() + randInt(resolvedSettings.minOrganicGapSec, resolvedSettings.maxOrganicGapSec) * 1000);
 
   await saveState(target.key, {
