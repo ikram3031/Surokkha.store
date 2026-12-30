@@ -3,10 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
+import type {
+  ApiArchiveMonth,
+  ApiCategoryItem,
+  ApiTagItem,
+} from "@/lib/api";
 import type { Language } from "@/lib/journal";
 import {
   BLOG_NAV_COPY,
-  TOPICS,
   paginatePosts,
   type ArticlePostData,
   type SortOrder,
@@ -20,8 +24,12 @@ interface ArticlesSectionProps {
   activeTopic: TopicId;
   searchQuery: string;
   sortOrder: SortOrder;
-  topicCounts: Record<TopicId, number>;
+  categories: ApiCategoryItem[];
+  tags?: ApiTagItem[];
+  archives?: ApiArchiveMonth[];
+  popularPosts?: ArticlePostData[];
   posts: ArticlePostData[];
+  totalCount?: number;
   onTopicChange: (topic: TopicId) => void;
   onSearchChange: (value: string) => void;
   onSortChange: (sort: SortOrder) => void;
@@ -30,18 +38,23 @@ interface ArticlesSectionProps {
 
 const HOME_PAGE_SIZE = 6;
 
-export function ArticlesSection({
+// Renders a searchable, sortable article grid with dynamic sidebar taxonomy
+export const ArticlesSection = ({
   language,
   activeTopic,
   searchQuery,
   sortOrder,
-  topicCounts,
+  categories,
+  tags,
+  archives,
+  popularPosts,
   posts,
+  totalCount,
   onTopicChange,
   onSearchChange,
   onSortChange,
   onResetFilters,
-}: ArticlesSectionProps) {
+}: ArticlesSectionProps) => {
   const navCopy = BLOG_NAV_COPY[language];
   const [page, setPage] = useState(1);
 
@@ -54,34 +67,34 @@ export function ArticlesSection({
     [posts, page]
   );
 
+  const allCount =
+    totalCount ?? categories.reduce((sum, item) => sum + item.postCount, 0);
+
   return (
     <section
       id="topics"
-      className="mx-auto w-[min(1180px,calc(100%-32px))] border-t border-[#3a2a2e] py-[72px] max-[560px]:w-[min(100%-24px,1180px)] max-[560px]:py-[54px]"
+      className="mx-auto w-[min(1180px,calc(100%-32px))] border-t border-border-subtle py-[72px] max-[560px]:w-[min(100%-24px,1180px)] max-[560px]:py-[54px]"
     >
       <div className="mb-[28px] flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[12px] font-semibold tracking-[0.14em] text-[#fb5072] uppercase">
+          <div className="text-[12px] font-semibold tracking-[0.14em] text-accent uppercase">
             {navCopy.latestDeskEyebrow}
           </div>
-          <h2 className="mt-1 font-display text-[clamp(30px,4vw,42px)] leading-[1.12] font-normal text-[#fbf5ec]">
+          <h2 className="mt-1 font-display text-[clamp(30px,4vw,42px)] leading-[1.12] font-normal text-ink">
             {navCopy.latestDeskHeading}
           </h2>
-          <p className="mt-[10px] max-w-[620px] text-[15px] leading-[1.7] text-[#d9cfd2]">
+          <p className="mt-[10px] max-w-[620px] text-[15px] leading-[1.7] text-ink-secondary">
             {navCopy.latestDeskIntro}
           </p>
         </div>
 
         <div className="flex items-center gap-4">
-          <div
-            className="text-[13px] text-[#bdb2b5]"
-            data-testid="results-count"
-          >
+          <div className="text-[13px] text-ink-muted" data-testid="results-count">
             {navCopy.resultsCount(posts.length)}
           </div>
           <Link
             href="/blog"
-            className="rounded-full border border-[#fb7185] bg-[color-mix(in_srgb,#fb7185_10%,transparent)] px-[14px] py-[8px] text-[12px] font-medium text-[#ffb3c1] transition-colors hover:bg-[color-mix(in_srgb,#fb7185_20%,transparent)]"
+            className="rounded-full border border-outline-rose bg-[color-mix(in_srgb,var(--outline)_10%,transparent)] px-[14px] py-[8px] text-[12px] font-medium text-outline-text transition-colors hover:bg-[color-mix(in_srgb,var(--outline)_20%,transparent)]"
           >
             {navCopy.viewFullArchive}
           </Link>
@@ -96,7 +109,7 @@ export function ArticlesSection({
                 {navCopy.searchLabel}
               </label>
               <Search
-                className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#bdb2b5]"
+                className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-ink-muted"
                 aria-hidden="true"
               />
               <input
@@ -105,14 +118,14 @@ export function ArticlesSection({
                 value={searchQuery}
                 onChange={(event) => onSearchChange(event.target.value)}
                 placeholder={navCopy.searchPlaceholder}
-                className="w-full rounded-full border border-[#3a2a2e] bg-[#1c1416] py-[11px] pr-[40px] pl-[42px] text-[14px] text-[#fbf5ec] placeholder:text-[#bdb2b5] focus:border-[#fb7185] focus:outline-2 focus:outline-[rgba(251,113,133,0.3)]"
+                className="w-full rounded-full border border-border-subtle bg-surface py-[11px] pr-[40px] pl-[42px] text-[14px] text-ink placeholder:text-ink-muted focus:border-outline-rose focus:outline-2 focus:outline-outline-rose/30"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => onSearchChange("")}
                   aria-label={navCopy.clearSearch}
-                  className="absolute top-1/2 right-3 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#bdb2b5] hover:bg-[#261b1e] hover:text-[#fbf5ec]"
+                  className="absolute top-1/2 right-3 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-error hover:bg-error-bg"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -130,7 +143,7 @@ export function ArticlesSection({
                 onChange={(event) =>
                   onSortChange(event.target.value as SortOrder)
                 }
-                className="cursor-pointer rounded-full border border-[#3a2a2e] bg-[#1c1416] px-[16px] py-[11px] text-[13px] text-[#d9cfd2] focus:border-[#fb7185] focus:outline-2 focus:outline-[rgba(251,113,133,0.3)]"
+                className="cursor-pointer rounded-full border border-border-subtle bg-surface px-[16px] py-[11px] text-[13px] text-ink-secondary focus:border-outline-rose focus:outline-2 focus:outline-outline-rose/30"
               >
                 <option value="newest">{navCopy.sortNewest}</option>
                 <option value="shortest">{navCopy.sortShortest}</option>
@@ -144,23 +157,36 @@ export function ArticlesSection({
             role="group"
             aria-label={navCopy.navCategories}
           >
-            {TOPICS.map((topic) => {
-              const isActive = activeTopic === topic.id;
+            <button
+              type="button"
+              aria-pressed={activeTopic === "all"}
+              onClick={() => onTopicChange("all")}
+              className={`inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-[14px] py-[8px] text-[12px] transition-colors ${
+                activeTopic === "all"
+                  ? "border-outline-rose bg-rose-tonal text-outline-text"
+                  : "border-border-subtle bg-transparent text-ink-secondary hover:border-outline-rose hover:bg-rose-tonal hover:text-outline-text"
+              }`}
+            >
+              <span>{language === "bn" ? "সব লেখা" : "All articles"}</span>
+              <span className="text-[11px] opacity-75">{allCount}</span>
+            </button>
+            {categories.map((category) => {
+              const isActive = activeTopic === category.slug;
               return (
                 <button
-                  key={topic.id}
+                  key={category.slug}
                   type="button"
                   aria-pressed={isActive}
-                  onClick={() => onTopicChange(topic.id)}
+                  onClick={() => onTopicChange(category.slug)}
                   className={`inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-[14px] py-[8px] text-[12px] transition-colors ${
                     isActive
-                      ? "border-[#fb7185] bg-[#3a1520] text-[#ffb3c1]"
-                      : "border-[#3a2a2e] bg-transparent text-[#d9cfd2] hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
+                      ? "border-outline-rose bg-rose-tonal text-outline-text"
+                      : "border-border-subtle bg-transparent text-ink-secondary hover:border-outline-rose hover:bg-rose-tonal hover:text-outline-text"
                   }`}
                 >
-                  <span>{topic.label[language]}</span>
+                  <span>{category.name[language]}</span>
                   <span className="text-[11px] opacity-75">
-                    {topicCounts[topic.id]}
+                    {category.postCount}
                   </span>
                 </button>
               );
@@ -168,18 +194,18 @@ export function ArticlesSection({
           </div>
 
           {paginated.items.length === 0 ? (
-            <div className="mt-[24px] rounded-[14px] border border-[#3a2a2e] bg-[#1c1416] px-[28px] py-[44px] text-center">
-              <h3 className="font-display text-[26px] font-normal text-[#fbf5ec]">
+            <div className="mt-[24px] rounded-[14px] border border-border-subtle bg-surface px-[28px] py-[44px] text-center">
+              <h3 className="font-display text-[26px] font-normal text-ink">
                 {navCopy.emptyHeading}
               </h3>
-              <p className="mx-auto mt-2 max-w-[460px] text-[14px] leading-[1.7] text-[#d9cfd2]">
+              <p className="mx-auto mt-2 max-w-[460px] text-[14px] leading-[1.7] text-ink-secondary">
                 {navCopy.emptyBody}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <button
                   type="button"
                   onClick={onResetFilters}
-                  className="cursor-pointer rounded-full border border-[#e6c27a] px-[18px] py-[10px] text-[13px] font-semibold text-[#f3d9a4] transition-colors hover:bg-[rgba(230,194,122,0.12)]"
+                  className="cursor-pointer rounded-full border border-error/50 px-[18px] py-[10px] text-[13px] font-semibold text-error transition-colors hover:bg-error-bg"
                 >
                   {navCopy.resetFilters}
                 </button>
@@ -197,6 +223,7 @@ export function ArticlesSection({
                     key={post.slug}
                     post={post}
                     language={language}
+                    tagsList={tags}
                   />
                 ))}
               </div>
@@ -204,22 +231,19 @@ export function ArticlesSection({
               {paginated.totalPages > 1 ? (
                 <nav
                   aria-label="Pagination"
-                  className="mt-[32px] flex flex-wrap items-center justify-between gap-4 border-t border-[#3a2a2e] pt-[22px]"
+                  className="mt-[32px] flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-[22px]"
                 >
                   <button
                     type="button"
                     disabled={paginated.page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="cursor-pointer rounded-full border border-[#3a2a2e] bg-[#1c1416] px-[15px] py-[8px] text-[13px] text-[#d9cfd2] transition-colors hover:border-[#fb7185] hover:text-[#fbf5ec] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="cursor-pointer rounded-full border border-border-subtle bg-surface px-[15px] py-[8px] text-[13px] text-ink-secondary transition-colors hover:border-outline-rose hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     {navCopy.paginationPrev}
                   </button>
 
-                  <span className="text-[12px] text-[#bdb2b5]">
-                    {navCopy.pageIndicator(
-                      paginated.page,
-                      paginated.totalPages
-                    )}
+                  <span className="text-[12px] text-ink-muted">
+                    {navCopy.pageIndicator(paginated.page, paginated.totalPages)}
                   </span>
 
                   <button
@@ -228,7 +252,7 @@ export function ArticlesSection({
                     onClick={() =>
                       setPage((p) => Math.min(paginated.totalPages, p + 1))
                     }
-                    className="cursor-pointer rounded-full border border-[#3a2a2e] bg-[#1c1416] px-[15px] py-[8px] text-[13px] text-[#d9cfd2] transition-colors hover:border-[#fb7185] hover:text-[#fbf5ec] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="cursor-pointer rounded-full border border-border-subtle bg-surface px-[15px] py-[8px] text-[13px] text-ink-secondary transition-colors hover:border-outline-rose hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     {navCopy.paginationNext}
                   </button>
@@ -241,6 +265,10 @@ export function ArticlesSection({
         <div className="sticky top-[102px] max-[960px]:static">
           <BlogSidebar
             language={language}
+            categories={categories}
+            tags={tags}
+            archives={archives}
+            popularPosts={popularPosts}
             activeCategorySlug={activeTopic !== "all" ? activeTopic : undefined}
             showSearch={false}
           />
@@ -248,4 +276,4 @@ export function ArticlesSection({
       </div>
     </section>
   );
-}
+};

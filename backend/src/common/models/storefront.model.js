@@ -96,7 +96,10 @@ const storefrontSchema = new Schema(
       promoMessages: { type: [String], default: [] },
       headerPromos: { type: [headerPromoSchema], default: [] },
       copyright: { type: String, default: "", trim: true },
+      copyrightBn: { type: String, default: "", trim: true },
       about: { type: String, default: "", trim: true },
+      aboutBn: { type: String, default: "", trim: true },
+      journal: { type: Schema.Types.Mixed, default: () => ({}) },
     },
     slides: { type: [slideSchema], default: [] },
     seo: {

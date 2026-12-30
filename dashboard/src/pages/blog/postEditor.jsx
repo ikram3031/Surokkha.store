@@ -16,9 +16,16 @@ import { computeSeoScore, countWords, getSeoChecks, slugify, toLocalInput } from
 
 const EMPTY_FORM = {
   title: '',
+  titleBn: '',
   slug: '',
   content: '',
+  contentBn: '',
   excerpt: '',
+  excerptBn: '',
+  authorName: '',
+  authorNameBn: '',
+  authorRole: '',
+  authorRoleBn: '',
   coverImageUrl: '',
   coverImageAlt: '',
   categories: [],
@@ -38,9 +45,16 @@ const EMPTY_FORM = {
 // Maps a loaded post onto the editor's form shape
 const toForm = (post) => ({
   title: post.title || '',
+  titleBn: post.titleBn || '',
   slug: post.slug || '',
   content: post.content || '',
+  contentBn: post.contentBn || '',
   excerpt: post.excerpt || '',
+  excerptBn: post.excerptBn || '',
+  authorName: post.authorName || '',
+  authorNameBn: post.authorNameBn || '',
+  authorRole: post.authorRole || '',
+  authorRoleBn: post.authorRoleBn || '',
   coverImageUrl: post.coverImageUrl || '',
   coverImageAlt: post.coverImageAlt || '',
   categories: (post.categories || []).map((c) => c.id || c._id),
@@ -104,6 +118,7 @@ const PostEditor = () => {
   const [slugTouched, setSlugTouched] = useState(false);
   const [tagDraft, setTagDraft] = useState('');
   const [mobileSection, setMobileSection] = useState('write');
+  const [writeLang, setWriteLang] = useState('en');
 
   useEffect(() => {
     if (post) {
@@ -125,6 +140,7 @@ const PostEditor = () => {
   const checks = useMemo(() => getSeoChecks(form), [form]);
   const score = useMemo(() => computeSeoScore(form), [form]);
   const words = useMemo(() => countWords(form.content), [form.content]);
+  const wordsBn = useMemo(() => countWords(form.contentBn), [form.contentBn]);
   const publishAtDate = form.publishAt ? new Date(form.publishAt) : null;
   const isFuture = Boolean(publishAtDate) && publishAtDate.getTime() > Date.now();
   const isPublished = post?.status === 'published';
@@ -133,9 +149,16 @@ const PostEditor = () => {
     const payload = {
       id: post?.id,
       title: form.title,
+      titleBn: form.titleBn,
       slug: form.slug,
       content: form.content,
+      contentBn: form.contentBn,
       excerpt: form.excerpt,
+      excerptBn: form.excerptBn,
+      authorName: form.authorName,
+      authorNameBn: form.authorNameBn,
+      authorRole: form.authorRole,
+      authorRoleBn: form.authorRoleBn,
       coverImageUrl: form.coverImageUrl,
       coverImageAlt: form.coverImageAlt,
       categories: form.categories,
@@ -213,21 +236,60 @@ const PostEditor = () => {
         <div className="min-w-0 space-y-4">
           <Card className={mobileSection !== 'write' ? 'hidden md:flex' : ''}>
             <CardContent className="space-y-4">
-              <Field label="Title">
-                <Input className="!h-10 !text-base font-semibold" placeholder="Enter post title…" value={form.title} onChange={(e) => onTitle(e.target.value)} />
-              </Field>
-              <Field label="Permalink">
-                <div className="flex items-center overflow-hidden rounded-lg border border-input text-sm">
-                  <span className="bg-muted px-2.5 py-1.5 font-mono text-xs text-muted-foreground">/blog/</span>
-                  <input className="h-8 min-w-0 flex-1 bg-transparent px-2.5 font-mono text-xs outline-none" value={form.slug} onChange={(e) => { setSlugTouched(true); set('slug', slugify(e.target.value)); }} />
+              <div className="flex items-center justify-between gap-2 border-b pb-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Content Language</span>
+                <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setWriteLang('en')}
+                    className={`rounded-md px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+                      writeLang === 'en' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWriteLang('bn')}
+                    className={`rounded-md px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+                      writeLang === 'bn' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    বাংলা
+                  </button>
                 </div>
-              </Field>
-              <Field label="Content" right={<span className="text-[11px] tabular-nums text-muted-foreground">{words} words</span>}>
-                <RichTextEditor key={post?.id || 'new'} value={form.content} onChange={(html) => set('content', html)} />
-              </Field>
-              <Field label="Excerpt">
-                <Textarea rows={3} placeholder="Short summary shown on blog cards…" value={form.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
-              </Field>
+              </div>
+              {writeLang === 'en' ? (
+                <>
+                  <Field label="Title (EN)">
+                    <Input className="!h-10 !text-base font-semibold" placeholder="Enter post title…" value={form.title} onChange={(e) => onTitle(e.target.value)} />
+                  </Field>
+                  <Field label="Permalink">
+                    <div className="flex items-center overflow-hidden rounded-lg border border-input text-sm">
+                      <span className="bg-muted px-2.5 py-1.5 font-mono text-xs text-muted-foreground">/blog/</span>
+                      <input className="h-8 min-w-0 flex-1 bg-transparent px-2.5 font-mono text-xs outline-none" value={form.slug} onChange={(e) => { setSlugTouched(true); set('slug', slugify(e.target.value)); }} />
+                    </div>
+                  </Field>
+                  <Field label="Content (EN)" right={<span className="text-[11px] tabular-nums text-muted-foreground">{words} words</span>}>
+                    <RichTextEditor key={`${post?.id || 'new'}-en`} value={form.content} onChange={(html) => set('content', html)} />
+                  </Field>
+                  <Field label="Excerpt (EN)">
+                    <Textarea rows={3} placeholder="Short summary shown on blog cards…" value={form.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
+                  </Field>
+                </>
+              ) : (
+                <>
+                  <Field label="Title (বাংলা)">
+                    <Input className="!h-10 !text-base font-semibold" placeholder="লেখার বাংলা শিরোনাম লিখুন…" value={form.titleBn} onChange={(e) => set('titleBn', e.target.value)} />
+                  </Field>
+                  <Field label="Content (বাংলা)" right={<span className="text-[11px] tabular-nums text-muted-foreground">{wordsBn} words</span>}>
+                    <RichTextEditor key={`${post?.id || 'new'}-bn`} value={form.contentBn} onChange={(html) => set('contentBn', html)} />
+                  </Field>
+                  <Field label="Excerpt (বাংলা)">
+                    <Textarea rows={3} placeholder="ব্লগ কার্ডে দেখানোর জন্য সংক্ষিপ্ত সারসংক্ষেপ…" value={form.excerptBn} onChange={(e) => set('excerptBn', e.target.value)} />
+                  </Field>
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -304,6 +366,24 @@ const PostEditor = () => {
                 <Button variant="outline" className="w-full" disabled={!canSave} onClick={() => submit('draft')}>Unpublish</Button>
               </CardFooter>
             )}
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>Author</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <Field label="Author Name (EN)">
+                <Input placeholder="e.g. Surokkha editorial team" value={form.authorName} onChange={(e) => set('authorName', e.target.value)} />
+              </Field>
+              <Field label="Author Name (বাংলা)">
+                <Input placeholder="যেমন: সুরক্ষা সম্পাদকীয় দল" value={form.authorNameBn} onChange={(e) => set('authorNameBn', e.target.value)} />
+              </Field>
+              <Field label="Author Role (EN)">
+                <Input placeholder="e.g. Wellbeing & care desk" value={form.authorRole} onChange={(e) => set('authorRole', e.target.value)} />
+              </Field>
+              <Field label="Author Role (বাংলা)">
+                <Input placeholder="যেমন: সুস্থতা ও যত্ন বিভাগ" value={form.authorRoleBn} onChange={(e) => set('authorRoleBn', e.target.value)} />
+              </Field>
+            </CardContent>
           </Card>
 
           <Card>

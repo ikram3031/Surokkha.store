@@ -21,6 +21,7 @@ import {
   updateCategory,
   updateCommentStatus,
   updatePost,
+  updateTag,
   uploadBlogImage,
 } from "../controllers/BlogController.js";
 import {
@@ -65,6 +66,7 @@ router.delete("/categories/:id", deleteCategory);
 router.get("/tags", listTags);
 router.post("/tags", createTag);
 router.post("/tags/merge", mergeTags);
+router.put("/tags/:id", updateTag);
 router.delete("/tags/:id", deleteTag);
 
 router.get("/comments", listComments);

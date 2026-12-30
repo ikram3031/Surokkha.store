@@ -20,7 +20,8 @@ import {
   sanitizePlainText,
 } from "../../common/services/blog.service.js";
 
-const LIST_FIELDS = "title slug excerpt coverImageUrl coverImageAlt publishedAt categories tags authorName readingMinutes views isFeatured";
+const LIST_FIELDS = "title titleBn slug excerpt excerptBn coverImageUrl coverImageAlt publishedAt categories tags authorName authorNameBn authorRole authorRoleBn readingMinutes views isFeatured";
+const CATEGORY_SELECT = "name nameBn slug description descriptionBn";
 const COMMENT_WINDOW_MS = 10 * 60 * 1000;
 const COMMENT_LIMIT = 5;
 
@@ -31,7 +32,14 @@ const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$
 const presentPost = (post) => ({
   ...post,
   id: String(post._id),
-  categories: (post.categories || []).map((category) => ({ id: String(category._id), name: category.name, slug: category.slug })),
+  categories: (post.categories || []).map((category) => ({
+    id: String(category._id),
+    name: category.name,
+    nameBn: category.nameBn || "",
+    slug: category.slug,
+    description: category.description || "",
+    descriptionBn: category.descriptionBn || "",
+  })),
 });
 
 // Builds the head tags and JSON-LD a storefront page needs for one post
@@ -93,12 +101,51 @@ export const listPosts = async (req, res) => {
       and.push({ categories: categoryId || { $in: [] } });
     }
     if (req.query.tag) and.push({ tags: String(req.query.tag).toLowerCase() });
-    if (req.query.q) and.push({ title: { $regex: escapeRegex(String(req.query.q).trim()), $options: "i" } });
+    if (req.query.month) {
+      const match = /^(\d{4})-(\d{2})$/.exec(String(req.query.month).trim());
+      if (match) {
+        const year = Number(match[1]);
+        const month = Number(match[2]);
+        if (month >= 1 && month <= 12) {
+          and.push({
+            publishedAt: {
+              $gte: new Date(Date.UTC(year, month - 1, 1)),
+              $lt: new Date(Date.UTC(year, month, 1)),
+            },
+          });
+        }
+      }
+    }
+    if (req.query.exclude) and.push({ slug: { $ne: String(req.query.exclude).trim() } });
+    if (req.query.q) {
+      const term = String(req.query.q).trim();
+      if (term) {
+        const regex = { $regex: escapeRegex(term), $options: "i" };
+        and.push({
+          $or: [
+            { title: regex },
+            { titleBn: regex },
+            { excerpt: regex },
+            { excerptBn: regex },
+            { tags: regex },
+            { authorName: regex },
+            { authorNameBn: regex },
+          ],
+        });
+      }
+    }
     if (req.query.featured === "true") and.push({ isFeatured: true });
     const query = and.length ? { $and: [filter, ...and] } : filter;
+    const sorts = {
+      newest: { publishedAt: -1 },
+      popular: { views: -1, publishedAt: -1 },
+      shortest: { readingMinutes: 1, publishedAt: -1 },
+      longest: { readingMinutes: -1, publishedAt: -1 },
+    };
+    const sortSpec = sorts[String(req.query.sort || "newest").trim().toLowerCase()] || sorts.newest;
 
     const [posts, total] = await Promise.all([
-      BlogPostModel.find(query).select(LIST_FIELDS).populate({ path: "categories", select: "name slug" }).sort({ publishedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      BlogPostModel.find(query).select(LIST_FIELDS).populate({ path: "categories", select: CATEGORY_SELECT }).sort(sortSpec).skip((page - 1) * limit).limit(limit).lean(),
       BlogPostModel.countDocuments(query),
     ]);
 
@@ -113,26 +160,61 @@ export const listPosts = async (req, res) => {
 export const getPostBySlug = async (req, res) => {
   try {
     const post = await BlogPostModel.findOne({ $and: [publicPostFilter(), { slug: req.params.slug }] })
-      .populate({ path: "categories", select: "name slug" })
+      .populate({ path: "categories", select: CATEGORY_SELECT })
       .lean();
     if (!post) return res.status(404).json({ status: "error", message: "Post not found" });
 
-    const [related, settings] = await Promise.all([
+    const [related, previousPost, nextPost, settings] = await Promise.all([
       BlogPostModel.find({
         $and: [publicPostFilter(), { _id: { $ne: post._id } }, { $or: [{ categories: { $in: post.categories.map((category) => category._id) } }, { tags: { $in: post.tags || [] } }] }],
       })
         .select(LIST_FIELDS)
-        .populate({ path: "categories", select: "name slug" })
+        .populate({ path: "categories", select: CATEGORY_SELECT })
         .sort({ publishedAt: -1 })
         .limit(3)
         .lean(),
+      post.publishedAt
+        ? BlogPostModel.findOne({ $and: [publicPostFilter(), { _id: { $ne: post._id } }, { publishedAt: { $gt: post.publishedAt } }] })
+            .select("slug title titleBn")
+            .sort({ publishedAt: 1 })
+            .lean()
+        : Promise.resolve(null),
+      post.publishedAt
+        ? BlogPostModel.findOne({ $and: [publicPostFilter(), { _id: { $ne: post._id } }, { publishedAt: { $lt: post.publishedAt } }] })
+            .select("slug title titleBn")
+            .sort({ publishedAt: -1 })
+            .lean()
+        : Promise.resolve(null),
       getSeoSettings(),
     ]);
 
-    res.json({ status: "success", data: { ...presentPost(post), related: related.map(presentPost), seo: { ...post.seo, ...buildPostSeo(post, settings) } } });
+    const previous = previousPost ? { slug: previousPost.slug, title: previousPost.title, titleBn: previousPost.titleBn || "" } : null;
+    const next = nextPost ? { slug: nextPost.slug, title: nextPost.title, titleBn: nextPost.titleBn || "" } : null;
+
+    res.json({ status: "success", data: { ...presentPost(post), related: related.map(presentPost), previous, next, seo: { ...post.seo, ...buildPostSeo(post, settings) } } });
   } catch (err) {
     logger.error({ err }, "Failed to fetch public blog post");
     res.status(500).json({ status: "error", message: "Unable to retrieve post" });
+  }
+};
+
+// GET /blog/archives
+export const getArchives = async (req, res) => {
+  try {
+    const rows = await BlogPostModel.aggregate([
+      { $match: { $and: [publicPostFilter(), { publishedAt: { $ne: null } }] } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m", date: "$publishedAt", timezone: "UTC" } },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: -1 } },
+    ]);
+    res.json({ status: "success", data: rows.map((row) => ({ key: row._id, count: row.count })) });
+  } catch (err) {
+    logger.error({ err }, "Failed to load public blog archives");
+    res.status(500).json({ status: "error", message: "Unable to retrieve archives" });
   }
 };
 
@@ -209,7 +291,17 @@ export const listCategories = async (req, res) => {
   try {
     const [categories, counts] = await Promise.all([BlogCategoryModel.find().sort({ name: 1 }).lean(), publishedCountsByCategory()]);
     const data = categories
-      .map((category) => ({ id: String(category._id), name: category.name, slug: category.slug, description: category.description, seoTitle: category.seoTitle, parent: category.parent ? String(category.parent) : null, postCount: counts.get(String(category._id)) || 0 }))
+      .map((category) => ({
+        id: String(category._id),
+        name: category.name,
+        nameBn: category.nameBn || "",
+        slug: category.slug,
+        description: category.description || "",
+        descriptionBn: category.descriptionBn || "",
+        seoTitle: category.seoTitle,
+        parent: category.parent ? String(category.parent) : null,
+        postCount: counts.get(String(category._id)) || 0,
+      }))
       .filter((category) => category.postCount > 0);
     res.json({ status: "success", data });
   } catch (err) {
@@ -223,7 +315,7 @@ export const listTags = async (req, res) => {
   try {
     const [tags, counts] = await Promise.all([BlogTagModel.find().sort({ name: 1 }).lean(), countsByTag(true)]);
     const data = tags
-      .map((tag) => ({ id: String(tag._id), name: tag.name, slug: tag.slug, postCount: counts.get(tag.name) || 0 }))
+      .map((tag) => ({ id: String(tag._id), name: tag.name, nameBn: tag.nameBn || "", slug: tag.slug, postCount: counts.get(tag.name) || 0 }))
       .filter((tag) => tag.postCount > 0)
       .sort((a, b) => b.postCount - a.postCount);
     res.json({ status: "success", data });

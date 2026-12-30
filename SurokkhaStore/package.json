@@ -1,7 +1,7 @@
 {
   "name": "surokkha-store",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "scripts": {
     "dev": "sh -c 'exec next dev -p 3000 -H 0.0.0.0' _",

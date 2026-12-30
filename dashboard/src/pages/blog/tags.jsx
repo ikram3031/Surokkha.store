@@ -1,20 +1,23 @@
 import { useState } from 'react';
-import { GitMerge, Plus, X } from 'lucide-react';
+import { GitMerge, Pencil, Plus, Save, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Field, PageHeader, ToneBadge } from '@/components/dashboard/blog/blog-ui';
-import { useBlogTags, useCreateTag, useDeleteTag, useMergeTags } from '@/hooks/use-blog';
+import { useBlogTags, useCreateTag, useDeleteTag, useMergeTags, useUpdateTag } from '@/hooks/use-blog';
 import { slugify } from '@/lib/blog-seo';
 
-// Tag cloud with quick add, merge and delete
+// Tag cloud with quick add, edit, merge and delete
 const BlogTags = () => {
   const { data, isLoading } = useBlogTags();
   const create = useCreateTag();
+  const update = useUpdateTag();
   const remove = useDeleteTag();
   const merge = useMergeTags();
+  const [editingId, setEditingId] = useState('');
   const [name, setName] = useState('');
+  const [nameBn, setNameBn] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [picked, setPicked] = useState([]);
@@ -22,19 +25,33 @@ const BlogTags = () => {
   const [toDelete, setToDelete] = useState(null);
 
   const tags = data?.data || [];
+  const editing = Boolean(editingId);
+  const isSaving = create.isPending || update.isPending;
   const togglePick = (tagName) => setPicked((prev) => (prev.includes(tagName) ? prev.filter((t) => t !== tagName) : [...prev, tagName]));
 
-  const add = () =>
-    create.mutate(
-      { name, slug },
-      {
-        onSuccess: () => {
-          setName('');
-          setSlug('');
-          setSlugTouched(false);
-        },
-      }
-    );
+  const reset = () => {
+    setEditingId('');
+    setName('');
+    setNameBn('');
+    setSlug('');
+    setSlugTouched(false);
+  };
+
+  const startEdit = (tag) => {
+    setEditingId(tag.id);
+    setName(tag.name || '');
+    setNameBn(tag.nameBn || '');
+    setSlug(tag.slug || '');
+    setSlugTouched(true);
+  };
+
+  const submit = () => {
+    if (editing) {
+      update.mutate({ id: editingId, name, nameBn, slug }, { onSuccess: reset });
+      return;
+    }
+    create.mutate({ name, nameBn, slug }, { onSuccess: reset });
+  };
 
   const runMerge = () =>
     merge.mutate(
@@ -53,12 +70,16 @@ const BlogTags = () => {
 
       <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
         <Card className="self-start min-w-0">
-          <CardHeader><CardTitle>Add Tag</CardTitle></CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>{editing ? 'Edit Tag' : 'Add Tag'}</CardTitle>
+            {editing && <Button variant="cancel" size="sm" onClick={reset}><X />Cancel</Button>}
+          </CardHeader>
           <CardContent className="space-y-3 min-w-0">
-            <Field label="Name"><Input value={name} onChange={(e) => { setName(e.target.value); if (!slugTouched) setSlug(slugify(e.target.value)); }} /></Field>
+            <Field label="Name (EN)"><Input value={name} onChange={(e) => { setName(e.target.value); if (!slugTouched && !editing) setSlug(slugify(e.target.value)); }} /></Field>
+            <Field label="Name (বাংলা)"><Input placeholder="যেমন: গোপনীয়তা" value={nameBn} onChange={(e) => setNameBn(e.target.value)} /></Field>
             <Field label="Slug"><Input className="font-mono text-xs" value={slug} onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)); }} /></Field>
           </CardContent>
-          <CardFooter><Button className="w-full" onClick={add} disabled={!name.trim() || create.isPending}><Plus />Add Tag</Button></CardFooter>
+          <CardFooter><Button className="w-full" onClick={submit} disabled={!name.trim() || isSaving}>{editing ? <Save /> : <Plus />}{editing ? 'Save Tag' : 'Add Tag'}</Button></CardFooter>
         </Card>
 
         <Card className="min-w-0">
@@ -77,10 +98,11 @@ const BlogTags = () => {
                 <span key={tag.id} className="inline-flex items-center gap-1">
                   <button type="button" onClick={() => togglePick(tag.name)} className="cursor-pointer">
                     <ToneBadge tone={picked.includes(tag.name) ? 'gold' : 'gray'} className={`!h-7 !px-3 !text-sm ${picked.includes(tag.name) ? 'ring-1 ring-primary' : ''}`}>
-                      {tag.name}<b className="ml-1 text-xs opacity-70">{tag.count}</b>
+                      {tag.name}{tag.nameBn ? <span className="ml-1 opacity-75">· {tag.nameBn}</span> : null}<b className="ml-1 text-xs opacity-70">{tag.count}</b>
                     </ToneBadge>
                   </button>
-                  <button type="button" aria-label={`Delete ${tag.name}`} className="cursor-pointer text-muted-foreground hover:text-destructive" onClick={() => setToDelete(tag)}><X className="h-3.5 w-3.5" /></button>
+                  <button type="button" aria-label={`Edit ${tag.name}`} className="cursor-pointer text-muted-foreground hover:text-primary" onClick={() => startEdit(tag)}><Pencil className="h-3.5 w-3.5" /></button>
+                  <button type="button" aria-label={`Delete ${tag.name}`} className="cursor-pointer text-destructive/80 hover:text-destructive" onClick={() => setToDelete(tag)}><X className="h-3.5 w-3.5" /></button>
                 </span>
               ))}
             </div>

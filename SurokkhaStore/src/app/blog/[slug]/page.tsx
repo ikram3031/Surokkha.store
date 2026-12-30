@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BlogPostView } from "@/components/BlogPostView";
-import { fetchBlogPostBySlug } from "@/lib/api";
-import { BLOG_POSTS, getPostBySlug, getRelatedPosts } from "@/lib/posts";
+import { fetchBlogPostBySlug, fetchSiteConfig } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -10,62 +9,65 @@ interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
 
-// Returns static params for built-in curated posts
-export const generateStaticParams = () =>
-  BLOG_POSTS.map((post) => ({ slug: post.slug }));
-
-// Resolves a blog post and its related articles from the backend API with static fallback
-const loadPostWithRelated = async (slug: string) => {
-  const live = await fetchBlogPostBySlug(slug);
-  if (live) {
-    return live;
-  }
-  const fallbackPost = getPostBySlug(slug);
-  if (!fallbackPost) {
-    return null;
-  }
-  return {
-    post: fallbackPost,
-    related: getRelatedPosts(fallbackPost.slug),
-  };
-};
-
-// Generates per-article metadata for SEO and social previews
+// Generates per-article metadata exclusively from live backend post and site config
 export const generateMetadata = async ({
   params,
 }: BlogPostPageProps): Promise<Metadata> => {
   const { slug } = await params;
-  const resolved = await loadPostWithRelated(slug);
+  const [resolved, siteConfig] = await Promise.all([
+    fetchBlogPostBySlug(slug),
+    fetchSiteConfig(),
+  ]);
+  const brandName = siteConfig?.name?.trim() || "Surokkha";
   const post = resolved?.post;
 
   if (!post) {
     return {
-      title: "Surokkha journal",
+      title: `${brandName} journal`,
     };
   }
 
+  const canonicalBase =
+    siteConfig?.seoExtended?.canonicalBaseUrl?.trim() ||
+    `https://${siteConfig?.domain || "surokkha.store"}`;
+
   return {
-    title: `${post.title.en} | Surokkha`,
+    title: `${post.title.en} | ${brandName}`,
     description: post.dek.en,
+    alternates: {
+      canonical: `${canonicalBase.replace(/\/+$/, "")}/blog/${post.slug}`,
+    },
     openGraph: {
-      title: `${post.title.en} | Surokkha`,
+      title: `${post.title.en} | ${brandName}`,
       description: post.dek.en,
       type: "article",
+      images: post.coverImageUrl ? [{ url: post.coverImageUrl }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${post.title.en} | ${brandName}`,
+      description: post.dek.en,
+      images: post.coverImageUrl ? [post.coverImageUrl] : undefined,
     },
   };
 };
 
-// Renders the blog article page with live backend data or curated fallback content
+// Renders a published article from the backend API or returns 404 when absent
 const BlogPostPage = async ({ params }: BlogPostPageProps) => {
   const { slug } = await params;
-  const resolved = await loadPostWithRelated(slug);
+  const resolved = await fetchBlogPostBySlug(slug);
 
   if (!resolved) {
     notFound();
   }
 
   return (
-    <BlogPostView post={resolved.post} relatedPosts={resolved.related} />
+    <BlogPostView
+      post={resolved.post}
+      relatedPosts={resolved.related}
+      previousPost={resolved.previous}
+      nextPost={resolved.next}
+    />
   );
 };
 

@@ -18,7 +18,7 @@ import {
   syncTags,
 } from "../../common/services/blog.service.js";
 
-const POST_LIST_FIELDS = "-content";
+const POST_LIST_FIELDS = "-content -contentBn";
 const SEO_TEXT_FIELDS = ["focusKeyword", "metaTitle", "metaDescription", "canonicalUrl"];
 const ROBOTS_VALUES = ["index,follow", "noindex,follow", "noindex,nofollow"];
 
@@ -65,10 +65,11 @@ const applyStatus = (post, body) => {
 
 // Copies the editable fields from a request body onto a post document
 const applyPostInput = async (post, body, user) => {
-  ["title", "excerpt", "coverImageUrl", "coverImageAlt"].forEach((field) => {
+  ["title", "titleBn", "excerpt", "excerptBn", "coverImageUrl", "coverImageAlt", "authorName", "authorNameBn", "authorRole", "authorRoleBn"].forEach((field) => {
     if (body[field] !== undefined) post[field] = String(body[field] ?? "").trim();
   });
   if (body.content !== undefined) post.content = String(body.content ?? "");
+  if (body.contentBn !== undefined) post.contentBn = String(body.contentBn ?? "");
   if (body.visibility !== undefined && ["public", "private"].includes(body.visibility)) post.visibility = body.visibility;
   if (body.allowComments !== undefined) post.allowComments = Boolean(body.allowComments);
   if (body.isFeatured !== undefined) post.isFeatured = Boolean(body.isFeatured);
@@ -90,7 +91,7 @@ const applyPostInput = async (post, body, user) => {
 
   if (post.isNew) {
     post.author = user?._id || null;
-    post.authorName = user?.name || "";
+    if (!post.authorName) post.authorName = user?.name || "";
   }
 
   applyStatus(post, body);
@@ -128,7 +129,10 @@ export const listPosts = async (req, res) => {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
 
     const filter = status === "all" ? { status: { $ne: "trash" } } : { status };
-    if (q) filter.title = { $regex: String(q).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+    if (q) {
+      const regex = { $regex: String(q).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+      filter.$or = [{ title: regex }, { titleBn: regex }];
+    }
     if (category) {
       const [categoryId] = await resolveCategoryIds([category]);
       filter.categories = categoryId || { $in: [] };
@@ -286,14 +290,16 @@ const resolveParentId = async (parent, selfId = null) => {
 // POST /blog/categories
 export const createCategory = async (req, res) => {
   try {
-    const { name, slug, description, seoTitle, parent } = req.body || {};
+    const { name, nameBn, slug, description, descriptionBn, seoTitle, parent } = req.body || {};
     if (!String(name || "").trim()) throw httpError(400, "Name is required");
     if (await BlogCategoryModel.exists({ name: String(name).trim() })) throw httpError(409, "A category with this name already exists");
 
     const category = await BlogCategoryModel.create({
       name: String(name).trim(),
+      nameBn: String(nameBn || "").trim(),
       slug: await ensureUniqueSlug(BlogCategoryModel, slug || name),
       description: String(description || "").trim(),
+      descriptionBn: String(descriptionBn || "").trim(),
       seoTitle: String(seoTitle || "").trim(),
       parent: await resolveParentId(parent),
       createdBy: userIdOf(req),
@@ -309,14 +315,16 @@ export const updateCategory = async (req, res) => {
   try {
     const category = await BlogCategoryModel.findOne(idOrSlugFilter(req.params.id));
     if (!category) throw httpError(404, "Category not found");
-    const { name, slug, description, seoTitle, parent } = req.body || {};
+    const { name, nameBn, slug, description, descriptionBn, seoTitle, parent } = req.body || {};
 
     if (name !== undefined && String(name).trim() && String(name).trim() !== category.name) {
       if (await BlogCategoryModel.exists({ name: String(name).trim(), _id: { $ne: category._id } })) throw httpError(409, "A category with this name already exists");
       category.name = String(name).trim();
     }
+    if (nameBn !== undefined) category.nameBn = String(nameBn || "").trim();
     if (slug !== undefined && slugify(slug) && slugify(slug) !== category.slug) category.slug = await ensureUniqueSlug(BlogCategoryModel, slug, category._id);
     if (description !== undefined) category.description = String(description || "").trim();
+    if (descriptionBn !== undefined) category.descriptionBn = String(descriptionBn || "").trim();
     if (seoTitle !== undefined) category.seoTitle = String(seoTitle || "").trim();
     if (parent !== undefined) category.parent = await resolveParentId(parent, category._id);
     category.updatedBy = userIdOf(req);
@@ -362,13 +370,46 @@ export const listTags = async (req, res) => {
 export const createTag = async (req, res) => {
   try {
     const name = String(req.body?.name || "").trim().toLowerCase();
+    const nameBn = String(req.body?.nameBn || "").trim();
     if (!name) throw httpError(400, "Name is required");
     if (await BlogTagModel.exists({ name })) throw httpError(409, "This tag already exists");
 
-    const tag = await BlogTagModel.create({ name, slug: await ensureUniqueSlug(BlogTagModel, req.body?.slug || name) });
+    const tag = await BlogTagModel.create({ name, nameBn, slug: await ensureUniqueSlug(BlogTagModel, req.body?.slug || name) });
     res.status(201).json({ status: "success", data: tag });
   } catch (err) {
     fail(res, err, "Unable to create tag");
+  }
+};
+
+// PUT /blog/tags/:id
+export const updateTag = async (req, res) => {
+  try {
+    const key = req.params.id;
+    const tag = await BlogTagModel.findOne({ $or: [...(isObjectId(key) ? [{ _id: key }] : []), { slug: key }, { name: key }] });
+    if (!tag) throw httpError(404, "Tag not found");
+
+    const oldName = tag.name;
+    if (req.body?.name !== undefined) {
+      const nextName = String(req.body.name || "").trim().toLowerCase();
+      if (!nextName) throw httpError(400, "Name is required");
+      if (nextName !== oldName) {
+        if (await BlogTagModel.exists({ name: nextName, _id: { $ne: tag._id } })) throw httpError(409, "This tag already exists");
+        tag.name = nextName;
+      }
+    }
+    if (req.body?.nameBn !== undefined) tag.nameBn = String(req.body.nameBn || "").trim();
+    if (req.body?.slug !== undefined && slugify(req.body.slug) && slugify(req.body.slug) !== tag.slug) {
+      tag.slug = await ensureUniqueSlug(BlogTagModel, req.body.slug, tag._id);
+    }
+
+    await tag.save();
+    if (tag.name !== oldName) {
+      await BlogPostModel.updateMany({ tags: oldName }, { $addToSet: { tags: tag.name } });
+      await BlogPostModel.updateMany({ tags: oldName }, { $pull: { tags: oldName } });
+    }
+    res.json({ status: "success", data: tag });
+  } catch (err) {
+    fail(res, err, "Unable to update tag");
   }
 };
 

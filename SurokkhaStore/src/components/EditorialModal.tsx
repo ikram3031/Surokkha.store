@@ -2,15 +2,18 @@
 
 import { useEffect } from "react";
 import { X } from "lucide-react";
-import {
-  SUROKKHA_LOGO_SRC,
-  type JournalArticle,
-  type JournalCopy,
-  type Language,
-} from "@/lib/journal";
+import type { JournalCopy, Language } from "@/lib/journal";
+import { useSiteConfig } from "./SiteConfigProvider";
+
+export interface ModalArticlePreview {
+  title: Record<Language, string>;
+  meta: Record<Language, string>;
+  body: Record<Language, string[]>;
+  takeaways?: Record<Language, string[]>;
+}
 
 export type EditorialDialogState =
-  | { type: "article"; article: JournalArticle }
+  | { type: "article"; article: ModalArticlePreview }
   | { type: "privacy" }
   | { type: "contact" }
   | null;
@@ -22,12 +25,15 @@ interface EditorialModalProps {
   onClose: () => void;
 }
 
-export function EditorialModal({
+// Renders an accessible modal dialog for article previews, privacy, or contact notes
+export const EditorialModal = ({
   state,
   language,
   copy,
   onClose,
-}: EditorialModalProps) {
+}: EditorialModalProps) => {
+  const { brandName, darkLogoUrl } = useSiteConfig();
+
   useEffect(() => {
     if (!state) {
       return;
@@ -73,11 +79,13 @@ export function EditorialModal({
         : copy.contactBody;
 
   const takeaways =
-    state.type === "article" ? state.article.takeaways[language] : null;
+    state.type === "article" && state.article.takeaways
+      ? state.article.takeaways[language]
+      : null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--page)_78%,transparent)] p-4 backdrop-blur-sm"
       role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -89,21 +97,21 @@ export function EditorialModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="editorial-modal-title"
-        className="max-h-[88vh] w-full max-w-[680px] overflow-y-auto rounded-[14px] border border-[#3a2a2e] bg-[#1c1416] p-[32px] shadow-2xl max-[560px]:p-[22px]"
+        className="max-h-[88vh] w-full max-w-[680px] overflow-y-auto rounded-[14px] border border-border-subtle bg-surface p-[32px] shadow-2xl max-[560px]:p-[22px]"
       >
-        <div className="mb-6 flex items-start justify-between gap-4 border-b border-[#3a2a2e] pb-5">
+        <div className="mb-6 flex items-start justify-between gap-4 border-b border-border-subtle pb-5">
           <div>
             <img
-              src={SUROKKHA_LOGO_SRC}
-              alt="Surokkha"
+              src={darkLogoUrl}
+              alt={brandName}
               className="mb-4 h-[28px] w-auto opacity-90"
             />
-            <div className="text-[12px] font-semibold tracking-[0.12em] text-[#fb5072] uppercase">
+            <div className="text-[12px] font-semibold tracking-[0.12em] text-accent uppercase">
               {eyebrow}
             </div>
             <h2
               id="editorial-modal-title"
-              className="mt-2 font-display text-[clamp(24px,3.6vw,34px)] leading-[1.15] font-normal text-[#fbf5ec]"
+              className="mt-2 font-display text-[clamp(24px,3.6vw,34px)] leading-[1.15] font-normal text-ink"
             >
               {title}
             </h2>
@@ -113,13 +121,13 @@ export function EditorialModal({
             type="button"
             onClick={onClose}
             aria-label={copy.closeLabel}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#3a2a2e] bg-[#261b1e] text-[#d9cfd2] transition-colors hover:border-[#fb7185] hover:text-[#fbf5ec]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-error/50 bg-error-bg text-error transition-colors hover:border-error"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="space-y-4 text-[15px] leading-[1.85] text-[#d9cfd2]">
+        <div className="space-y-4 text-[15px] leading-[1.85] text-ink-secondary">
           {paragraphs.map((paragraph, index) => (
             <p key={index} className="m-0">
               {paragraph}
@@ -127,12 +135,12 @@ export function EditorialModal({
           ))}
         </div>
 
-        {takeaways ? (
-          <div className="mt-7 rounded-[10px] border border-[#3a2a2e] bg-[#261b1e] p-5">
-            <div className="mb-3 text-[12px] font-semibold tracking-[0.14em] text-[#f3d9a4] uppercase">
+        {takeaways && takeaways.length > 0 ? (
+          <div className="mt-7 rounded-[10px] border border-border-subtle bg-surface-raised p-5">
+            <div className="mb-3 text-[12px] font-semibold tracking-[0.14em] text-gold-text uppercase">
               {copy.takeawaysHeading}
             </div>
-            <ul className="m-0 list-disc space-y-2 pl-5 text-[14px] leading-[1.65] text-[#d9cfd2]">
+            <ul className="m-0 list-disc space-y-2 pl-5 text-[14px] leading-[1.65] text-ink-secondary">
               {takeaways.map((note, index) => (
                 <li key={index}>{note}</li>
               ))}
@@ -142,4 +150,4 @@ export function EditorialModal({
       </div>
     </div>
   );
-}
+};

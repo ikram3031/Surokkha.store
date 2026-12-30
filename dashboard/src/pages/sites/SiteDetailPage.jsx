@@ -39,7 +39,9 @@ import {
   BRANDING_SLOTS,
   CATALOG_COLLECTION_OPTIONS,
   FONT_OPTIONS,
+  buildJournalCmsForm,
   createEmptySlide,
+  createEmptyTrustItem,
   getBrandInitials,
   toSafePickerHex,
 } from './siteUtils';
@@ -47,6 +49,102 @@ import { toast } from 'sonner';
 
 const MAX_HEADER_PROMOS = 10;
 const EMPTY_PROMO_LINE = { text: '', link: '' };
+
+const THEME_COLOR_FIELDS = [
+  { key: 'primary', label: 'Primary Accent', fallback: '#58c1c3' },
+  { key: 'accent', label: 'Secondary / Accent', fallback: '#97cc6f' },
+  { key: 'bgDark', label: 'Background Dark', fallback: '#0c1618' },
+  { key: 'surface', label: 'Surface', fallback: '#122225' },
+  { key: 'card', label: 'Card Surface', fallback: '#15272b' },
+  { key: 'border', label: 'Border', fallback: '#1e373d' },
+  { key: 'text', label: 'Primary Text', fallback: '#f5f7f7' },
+  { key: 'muted', label: 'Muted Text', fallback: '#94afb5' },
+];
+
+const JOURNAL_TABS = [
+  { key: 'hero', label: 'Hero' },
+  { key: 'trust', label: 'Trust Items' },
+  { key: 'sections', label: 'Sections & Newsletter' },
+  { key: 'about', label: 'About' },
+  { key: 'privacy', label: 'Privacy' },
+  { key: 'contact', label: 'Contact' },
+];
+
+const JOURNAL_HERO_FIELDS = [
+  { label: 'Brand Tagline', enKey: 'brandTaglineEn', bnKey: 'brandTaglineBn' },
+  { label: 'Hero Eyebrow', enKey: 'heroEyebrowEn', bnKey: 'heroEyebrowBn' },
+  { label: 'Hero Title (Before Accent)', enKey: 'heroTitleBeforeEn', bnKey: 'heroTitleBeforeBn' },
+  { label: 'Hero Title (Accent Word)', enKey: 'heroTitleAccentEn', bnKey: 'heroTitleAccentBn' },
+  { label: 'Hero Title (After Accent)', enKey: 'heroTitleAfterEn', bnKey: 'heroTitleAfterBn' },
+  { label: 'Hero Copy', enKey: 'heroCopyEn', bnKey: 'heroCopyBn', multiline: true },
+  { label: 'Hero Primary CTA', enKey: 'heroPrimaryCtaEn', bnKey: 'heroPrimaryCtaBn' },
+  { label: 'Hero Secondary CTA', enKey: 'heroSecondaryCtaEn', bnKey: 'heroSecondaryCtaBn' },
+  { label: 'Hero Note Lead', enKey: 'heroNoteLeadEn', bnKey: 'heroNoteLeadBn' },
+  { label: 'Hero Note Tail', enKey: 'heroNoteTailEn', bnKey: 'heroNoteTailBn' },
+  { label: 'Hero Artwork Label Eyebrow', enKey: 'heroLabelEyebrowEn', bnKey: 'heroLabelEyebrowBn' },
+  { label: 'Hero Artwork Label Title', enKey: 'heroLabelTitleEn', bnKey: 'heroLabelTitleBn' },
+];
+
+const JOURNAL_SECTION_FIELDS = [
+  { label: 'Featured Eyebrow', enKey: 'featuredEyebrowEn', bnKey: 'featuredEyebrowBn' },
+  { label: 'Featured Heading', enKey: 'featuredHeadingEn', bnKey: 'featuredHeadingBn' },
+  { label: 'Featured Intro', enKey: 'featuredIntroEn', bnKey: 'featuredIntroBn', multiline: true },
+  { label: 'Browse Eyebrow', enKey: 'browseEyebrowEn', bnKey: 'browseEyebrowBn' },
+  { label: 'Browse Heading', enKey: 'browseHeadingEn', bnKey: 'browseHeadingBn' },
+  { label: 'Newsletter Eyebrow', enKey: 'newsletterEyebrowEn', bnKey: 'newsletterEyebrowBn' },
+  { label: 'Newsletter Heading', enKey: 'newsletterHeadingEn', bnKey: 'newsletterHeadingBn' },
+  { label: 'Newsletter Copy', enKey: 'newsletterCopyEn', bnKey: 'newsletterCopyBn', multiline: true },
+];
+
+const JOURNAL_ABOUT_FIELDS = [
+  { label: 'Eyebrow', enKey: 'eyebrowEn', bnKey: 'eyebrowBn' },
+  { label: 'Heading', enKey: 'headingEn', bnKey: 'headingBn' },
+  { label: 'Intro', enKey: 'introEn', bnKey: 'introBn', multiline: true },
+  { label: 'Why We Write Heading', enKey: 'whyHeadingEn', bnKey: 'whyHeadingBn' },
+  { label: 'Why We Write Body', enKey: 'whyBodyEn', bnKey: 'whyBodyBn', multiline: true },
+  { label: 'Our Standard Heading', enKey: 'standardHeadingEn', bnKey: 'standardHeadingBn' },
+  { label: 'Our Standard Body', enKey: 'standardBodyEn', bnKey: 'standardBodyBn', multiline: true },
+];
+
+const JOURNAL_PRIVACY_FIELDS = [
+  { label: 'Eyebrow', enKey: 'eyebrowEn', bnKey: 'eyebrowBn' },
+  { label: 'Heading', enKey: 'headingEn', bnKey: 'headingBn' },
+  { label: 'Intro', enKey: 'introEn', bnKey: 'introBn', multiline: true },
+  { label: 'What We Collect Heading', enKey: 'collectHeadingEn', bnKey: 'collectHeadingBn' },
+  { label: 'What We Collect Body', enKey: 'collectBodyEn', bnKey: 'collectBodyBn', multiline: true },
+  { label: 'What We Do Not Do Heading', enKey: 'notDoHeadingEn', bnKey: 'notDoHeadingBn' },
+  { label: 'What We Do Not Do Body', enKey: 'notDoBodyEn', bnKey: 'notDoBodyBn', multiline: true },
+  { label: 'Questions Heading', enKey: 'questionsHeadingEn', bnKey: 'questionsHeadingBn' },
+  { label: 'Questions Prefix', enKey: 'questionsBeforeEn', bnKey: 'questionsBeforeBn' },
+  { label: 'Questions Suffix', enKey: 'questionsAfterEn', bnKey: 'questionsAfterBn' },
+];
+
+const JOURNAL_CONTACT_FIELDS = [
+  { label: 'Eyebrow', enKey: 'eyebrowEn', bnKey: 'eyebrowBn' },
+  { label: 'Heading', enKey: 'headingEn', bnKey: 'headingBn' },
+  { label: 'Intro', enKey: 'introEn', bnKey: 'introBn', multiline: true },
+  { label: 'Box Heading', enKey: 'boxHeadingEn', bnKey: 'boxHeadingBn' },
+  { label: 'Send Email CTA', enKey: 'sendCtaEn', bnKey: 'sendCtaBn' },
+  { label: 'Store Support Note', enKey: 'storeNoteEn', bnKey: 'storeNoteBn', multiline: true },
+];
+
+// Renders a paired English and Bangla input or textarea row for the journal CMS
+const BilingualFieldRow = ({ label, enValue, bnValue, onEnChange, onBnChange, multiline = false }) => {
+  const Control = multiline ? Textarea : Input;
+  const controlProps = multiline ? { rows: 2, className: 'bg-card' } : { className: 'bg-card' };
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="space-y-1">
+        <Label className="text-[11px] font-semibold text-muted-foreground">{label} (EN)</Label>
+        <Control value={enValue} onChange={(e) => onEnChange(e.target.value)} {...controlProps} />
+      </div>
+      <div className="space-y-1">
+        <Label className="text-[11px] font-semibold text-muted-foreground">{label} (বাংলা)</Label>
+        <Control value={bnValue} onChange={(e) => onBnChange(e.target.value)} {...controlProps} />
+      </div>
+    </div>
+  );
+};
 
 // Builds editable header promo rows from structured headerPromos or legacy announcement text
 const buildHeaderPromos = (cms) => {
@@ -109,6 +207,7 @@ const buildSiteForm = (site) => {
       phone: site?.contact?.phone || '',
       email: site?.contact?.email || '',
       whatsappNumber: site?.contact?.whatsappNumber || '',
+      whatsappDefaultMessage: site?.contact?.whatsappDefaultMessage || '',
       address: site?.contact?.address || '',
       facebookUrl: site?.contact?.facebookUrl || '',
       instagramUrl: site?.contact?.instagramUrl || '',
@@ -117,7 +216,10 @@ const buildSiteForm = (site) => {
       announcement: site?.cms?.announcement || '',
       headerPromos: buildHeaderPromos(site?.cms),
       copyright: site?.cms?.copyright || '',
+      copyrightBn: site?.cms?.copyrightBn || '',
       about: site?.cms?.about || '',
+      aboutBn: site?.cms?.aboutBn || '',
+      journal: buildJournalCmsForm(site?.cms?.journal),
     },
     slides:
       Array.isArray(site?.slides) && site.slides.length > 0
@@ -135,6 +237,8 @@ const buildSiteForm = (site) => {
       title: site?.seo?.title || '',
       description: site?.seo?.description || '',
       keywords: site?.seo?.keywords || '',
+      ogTitle: site?.seo?.ogTitle || '',
+      ogDescription: site?.seo?.ogDescription || '',
       canonicalBaseUrl: site?.seo?.canonicalBaseUrl || '',
       robotsDirective: site?.seo?.robotsDirective || 'index, follow',
       ogImage: site?.seo?.ogImage || '',
@@ -181,6 +285,7 @@ const SiteDetailPage = () => {
   const [uploadingSlot, setUploadingSlot] = useState('');
   const [testingCapi, setTestingCapi] = useState(false);
   const [capiTestOutput, setCapiTestOutput] = useState(null);
+  const [journalTab, setJournalTab] = useState('hero');
   const fileInputRefs = useRef({});
 
   useEffect(() => {
@@ -221,6 +326,45 @@ const SiteDetailPage = () => {
   const updateForm = (updater) => {
     setDirty(true);
     setForm((prev) => (typeof updater === 'function' ? updater(prev) : { ...prev, ...updater }));
+  };
+
+  // Updates a top-level field inside cms.journal
+  const updateJournalField = (key, value) => {
+    updateForm((prev) => ({
+      ...prev,
+      cms: {
+        ...prev.cms,
+        journal: { ...prev.cms.journal, [key]: value },
+      },
+    }));
+  };
+
+  // Updates a nested page field inside cms.journal (about, privacy, contact)
+  const updateJournalSectionField = (section, key, value) => {
+    updateForm((prev) => ({
+      ...prev,
+      cms: {
+        ...prev.cms,
+        journal: {
+          ...prev.cms.journal,
+          [section]: { ...prev.cms.journal[section], [key]: value },
+        },
+      },
+    }));
+  };
+
+  // Updates one field inside a trust item entry in cms.journal.trustItems
+  const updateTrustItem = (idx, key, value) => {
+    updateForm((prev) => ({
+      ...prev,
+      cms: {
+        ...prev.cms,
+        journal: {
+          ...prev.cms.journal,
+          trustItems: prev.cms.journal.trustItems.map((item, i) => (i === idx ? { ...item, [key]: value } : item)),
+        },
+      },
+    }));
   };
 
   const handleUploadBranding = async (event, slotKey) => {
@@ -265,7 +409,10 @@ const SiteDetailPage = () => {
       contact: { ...form.contact },
       cms: {
         copyright: form.cms.copyright,
+        copyrightBn: form.cms.copyrightBn,
         about: form.cms.about,
+        aboutBn: form.cms.aboutBn,
+        journal: form.cms.journal,
         headerPromos: cleanHeaderPromos,
         promoMessages: cleanHeaderPromos.map((item) => item.text),
         announcement: cleanHeaderPromos.map((item) => item.text).join(' · '),
@@ -594,57 +741,36 @@ const SiteDetailPage = () => {
                 })}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-                <div className="rounded-xl bg-muted/35 border border-border/70 p-4 space-y-3">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 pt-2">
+                <div className="lg:col-span-2 rounded-xl bg-muted/35 border border-border/70 p-4 space-y-3">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Brand Color Swatches
+                    Theme Color Tokens
                   </h3>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="flex items-center gap-3 p-2.5 rounded-lg bg-card border border-border/70">
-                      <input
-                        type="color"
-                        value={toSafePickerHex(form.theme.colors.primary, '#58c1c3')}
-                        onChange={(e) =>
-                          updateForm((prev) => ({
-                            ...prev,
-                            theme: {
-                              ...prev.theme,
-                              colors: { ...prev.theme.colors, primary: e.target.value },
-                            },
-                          }))
-                        }
-                        className="h-9 w-9 rounded bg-transparent border-0 cursor-pointer shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-foreground">Primary Accent</div>
-                        <div className="text-[11px] font-mono text-primary uppercase">
-                          {form.theme.colors.primary}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {THEME_COLOR_FIELDS.map((swatch) => (
+                      <div key={swatch.key} className="flex items-center gap-3 p-2.5 rounded-lg bg-card border border-border/70">
+                        <input
+                          type="color"
+                          value={toSafePickerHex(form.theme.colors[swatch.key], swatch.fallback)}
+                          onChange={(e) =>
+                            updateForm((prev) => ({
+                              ...prev,
+                              theme: {
+                                ...prev.theme,
+                                colors: { ...prev.theme.colors, [swatch.key]: e.target.value },
+                              },
+                            }))
+                          }
+                          className="h-9 w-9 rounded bg-transparent border-0 cursor-pointer shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-foreground truncate">{swatch.label}</div>
+                          <div className="text-[11px] font-mono text-muted-foreground uppercase">
+                            {form.theme.colors[swatch.key] || swatch.fallback}
+                          </div>
                         </div>
                       </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 p-2.5 rounded-lg bg-card border border-border/70">
-                      <input
-                        type="color"
-                        value={toSafePickerHex(form.theme.colors.accent, '#97cc6f')}
-                        onChange={(e) =>
-                          updateForm((prev) => ({
-                            ...prev,
-                            theme: {
-                              ...prev.theme,
-                              colors: { ...prev.theme.colors, accent: e.target.value },
-                            },
-                          }))
-                        }
-                        className="h-9 w-9 rounded bg-transparent border-0 cursor-pointer shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-foreground">Secondary / Accent</div>
-                        <div className="text-[11px] font-mono text-success uppercase">
-                          {form.theme.colors.accent}
-                        </div>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
 
@@ -741,6 +867,18 @@ const SiteDetailPage = () => {
                   />
                 </div>
                 <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Instagram URL</Label>
+                  <Input
+                    type="url"
+                    value={form.contact.instagramUrl}
+                    onChange={(e) =>
+                      updateForm((prev) => ({ ...prev, contact: { ...prev.contact, instagramUrl: e.target.value } }))
+                    }
+                    placeholder="https://instagram.com/..."
+                    className="font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
                   <Label className="text-xs font-semibold">WhatsApp Number</Label>
                   <Input
                     value={form.contact.whatsappNumber}
@@ -751,6 +889,19 @@ const SiteDetailPage = () => {
                       }))
                     }
                     className="font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">WhatsApp Default Message</Label>
+                  <Input
+                    value={form.contact.whatsappDefaultMessage}
+                    onChange={(e) =>
+                      updateForm((prev) => ({
+                        ...prev,
+                        contact: { ...prev.contact, whatsappDefaultMessage: e.target.value },
+                      }))
+                    }
+                    placeholder="Hello, I would like to know more..."
                   />
                 </div>
                 <div className="space-y-1.5 md:col-span-2">
@@ -898,6 +1049,15 @@ const SiteDetailPage = () => {
                   />
                 </div>
                 <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Footer Copyright (বাংলা)</Label>
+                  <Input
+                    value={form.cms.copyrightBn}
+                    onChange={(e) =>
+                      updateForm((prev) => ({ ...prev, cms: { ...prev.cms, copyrightBn: e.target.value } }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
                   <Label className="text-xs font-semibold">Footer About Summary</Label>
                   <Input
                     value={form.cms.about}
@@ -906,6 +1066,222 @@ const SiteDetailPage = () => {
                     }
                   />
                 </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Footer About Summary (বাংলা)</Label>
+                  <Input
+                    value={form.cms.aboutBn}
+                    onChange={(e) =>
+                      updateForm((prev) => ({ ...prev, cms: { ...prev.cms, aboutBn: e.target.value } }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/70 bg-muted/35 p-4 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground">Journal &amp; Editorial Pages CMS (EN / বাংলা)</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Bilingual copy for the journal hero, trust promises, newsletter, and editorial pages.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1 border-b border-border/70 pb-2">
+                  {JOURNAL_TABS.map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setJournalTab(tab.key)}
+                      className={cn(
+                        'rounded-md px-3 py-1.5 text-xs font-semibold transition cursor-pointer',
+                        journalTab === tab.key
+                          ? 'bg-card text-foreground border border-border/70 shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {journalTab === 'hero' && (
+                  <div className="space-y-3">
+                    {JOURNAL_HERO_FIELDS.map((field) => (
+                      <BilingualFieldRow
+                        key={field.enKey}
+                        label={field.label}
+                        enValue={form.cms.journal[field.enKey]}
+                        bnValue={form.cms.journal[field.bnKey]}
+                        onEnChange={(val) => updateJournalField(field.enKey, val)}
+                        onBnChange={(val) => updateJournalField(field.bnKey, val)}
+                        multiline={field.multiline}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {journalTab === 'trust' && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {form.cms.journal.trustItems.length} trust promise cards
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          updateForm((prev) => ({
+                            ...prev,
+                            cms: {
+                              ...prev.cms,
+                              journal: {
+                                ...prev.cms.journal,
+                                trustItems: [...prev.cms.journal.trustItems, createEmptyTrustItem()],
+                              },
+                            },
+                          }))
+                        }
+                        className="h-7 gap-1 text-xs cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add Trust Item</span>
+                      </Button>
+                    </div>
+                    {form.cms.journal.trustItems.map((item, idx) => (
+                      <div key={idx} className="rounded-lg border border-border/70 bg-card/60 p-3 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <Badge variant="secondary" className="font-mono text-[11px]">
+                            Trust #{idx + 1}
+                          </Badge>
+                          {form.cms.journal.trustItems.length > 1 && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                updateForm((prev) => ({
+                                  ...prev,
+                                  cms: {
+                                    ...prev.cms,
+                                    journal: {
+                                      ...prev.cms.journal,
+                                      trustItems: prev.cms.journal.trustItems.filter((_, i) => i !== idx),
+                                    },
+                                  },
+                                }))
+                              }
+                              className="h-7 px-2 text-xs border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground gap-1 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              <span>Remove</span>
+                            </Button>
+                          )}
+                        </div>
+                        <BilingualFieldRow
+                          label="Title"
+                          enValue={item.titleEn}
+                          bnValue={item.titleBn}
+                          onEnChange={(val) => updateTrustItem(idx, 'titleEn', val)}
+                          onBnChange={(val) => updateTrustItem(idx, 'titleBn', val)}
+                        />
+                        <BilingualFieldRow
+                          label="Description"
+                          enValue={item.descriptionEn}
+                          bnValue={item.descriptionBn}
+                          onEnChange={(val) => updateTrustItem(idx, 'descriptionEn', val)}
+                          onBnChange={(val) => updateTrustItem(idx, 'descriptionBn', val)}
+                          multiline
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {journalTab === 'sections' && (
+                  <div className="space-y-3">
+                    {JOURNAL_SECTION_FIELDS.map((field) => (
+                      <BilingualFieldRow
+                        key={field.enKey}
+                        label={field.label}
+                        enValue={form.cms.journal[field.enKey]}
+                        bnValue={form.cms.journal[field.bnKey]}
+                        onEnChange={(val) => updateJournalField(field.enKey, val)}
+                        onBnChange={(val) => updateJournalField(field.bnKey, val)}
+                        multiline={field.multiline}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {journalTab === 'about' && (
+                  <div className="space-y-3">
+                    {JOURNAL_ABOUT_FIELDS.map((field) => (
+                      <BilingualFieldRow
+                        key={field.enKey}
+                        label={field.label}
+                        enValue={form.cms.journal.about[field.enKey]}
+                        bnValue={form.cms.journal.about[field.bnKey]}
+                        onEnChange={(val) => updateJournalSectionField('about', field.enKey, val)}
+                        onBnChange={(val) => updateJournalSectionField('about', field.bnKey, val)}
+                        multiline={field.multiline}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {journalTab === 'privacy' && (
+                  <div className="space-y-3">
+                    {JOURNAL_PRIVACY_FIELDS.map((field) => (
+                      <BilingualFieldRow
+                        key={field.enKey}
+                        label={field.label}
+                        enValue={form.cms.journal.privacy[field.enKey]}
+                        bnValue={form.cms.journal.privacy[field.bnKey]}
+                        onEnChange={(val) => updateJournalSectionField('privacy', field.enKey, val)}
+                        onBnChange={(val) => updateJournalSectionField('privacy', field.bnKey, val)}
+                        multiline={field.multiline}
+                      />
+                    ))}
+                    <div className="space-y-1 max-w-md">
+                      <Label className="text-[11px] font-semibold text-muted-foreground">Privacy Contact Email</Label>
+                      <Input
+                        type="email"
+                        value={form.cms.journal.privacy.email}
+                        onChange={(e) => updateJournalSectionField('privacy', 'email', e.target.value)}
+                        placeholder="privacy@surokkha.shop"
+                        className="bg-card font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {journalTab === 'contact' && (
+                  <div className="space-y-3">
+                    {JOURNAL_CONTACT_FIELDS.map((field) => (
+                      <BilingualFieldRow
+                        key={field.enKey}
+                        label={field.label}
+                        enValue={form.cms.journal.contact[field.enKey]}
+                        bnValue={form.cms.journal.contact[field.bnKey]}
+                        onEnChange={(val) => updateJournalSectionField('contact', field.enKey, val)}
+                        onBnChange={(val) => updateJournalSectionField('contact', field.bnKey, val)}
+                        multiline={field.multiline}
+                      />
+                    ))}
+                    <div className="space-y-1 max-w-md">
+                      <Label className="text-[11px] font-semibold text-muted-foreground">Editorial Contact Email</Label>
+                      <Input
+                        type="email"
+                        value={form.cms.journal.contact.email}
+                        onChange={(e) => updateJournalSectionField('contact', 'email', e.target.value)}
+                        placeholder="hello@surokkha.shop"
+                        className="bg-card font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-4">
@@ -1006,6 +1382,41 @@ const SiteDetailPage = () => {
                       updateForm((prev) => ({ ...prev, seo: { ...prev.seo, description: e.target.value } }))
                     }
                   />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold">OG Title</Label>
+                    <Input
+                      value={form.seo.ogTitle}
+                      onChange={(e) =>
+                        updateForm((prev) => ({ ...prev, seo: { ...prev.seo, ogTitle: e.target.value } }))
+                      }
+                      placeholder="Open Graph share title"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold">OG Image URL</Label>
+                    <Input
+                      type="url"
+                      value={form.seo.ogImage}
+                      onChange={(e) =>
+                        updateForm((prev) => ({ ...prev, seo: { ...prev.seo, ogImage: e.target.value } }))
+                      }
+                      placeholder="https://..."
+                      className="font-mono text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1.5 md:col-span-2">
+                    <Label className="text-xs font-semibold">OG Description</Label>
+                    <Textarea
+                      rows={2}
+                      value={form.seo.ogDescription}
+                      onChange={(e) =>
+                        updateForm((prev) => ({ ...prev, seo: { ...prev.seo, ogDescription: e.target.value } }))
+                      }
+                      placeholder="Open Graph share description"
+                    />
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-1.5">

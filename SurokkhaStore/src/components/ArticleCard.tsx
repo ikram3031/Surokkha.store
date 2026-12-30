@@ -2,54 +2,75 @@
 
 import Link from "next/link";
 import { Bookmark } from "lucide-react";
-import { SUROKKHA_LOGO_SRC, type Language } from "@/lib/journal";
+import type { ApiTagItem } from "@/lib/api";
+import type { Language } from "@/lib/journal";
 import {
   BLOG_NAV_COPY,
-  getCategoryBySlug,
-  getTagBySlug,
+  POST_PAGE_COPY,
+  formatTagFallbackLabel,
   type ArticlePostData,
 } from "@/lib/posts";
 import { useBookmarks } from "./BookmarksProvider";
+import { useSiteConfig } from "./SiteConfigProvider";
 
 interface ArticleCardProps {
   post: ArticlePostData;
   language: Language;
+  tagsList?: ApiTagItem[];
 }
 
-export function ArticleCard({ post, language }: ArticleCardProps) {
+// Renders an editorial article card with cover image, category link, tags, and bookmark toggle
+export const ArticleCard = ({ post, language, tagsList = [] }: ArticleCardProps) => {
   const navCopy = BLOG_NAV_COPY[language];
+  const postCopy = POST_PAGE_COPY[language];
+  const { brandName, darkLogoUrl } = useSiteConfig();
   const { isSaved, toggleSaved } = useBookmarks();
   const saved = isSaved(post.slug);
-  const category = getCategoryBySlug(post.primaryCategory);
+  const primaryCategory = post.categoryMeta?.[0];
+  const readTimeText =
+    post.eyebrow[language].split("·")[1]?.trim() ?? `${post.readMinutes} min`;
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-[14px] border border-[#3a2a2e] bg-[#1c1416] transition-[transform,border-color] duration-200 hover:-translate-y-[3px] hover:border-[#fb7185]">
+    <article className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-surface transition-[transform,border-color] duration-200 hover:-translate-y-[3px] hover:border-outline-rose">
       <Link
         href={`/blog/${post.slug}`}
-        className="relative flex h-[176px] items-center justify-center overflow-hidden bg-[#261b1e] before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(135deg,rgba(225,29,72,0.28),transparent_60%)] before:content-['']"
+        className="relative flex h-[176px] items-center justify-center overflow-hidden bg-surface-raised before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(135deg,color-mix(in_srgb,var(--primary)_24%,transparent),transparent_60%)] before:content-['']"
         aria-label={post.title[language]}
       >
-        <img
-          src={SUROKKHA_LOGO_SRC}
-          alt=""
-          aria-hidden="true"
-          className="relative block max-h-[112px] w-[44%] object-contain"
-        />
+        {post.coverImageUrl ? (
+          <img
+            src={post.coverImageUrl}
+            alt={post.coverImageAlt || post.title[language]}
+            className="relative h-full w-full object-cover"
+          />
+        ) : (
+          <img
+            src={darkLogoUrl}
+            alt={brandName}
+            aria-hidden="true"
+            className="relative block max-h-[112px] w-[44%] object-contain"
+          />
+        )}
       </Link>
 
       <div className="flex flex-1 flex-col p-[20px]">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] tracking-[0.06em] text-[#bdb2b5] uppercase">
-            {category ? (
+          <div className="flex flex-wrap items-center gap-2 text-[11px] tracking-[0.06em] text-ink-muted uppercase">
+            {post.primaryCategory ? (
               <Link
-                href={`/category/${category.slug}`}
-                className="font-semibold text-[#fb5072] transition-colors hover:text-[#ffb3c1]"
+                href={`/category/${post.primaryCategory}`}
+                className="font-semibold text-accent transition-colors hover:text-outline-text"
               >
-                {category.label[language]}
+                {primaryCategory?.name[language] ??
+                  post.breadcrumbCategory[language]}
               </Link>
-            ) : null}
+            ) : (
+              <span className="font-semibold text-accent">
+                {post.breadcrumbCategory[language]}
+              </span>
+            )}
             <span aria-hidden="true">·</span>
-            <span>{post.eyebrow[language].split("·")[1]?.trim() ?? `${post.readMinutes} min`}</span>
+            <span>{readTimeText}</span>
           </div>
 
           <button
@@ -61,9 +82,10 @@ export function ArticleCard({ post, language }: ArticleCardProps) {
             }: ${post.title[language]}`}
             className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors ${
               saved
-                ? "border-[#fb7185] bg-[#3a1520] text-[#ffb3c1]"
-                : "border-[#3a2a2e] bg-[#261b1e] text-[#bdb2b5] hover:border-[#fb7185] hover:text-[#ffb3c1]"
+                ? "border-outline-rose bg-rose-tonal text-outline-text"
+                : "border-border-subtle bg-surface-raised text-ink-muted hover:border-outline-rose hover:text-outline-text"
             }`}
+            title={saved ? postCopy.savedArticle : postCopy.saveArticle}
           >
             <Bookmark
               className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`}
@@ -72,42 +94,47 @@ export function ArticleCard({ post, language }: ArticleCardProps) {
           </button>
         </div>
 
-        <h3 className="mt-[9px] mb-[10px] font-display text-[22px] leading-[1.25] font-normal text-[#fbf5ec]">
+        <h3 className="mt-[9px] mb-[10px] font-display text-[22px] leading-[1.25] font-normal text-ink">
           <Link
             href={`/blog/${post.slug}`}
-            className="transition-colors hover:text-[#ffb3c1]"
+            className="transition-colors hover:text-outline-text"
           >
             {post.title[language]}
           </Link>
         </h3>
 
-        <p className="mb-[14px] text-[14px] leading-[1.65] text-[#d9cfd2]">
+        <p className="mb-[14px] text-[14px] leading-[1.65] text-ink-secondary">
           {post.cardSummary[language]}
         </p>
 
-        <div className="mb-[16px] flex flex-wrap gap-1.5">
-          {post.tagSlugs.map((tagSlug) => {
-            const tag = getTagBySlug(tagSlug);
-            if (!tag) return null;
-            return (
-              <Link
-                key={tagSlug}
-                href={`/tag/${tagSlug}`}
-                className="rounded-full border border-[#3a2a2e] bg-[#261b1e] px-2.5 py-0.5 text-[11px] text-[#bdb2b5] transition-colors hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
-              >
-                #{tag.label[language]}
-              </Link>
-            );
-          })}
-        </div>
+        {post.tagSlugs.length > 0 ? (
+          <div className="mb-[16px] flex flex-wrap gap-1.5">
+            {post.tagSlugs.map((tagSlug, idx) => {
+              const matchedTag = tagsList.find((item) => item.slug === tagSlug);
+              const label =
+                matchedTag?.name[language] ??
+                post.tags[language]?.[idx] ??
+                formatTagFallbackLabel(tagSlug);
+              return (
+                <Link
+                  key={tagSlug}
+                  href={`/tag/${tagSlug}`}
+                  className="rounded-full border border-border-subtle bg-surface-raised px-2.5 py-0.5 text-[11px] text-ink-muted transition-colors hover:border-outline-rose hover:bg-rose-tonal hover:text-outline-text"
+                >
+                  #{label}
+                </Link>
+              );
+            })}
+          </div>
+        ) : null}
 
-        <div className="mt-auto flex items-center justify-between border-t border-[#3a2a2e]/70 pt-3.5">
-          <span className="text-[12px] text-[#bdb2b5]">
+        <div className="mt-auto flex items-center justify-between border-t border-border-subtle/70 pt-3.5">
+          <span className="text-[12px] text-ink-muted">
             {post.author.name[language]}
           </span>
           <Link
             href={`/blog/${post.slug}`}
-            className="inline-flex items-center text-[13px] font-semibold text-[#f3d9a4] transition-colors hover:text-[#fbf5ec]"
+            className="inline-flex items-center text-[13px] font-semibold text-gold-text transition-colors hover:text-ink"
           >
             {navCopy.readStory}
           </Link>
@@ -115,4 +142,4 @@ export function ArticleCard({ post, language }: ArticleCardProps) {
       </div>
     </article>
   );
-}
+};

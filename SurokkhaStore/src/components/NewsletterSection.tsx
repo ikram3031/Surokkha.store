@@ -2,13 +2,24 @@
 
 import { useState, type FormEvent } from "react";
 import { subscribeNewsletter } from "@/lib/api";
-import { validateNewsletterEmail, type JournalCopy } from "@/lib/journal";
+import {
+  mergeJournalCopy,
+  validateNewsletterEmail,
+  type JournalCopy,
+} from "@/lib/journal";
+import { useLanguage } from "./LanguageProvider";
+import { useSiteConfig } from "./SiteConfigProvider";
 
 interface NewsletterSectionProps {
-  copy: JournalCopy;
+  copy?: JournalCopy;
 }
 
-export function NewsletterSection({ copy }: NewsletterSectionProps) {
+// Renders the newsletter subscription banner backed by live siteConfig copy
+export const NewsletterSection = ({ copy: providedCopy }: NewsletterSectionProps) => {
+  const { language } = useLanguage();
+  const { siteConfig } = useSiteConfig();
+  const copy = providedCopy ?? mergeJournalCopy(language, siteConfig);
+
   const [email, setEmail] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -45,15 +56,15 @@ export function NewsletterSection({ copy }: NewsletterSectionProps) {
       id="newsletter"
       className="mx-auto w-[min(1180px,calc(100%-32px))] py-[96px] max-[560px]:w-[min(100%-24px,1180px)] max-[560px]:py-[68px]"
     >
-      <div className="grid grid-cols-[1fr_auto] items-center gap-[30px] rounded-[14px] border border-[#3a2a2e] bg-[#2a0e16] px-[46px] py-[42px] max-[820px]:grid-cols-1 max-[560px]:px-[24px] max-[560px]:py-[30px]">
+      <div className="grid grid-cols-[1fr_auto] items-center gap-[30px] rounded-[14px] border border-border-subtle bg-wine px-[46px] py-[42px] max-[820px]:grid-cols-1 max-[560px]:px-[24px] max-[560px]:py-[30px]">
         <div>
-          <div className="text-[12px] font-semibold tracking-[0.14em] text-[#fb5072] uppercase">
+          <div className="text-[12px] font-semibold tracking-[0.14em] text-accent uppercase">
             {copy.newsletterEyebrow}
           </div>
-          <h2 className="mb-[10px] font-display text-[clamp(30px,4vw,42px)] leading-[1.12] font-normal text-[#fbf5ec]">
+          <h2 className="mb-[10px] font-display text-[clamp(30px,4vw,42px)] leading-[1.12] font-normal text-ink">
             {copy.newsletterHeading}
           </h2>
-          <p className="max-w-[580px] leading-[1.7] text-[#d9cfd2]">
+          <p className="max-w-[580px] leading-[1.7] text-ink-secondary">
             {copy.newsletterCopy}
           </p>
         </div>
@@ -62,19 +73,19 @@ export function NewsletterSection({ copy }: NewsletterSectionProps) {
           <div
             role="status"
             aria-live="polite"
-            className="flex flex-col gap-2 rounded-[14px] border border-[#3a2a2e] bg-[#1c1416] px-[20px] py-[16px]"
+            className="flex flex-col gap-2 rounded-[14px] border border-border-subtle bg-surface px-[20px] py-[16px]"
           >
-            <p className="font-display text-[18px] text-[#fbf5ec]">
+            <p className="font-display text-[18px] text-ink">
               {copy.subscribedHeading}
             </p>
-            <p className="text-[13px] text-[#d9cfd2]">
+            <p className="text-[13px] text-ink-secondary">
               {copy.subscribedCopy}{" "}
-              <span className="text-[#ffb3c1]">{subscribedEmail}</span>
+              <span className="text-outline-text">{subscribedEmail}</span>
             </p>
             <button
               type="button"
               onClick={() => setSubscribedEmail(null)}
-              className="mt-1 w-fit cursor-pointer text-[12px] font-semibold text-[#f3d9a4] underline-offset-4 hover:underline"
+              className="mt-1 w-fit cursor-pointer text-[12px] font-semibold text-gold-text underline-offset-4 hover:underline"
             >
               {copy.subscribeAnother}
             </button>
@@ -102,12 +113,12 @@ export function NewsletterSection({ copy }: NewsletterSectionProps) {
                 placeholder={copy.emailPlaceholder}
                 aria-invalid={errorMessage ? "true" : "false"}
                 aria-describedby={errorMessage ? "newsletter-error" : undefined}
-                className="min-w-[230px] rounded-full border border-[#3a2a2e] bg-[#1c1416] px-[16px] py-[13px] text-[14px] text-[#fbf5ec] placeholder:text-[#bdb2b5] focus:border-[#fb7185] focus:outline-2 focus:outline-[rgba(251,113,133,0.3)] max-[820px]:w-full max-[820px]:min-w-0"
+                className="min-w-[230px] rounded-full border border-border-subtle bg-surface px-[16px] py-[13px] text-[14px] text-ink placeholder:text-ink-muted focus:border-outline-rose focus:outline-2 focus:outline-outline-rose/30 max-[820px]:w-full max-[820px]:min-w-0"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex cursor-pointer items-center justify-center rounded-full bg-[#e11d48] px-[20px] py-[13px] text-[14px] font-semibold text-white transition-colors duration-200 hover:bg-[#be123c] disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center justify-center rounded-full bg-primary px-[20px] py-[13px] text-[14px] font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover disabled:opacity-60"
               >
                 {copy.subscribeCta}
               </button>
@@ -116,7 +127,7 @@ export function NewsletterSection({ copy }: NewsletterSectionProps) {
               <p
                 id="newsletter-error"
                 role="alert"
-                className="pl-3 text-[12px] text-[#ff8a5c]"
+                className="pl-3 text-[12px] text-error"
               >
                 {errorMessage}
               </p>
@@ -126,4 +137,4 @@ export function NewsletterSection({ copy }: NewsletterSectionProps) {
       </div>
     </section>
   );
-}
+};

@@ -10,7 +10,7 @@ import { EmptyState, Field, NativeSelect, PageHeader, RowActions, SearchBox } fr
 import { useBlogCategories, useDeleteCategory, useSaveCategory } from '@/hooks/use-blog';
 import { slugify } from '@/lib/blog-seo';
 
-const EMPTY = { id: '', name: '', slug: '', parent: '', description: '', seoTitle: '' };
+const EMPTY = { id: '', name: '', nameBn: '', slug: '', parent: '', description: '', descriptionBn: '', seoTitle: '' };
 
 // Category list with an add/edit form
 const BlogCategories = () => {
@@ -32,13 +32,25 @@ const BlogCategories = () => {
 
   const onName = (value) => setForm((f) => ({ ...f, name: value, slug: slugTouched || editing ? f.slug : slugify(value) }));
   const edit = (category) => {
-    setForm({ id: category.id, name: category.name, slug: category.slug, parent: category.parent || '', description: category.description || '', seoTitle: category.seoTitle || '' });
+    setForm({
+      id: category.id,
+      name: category.name,
+      nameBn: category.nameBn || '',
+      slug: category.slug,
+      parent: category.parent || '',
+      description: category.description || '',
+      descriptionBn: category.descriptionBn || '',
+      seoTitle: category.seoTitle || '',
+    });
     setSlugTouched(true);
   };
   const submit = () => save.mutate(form, { onSuccess: reset });
 
   const nameOf = (id) => categories.find((c) => c.id === id)?.name;
-  const visible = categories.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const visible = categories.filter((c) => {
+    const q = query.trim().toLowerCase();
+    return c.name.toLowerCase().includes(q) || String(c.nameBn || '').toLowerCase().includes(q);
+  });
 
   return (
     <div className="space-y-6">
@@ -51,7 +63,8 @@ const BlogCategories = () => {
             {editing && <Button variant="cancel" size="sm" onClick={reset}><X />Cancel</Button>}
           </CardHeader>
           <CardContent className="space-y-3 min-w-0">
-            <Field label="Name"><Input placeholder="e.g. Care Tips" value={form.name} onChange={(e) => onName(e.target.value)} /></Field>
+            <Field label="Name (EN)"><Input placeholder="e.g. Care Tips" value={form.name} onChange={(e) => onName(e.target.value)} /></Field>
+            <Field label="Name (বাংলা)"><Input placeholder="যেমন: দৈনন্দিন যত্ন" value={form.nameBn} onChange={(e) => set('nameBn', e.target.value)} /></Field>
             <Field label="Slug"><Input className="font-mono text-xs" placeholder="care-tips" value={form.slug} onChange={(e) => { setSlugTouched(true); set('slug', slugify(e.target.value)); }} /></Field>
             <Field label="Parent">
               <NativeSelect value={form.parent} onChange={(e) => set('parent', e.target.value)}>
@@ -59,7 +72,8 @@ const BlogCategories = () => {
                 {categories.filter((c) => !c.parent && c.id !== form.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </NativeSelect>
             </Field>
-            <Field label="Description"><Textarea rows={3} value={form.description} onChange={(e) => set('description', e.target.value)} /></Field>
+            <Field label="Description (EN)"><Textarea rows={3} value={form.description} onChange={(e) => set('description', e.target.value)} /></Field>
+            <Field label="Description (বাংলা)"><Textarea rows={3} value={form.descriptionBn} onChange={(e) => set('descriptionBn', e.target.value)} /></Field>
             <Field label="SEO title"><Input value={form.seoTitle} onChange={(e) => set('seoTitle', e.target.value)} /></Field>
           </CardContent>
           <CardFooter>
@@ -76,12 +90,13 @@ const BlogCategories = () => {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Name</TableHead><TableHead>Slug</TableHead><TableHead>Parent</TableHead><TableHead className="text-right">Posts</TableHead><TableHead className="w-24" /></TableRow>
+                <TableRow><TableHead>Name</TableHead><TableHead>বাংলা</TableHead><TableHead>Slug</TableHead><TableHead>Parent</TableHead><TableHead className="text-right">Posts</TableHead><TableHead className="w-24" /></TableRow>
               </TableHeader>
               <TableBody>
                 {visible.map((c) => (
                   <TableRow key={c.id}>
                     <TableCell className="font-medium">{c.name}</TableCell>
+                    <TableCell className="text-muted-foreground">{c.nameBn || '—'}</TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">{c.slug}</TableCell>
                     <TableCell className="text-muted-foreground">{nameOf(c.parent) || '—'}</TableCell>
                     <TableCell className="text-right tabular-nums">{c.postCount}</TableCell>

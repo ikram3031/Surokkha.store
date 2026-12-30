@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --page: #110d0f;
-  --surface: #1c1416;
-  --surface-raised: #261b1e;
+  --page: var(--site-bg, #110d0f);
+  --surface: var(--site-surface, #1c1416);
+  --surface-raised: var(--site-card, #261b1e);
   --wine: #2a0e16;
-  --border: #3a2a2e;
-  --text: #fbf5ec;
+  --border: var(--site-border, #3a2a2e);
+  --text: var(--site-text, #fbf5ec);
   --text-secondary: #d9cfd2;
-  --text-muted: #bdb2b5;
-  --primary: #e11d48;
+  --text-muted: var(--site-muted, #bdb2b5);
+  --primary: var(--site-primary, #e11d48);
   --primary-hover: #be123c;
   --on-primary: #ffffff;
-  --accent: #fb5072;
+  --accent: var(--site-accent, #fb5072);
   --outline: #fb7185;
   --outline-text: #ffb3c1;
   --gold: #e6c27a;
@@ -51,6 +51,14 @@
   --color-gold: var(--gold);
   --color-gold-text: var(--gold-text);
   --color-rose-tonal: var(--rose-tonal-bg);
+  --color-badge: var(--badge);
+  --color-on-badge: var(--on-badge);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-error: var(--error);
+  --color-error-bg: var(--error-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
   --font-display: var(--font-marcellus), Georgia, serif;
   --font-sans: var(--font-manrope), var(--font-noto-sans-bengali), system-ui, sans-serif;
   --font-product: var(--font-jost), var(--font-noto-sans-bengali), system-ui, sans-serif;

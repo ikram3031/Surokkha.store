@@ -11,6 +11,7 @@ const UPLOAD_DIR = path.join(process.cwd(), "uploads", "storefronts");
 const FIELD_MAP = {
   primaryLogo: "branding.primaryLogo",
   darkLogo: "branding.darkLogo",
+  invoiceLogo: "branding.invoiceLogo",
   favicon: "branding.favicon",
   ogImage: "seo.ogImage",
 };
@@ -119,8 +120,15 @@ const buildPayload = (body = {}) => {
           .filter((item) => item.text)
           .slice(0, 10)
       : undefined;
+    const cleanJournal =
+      payload.cms.journal && typeof payload.cms.journal === "object" && !Array.isArray(payload.cms.journal)
+        ? payload.cms.journal
+        : undefined;
     payload.cms = {
       ...payload.cms,
+      ...(payload.cms.copyrightBn !== undefined ? { copyrightBn: String(payload.cms.copyrightBn || "").trim() } : {}),
+      ...(payload.cms.aboutBn !== undefined ? { aboutBn: String(payload.cms.aboutBn || "").trim() } : {}),
+      ...(cleanJournal !== undefined ? { journal: cleanJournal } : {}),
       ...(cleanHeaderPromos !== undefined
         ? {
             headerPromos: cleanHeaderPromos,

@@ -55,6 +55,7 @@ export const buildPublicSiteConfigPayload = (doc, configSource = "storefronts") 
     branding: {
       primaryLogo: doc.branding?.primaryLogo || "",
       darkLogo: doc.branding?.darkLogo || "",
+      invoiceLogo: doc.branding?.invoiceLogo || "",
       favicon: doc.branding?.favicon || "",
     },
     contact: {
@@ -87,7 +88,10 @@ export const buildPublicSiteConfigPayload = (doc, configSource = "storefronts") 
       promoMessages: Array.isArray(doc.cms?.promoMessages) ? doc.cms.promoMessages : [],
       headerPromos,
       copyright: doc.cms?.copyright || "",
+      copyrightBn: doc.cms?.copyrightBn || "",
       about: doc.cms?.about || "",
+      aboutBn: doc.cms?.aboutBn || "",
+      journal: doc.cms?.journal && typeof doc.cms.journal === "object" ? doc.cms.journal : {},
     },
     slides: Array.isArray(doc.slides) ? doc.slides : [],
     seo: {

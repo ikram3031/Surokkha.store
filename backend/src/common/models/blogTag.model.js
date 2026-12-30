@@ -3,6 +3,7 @@ import mongoose, { Schema, model } from "mongoose";
 const blogTagSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, lowercase: true, unique: true },
+    nameBn: { type: String, trim: true, default: "" },
     slug: { type: String, required: true, trim: true, unique: true, index: true },
   },
   {

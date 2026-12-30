@@ -1,4 +1,5 @@
-import type { Language } from "./journal";
+import type { SiteConfigData } from "./api";
+import { DEFAULT_SITE_EMAIL, type Language } from "./journal";
 
 export interface EditorialPagesCopy {
   nav: {
@@ -48,6 +49,7 @@ export interface EditorialPagesCopy {
     nextPage: string;
     articlesAriaLabel: string;
     pagesAriaLabel: string;
+    loadingLabel: string;
   };
   about: {
     backLink: string;
@@ -69,6 +71,23 @@ export interface EditorialPagesCopy {
     email: string;
     sendCta: string;
     storeNote: string;
+    phoneLabel: string;
+    whatsappLabel: string;
+    addressLabel: string;
+    socialHeading: string;
+    formHeading: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    phoneInputLabel: string;
+    phoneInputPlaceholder: string;
+    messageLabel: string;
+    messagePlaceholder: string;
+    submitCta: string;
+    submittingCta: string;
+    successMessage: string;
+    errorRequired: string;
   };
   privacy: {
     backLink: string;
@@ -138,6 +157,7 @@ export const EDITORIAL_PAGES_COPY: Record<Language, EditorialPagesCopy> = {
       nextPage: "Next",
       articlesAriaLabel: "Articles",
       pagesAriaLabel: "Pages",
+      loadingLabel: "Loading articles…",
     },
     about: {
       backLink: "← Back to the journal",
@@ -159,11 +179,29 @@ export const EDITORIAL_PAGES_COPY: Record<Language, EditorialPagesCopy> = {
       heading: "We are listening.",
       intro:
         "Have a question about an article, a correction or a topic you would like us to cover?",
-      boxHeading: "Email the editorial team",
-      email: "hello@surokkha.shop",
+      boxHeading: "Reach the editorial team",
+      email: DEFAULT_SITE_EMAIL,
       sendCta: "Send an email →",
       storeNote:
-        "For order or product support, please use the main Surokkha store contact channel.",
+        "We respond to every note privately during business hours.",
+      phoneLabel: "Phone",
+      whatsappLabel: "WhatsApp",
+      addressLabel: "Address",
+      socialHeading: "Follow us",
+      formHeading: "Send a message",
+      nameLabel: "Full name",
+      namePlaceholder: "Your full name",
+      emailLabel: "Email address",
+      emailPlaceholder: "you@example.com",
+      phoneInputLabel: "Phone (optional)",
+      phoneInputPlaceholder: "+880 1XXX-XXXXXX",
+      messageLabel: "Message",
+      messagePlaceholder: "How can we help?",
+      submitCta: "Send message",
+      submittingCta: "Sending…",
+      successMessage: "Thank you. Your message has been sent to our team.",
+      errorRequired:
+        "Please fill in your name, a valid email address, and your message.",
     },
     privacy: {
       backLink: "← Journal home",
@@ -179,7 +217,7 @@ export const EDITORIAL_PAGES_COPY: Record<Language, EditorialPagesCopy> = {
         "We do not sell personal information. We do not use sensitive article interests to make assumptions about you.",
       questionsHeading: "Questions",
       questionsBefore: "For privacy questions, contact ",
-      email: "privacy@surokkha.shop",
+      email: DEFAULT_SITE_EMAIL,
       questionsAfter: ".",
     },
   },
@@ -233,6 +271,7 @@ export const EDITORIAL_PAGES_COPY: Record<Language, EditorialPagesCopy> = {
       nextPage: "পরবর্তী",
       articlesAriaLabel: "লেখাসমূহ",
       pagesAriaLabel: "পৃষ্ঠাসমূহ",
+      loadingLabel: "লেখা লোড হচ্ছে…",
     },
     about: {
       backLink: "← জার্নালে ফিরে যান",
@@ -254,11 +293,29 @@ export const EDITORIAL_PAGES_COPY: Record<Language, EditorialPagesCopy> = {
       heading: "আমরা শুনছি।",
       intro:
         "কোনো লেখা নিয়ে প্রশ্ন, সংশোধনী বা এমন কোনো বিষয় আছে যা আপনি চান আমরা লিখি?",
-      boxHeading: "সম্পাদকীয় দলকে ইমেইল করুন",
-      email: "hello@surokkha.shop",
+      boxHeading: "সম্পাদকীয় দলের সাথে যোগাযোগ",
+      email: DEFAULT_SITE_EMAIL,
       sendCta: "ইমেইল পাঠান →",
       storeNote:
-        "অর্ডার বা পণ্য-সম্পর্কিত সহায়তার জন্য অনুগ্রহ করে সুরক্ষার মূল স্টোর যোগাযোগ মাধ্যম ব্যবহার করুন।",
+        "আমরা প্রতিটি বার্তার উত্তর গোপনীয়তার সাথে দিয়ে থাকি।",
+      phoneLabel: "ফোন",
+      whatsappLabel: "হোয়াটসঅ্যাপ",
+      addressLabel: "ঠিকানা",
+      socialHeading: "আমাদের অনুসরণ করুন",
+      formHeading: "বার্তা পাঠান",
+      nameLabel: "পুরো নাম",
+      namePlaceholder: "আপনার নাম",
+      emailLabel: "ইমেইল ঠিকানা",
+      emailPlaceholder: "you@example.com",
+      phoneInputLabel: "ফোন (ঐচ্ছিক)",
+      phoneInputPlaceholder: "+880 1XXX-XXXXXX",
+      messageLabel: "বার্তা",
+      messagePlaceholder: "আপনি কীভাবে সাহায্য পেতে চান?",
+      submitCta: "বার্তা পাঠান",
+      submittingCta: "পাঠানো হচ্ছে…",
+      successMessage: "ধন্যবাদ। আপনার বার্তাটি আমাদের দলের কাছে পৌঁছেছে।",
+      errorRequired:
+        "অনুগ্রহ করে আপনার নাম, সঠিক ইমেইল ঠিকানা এবং বার্তা লিখুন।",
     },
     privacy: {
       backLink: "← জার্নাল হোম",
@@ -274,8 +331,43 @@ export const EDITORIAL_PAGES_COPY: Record<Language, EditorialPagesCopy> = {
         "আমরা কখনো ব্যক্তিগত তথ্য বিক্রি করি না। সংবেদনশীল লেখার আগ্রহের ভিত্তিতে আমরা আপনার সম্পর্কে কোনো অনুমান তৈরি করি না।",
       questionsHeading: "প্রশ্ন আছে?",
       questionsBefore: "গোপনীয়তা-সম্পর্কিত যেকোনো প্রশ্নে যোগাযোগ করুন ",
-      email: "privacy@surokkha.shop",
+      email: DEFAULT_SITE_EMAIL,
       questionsAfter: " ঠিকানায়।",
     },
   },
+};
+
+// Merges dynamic storefront CMS values into the editorial pages bilingual copy
+export const mergeEditorialPagesCopy = (
+  language: Language,
+  siteConfig?: SiteConfigData | null
+): EditorialPagesCopy => {
+  const base = EDITORIAL_PAGES_COPY[language];
+  if (!siteConfig) return base;
+
+  const email = siteConfig.contact?.email?.trim() || DEFAULT_SITE_EMAIL;
+  const aboutOverride =
+    language === "bn"
+      ? siteConfig.cms?.aboutBn?.trim() || siteConfig.cms?.about?.trim()
+      : siteConfig.cms?.about?.trim();
+  const brandName = siteConfig.name?.trim();
+  const introFallback = brandName
+    ? base.about.intro.replace(/Surokkha|সুরক্ষা/g, brandName)
+    : base.about.intro;
+
+  return {
+    ...base,
+    about: {
+      ...base.about,
+      intro: aboutOverride || introFallback,
+    },
+    contact: {
+      ...base.contact,
+      email,
+    },
+    privacy: {
+      ...base.privacy,
+      email,
+    },
+  };
 };

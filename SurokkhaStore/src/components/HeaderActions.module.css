@@ -1,0 +1,54 @@
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(84vw, 340px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-inline-start: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  overscroll-behavior: contain;
+  transform: translateX(100%);
+  transition: transform 240ms cubic-bezier(.4, 0, .2, 1),
+    display 240ms allow-discrete, overlay 240ms allow-discrete;
+}
+
+.drawer[open] {
+  transform: translateX(0);
+  transition: transform 340ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.drawer::backdrop {
+  background: color-mix(in srgb, var(--page) 68%, transparent);
+  opacity: 0;
+  transition: opacity 240ms ease, display 240ms allow-discrete, overlay 240ms allow-discrete;
+}
+
+.drawer[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .drawer[open] {
+    transform: translateX(100%);
+  }
+
+  .drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+html:has(.drawer:modal) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .drawer[open], .drawer::backdrop {
+    transition: none;
+  }
+}

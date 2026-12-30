@@ -1,36 +1,57 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArchiveExplorer } from "@/components/ArchiveExplorer";
-import { BLOG_NAV_COPY, TAG_DEFINITIONS, getTagBySlug } from "@/lib/posts";
+import {
+  fetchBlogArchives,
+  fetchBlogCategories,
+  fetchBlogPosts,
+  fetchBlogTags,
+  fetchSiteConfig,
+} from "@/lib/api";
+import { BLOG_NAV_COPY } from "@/lib/posts";
+
+export const dynamic = "force-dynamic";
+
+const PAGE_SIZE = 6;
 
 interface TagPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export function generateStaticParams() {
-  return TAG_DEFINITIONS.map((tag) => ({
-    slug: tag.slug,
-  }));
-}
-
-export async function generateMetadata({
+// Generates tag archive metadata dynamically from live API tags and siteConfig
+export const generateMetadata = async ({
   params,
-}: TagPageProps): Promise<Metadata> {
+}: TagPageProps): Promise<Metadata> => {
   const { slug } = await params;
-  const tag = getTagBySlug(slug);
+  const normalized = slug.toLowerCase();
+  const [siteConfig, tags] = await Promise.all([
+    fetchSiteConfig(),
+    fetchBlogTags(),
+  ]);
+  const brandName = siteConfig?.name?.trim() || "Surokkha";
+  const tag = tags.find((item) => item.slug === normalized);
   if (!tag) {
-    return { title: "Tag not found — Surokkha Journal" };
+    return { title: `Tag not found — ${brandName} Journal` };
   }
   return {
-    title: `#${tag.label.en} — Surokkha Journal`,
-    description: BLOG_NAV_COPY.en.tagIntro(tag.label.en),
+    title: `#${tag.name.en} — ${brandName} Journal`,
+    description: BLOG_NAV_COPY.en.tagIntro(tag.name.en),
   };
-}
+};
 
-export default async function TagArchivePage({ params }: TagPageProps) {
+// Renders the live tag archive page or returns 404 when tag does not exist
+const TagArchivePage = async ({ params }: TagPageProps) => {
   const { slug } = await params;
-  const tag = getTagBySlug(slug);
+  const normalized = slug.toLowerCase();
+  const [categories, tags, archives, postsRes, popularRes] = await Promise.all([
+    fetchBlogCategories(),
+    fetchBlogTags(),
+    fetchBlogArchives(),
+    fetchBlogPosts({ tag: normalized, page: 1, limit: PAGE_SIZE, sort: "newest" }),
+    fetchBlogPosts({ limit: 3, sort: "popular" }),
+  ]);
 
+  const tag = tags.find((item) => item.slug === normalized);
   if (!tag) {
     notFound();
   }
@@ -38,23 +59,33 @@ export default async function TagArchivePage({ params }: TagPageProps) {
   return (
     <ArchiveExplorer
       mode="tag"
+      initialPosts={postsRes.posts}
+      initialTotal={postsRes.total}
+      initialPage={postsRes.page}
+      initialPages={postsRes.pages}
+      categories={categories}
+      tags={tags}
+      archives={archives}
+      popularPosts={popularRes.posts}
       initialTagSlug={tag.slug}
       eyebrow={{
         en: BLOG_NAV_COPY.en.tagEyebrow,
         bn: BLOG_NAV_COPY.bn.tagEyebrow,
       }}
       heading={{
-        en: `#${tag.label.en}`,
-        bn: `#${tag.label.bn}`,
+        en: `#${tag.name.en}`,
+        bn: `#${tag.name.bn}`,
       }}
       intro={{
-        en: BLOG_NAV_COPY.en.tagIntro(tag.label.en),
-        bn: BLOG_NAV_COPY.bn.tagIntro(tag.label.bn),
+        en: BLOG_NAV_COPY.en.tagIntro(tag.name.en),
+        bn: BLOG_NAV_COPY.bn.tagIntro(tag.name.bn),
       }}
       breadcrumbCurrent={{
-        en: `#${tag.label.en}`,
-        bn: `#${tag.label.bn}`,
+        en: `#${tag.name.en}`,
+        bn: `#${tag.name.bn}`,
       }}
     />
   );
-}
+};
+
+export default TagArchivePage;

@@ -1,130 +1,152 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  BLOG_POSTS,
-  CATEGORY_DEFINITIONS,
-  TAG_DEFINITIONS,
   buildWhatsAppShareUrl,
   countPostsByTopic,
   extractTocItems,
+  formatMonthKeyLabel,
   formatPublishedDate,
-  getAdjacentPosts,
-  getAllCategoriesWithCounts,
-  getAllTagsWithCounts,
   getArticleHref,
-  getCategoryBySlug,
-  getFeaturedPost,
-  getMonthlyArchives,
-  getPostArtIndex,
-  getPostBySlug,
-  getRelatedPosts,
-  getTagBySlug,
+  injectHeadingIdsToHtml,
   paginatePosts,
   queryBlogPosts,
   toggleBookmarkSlug,
+  type ArticlePostData,
 } from "./posts";
 
-test("catalog ships 12 bilingual articles across 3 months with valid tags and categories", () => {
-  assert.equal(BLOG_POSTS.length, 12);
-  assert.equal(getFeaturedPost().slug, "better-wellbeing-conversations");
+const FIXTURE_POSTS: ArticlePostData[] = [
+  {
+    slug: "calm-reading-guide",
+    featured: true,
+    popular: true,
+    views: 120,
+    publishedAt: "2026-12-12",
+    readMinutes: 6,
+    primaryCategory: "guides",
+    topics: ["guides", "wellbeing"],
+    tagSlugs: ["privacy", "labels"],
+    tags: { en: ["Privacy", "Labels"], bn: ["গোপনীয়তা", "লেবেল"] },
+    author: {
+      name: { en: "Editorial Team", bn: "সম্পাদনা দল" },
+      role: { en: "Editor", bn: "সম্পাদক" },
+    },
+    breadcrumbCategory: { en: "Guides", bn: "গাইড" },
+    breadcrumbTitle: { en: "Calm guide", bn: "সহজ গাইড" },
+    eyebrow: { en: "Guides · 6 min read", bn: "গাইড · ৬ মিনিট পাঠ" },
+    title: { en: "Calm reading guide", bn: "সহজ পাঠের গাইড" },
+    dek: { en: "Clear everyday notes.", bn: "দৈনন্দিন স্পষ্ট নির্দেশনা।" },
+    meta: { en: "Editorial Team · 12 December 2026", bn: "সম্পাদনা দল · ১২ ডিসেম্বর ২০২৬" },
+    cardMeta: { en: "GUIDES · 6 MIN", bn: "গাইড · ৬ মিনিট" },
+    cardSummary: { en: "Clear everyday notes.", bn: "দৈনন্দিন স্পষ্ট নির্দেশনা।" },
+    htmlContent: {
+      en: '<p>Intro</p><h2>Start calmly</h2><p>Body</p><h2>Start calmly</h2><h2 id="custom-end">Next steps</h2>',
+      bn: "<p>ভূমিকা</p><h2>শান্তভাবে শুরু করুন</h2><p>বিস্তারিত</p><h2>পরবর্তী ধাপ</h2>",
+    },
+    blocks: [],
+  },
+  {
+    slug: "everyday-comfort",
+    popular: false,
+    views: 15,
+    publishedAt: "2026-11-04",
+    readMinutes: 4,
+    primaryCategory: "wellbeing",
+    topics: ["wellbeing"],
+    tagSlugs: ["comfort"],
+    tags: { en: ["Comfort"], bn: ["স্বস্তি"] },
+    author: {
+      name: { en: "Nadia Karim", bn: "নাদিয়া করিম" },
+      role: { en: "Advisor", bn: "উপদেষ্টা" },
+    },
+    breadcrumbCategory: { en: "Wellbeing", bn: "সুস্থতা" },
+    breadcrumbTitle: { en: "Everyday comfort", bn: "দৈনন্দিন স্বস্তি" },
+    eyebrow: { en: "Wellbeing · 4 min read", bn: "সুস্থতা · ৪ মিনিট পাঠ" },
+    title: { en: "Everyday comfort", bn: "দৈনন্দিন স্বস্তি" },
+    dek: { en: "Gentle daily habits.", bn: "কোমল দৈনন্দিন অভ্যাস।" },
+    meta: { en: "Nadia Karim · 4 November 2026", bn: "নাদিয়া করিম · ৪ নভেম্বর ২০২৬" },
+    cardMeta: { en: "WELLBEING · 4 MIN", bn: "সুস্থতা · ৪ মিনিট" },
+    cardSummary: { en: "Gentle daily habits.", bn: "কোমল দৈনন্দিন অভ্যাস।" },
+    blocks: [
+      {
+        type: "h2",
+        id: "daily-pace",
+        text: { en: "Daily pace", bn: "দৈনন্দিন গতি" },
+        tocLabel: { en: "Daily pace", bn: "দৈনন্দিন গতি" },
+      },
+    ],
+  },
+];
 
-  for (const post of BLOG_POSTS) {
-    assert.ok(post.title.en.length > 0);
-    assert.ok(post.title.bn.length > 0);
-    assert.ok(post.tagSlugs.length >= 2);
-    assert.ok(getCategoryBySlug(post.primaryCategory));
-    for (const tagSlug of post.tagSlugs) {
-      assert.ok(getTagBySlug(tagSlug), `Unknown tag slug: ${tagSlug}`);
-    }
-    assert.ok(extractTocItems(post, "en").length >= 2);
-    assert.ok(extractTocItems(post, "bn").length >= 2);
-  }
+// Verify HTML h2 TOC extraction matches injected IDs and preserves custom IDs
+test("extractTocItems and injectHeadingIdsToHtml produce matching ids", () => {
+  const post = FIXTURE_POSTS[0];
+  const enToc = extractTocItems(post, "en");
+  assert.deepEqual(enToc, [
+    { id: "start-calmly", label: "Start calmly" },
+    { id: "start-calmly-2", label: "Start calmly" },
+    { id: "custom-end", label: "Next steps" },
+  ]);
+
+  const injectedEn = injectHeadingIdsToHtml(post.htmlContent?.en ?? "");
+  assert.ok(injectedEn.includes('<h2 id="start-calmly">Start calmly</h2>'));
+  assert.ok(injectedEn.includes('<h2 id="start-calmly-2">Start calmly</h2>'));
+  assert.ok(injectedEn.includes('<h2 id="custom-end">Next steps</h2>'));
+
+  const bnToc = extractTocItems(post, "bn");
+  assert.equal(bnToc.length, 2);
+  const injectedBn = injectHeadingIdsToHtml(post.htmlContent?.bn ?? "");
+  assert.ok(injectedBn.includes(`id="${bnToc[0].id}"`));
+  assert.ok(injectedBn.includes(`id="${bnToc[1].id}"`));
 });
 
-test("categories, tags, and monthly archives compute accurate counts", () => {
-  const categories = getAllCategoriesWithCounts(BLOG_POSTS);
-  assert.equal(categories.length, CATEGORY_DEFINITIONS.length);
-  for (const category of categories) {
-    assert.ok(category.count >= 3, `Expected category ${category.slug} >= 3`);
-  }
-
-  const tags = getAllTagsWithCounts(BLOG_POSTS);
-  assert.equal(tags.length, TAG_DEFINITIONS.length);
-  assert.ok(tags[0].count >= tags[tags.length - 1].count);
-
-  const months = getMonthlyArchives(BLOG_POSTS);
-  assert.equal(months.length, 3);
-  assert.deepEqual(
-    months.map((m) => m.key),
-    ["2026-12", "2026-11", "2026-10"]
-  );
-  assert.equal(months[0].label.en, "December 2026");
-  assert.equal(months[0].label.bn, "ডিসেম্বর ২০২৬");
-  assert.equal(
-    months.reduce((sum, item) => sum + item.count, 0),
-    BLOG_POSTS.length
-  );
+// Verify block-based TOC extraction still works cleanly when htmlContent is absent
+test("extractTocItems falls back to structured blocks", () => {
+  const toc = extractTocItems(FIXTURE_POSTS[1], "en");
+  assert.deepEqual(toc, [{ id: "daily-pace", label: "Daily pace" }]);
 });
 
-test("queryBlogPosts supports topic, tagSlug, monthKey, bilingual query, and sort", () => {
-  const byTag = queryBlogPosts(BLOG_POSTS, { tagSlug: "privacy" });
-  assert.ok(byTag.length >= 3);
-  assert.ok(byTag.every((post) => post.tagSlugs.includes("privacy")));
-
-  const byMonth = queryBlogPosts(BLOG_POSTS, { monthKey: "2026-12" });
-  assert.equal(byMonth.length, 3);
-  assert.ok(byMonth.every((post) => post.publishedAt.startsWith("2026-12")));
-
-  const searchBn = queryBlogPosts(BLOG_POSTS, { query: "লেবেল", language: "bn" });
-  assert.ok(searchBn.length >= 1);
-  assert.ok(
-    searchBn.some((post) => post.slug === "simple-guide-to-reading-product-labels")
-  );
-
-  const shortest = queryBlogPosts(BLOG_POSTS, { sort: "shortest" });
-  assert.ok(shortest[0].readMinutes <= shortest[shortest.length - 1].readMinutes);
-
-  const popular = queryBlogPosts(BLOG_POSTS, { sort: "popular" });
-  assert.equal(popular[0].popular, true);
-  assert.equal(formatPublishedDate("2026-12-12", "en"), "12 December 2026");
+// Verify date and month formatting in English and Bangla
+test("formatPublishedDate and formatMonthKeyLabel support ISO timestamps", () => {
+  assert.equal(formatPublishedDate("2026-12-12T10:30:00Z", "en"), "12 December 2026");
   assert.equal(formatPublishedDate("2026-12-12", "bn"), "১২ ডিসেম্বর ২০২৬");
-  assert.equal(getPostArtIndex("better-wellbeing-conversations"), 0);
+  assert.equal(formatMonthKeyLabel("2026-12", "en"), "December 2026");
+  assert.equal(formatMonthKeyLabel("2026-12", "bn"), "ডিসেম্বর ২০২৬");
 });
 
-test("paginatePosts slices pages accurately and clamps bounds", () => {
-  const page1 = paginatePosts(BLOG_POSTS, 1, 6);
-  assert.equal(page1.page, 1);
+// Verify query filtering, sorting, counts, pagination, bookmarks, and share URLs
+test("queryBlogPosts, paginatePosts, counts, bookmarks, and share helpers work", () => {
+  const byTag = queryBlogPosts(FIXTURE_POSTS, { tagSlug: "privacy" });
+  assert.equal(byTag.length, 1);
+  assert.equal(byTag[0].slug, "calm-reading-guide");
+
+  const searchBn = queryBlogPosts(FIXTURE_POSTS, { query: "স্বস্তি", language: "bn" });
+  assert.equal(searchBn.length, 1);
+  assert.equal(searchBn[0].slug, "everyday-comfort");
+
+  const shortest = queryBlogPosts(FIXTURE_POSTS, { sort: "shortest" });
+  assert.equal(shortest[0].slug, "everyday-comfort");
+
+  const popular = queryBlogPosts(FIXTURE_POSTS, { sort: "popular" });
+  assert.equal(popular[0].slug, "calm-reading-guide");
+
+  const page1 = paginatePosts(FIXTURE_POSTS, 1, 1);
   assert.equal(page1.totalPages, 2);
-  assert.equal(page1.items.length, 6);
-
-  const page2 = paginatePosts(BLOG_POSTS, 2, 6);
-  assert.equal(page2.page, 2);
-  assert.equal(page2.items.length, 6);
-  assert.notEqual(page1.items[0].slug, page2.items[0].slug);
-
-  const clamped = paginatePosts(BLOG_POSTS, 99, 6);
+  assert.equal(page1.items.length, 1);
+  const clamped = paginatePosts(FIXTURE_POSTS, 99, 1);
   assert.equal(clamped.page, 2);
-});
 
-test("post lookup, adjacent links, topic counts, bookmarks, and share URLs work", () => {
-  const post = getPostBySlug("better-wellbeing-conversations");
-  assert.ok(post);
-  assert.equal(getRelatedPosts(post.slug).length, 3);
+  const counts = countPostsByTopic(FIXTURE_POSTS);
+  assert.equal(counts.all, 2);
+  assert.equal(counts.wellbeing, 2);
+  assert.equal(counts.guides, 1);
 
-  const adj = getAdjacentPosts(BLOG_POSTS[1].slug);
-  assert.equal(adj.previous?.slug, BLOG_POSTS[0].slug);
-  assert.equal(adj.next?.slug, BLOG_POSTS[2].slug);
+  const saved = toggleBookmarkSlug([], "calm-reading-guide");
+  assert.deepEqual(saved, ["calm-reading-guide"]);
+  assert.deepEqual(toggleBookmarkSlug(saved, "calm-reading-guide"), []);
 
-  const topicCounts = countPostsByTopic(BLOG_POSTS);
-  assert.equal(topicCounts.all, 12);
-
-  const saved = toggleBookmarkSlug([], post.slug);
-  assert.deepEqual(saved, [post.slug]);
-  assert.deepEqual(toggleBookmarkSlug(saved, post.slug), []);
-
-  assert.equal(getArticleHref(post), "/blog/better-wellbeing-conversations");
+  assert.equal(getArticleHref(FIXTURE_POSTS[0]), "/blog/calm-reading-guide");
   assert.ok(
-    buildWhatsAppShareUrl("Title", "https://surokkha.care").startsWith(
+    buildWhatsAppShareUrl("Title", "https://surokkha.store").startsWith(
       "https://wa.me/?text="
     )
   );

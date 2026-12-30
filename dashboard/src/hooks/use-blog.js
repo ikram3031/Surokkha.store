@@ -61,6 +61,7 @@ export const useDeleteCategory = () => useBlogMutation(async (id) => (await apiC
 
 export const useBlogTags = () => useBlogQuery(['tags'], '/tags');
 export const useCreateTag = () => useBlogMutation(async (payload) => (await apiClient.post(`${BASE}/tags`, payload)).data, 'Tag added');
+export const useUpdateTag = () => useBlogMutation(async ({ id, ...payload }) => (await apiClient.put(`${BASE}/tags/${id}`, payload)).data, 'Tag updated');
 export const useDeleteTag = () => useBlogMutation(async (id) => (await apiClient.delete(`${BASE}/tags/${id}`)).data, 'Tag deleted');
 export const useMergeTags = () => useBlogMutation(async (payload) => (await apiClient.post(`${BASE}/tags/merge`, payload)).data, 'Tags merged');
 

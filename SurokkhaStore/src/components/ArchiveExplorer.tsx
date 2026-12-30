@@ -1,34 +1,40 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { subscribeNewsletter } from "@/lib/api";
-import { validateNewsletterEmail } from "@/lib/journal";
-import { EDITORIAL_PAGES_COPY } from "@/lib/pages";
 import {
-  BLOG_POSTS,
+  fetchBlogPosts,
+  subscribeNewsletter,
+  type ApiArchiveMonth,
+  type ApiCategoryItem,
+  type ApiTagItem,
+} from "@/lib/api";
+import { validateNewsletterEmail } from "@/lib/journal";
+import { mergeEditorialPagesCopy } from "@/lib/pages";
+import {
   formatMonthKeyLabel,
   formatPublishedDate,
-  getAllCategoriesWithCounts,
-  getAllTagsWithCounts,
-  getCategoryBySlug,
-  getMonthlyArchives,
-  getPopularPosts,
-  getPostArtIndex,
-  getTagBySlug,
-  paginatePosts,
-  queryBlogPosts,
+  formatTagFallbackLabel,
+  type ArticlePostData,
   type CategorySlug,
   type SortOrder,
   type TopicId,
 } from "@/lib/posts";
 import { useLanguage } from "./LanguageProvider";
+import { useSiteConfig } from "./SiteConfigProvider";
 import { SiteHeader } from "./SiteHeader";
-import { EditorialArt } from "./EditorialArt";
 import { SiteFooter } from "./SiteFooter";
 
 interface ArchiveExplorerProps {
   mode: "archive" | "category" | "tag";
+  initialPosts: ArticlePostData[];
+  initialTotal: number;
+  initialPage: number;
+  initialPages: number;
+  categories: ApiCategoryItem[];
+  tags: ApiTagItem[];
+  archives: ApiArchiveMonth[];
+  popularPosts: ArticlePostData[];
   initialCategory?: CategorySlug;
   initialTagSlug?: string;
   initialMonthKey?: string;
@@ -39,29 +45,44 @@ interface ArchiveExplorerProps {
   breadcrumbCurrent: Record<"en" | "bn", string>;
 }
 
-const PAGE_SIZE = 4;
+const PAGE_SIZE = 6;
 
-export function ArchiveExplorer({
+// Renders the live backend-powered blog archive with category, tag, month, search, and sort filters
+export const ArchiveExplorer = ({
   mode,
+  initialPosts,
+  initialTotal,
+  initialPage,
+  initialPages,
+  categories,
+  tags,
+  archives,
+  popularPosts,
   initialCategory,
   initialTagSlug = "",
   initialMonthKey = "",
   initialQuery = "",
   heading,
   breadcrumbCurrent,
-}: ArchiveExplorerProps) {
+}: ArchiveExplorerProps) => {
   const { language } = useLanguage();
+  const { siteConfig, brandName, darkLogoUrl } = useSiteConfig();
+
   const [selectedCategory, setSelectedCategory] = useState<TopicId>(
     initialCategory ?? "all"
   );
   const [selectedTag, setSelectedTag] = useState<string>(initialTagSlug);
   const [selectedMonth, setSelectedMonth] = useState<string>(initialMonthKey);
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState<string>(initialQuery);
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
-  const [page, setPage] = useState(1);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [page, setPage] = useState<number>(initialPage);
+  const [posts, setPosts] = useState<ArticlePostData[]>(initialPosts);
+  const [total, setTotal] = useState<number>(initialTotal);
+  const [totalPages, setTotalPages] = useState<number>(Math.max(1, initialPages));
+  const [loading, setLoading] = useState<boolean>(false);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
 
-  // Newsletter form state (matching blog-archive.html wine sidebar card)
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState<{
     type: "success" | "error" | null;
@@ -69,26 +90,41 @@ export function ArchiveExplorer({
   }>({ type: null, message: "" });
 
   const toolsRef = useRef<HTMLDivElement | null>(null);
+  const didMountRef = useRef<boolean>(false);
+  const requestSeqRef = useRef<number>(0);
 
   useEffect(() => {
-    setSelectedCategory(initialCategory ?? "all");
-    setPage(1);
-  }, [initialCategory]);
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() => {
-    setSelectedTag(initialTagSlug);
-    setPage(1);
-  }, [initialTagSlug]);
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
 
-  useEffect(() => {
-    setSelectedMonth(initialMonthKey);
-    setPage(1);
-  }, [initialMonthKey]);
-
-  useEffect(() => {
-    setSearchQuery(initialQuery);
-    setPage(1);
-  }, [initialQuery]);
+    const seq = ++requestSeqRef.current;
+    setLoading(true);
+    void fetchBlogPosts({
+      page,
+      limit: PAGE_SIZE,
+      category: selectedCategory !== "all" ? selectedCategory : undefined,
+      tag: selectedTag || undefined,
+      month: selectedMonth || undefined,
+      q: debouncedQuery.trim() || undefined,
+      sort: sortOrder,
+    }).then((result) => {
+      if (seq !== requestSeqRef.current) return;
+      setPosts(result.posts);
+      setTotal(result.total);
+      setPage(result.page);
+      setTotalPages(Math.max(1, result.pages));
+      setLoading(false);
+    });
+  }, [selectedCategory, selectedTag, selectedMonth, debouncedQuery, sortOrder, page]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -106,46 +142,20 @@ export function ArchiveExplorer({
     };
   }, [drawerOpen]);
 
-  const pagesCopy = EDITORIAL_PAGES_COPY[language];
+  const pagesCopy = mergeEditorialPagesCopy(language, siteConfig);
   const copy = pagesCopy.archive;
 
-  const categories = useMemo(() => getAllCategoriesWithCounts(BLOG_POSTS), []);
-  const tags = useMemo(() => getAllTagsWithCounts(BLOG_POSTS), []);
-  const monthlyArchives = useMemo(() => getMonthlyArchives(BLOG_POSTS), []);
-  const popularPosts = useMemo(() => getPopularPosts(3), []);
-
-  const filteredPosts = useMemo(
-    () =>
-      queryBlogPosts(BLOG_POSTS, {
-        topic: selectedCategory,
-        tagSlug: selectedTag || undefined,
-        monthKey: selectedMonth || undefined,
-        query: searchQuery,
-        sort: sortOrder,
-        language,
-      }),
-    [
-      selectedCategory,
-      selectedTag,
-      selectedMonth,
-      searchQuery,
-      sortOrder,
-      language,
-    ]
-  );
-
-  const paginated = useMemo(
-    () => paginatePosts(filteredPosts, page, PAGE_SIZE),
-    [filteredPosts, page]
-  );
-
-  const total = filteredPosts.length;
-  const startIdx = total > 0 ? (paginated.page - 1) * PAGE_SIZE + 1 : 0;
-  const endIdx = Math.min(paginated.page * PAGE_SIZE, total);
+  const startIdx = total > 0 ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const endIdx = Math.min(page * PAGE_SIZE, total);
+  const totalArchiveCount = archives.reduce((sum, item) => sum + item.count, 0);
 
   const activeCategoryMeta =
-    selectedCategory !== "all" ? getCategoryBySlug(selectedCategory) : undefined;
-  const activeTagMeta = selectedTag ? getTagBySlug(selectedTag) : undefined;
+    selectedCategory !== "all"
+      ? categories.find((item) => item.slug === selectedCategory)
+      : undefined;
+  const activeTagMeta = selectedTag
+    ? tags.find((item) => item.slug === selectedTag)
+    : undefined;
   const activeMonthLabel = selectedMonth
     ? formatMonthKeyLabel(selectedMonth, language)
     : "";
@@ -159,6 +169,7 @@ export function ArchiveExplorer({
     setSelectedTag("");
     setSelectedMonth("");
     setSearchQuery("");
+    setDebouncedQuery("");
     setPage(1);
   };
 
@@ -207,7 +218,7 @@ export function ArchiveExplorer({
           stroke="currentColor"
           strokeWidth="2"
           aria-hidden="true"
-          className="pointer-events-none absolute top-[14px] left-[14px] text-[#bdb2b5]"
+          className="pointer-events-none absolute top-[14px] left-[14px] text-ink-muted"
         >
           <circle cx="10" cy="10" r="7" />
           <path d="m15 15 6 6" />
@@ -222,13 +233,13 @@ export function ArchiveExplorer({
             setSearchQuery(event.target.value);
             setPage(1);
           }}
-          className="h-[46px] w-full rounded-[10px] border border-[#3a2a2e] bg-[#1c1416] py-[10px] pr-[12px] pl-[42px] text-[14px] text-[#fbf5ec] placeholder:text-[#bdb2b5] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#fb7185]"
+          className="h-[46px] w-full rounded-[10px] border border-border-subtle bg-surface py-[10px] pr-[12px] pl-[42px] text-[14px] text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-outline-rose"
         />
       </label>
 
-      <div className="mb-[20px] rounded-[14px] border border-[#3a2a2e] bg-[#1c1416] p-[20px]">
+      <div className="mb-[20px] rounded-[14px] border border-border-subtle bg-surface p-[20px]">
         <section data-testid={`${idPrefix}-categories`}>
-          <h2 className="mb-[14px] font-display text-[22px] leading-[1.25] font-normal text-[#fbf5ec]">
+          <h2 className="mb-[14px] font-display text-[22px] leading-[1.25] font-normal text-ink">
             {copy.categoriesHeading}
           </h2>
           <div className="flex flex-col gap-[2px]">
@@ -241,19 +252,19 @@ export function ArchiveExplorer({
               }}
               className={`flex w-full cursor-pointer items-center justify-between gap-[12px] rounded-[6px] border px-[10px] py-[9px] text-[14px] transition-colors ${
                 selectedCategory === "all"
-                  ? "border-[#fb7185] bg-[#3a1520] text-[#ffb3c1]"
-                  : "border-transparent text-[#fbf5ec] hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
+                  ? "border-outline-rose bg-rose-tonal text-outline-text"
+                  : "border-transparent text-ink hover:border-outline-rose hover:bg-rose-tonal hover:text-outline-text"
               }`}
             >
               <span>{copy.allStories}</span>
               <span
                 className={`min-w-[25px] rounded-full px-[6px] py-[2px] text-center font-product text-[13px] font-medium ${
                   selectedCategory === "all"
-                    ? "bg-[#9f1239] text-[#ffe4e9]"
-                    : "bg-[#261b1e] text-[#d9cfd2]"
+                    ? "bg-badge text-on-badge"
+                    : "bg-surface-raised text-ink-secondary"
                 }`}
               >
-                {BLOG_POSTS.length}
+                {totalArchiveCount || initialTotal}
               </span>
             </button>
 
@@ -270,19 +281,19 @@ export function ArchiveExplorer({
                   }}
                   className={`flex w-full cursor-pointer items-center justify-between gap-[12px] rounded-[6px] border px-[10px] py-[9px] text-[14px] transition-colors ${
                     isPressed
-                      ? "border-[#fb7185] bg-[#3a1520] text-[#ffb3c1]"
-                      : "border-transparent text-[#fbf5ec] hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
+                      ? "border-outline-rose bg-rose-tonal text-outline-text"
+                      : "border-transparent text-ink hover:border-outline-rose hover:bg-rose-tonal hover:text-outline-text"
                   }`}
                 >
-                  <span>{category.label[language]}</span>
+                  <span>{category.name[language]}</span>
                   <span
                     className={`min-w-[25px] rounded-full px-[6px] py-[2px] text-center font-product text-[13px] font-medium ${
                       isPressed
-                        ? "bg-[#9f1239] text-[#ffe4e9]"
-                        : "bg-[#261b1e] text-[#d9cfd2]"
+                        ? "bg-badge text-on-badge"
+                        : "bg-surface-raised text-ink-secondary"
                     }`}
                   >
-                    {category.count}
+                    {category.postCount}
                   </span>
                 </button>
               );
@@ -290,78 +301,82 @@ export function ArchiveExplorer({
           </div>
         </section>
 
-        <section
-          className="mt-[20px] border-t border-[#3a2a2e] pt-[20px]"
-          data-testid={`${idPrefix}-tags`}
-        >
-          <h2 className="mb-[14px] font-display text-[22px] leading-[1.25] font-normal text-[#fbf5ec]">
-            {copy.tagsHeading}
-          </h2>
-          <div className="flex flex-wrap gap-[8px]">
-            {tags.map((tag) => {
-              const isPressed = selectedTag === tag.slug;
-              return (
-                <button
-                  key={tag.slug}
-                  type="button"
-                  aria-pressed={isPressed}
-                  onClick={() => {
-                    setSelectedTag(isPressed ? "" : tag.slug);
-                    setPage(1);
-                  }}
-                  className={`cursor-pointer rounded-full border px-[12px] py-[6px] text-[13px] transition-colors ${
-                    isPressed
-                      ? "border-[#fb7185] bg-[#3a1520] text-[#ffb3c1]"
-                      : "border-[#3a2a2e] bg-transparent text-[#fbf5ec] hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
-                  }`}
-                >
-                  {tag.label[language]}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <section
-          className="mt-[20px] border-t border-[#3a2a2e] pt-[20px]"
-          data-testid={`${idPrefix}-months`}
-        >
-          <h2 className="mb-[14px] font-display text-[22px] leading-[1.25] font-normal text-[#fbf5ec]">
-            {copy.monthlyArchivesHeading}
-          </h2>
-          <div className="flex flex-col gap-[2px]">
-            {monthlyArchives.map((month) => {
-              const isPressed = selectedMonth === month.key;
-              return (
-                <button
-                  key={month.key}
-                  type="button"
-                  aria-pressed={isPressed}
-                  onClick={() => {
-                    setSelectedMonth(isPressed ? "" : month.key);
-                    setPage(1);
-                  }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-[12px] rounded-[6px] border px-[10px] py-[9px] text-[14px] transition-colors ${
-                    isPressed
-                      ? "border-[#fb7185] bg-[#3a1520] text-[#ffb3c1]"
-                      : "border-transparent text-[#fbf5ec] hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
-                  }`}
-                >
-                  <span>{month.label[language]}</span>
-                  <span
-                    className={`min-w-[25px] rounded-full px-[6px] py-[2px] text-center font-product text-[13px] font-medium ${
+        {tags.length > 0 ? (
+          <section
+            className="mt-[20px] border-t border-border-subtle pt-[20px]"
+            data-testid={`${idPrefix}-tags`}
+          >
+            <h2 className="mb-[14px] font-display text-[22px] leading-[1.25] font-normal text-ink">
+              {copy.tagsHeading}
+            </h2>
+            <div className="flex flex-wrap gap-[8px]">
+              {tags.map((tag) => {
+                const isPressed = selectedTag === tag.slug;
+                return (
+                  <button
+                    key={tag.slug}
+                    type="button"
+                    aria-pressed={isPressed}
+                    onClick={() => {
+                      setSelectedTag(isPressed ? "" : tag.slug);
+                      setPage(1);
+                    }}
+                    className={`cursor-pointer rounded-full border px-[12px] py-[6px] text-[13px] transition-colors ${
                       isPressed
-                        ? "bg-[#9f1239] text-[#ffe4e9]"
-                        : "bg-[#261b1e] text-[#d9cfd2]"
+                        ? "border-outline-rose bg-rose-tonal text-outline-text"
+                        : "border-border-subtle bg-transparent text-ink hover:border-outline-rose hover:bg-rose-tonal hover:text-outline-text"
                     }`}
                   >
-                    {month.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+                    {tag.name[language]}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+
+        {archives.length > 0 ? (
+          <section
+            className="mt-[20px] border-t border-border-subtle pt-[20px]"
+            data-testid={`${idPrefix}-months`}
+          >
+            <h2 className="mb-[14px] font-display text-[22px] leading-[1.25] font-normal text-ink">
+              {copy.monthlyArchivesHeading}
+            </h2>
+            <div className="flex flex-col gap-[2px]">
+              {archives.map((month) => {
+                const isPressed = selectedMonth === month.key;
+                return (
+                  <button
+                    key={month.key}
+                    type="button"
+                    aria-pressed={isPressed}
+                    onClick={() => {
+                      setSelectedMonth(isPressed ? "" : month.key);
+                      setPage(1);
+                    }}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-[12px] rounded-[6px] border px-[10px] py-[9px] text-[14px] transition-colors ${
+                      isPressed
+                        ? "border-outline-rose bg-rose-tonal text-outline-text"
+                        : "border-transparent text-ink hover:border-outline-rose hover:bg-rose-tonal hover:text-outline-text"
+                    }`}
+                  >
+                    <span>{formatMonthKeyLabel(month.key, language)}</span>
+                    <span
+                      className={`min-w-[25px] rounded-full px-[6px] py-[2px] text-center font-product text-[13px] font-medium ${
+                        isPressed
+                          ? "bg-badge text-on-badge"
+                          : "bg-surface-raised text-ink-secondary"
+                      }`}
+                    >
+                      {month.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
       </div>
     </div>
   );
@@ -374,26 +389,26 @@ export function ArchiveExplorer({
         id="top"
         className="mx-auto w-[min(1180px,calc(100%-64px))] max-[660px]:w-[calc(100%-32px)]"
       >
-        <div className="border-b border-[#3a2a2e] pt-[32px] pb-[28px] max-[660px]:py-[20px]">
+        <div className="border-b border-border-subtle pt-[32px] pb-[28px] max-[660px]:py-[20px]">
           <nav
             aria-label="Breadcrumb"
-            className="flex flex-wrap items-center text-[13px] text-[#bdb2b5]"
+            className="flex flex-wrap items-center text-[13px] text-ink-muted"
           >
-            <Link href="/" className="transition-colors hover:text-[#ffb3c1]">
+            <Link href="/" className="transition-colors hover:text-outline-text">
               {copy.crumbHome}
             </Link>
-            <span className="mx-[10px] text-[#fb7185]" aria-hidden="true">
+            <span className="mx-[10px] text-outline-rose" aria-hidden="true">
               ›
             </span>
             {mode !== "archive" ? (
               <>
                 <Link
                   href="/blog"
-                  className="transition-colors hover:text-[#ffb3c1]"
+                  className="transition-colors hover:text-outline-text"
                 >
                   {copy.crumbArchive}
                 </Link>
-                <span className="mx-[10px] text-[#fb7185]" aria-hidden="true">
+                <span className="mx-[10px] text-outline-rose" aria-hidden="true">
                   ›
                 </span>
               </>
@@ -401,11 +416,11 @@ export function ArchiveExplorer({
             <span aria-current="page">{breadcrumbCurrent[language]}</span>
           </nav>
 
-          <h1 className="mt-[8px] mb-0 font-display text-[clamp(40px,5vw,60px)] leading-[1.15] font-normal text-[#fbf5ec]">
+          <h1 className="mt-[8px] mb-0 font-display text-[clamp(40px,5vw,60px)] leading-[1.15] font-normal text-ink">
             {mode === "archive" ? (
               <>
                 {copy.titleBefore}
-                <span className="text-[#fb5072]">{copy.titleAccent}</span>
+                <span className="text-accent">{copy.titleAccent}</span>
               </>
             ) : (
               heading[language]
@@ -418,14 +433,14 @@ export function ArchiveExplorer({
             <div
               ref={toolsRef}
               tabIndex={-1}
-              className="mb-[18px] flex min-h-[44px] flex-wrap items-center justify-between gap-[12px] text-[13px] text-[#bdb2b5] outline-none max-[660px]:gap-[6px]"
+              className="mb-[18px] flex min-h-[44px] flex-wrap items-center justify-between gap-[12px] text-[13px] text-ink-muted outline-none max-[660px]:gap-[6px]"
             >
               <button
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setDrawerOpen(true)}
                 data-testid="mobile-filters-trigger"
-                className="hidden cursor-pointer rounded-full border border-[#e6c27a] px-[12px] py-[6px] text-[13px] text-[#f3d9a4] transition-colors hover:bg-[rgba(230,194,122,0.12)] max-[960px]:block"
+                className="hidden cursor-pointer rounded-full border border-gold px-[12px] py-[6px] text-[13px] text-gold-text transition-colors hover:bg-[color-mix(in_srgb,var(--gold)_14%,transparent)] max-[960px]:block"
               >
                 {copy.searchAndFilters}
               </button>
@@ -435,9 +450,11 @@ export function ArchiveExplorer({
                 data-testid="archive-results-count"
                 className="max-[660px]:order-3 max-[660px]:mt-[6px] max-[660px]:w-full"
               >
-                {total > 0
-                  ? copy.showingRange(startIdx, endIdx, total)
-                  : copy.noMatching}
+                {loading
+                  ? copy.loadingLabel
+                  : total > 0
+                    ? copy.showingRange(startIdx, endIdx, total)
+                    : copy.noMatching}
               </div>
 
               <label className="inline-flex items-center">
@@ -450,7 +467,7 @@ export function ArchiveExplorer({
                     setSortOrder(event.target.value as SortOrder);
                     setPage(1);
                   }}
-                  className="ml-[6px] cursor-pointer rounded-[6px] border border-[#3a2a2e] bg-[#1c1416] p-[8px] text-[13px] text-[#fbf5ec] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#fb7185] max-[660px]:ml-0"
+                  className="ml-[6px] cursor-pointer rounded-[6px] border border-border-subtle bg-surface p-[8px] text-[13px] text-ink focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-outline-rose max-[660px]:ml-0"
                 >
                   <option value="newest">{copy.sortLatest}</option>
                   <option value="popular">{copy.sortPopular}</option>
@@ -466,30 +483,30 @@ export function ArchiveExplorer({
                 {activeCategoryMeta ? (
                   <button
                     type="button"
-                    aria-label={copy.removeFilter(
-                      activeCategoryMeta.label[language]
-                    )}
+                    aria-label={copy.removeFilter(activeCategoryMeta.name[language])}
                     onClick={() => {
                       setSelectedCategory("all");
                       setPage(1);
                     }}
-                    className="max-w-full cursor-pointer rounded-full border border-[#3a2a2e] px-[12px] py-[6px] text-[13px] text-[#fb7185] transition-colors hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
+                    className="max-w-full cursor-pointer rounded-full border border-error/45 px-[12px] py-[6px] text-[13px] text-error transition-colors hover:border-error hover:bg-error-bg"
                   >
-                    {activeCategoryMeta.label[language]} ×
+                    {activeCategoryMeta.name[language]} ×
                   </button>
                 ) : null}
 
-                {activeTagMeta ? (
+                {selectedTag ? (
                   <button
                     type="button"
-                    aria-label={copy.removeFilter(activeTagMeta.label[language])}
+                    aria-label={copy.removeFilter(
+                      activeTagMeta?.name[language] ?? formatTagFallbackLabel(selectedTag)
+                    )}
                     onClick={() => {
                       setSelectedTag("");
                       setPage(1);
                     }}
-                    className="max-w-full cursor-pointer rounded-full border border-[#3a2a2e] px-[12px] py-[6px] text-[13px] text-[#fb7185] transition-colors hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
+                    className="max-w-full cursor-pointer rounded-full border border-error/45 px-[12px] py-[6px] text-[13px] text-error transition-colors hover:border-error hover:bg-error-bg"
                   >
-                    {activeTagMeta.label[language]} ×
+                    {activeTagMeta?.name[language] ?? formatTagFallbackLabel(selectedTag)} ×
                   </button>
                 ) : null}
 
@@ -501,7 +518,7 @@ export function ArchiveExplorer({
                       setSelectedMonth("");
                       setPage(1);
                     }}
-                    className="max-w-full cursor-pointer rounded-full border border-[#3a2a2e] px-[12px] py-[6px] text-[13px] text-[#fb7185] transition-colors hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
+                    className="max-w-full cursor-pointer rounded-full border border-error/45 px-[12px] py-[6px] text-[13px] text-error transition-colors hover:border-error hover:bg-error-bg"
                   >
                     {activeMonthLabel} ×
                   </button>
@@ -510,15 +527,24 @@ export function ArchiveExplorer({
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  className="cursor-pointer rounded-full border border-[#3a2a2e] px-[12px] py-[6px] text-[13px] text-[#fb7185] transition-colors hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
+                  className="cursor-pointer rounded-full border border-error/45 px-[12px] py-[6px] text-[13px] text-error transition-colors hover:border-error hover:bg-error-bg"
                 >
                   {copy.clearAll}
                 </button>
               </div>
             ) : null}
 
-            {paginated.items.length === 0 ? (
-              <div className="rounded-[14px] border border-[#3a2a2e] bg-[#1c1416] p-[28px] text-[14px] text-[#d9cfd2]">
+            {loading ? (
+              <div className="grid grid-cols-2 gap-[24px] max-[660px]:grid-cols-1 max-[660px]:gap-[16px]">
+                {[0, 1, 2, 3].map((skeleton) => (
+                  <div
+                    key={skeleton}
+                    className="h-[340px] animate-pulse rounded-[14px] border border-border-subtle bg-surface"
+                  />
+                ))}
+              </div>
+            ) : posts.length === 0 ? (
+              <div className="rounded-[14px] border border-border-subtle bg-surface p-[28px] text-[14px] text-ink-secondary">
                 <p className="m-0">{copy.noMatchingHint}</p>
               </div>
             ) : (
@@ -526,47 +552,60 @@ export function ArchiveExplorer({
                 className="grid grid-cols-2 gap-[24px] max-[660px]:grid-cols-1 max-[660px]:gap-[16px]"
                 data-testid="archive-grid"
               >
-                {paginated.items.map((post) => {
-                  const categoryMeta = getCategoryBySlug(post.primaryCategory);
+                {posts.map((post) => {
                   const readLabel =
                     post.eyebrow[language].split("·")[1]?.trim() ??
                     `${post.readMinutes} min read`;
+                  const categoryLabel =
+                    post.categoryMeta?.[0]?.name[language] ??
+                    post.breadcrumbCategory[language];
 
                   return (
                     <article
                       key={post.slug}
-                      className="group flex flex-col overflow-hidden rounded-[14px] border border-[#3a2a2e] bg-[#1c1416] transition-colors hover:border-[#fb7185]"
+                      className="group flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-surface transition-colors hover:border-outline-rose"
                     >
                       <Link
                         href={`/blog/${post.slug}`}
                         className="flex flex-1 flex-col"
                       >
-                        <EditorialArt
-                          index={getPostArtIndex(post.slug)}
-                          className="block aspect-[2/1] w-full"
-                        />
+                        <div className="relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden bg-surface-raised">
+                          {post.coverImageUrl ? (
+                            <img
+                              src={post.coverImageUrl}
+                              alt={post.coverImageAlt || post.title[language]}
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                            />
+                          ) : (
+                            <img
+                              src={darkLogoUrl}
+                              alt={brandName}
+                              aria-hidden="true"
+                              className="max-h-[60%] w-[42%] object-contain opacity-90"
+                            />
+                          )}
+                        </div>
 
                         <div className="flex flex-1 flex-col p-[20px] max-[660px]:p-[16px]">
                           <div className="flex items-center justify-between gap-[12px]">
-                            <span className="font-product text-[12px] font-medium tracking-[0.12em] text-[#ffb3c1] uppercase">
-                              {categoryMeta?.label[language] ??
-                                post.breadcrumbCategory[language]}
+                            <span className="font-product text-[12px] font-medium tracking-[0.12em] text-outline-text uppercase">
+                              {categoryLabel}
                             </span>
-                            <small className="text-[13px] text-[#bdb2b5]">
+                            <small className="text-[13px] text-ink-muted">
                               {readLabel}
                             </small>
                           </div>
 
-                          <h2 className="my-[10px] font-display text-[clamp(22px,2vw,26px)] leading-[1.25] font-normal text-[#fbf5ec] transition-colors group-hover:text-[#ffb3c1]">
+                          <h2 className="my-[10px] font-display text-[clamp(22px,2vw,26px)] leading-[1.25] font-normal text-ink transition-colors group-hover:text-outline-text">
                             {post.title[language]}
                           </h2>
 
-                          <p className="mb-[20px] text-[14px] leading-[1.6] text-[#d9cfd2]">
+                          <p className="mb-[20px] text-[14px] leading-[1.6] text-ink-secondary">
                             {post.cardSummary[language]}
                           </p>
 
-                          <div className="mt-auto flex flex-wrap items-center gap-x-[10px] gap-y-[6px] border-t border-[#3a2a2e] pt-[14px] text-[12px] text-[#bdb2b5]">
-                            <b className="font-semibold text-[#d9cfd2]">
+                          <div className="mt-auto flex flex-wrap items-center gap-x-[10px] gap-y-[6px] border-t border-border-subtle pt-[14px] text-[12px] text-ink-muted">
+                            <b className="font-semibold text-ink-secondary">
                               {post.author.name[language]}
                             </b>
                             <time dateTime={post.publishedAt}>
@@ -574,7 +613,7 @@ export function ArchiveExplorer({
                             </time>
                             <span
                               aria-hidden="true"
-                              className="ml-auto text-[20px] leading-none text-[#f3d9a4]"
+                              className="ml-auto text-[20px] leading-none text-gold-text"
                             >
                               →
                             </span>
@@ -587,7 +626,7 @@ export function ArchiveExplorer({
               </div>
             )}
 
-            {paginated.totalPages > 1 ? (
+            {totalPages > 1 ? (
               <nav
                 aria-label={copy.pagesAriaLabel}
                 data-testid="archive-pagination"
@@ -596,41 +635,40 @@ export function ArchiveExplorer({
                 <button
                   type="button"
                   aria-label={copy.previousPage}
-                  disabled={paginated.page <= 1}
-                  onClick={() => handlePageSelect(paginated.page - 1)}
-                  className="inline-flex h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-full border border-[#3a2a2e] px-[12px] text-[13px] text-[#fb7185] transition-colors hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1] disabled:cursor-default disabled:opacity-45"
+                  disabled={page <= 1}
+                  onClick={() => handlePageSelect(page - 1)}
+                  className="inline-flex h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-full border border-border-subtle px-[12px] text-[13px] text-error transition-colors hover:border-error hover:bg-error-bg disabled:cursor-default disabled:opacity-45"
                 >
                   ←
                 </button>
 
-                {Array.from(
-                  { length: paginated.totalPages },
-                  (_, idx) => idx + 1
-                ).map((pageNum) => {
-                  const isCurrent = pageNum === paginated.page;
-                  return (
-                    <button
-                      key={pageNum}
-                      type="button"
-                      aria-current={isCurrent ? "page" : undefined}
-                      onClick={() => handlePageSelect(pageNum)}
-                      className={`inline-flex h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-full border px-[12px] text-[13px] transition-colors ${
-                        isCurrent
-                          ? "border-[#fb7185] bg-[#3a1520] text-[#ffb3c1]"
-                          : "border-[#3a2a2e] text-[#fbf5ec] hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1]"
-                      }`}
-                    >
-                      {pageNum}
-                    </button>
-                  );
-                })}
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                  (pageNum) => {
+                    const isCurrent = pageNum === page;
+                    return (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        aria-current={isCurrent ? "page" : undefined}
+                        onClick={() => handlePageSelect(pageNum)}
+                        className={`inline-flex h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-full border px-[12px] text-[13px] transition-colors ${
+                          isCurrent
+                            ? "border-outline-rose bg-rose-tonal text-outline-text"
+                            : "border-border-subtle text-ink hover:border-outline-rose hover:bg-rose-tonal hover:text-outline-text"
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  }
+                )}
 
                 <button
                   type="button"
                   aria-label={copy.nextPage}
-                  disabled={paginated.page >= paginated.totalPages}
-                  onClick={() => handlePageSelect(paginated.page + 1)}
-                  className="inline-flex h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-full border border-[#3a2a2e] px-[12px] text-[13px] text-[#fbf5ec] transition-colors hover:border-[#fb7185] hover:bg-[#3a1520] hover:text-[#ffb3c1] disabled:cursor-default disabled:opacity-45"
+                  disabled={page >= totalPages}
+                  onClick={() => handlePageSelect(page + 1)}
+                  className="inline-flex h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-full border border-border-subtle px-[12px] text-[13px] text-ink transition-colors hover:border-outline-rose hover:bg-rose-tonal hover:text-outline-text disabled:cursor-default disabled:opacity-45"
                 >
                   →
                 </button>
@@ -646,48 +684,62 @@ export function ArchiveExplorer({
               {renderFilterControls("sidebar")}
             </div>
 
-            <section
-              className="mb-[20px] rounded-[14px] border border-[#3a2a2e] bg-[#1c1416] p-[20px] max-[960px]:mb-0"
-              data-testid="sidebar-popular"
-            >
-              <h2 className="mb-[14px] font-display text-[22px] leading-[1.25] font-normal text-[#fbf5ec]">
-                {copy.popularPostsHeading}
-              </h2>
-              <div className="flex flex-col gap-[16px]">
-                {popularPosts.map((post) => (
-                  <Link
-                    key={post.slug}
-                    href={`/blog/${post.slug}`}
-                    className="group flex items-center gap-[12px] text-[14px] leading-[1.4] font-semibold text-[#fbf5ec] transition-colors hover:text-[#ffb3c1]"
-                  >
-                    <EditorialArt
-                      index={getPostArtIndex(post.slug)}
-                      className="block h-[70px] w-[76px] shrink-0 rounded-[6px]"
-                    />
-                    <span>
-                      <span className="block">{post.title[language]}</span>
-                      <time
-                        dateTime={post.publishedAt}
-                        className="mt-[5px] block text-[12px] font-normal text-[#bdb2b5]"
-                      >
-                        {formatPublishedDate(post.publishedAt, language)}
-                      </time>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </section>
+            {popularPosts.length > 0 ? (
+              <section
+                className="mb-[20px] rounded-[14px] border border-border-subtle bg-surface p-[20px] max-[960px]:mb-0"
+                data-testid="sidebar-popular"
+              >
+                <h2 className="mb-[14px] font-display text-[22px] leading-[1.25] font-normal text-ink">
+                  {copy.popularPostsHeading}
+                </h2>
+                <div className="flex flex-col gap-[16px]">
+                  {popularPosts.map((post) => (
+                    <Link
+                      key={post.slug}
+                      href={`/blog/${post.slug}`}
+                      className="group flex items-center gap-[12px] text-[14px] leading-[1.4] font-semibold text-ink transition-colors hover:text-outline-text"
+                    >
+                      <div className="flex h-[70px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-surface-raised">
+                        {post.coverImageUrl ? (
+                          <img
+                            src={post.coverImageUrl}
+                            alt={post.coverImageAlt || post.title[language]}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <img
+                            src={darkLogoUrl}
+                            alt=""
+                            aria-hidden="true"
+                            className="max-h-[42px] w-[72%] object-contain"
+                          />
+                        )}
+                      </div>
+                      <span>
+                        <span className="block">{post.title[language]}</span>
+                        <time
+                          dateTime={post.publishedAt}
+                          className="mt-[5px] block text-[12px] font-normal text-ink-muted"
+                        >
+                          {formatPublishedDate(post.publishedAt, language)}
+                        </time>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ) : null}
 
             <form
               onSubmit={handleNewsletterSubmit}
               noValidate
-              className="mb-[20px] rounded-[14px] border border-[#3a2a2e] bg-[#2a0e16] p-[20px] max-[960px]:mb-0"
+              className="mb-[20px] rounded-[14px] border border-border-subtle bg-wine p-[20px] max-[960px]:mb-0"
               data-testid="sidebar-newsletter"
             >
-              <h2 className="mb-[10px] font-display text-[22px] leading-[1.25] font-normal text-[#fbf5ec]">
+              <h2 className="mb-[10px] font-display text-[22px] leading-[1.25] font-normal text-ink">
                 {copy.newsletterHeading}
               </h2>
-              <p className="m-0 text-[14px] leading-[1.6] text-[#d9cfd2]">
+              <p className="m-0 text-[14px] leading-[1.6] text-ink-secondary">
                 {copy.newsletterCopy}
               </p>
               <input
@@ -697,11 +749,11 @@ export function ArchiveExplorer({
                 placeholder={copy.newsletterPlaceholder}
                 aria-label={copy.newsletterPlaceholder}
                 autoComplete="email"
-                className="mt-[16px] mb-[10px] w-full rounded-[6px] border border-[#3a2a2e] bg-[#261b1e] px-[12px] py-[10px] text-[14px] text-[#fbf5ec] placeholder:text-[#bdb2b5] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#fb7185]"
+                className="mt-[16px] mb-[10px] w-full rounded-[6px] border border-border-subtle bg-surface-raised px-[12px] py-[10px] text-[14px] text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-outline-rose"
               />
               <button
                 type="submit"
-                className="w-full cursor-pointer rounded-[6px] bg-[#e11d48] p-[10px] text-[14px] font-semibold text-white transition-colors hover:bg-[#be123c]"
+                className="w-full cursor-pointer rounded-[6px] bg-primary p-[10px] text-[14px] font-semibold text-on-primary transition-colors hover:bg-primary-hover"
               >
                 {copy.newsletterSubmit}
               </button>
@@ -710,8 +762,8 @@ export function ArchiveExplorer({
                   role="status"
                   className={`mt-[12px] rounded-[6px] p-[10px] text-[13px] ${
                     newsletterStatus.type === "success"
-                      ? "bg-[#0e2418] text-[#4ade80]"
-                      : "bg-[#2e140c] text-[#ff8a5c]"
+                      ? "bg-success-bg text-success"
+                      : "bg-error-bg text-error"
                   }`}
                 >
                   {newsletterStatus.message}
@@ -724,7 +776,7 @@ export function ArchiveExplorer({
 
       {drawerOpen ? (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-[color-mix(in_srgb,#110d0f_75%,transparent)]"
+          className="fixed inset-0 z-50 flex justify-end bg-[color-mix(in_srgb,var(--page)_75%,transparent)]"
           role="presentation"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
@@ -737,17 +789,17 @@ export function ArchiveExplorer({
             aria-modal="true"
             aria-label={copy.drawerTitle}
             data-testid="mobile-filters-drawer"
-            className="flex h-full w-[min(380px,94%)] flex-col overflow-y-auto bg-[#110d0f] p-[20px] text-[#fbf5ec]"
+            className="flex h-full w-[min(380px,94%)] flex-col overflow-y-auto bg-page p-[20px] text-ink"
           >
             <div className="mb-[16px] flex items-center justify-between gap-[12px]">
-              <h2 className="m-0 font-display text-[22px] leading-[1.25] font-normal text-[#fbf5ec]">
+              <h2 className="m-0 font-display text-[22px] leading-[1.25] font-normal text-ink">
                 {copy.drawerTitle}
               </h2>
               <button
                 type="button"
                 aria-label={copy.closeLabel}
                 onClick={() => setDrawerOpen(false)}
-                className="cursor-pointer text-[28px] leading-none text-[#fb7185] hover:text-[#ffb3c1]"
+                className="cursor-pointer rounded-lg px-2 text-[28px] leading-none text-error hover:bg-error-bg"
               >
                 ×
               </button>
@@ -758,7 +810,7 @@ export function ArchiveExplorer({
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="sticky bottom-0 w-full cursor-pointer rounded-[6px] bg-[#e11d48] p-[10px] text-[14px] font-semibold text-white transition-colors hover:bg-[#be123c]"
+              className="sticky bottom-0 w-full cursor-pointer rounded-[6px] bg-primary p-[10px] text-[14px] font-semibold text-on-primary transition-colors hover:bg-primary-hover"
             >
               {total > 0 ? copy.showCount(total) : copy.viewResults}
             </button>
@@ -769,4 +821,4 @@ export function ArchiveExplorer({
       <SiteFooter variant="archive" />
     </>
   );
-}
+};

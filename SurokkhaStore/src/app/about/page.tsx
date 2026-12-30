@@ -1,21 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { SUROKKHA_LOGO_SRC } from "@/lib/journal";
-import { EDITORIAL_PAGES_COPY } from "@/lib/pages";
+import { mergeEditorialPagesCopy } from "@/lib/pages";
 import { HeaderActions } from "@/components/HeaderActions";
 import { useLanguage } from "@/components/LanguageProvider";
+import { useSiteConfig } from "@/components/SiteConfigProvider";
 
-export default function AboutPage() {
+// Renders the About page powered by live siteConfig branding and CMS copy
+const AboutPage = () => {
   const { language } = useLanguage();
-  const copy = EDITORIAL_PAGES_COPY[language].about;
+  const { siteConfig, brandName, darkLogoUrl } = useSiteConfig();
+  const copy = mergeEditorialPagesCopy(language, siteConfig).about;
 
   return (
-    <main className="mx-auto max-w-[760px] px-[20px] py-[70px] text-[16px] leading-[1.8] text-[#fbf5ec]">
+    <main className="mx-auto max-w-[760px] px-[20px] py-[70px] text-[16px] leading-[1.8] text-ink">
       <div className="mb-[60px] flex items-center justify-between gap-4">
         <Link
           href="/"
-          className="inline-block text-[#f3d9a4] transition-colors hover:text-[#fbf5ec]"
+          className="inline-block text-error transition-opacity hover:opacity-80"
         >
           {copy.backLink}
         </Link>
@@ -24,39 +26,41 @@ export default function AboutPage() {
       </div>
 
       <img
-        src={SUROKKHA_LOGO_SRC}
-        alt="Surokkha"
+        src={darkLogoUrl}
+        alt={brandName}
         className="mb-[18px] block h-[42px] w-auto"
       />
 
-      <div className="text-[12px] tracking-[0.14em] text-[#fb5072] uppercase">
+      <div className="text-[12px] tracking-[0.14em] text-accent uppercase">
         {copy.eyebrow}
       </div>
 
-      <h1 className="my-[16px] font-display text-[clamp(42px,6vw,58px)] leading-[1.15] font-normal text-[#fbf5ec]">
+      <h1 className="my-[16px] font-display text-[clamp(42px,6vw,58px)] leading-[1.15] font-normal text-ink">
         {copy.heading}
       </h1>
 
-      <p className="text-[#d9cfd2]">{copy.intro}</p>
+      <p className="text-ink-secondary">{copy.intro}</p>
 
-      <h2 className="mt-[48px] mb-[14px] font-display text-[30px] leading-[1.15] font-normal text-[#fbf5ec]">
+      <h2 className="mt-[48px] mb-[14px] font-display text-[30px] leading-[1.15] font-normal text-ink">
         {copy.whyHeading}
       </h2>
-      <p className="text-[#d9cfd2]">{copy.whyBody}</p>
+      <p className="text-ink-secondary">{copy.whyBody}</p>
 
-      <h2 className="mt-[48px] mb-[14px] font-display text-[30px] leading-[1.15] font-normal text-[#fbf5ec]">
+      <h2 className="mt-[48px] mb-[14px] font-display text-[30px] leading-[1.15] font-normal text-ink">
         {copy.standardHeading}
       </h2>
-      <p className="text-[#d9cfd2]">{copy.standardBody}</p>
+      <p className="text-ink-secondary">{copy.standardBody}</p>
 
       <p className="mt-[32px]">
         <Link
           href="/blog"
-          className="text-[#f3d9a4] transition-colors hover:text-[#fbf5ec]"
+          className="text-gold-text transition-colors hover:text-ink"
         >
           {copy.archiveCta}
         </Link>
       </p>
     </main>
   );
-}
+};
+
+export default AboutPage;

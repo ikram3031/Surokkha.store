@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  getArchives,
   getPostBySlug,
   getPublicSeoSettings,
   getRobots,
@@ -16,6 +17,7 @@ import {
 
 const router = express.Router();
 
+router.get("/archives", getArchives);
 router.get("/posts", listPosts);
 router.get("/posts/:slug", getPostBySlug);
 router.post("/posts/:slug/view", recordView);

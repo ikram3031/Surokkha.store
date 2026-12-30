@@ -1,125 +1,135 @@
 "use client";
 
 import Link from "next/link";
-import { JOURNAL_COPY } from "@/lib/journal";
-import { EDITORIAL_PAGES_COPY } from "@/lib/pages";
+import { mergeJournalCopy } from "@/lib/journal";
+import { mergeEditorialPagesCopy } from "@/lib/pages";
 import { POST_PAGE_COPY } from "@/lib/posts";
 import { useLanguage } from "./LanguageProvider";
+import { useSiteConfig } from "./SiteConfigProvider";
 
 interface SiteFooterProps {
   variant?: "default" | "archive" | "article";
 }
 
-export function SiteFooter({ variant = "default" }: SiteFooterProps) {
+// Normalizes a WhatsApp number for external wa.me links
+const buildWhatsappHref = (number: string, message?: string): string => {
+  const digits = number.replace(/[^\d]/g, "");
+  if (!digits) return "";
+  const query = message ? `?text=${encodeURIComponent(message)}` : "";
+  return `https://wa.me/${digits}${query}`;
+};
+
+// Renders the storefront footer with dynamic CMS copyright, contact, and social links
+export const SiteFooter = ({ variant = "default" }: SiteFooterProps) => {
   const { language } = useLanguage();
-  const journalCopy = JOURNAL_COPY[language];
-  const pagesCopy = EDITORIAL_PAGES_COPY[language];
+  const { siteConfig } = useSiteConfig();
+  const journalCopy = mergeJournalCopy(language, siteConfig);
+  const pagesCopy = mergeEditorialPagesCopy(language, siteConfig);
   const postCopy = POST_PAGE_COPY[language];
 
-  if (variant === "archive") {
-    return (
-      <footer className="border-t border-[#3a2a2e] py-[24px] text-[13px] text-[#bdb2b5]">
-        <div className="mx-auto flex w-[min(1180px,calc(100%-64px))] flex-wrap items-center justify-between gap-[12px] max-[660px]:w-[calc(100%-32px)]">
-          <span>{language === "bn" ? "© ২০২৬ সুরক্ষা" : "© 2026 Surokkha"}</span>
-          <div className="flex flex-wrap items-center gap-[18px]">
-            <Link
-              href="/about"
-              className="transition-colors hover:text-[#ffb3c1]"
-            >
-              {pagesCopy.nav.about}
-            </Link>
-            <Link
-              href="/contact"
-              className="transition-colors hover:text-[#ffb3c1]"
-            >
-              {pagesCopy.nav.contact}
-            </Link>
-            <Link
-              href="/privacy"
-              className="transition-colors hover:text-[#ffb3c1]"
-            >
-              {pagesCopy.nav.privacyPolicy}
-            </Link>
-          </div>
-        </div>
-      </footer>
-    );
-  }
+  const contact = siteConfig?.contact;
+  const whatsappHref = contact?.whatsappNumber
+    ? buildWhatsappHref(contact.whatsappNumber, contact.whatsappDefaultMessage)
+    : "";
 
-  if (variant === "article") {
-    return (
-      <footer className="mt-[30px] border-t border-[#3a2a2e] pt-[30px] pb-[38px]">
-        <div className="mx-auto flex w-[min(1160px,calc(100%-32px))] items-center justify-between max-[560px]:w-[min(100%-24px,1160px)] max-[560px]:flex-col max-[560px]:items-start max-[560px]:gap-[14px]">
-          <p className="m-0 text-[12px] text-[#bdb2b5]">
-            {journalCopy.footerCopyright}
-          </p>
-          <div className="flex flex-wrap gap-[18px]">
-            <Link
-              href="/privacy"
-              className="text-[12px] text-[#bdb2b5] transition-colors hover:text-[#fbf5ec]"
-            >
-              {journalCopy.footerPrivacy}
-            </Link>
-            <Link
-              href="/contact"
-              className="text-[12px] text-[#bdb2b5] transition-colors hover:text-[#fbf5ec]"
-            >
-              {journalCopy.footerContact}
-            </Link>
-            <Link
-              href="/blog"
-              className="text-[12px] text-[#bdb2b5] transition-colors hover:text-[#fbf5ec]"
-            >
-              {pagesCopy.nav.archive}
-            </Link>
-            <Link
-              href="/"
-              className="text-[12px] text-[#bdb2b5] transition-colors hover:text-[#fbf5ec]"
-            >
-              {postCopy.footerJournalHome}
-            </Link>
-          </div>
-        </div>
-      </footer>
-    );
-  }
+  const widthClass =
+    variant === "archive"
+      ? "w-[min(1180px,calc(100%-64px))] max-[660px]:w-[calc(100%-32px)]"
+      : variant === "article"
+        ? "w-[min(1160px,calc(100%-32px))] max-[560px]:w-[min(100%-24px,1160px)]"
+        : "w-[min(1180px,calc(100%-32px))] max-[560px]:w-[min(100%-24px,1180px)]";
 
   return (
     <footer
-      id="about"
-      className="border-t border-[#3a2a2e] pt-[30px] pb-[38px]"
+      id={variant === "default" ? "about" : undefined}
+      className={`${variant === "article" ? "mt-[30px]" : ""} border-t border-border-subtle pt-[30px] pb-[38px] text-ink-muted`}
     >
-      <div className="mx-auto flex w-[min(1180px,calc(100%-32px))] items-center justify-between max-[560px]:w-[min(100%-24px,1180px)] max-[560px]:flex-col max-[560px]:items-start max-[560px]:gap-[18px]">
-        <p className="m-0 text-[12px] text-[#bdb2b5]">
-          {journalCopy.footerCopyright}
-        </p>
-        <div className="flex flex-wrap gap-[18px]">
-          <Link
-            href="/about"
-            className="text-[13px] text-[#d9cfd2] transition-colors hover:text-[#fbf5ec]"
-          >
+      <div
+        className={`mx-auto flex flex-wrap items-center justify-between gap-[18px] ${widthClass} max-[560px]:flex-col max-[560px]:items-start`}
+      >
+        <div className="space-y-1">
+          <p className="m-0 text-[12px] text-ink-muted">
+            {journalCopy.footerCopyright}
+          </p>
+          {contact?.email || contact?.phone || whatsappHref ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-secondary">
+              {contact?.email ? (
+                <a
+                  href={`mailto:${contact.email}`}
+                  className="transition-colors hover:text-ink"
+                >
+                  {contact.email}
+                </a>
+              ) : null}
+              {contact?.phone ? (
+                <a
+                  href={`tel:${contact.phone}`}
+                  className="transition-colors hover:text-ink"
+                >
+                  {contact.phone}
+                </a>
+              ) : null}
+              {whatsappHref ? (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-ink"
+                >
+                  WhatsApp
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-[18px] text-[13px] text-ink-secondary">
+          <Link href="/about" className="transition-colors hover:text-ink">
             {pagesCopy.nav.about}
           </Link>
-          <Link
-            href="/privacy"
-            className="text-[13px] text-[#d9cfd2] transition-colors hover:text-[#fbf5ec]"
-          >
+          <Link href="/privacy" className="transition-colors hover:text-ink">
             {journalCopy.footerPrivacy}
           </Link>
-          <Link
-            href="/contact"
-            className="text-[13px] text-[#d9cfd2] transition-colors hover:text-[#fbf5ec]"
-          >
+          <Link href="/contact" className="transition-colors hover:text-ink">
             {journalCopy.footerContact}
           </Link>
-          <a
-            href="#top"
-            className="text-[13px] text-[#d9cfd2] transition-colors hover:text-[#fbf5ec]"
-          >
-            {journalCopy.footerTop}
-          </a>
+          {variant === "article" ? (
+            <>
+              <Link href="/blog" className="transition-colors hover:text-ink">
+                {pagesCopy.nav.archive}
+              </Link>
+              <Link href="/" className="transition-colors hover:text-ink">
+                {postCopy.footerJournalHome}
+              </Link>
+            </>
+          ) : null}
+          {contact?.facebookUrl ? (
+            <a
+              href={contact.facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-gold-text"
+            >
+              Facebook
+            </a>
+          ) : null}
+          {contact?.instagramUrl ? (
+            <a
+              href={contact.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-gold-text"
+            >
+              Instagram
+            </a>
+          ) : null}
+          {variant === "default" ? (
+            <a href="#top" className="transition-colors hover:text-ink">
+              {journalCopy.footerTop}
+            </a>
+          ) : null}
         </div>
       </div>
     </footer>
   );
-}
+};
