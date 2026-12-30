@@ -458,6 +458,109 @@ const resolveOutboundOrderId = (rawOrderNumber, targetKey, orderIdMap = null) =>
   return `${outboundPrefix}${sha256(`${outboundPrefix.toLowerCase()}:${orig}`).slice(0, 3).toUpperCase()}`;
 };
 
+// Returns true when a catalog product is an MO, Smart Pack, or 3-in-1 combo item suitable for fallback
+const isMoComboOrSmartProduct = (product) =>
+  /smart[\s-]*pack|3[\s-]*in[\s-]*1|ultimate|\bmo\b/i.test(String(product?.name || ""));
+
+// Aligns matched ordered items' prices so contents sum cleanly to the real order value
+const alignMatchedContents = (contents, realValue) => {
+  if (!contents.length || realValue <= 0) return contents;
+  const totalQty = contents.reduce((acc, c) => acc + (c.quantity || 1), 0);
+  const currentSum = contents.reduce((acc, c) => acc + c.item_price * (c.quantity || 1), 0);
+  if (Math.round(currentSum * 100) === Math.round(realValue * 100)) return contents;
+  if (contents.length === 1) {
+    const qty = contents[0].quantity || 1;
+    const perUnit = Math.round((realValue / qty) * 100) / 100;
+    if (Math.round(perUnit * qty * 100) === Math.round(realValue * 100)) {
+      return [{ id: contents[0].id, quantity: qty, item_price: perUnit }];
+    }
+    return [{ id: contents[0].id, quantity: 1, item_price: realValue }];
+  }
+  const scaled = contents.map((c) => {
+    const qty = c.quantity || 1;
+    const ratio = currentSum > 0 ? (c.item_price * qty) / currentSum : 1 / contents.length;
+    const unitPrice = Math.max(1, Math.round(((realValue * ratio) / qty) * 100) / 100);
+    return { id: c.id, quantity: qty, item_price: unitPrice };
+  });
+  const prefix = scaled.slice(0, -1);
+  const prefixSum = prefix.reduce((acc, c) => acc + c.item_price * c.quantity, 0);
+  const last = scaled[scaled.length - 1];
+  const remainder = Math.round((realValue - prefixSum) * 100) / 100;
+  if (remainder > 0 && last.quantity === 1) {
+    return [...prefix, { id: last.id, quantity: 1, item_price: remainder }];
+  }
+  if (totalQty > 0 && remainder > 0) {
+    return [...prefix, { id: last.id, quantity: 1, item_price: remainder }];
+  }
+  return [{ id: contents[0].id, quantity: 1, item_price: realValue }];
+};
+
+// Matches real ordered items against the storefront catalog and returns CAPI product parts or null
+const buildRealMatchedParts = (items, catalog, value, targetBaseUrl) => {
+  if (!Array.isArray(items) || !items.length || !Array.isArray(catalog) || !catalog.length) return null;
+  const byDid = new Map();
+  const bySlug = new Map();
+  const byName = new Map();
+  catalog.forEach((p) => {
+    if (p.did) byDid.set(String(p.did).trim(), p);
+    if (p.slug) bySlug.set(String(p.slug).trim().toLowerCase(), p);
+    if (p.name) byName.set(String(p.name).trim().toLowerCase(), p);
+  });
+  const merged = new Map();
+  let primaryMatch = null;
+  let primarySpend = -1;
+  items.forEach((item) => {
+    const rawDid = String(item.productDid || "").trim();
+    const rawSlug = String(item.slug || "").trim().toLowerCase();
+    const rawName = String(item.name || "").trim().toLowerCase();
+    const matched = byDid.get(rawDid)
+      || bySlug.get(rawSlug)
+      || bySlug.get(rawDid.toLowerCase())
+      || byName.get(rawName)
+      || null;
+    if (!matched) return;
+    const qty = Math.max(1, Number(item.quantity || 1));
+    const unitPrice = Math.max(0, Number(item.unitPrice || matched.price || 0));
+    const lineSpend = unitPrice * qty;
+    if (lineSpend > primarySpend) {
+      primarySpend = lineSpend;
+      primaryMatch = matched;
+    }
+    const existing = merged.get(matched.did);
+    if (existing) {
+      existing.quantity += qty;
+    } else {
+      merged.set(matched.did, { id: String(matched.did), quantity: qty, item_price: unitPrice });
+    }
+  });
+  if (!merged.size || !primaryMatch) return null;
+  const rawContents = Array.from(merged.values());
+  const realValue = Math.round(Math.max(0, Number(value) || 0) * 100) / 100;
+  const contents = realValue > 0 ? alignMatchedContents(rawContents, realValue) : rawContents;
+  const finalValue = realValue > 0
+    ? realValue
+    : Math.round(contents.reduce((acc, c) => acc + c.item_price * c.quantity, 0) * 100) / 100;
+  const contentIds = contents.map((c) => c.id);
+  const numItems = contents.reduce((acc, c) => acc + c.quantity, 0) || 1;
+  const productUrl = primaryMatch.link
+    || (primaryMatch.slug ? `${targetBaseUrl}/product/${primaryMatch.slug}` : `${targetBaseUrl}/shop`);
+  return {
+    contents,
+    contentIds,
+    value: finalValue,
+    numItems,
+    productUrl,
+    baseCustom: {
+      currency: "BDT",
+      value: finalValue,
+      content_type: "product",
+      contents,
+      content_ids: contentIds,
+      num_items: numItems,
+    },
+  };
+};
+
 // Builds normalized Meta CAPI user_data, custom_data, and product URL for an order and target
 const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDids = [], orderIdMap = null) => {
   const target = resolveTarget(targetKey);
@@ -528,8 +631,30 @@ const buildOrderCapiParts = async (order, targetKey = "shop", selectedProductDid
   }
   if (catalog.length) {
     const selectedSet = new Set(sanitizeProductDids(selectedProductDids));
+    if (target.key === "shop" && selectedSet.size === 0) {
+      const realMatched = buildRealMatchedParts(items, catalog, value, target.baseUrl);
+      if (realMatched) {
+        return {
+          resolvedOrderNumber,
+          userData,
+          contents: realMatched.contents,
+          contentIds: realMatched.contentIds,
+          value: realMatched.value,
+          baseCustom: realMatched.baseCustom,
+          productUrl: realMatched.productUrl,
+          checkoutUrl,
+        };
+      }
+    }
     const selectedPool = selectedSet.size ? catalog.filter((p) => selectedSet.has(p.did)) : [];
-    const activePool = selectedPool.length ? selectedPool : catalog;
+    const moFallbackPool = target.key === "shop" && !selectedPool.length
+      ? catalog.filter(isMoComboOrSmartProduct)
+      : [];
+    const activePool = selectedPool.length
+      ? selectedPool
+      : moFallbackPool.length
+        ? moFallbackPool
+        : catalog;
     const combo = buildComboCart(activePool, value, resolvedOrderNumber, target.baseUrl, {
       preserveValue: target.key === "shop",
     });
@@ -1333,8 +1458,13 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
 
   const total = state.queue?.length || 0;
   const cursor = state.cursor || 0;
+  const targetRef = target.slug || target.key;
   const pending = (Array.isArray(state.pendingPurchases) ? state.pendingPurchases : [])
-    .map((p) => ({ orderNumber: p.orderNumber, fireAt: p.fireAt }))
+    .map((p) => ({
+      orderNumber: p.orderNumber,
+      outboundOrderNumber: resolveOutboundOrderId(p.orderNumber, targetRef, state.orderIdMap),
+      fireAt: p.fireAt,
+    }))
     .sort((a, b) => new Date(a.fireAt).getTime() - new Date(b.fireAt).getTime());
   const nextPurchaseAt = pending.length ? new Date(pending[0].fireAt) : null;
   const sortedSteps = (Array.isArray(state.pendingSteps) ? state.pendingSteps : [])
@@ -1343,7 +1473,12 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
   const pendingStepsCount = sortedSteps.length;
   const nextStep = sortedSteps.length ? sortedSteps[0] : null;
   const upcomingQueue = Array.isArray(state.queue) ? state.queue.slice(cursor, cursor + 15) : [];
+  const upcomingQueueItems = upcomingQueue.map((orderNumber) => ({
+    orderNumber,
+    outboundOrderNumber: resolveOutboundOrderId(orderNumber, targetRef, state.orderIdMap),
+  }));
   const nextOrderNumber = upcomingQueue.length ? upcomingQueue[0] : null;
+  const nextOutboundOrderNumber = upcomingQueueItems.length ? upcomingQueueItems[0].outboundOrderNumber : null;
 
   return {
     target: target.key,
@@ -1364,7 +1499,9 @@ export const getOneTimeDripStatus = async (targetKey = "shop") => {
     pendingStepsCount,
     nextStep,
     nextOrderNumber,
+    nextOutboundOrderNumber,
     upcomingQueue,
+    upcomingQueueItems,
     organicStats: normalizeOrganicStats(state.organicStats),
     failedCount: state.failedCount || 0,
     lastSentAt: state.lastSentAt || null,

@@ -287,7 +287,9 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
   const purchasesSent = data?.purchasesSent ?? 0;
   const purchasesPending = data?.purchasesPending ?? 0;
   const pendingPurchases = Array.isArray(data?.pendingPurchases) ? data.pendingPurchases : [];
-  const upcomingQueue = Array.isArray(data?.upcomingQueue) ? data.upcomingQueue : [];
+  const upcomingQueue = Array.isArray(data?.upcomingQueueItems) && data.upcomingQueueItems.length > 0
+    ? data.upcomingQueueItems
+    : (Array.isArray(data?.upcomingQueue) ? data.upcomingQueue.map((orderNumber) => ({ orderNumber, outboundOrderNumber: orderNumber })) : []);
   const lastLeadAt = data?.lastLeadSentAt || (data?.lastSentEvent === 'Lead' ? data?.lastSentAt : null);
   const lastPurchaseAt = data?.lastPurchaseSentAt || (data?.lastSentEvent === 'Purchase' ? data?.lastSentAt : null);
   const canResume = isStopped && (leadsRemaining > 0 || purchasesPending > 0);
@@ -409,7 +411,10 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
                       <div key={`${item.orderNumber}-${idx}`} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
                         <div className="flex items-center gap-2.5">
                           <span className="font-mono text-muted-foreground">#{idx + 1}</span>
-                          <span className="font-semibold text-foreground">{item.orderNumber}</span>
+                          <span className="font-semibold text-foreground">{item.outboundOrderNumber || item.orderNumber}</span>
+                          {item.outboundOrderNumber && item.outboundOrderNumber !== item.orderNumber && (
+                            <span className="font-mono text-[11px] text-muted-foreground">({item.orderNumber})</span>
+                          )}
                           <Badge variant="outline" className="border-sky-500/35 bg-sky-500/10 text-[10px] text-sky-400">
                             Purchase
                           </Badge>
@@ -434,11 +439,14 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
                     Next Leads in Queue ({leadsRemaining} remaining)
                   </div>
                   <div className="divide-y">
-                    {upcomingQueue.map((orderNum, idx) => (
-                      <div key={`${orderNum}-${idx}`} className="flex items-center justify-between gap-2 px-3.5 py-2 text-xs">
+                    {upcomingQueue.map((item, idx) => (
+                      <div key={`${item.orderNumber}-${idx}`} className="flex items-center justify-between gap-2 px-3.5 py-2 text-xs">
                         <div className="flex items-center gap-2.5">
                           <span className="font-mono text-muted-foreground">#{(data?.cursor ?? 0) + idx + 1}</span>
-                          <span className="font-semibold text-foreground">{orderNum}</span>
+                          <span className="font-semibold text-foreground">{item.outboundOrderNumber || item.orderNumber}</span>
+                          {item.outboundOrderNumber && item.outboundOrderNumber !== item.orderNumber && (
+                            <span className="font-mono text-[11px] text-muted-foreground">({item.orderNumber})</span>
+                          )}
                           <Badge variant="outline" className="border-emerald-500/35 bg-emerald-500/10 text-[10px] text-emerald-400">
                             {idx === 0 ? 'Next Lead' : 'Queued'}
                           </Badge>
@@ -505,9 +513,9 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
                         ? `${formatCountdown(data.nextLeadAt, nowMs)} (${formatShortClock(data.nextLeadAt)})`
                         : isStopped ? 'Paused' : '—'}
                     </span>
-                    {data?.nextOrderNumber && (
+                    {(data?.nextOutboundOrderNumber || data?.nextOrderNumber) && (
                       <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">
-                        {data.nextOrderNumber}
+                        {data?.nextOutboundOrderNumber || data?.nextOrderNumber}
                       </span>
                     )}
                   </div>
@@ -528,9 +536,9 @@ const OneTimeDripCard = ({ target = '', site = null, showSettings = false }) => 
                         ? `${formatCountdown(data.nextPurchaseAt, nowMs)} (${formatShortClock(data.nextPurchaseAt)})`
                         : isStopped && purchasesPending > 0 ? 'Paused' : '—'}
                     </span>
-                    {pendingPurchases[0]?.orderNumber && (
+                    {(pendingPurchases[0]?.outboundOrderNumber || pendingPurchases[0]?.orderNumber) && (
                       <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[11px] text-sky-300">
-                        {pendingPurchases[0].orderNumber}
+                        {pendingPurchases[0]?.outboundOrderNumber || pendingPurchases[0]?.orderNumber}
                       </span>
                     )}
                   </div>
