@@ -65,6 +65,23 @@ services:
       PORT: ${PLEXI_BACKEND_PORT:-5092}
     command: ["node", "src/plexiBackend/server.js"]
 
+  surokkha-store-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ${SUROKKHA_STORE_BACKEND_CONTAINER_NAME:-surokkhaStoreBackend}
+    restart: always
+    network_mode: host
+    volumes:
+      - ${ENV_FILE:-./backend/.env}:/app/.env:ro
+      - ${PUBLIC_UPLOADS_PATH:-/opt/clients/surokkha/backend/uploads}:/app/uploads
+      - ./scripts:/scripts:ro
+    environment:
+      APP_ROLE: storefront
+      APP_SITE: str
+      PORT: ${SUROKKHA_STORE_BACKEND_PORT:-5095}
+    command: ["node", "src/surokkhaStoreBackend/server.js"]
+
   backend-dashboard:
     build:
       context: ./backend
@@ -120,6 +137,25 @@ services:
     restart: always
     ports:
       - "127.0.0.1:${STORE_FRONTEND_PORT:-3001}:3000"
+    networks:
+      - surokkha-network
+
+  surokkha-store-frontend:
+    build:
+      context: ./SurokkhaStore
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_BASE_URL=${VITE_SUROKKHA_STORE_API_BASE_URL:-https://api.surokkha.store}
+        - NEXT_PUBLIC_SITE_KEY=str
+        - NEXT_PUBLIC_SITE_DOMAIN=surokkha.store
+        - APP_URL=https://surokkha.store
+    container_name: ${SUROKKHA_STORE_FRONTEND_CONTAINER_NAME:-surokkha-store-frontend-live}
+    restart: always
+    environment:
+      - APP_URL=https://surokkha.store
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    ports:
+      - "127.0.0.1:${SUROKKHA_STORE_FRONTEND_PORT:-3002}:3000"
     networks:
       - surokkha-network
 

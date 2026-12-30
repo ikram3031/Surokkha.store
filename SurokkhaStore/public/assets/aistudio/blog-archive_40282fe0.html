@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Browse the Surokkha journal by category, tag and publication month.">
+<title>Journal archive | Surokkha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;500;600&family=Jost:wght@500&display=swap">
+<style>
+:root {
+  --page: #110d0f;
+  --surface: #1c1416;
+  --surface-raised: #261b1e;
+  --wine: #2a0e16;
+  --border: #3a2a2e;
+  --text: #fbf5ec;
+  --text-secondary: #d9cfd2;
+  --text-muted: #bdb2b5;
+  --primary: #e11d48;
+  --primary-hover: #be123c;
+  --on-primary: #ffffff;
+  --accent: #fb5072;
+  --outline: #fb7185;
+  --outline-text: #ffb3c1;
+  --outline-hover: rgba(251, 113, 133, 0.14);
+  --gold: #e6c27a;
+  --gold-text: #f3d9a4;
+  --gold-hover: rgba(230, 194, 122, 0.12);
+  --gold-tonal-bg: #2b2010;
+  --rose-tonal-bg: #3a1520;
+  --ivory: #fbf5ec;
+  --cart: #4ade80;
+  --cart-bg: #0e2418;
+  --price: #fda4af;
+  --badge: #9f1239;
+  --on-badge: #ffe4e9;
+  --success: #4ade80;
+  --success-bg: #0e2418;
+  --success-border: #1f5c3c;
+  --error: #ff8a5c;
+  --error-bg: #2e140c;
+  --error-border: #6b2e18;
+  --warning: #fbbf24;
+  --warning-bg: #2a1f07;
+  --warning-border: #5e4510;
+  --info: #60a5fa;
+  --info-bg: #0d1c30;
+  --info-border: #1e3f6b;
+  --whatsapp: #25d366;
+  --font-display: Marcellus, Georgia, serif;
+  --font-ui: Manrope, "Hind Siliguri", system-ui, sans-serif;
+  --font-product: Jost, "Hind Siliguri", system-ui, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-24: 96px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:14px/1.6 var(--font-ui)}
+a{color:inherit;text-decoration:none}
+button,select,input{font:inherit;color:inherit;background:none;border:0;padding:0}
+button,select{cursor:pointer}
+select,input{background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px}
+input{width:100%}
+input::placeholder{color:var(--text-muted)}
+:focus-visible{outline:2px solid var(--outline);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font:400 22px/1.25 var(--font-display)}
+.wrap{width:min(1180px,100% - 64px);margin:auto}
+.row,nav,.brand,.byline,.tools,.choice,.pages,.popular a{display:flex;align-items:center;gap:12px}
+.row,.tools,.choice{justify-content:space-between}
+header{border-bottom:1px solid var(--border)}
+header .row{min-height:78px}
+.brand img{height:40px}
+.brand span{border-left:1px solid var(--border);padding-left:14px;letter-spacing:.16em;text-transform:uppercase;font-size:11px}
+nav{gap:30px}
+nav a{padding:9px 0}
+nav [aria-current]{color:var(--outline-text);border-bottom:2px solid var(--accent)}
+a:hover,button:hover{color:var(--outline-text)}
+.intro{padding:32px 0 28px;border-bottom:1px solid var(--border)}
+small,.crumb,.tools,.byline,footer,.popular time{color:var(--text-muted);font-size:13px}
+.crumb span{margin:0 10px;color:var(--outline)}
+h1{font-size:clamp(40px,5vw,60px);margin-top:8px}
+h1 span{color:var(--accent)}
+.layout{display:grid;grid-template-columns:minmax(0,7fr) minmax(285px,2.8fr);gap:36px;margin:28px auto 70px}
+.tools{min-height:44px;margin-bottom:18px;flex-wrap:wrap}
+.tools select{padding:8px;color:var(--text);margin-left:6px;background:var(--surface)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.card,.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.card{display:flex;flex-direction:column}
+.card:hover{border-color:var(--outline)}
+.art{width:100%;aspect-ratio:2/1;display:block}
+.copy{display:flex;flex-direction:column;flex:1;padding:20px}
+.label{font:500 12px var(--font-product);text-transform:uppercase;letter-spacing:.12em;color:var(--outline-text)}
+.copy h2{font-size:clamp(22px,2vw,26px);margin:10px 0}
+p{color:var(--text-secondary)}
+.copy p{margin-bottom:20px}
+.byline{margin-top:auto;border-top:1px solid var(--border);padding-top:14px;flex-wrap:wrap;gap:6px 10px;font-size:12px}
+.byline b{font-weight:600;color:var(--text-secondary)}
+.byline span{margin-left:auto;color:var(--gold-text);font-size:20px}
+.panel{padding:20px;margin-bottom:20px}
+aside h2,dialog h2{margin-bottom:14px}
+.search{display:block;position:relative;margin-bottom:18px}
+.search svg{position:absolute;left:14px;top:14px;color:var(--text-muted)}
+.search input{padding-left:42px;background:var(--surface);height:46px;border-radius:var(--radius-md)}
+.choice{width:100%;padding:9px 10px;border-radius:var(--radius-sm)}
+.choice span{font:500 13px var(--font-product);min-width:25px;border-radius:var(--radius-pill);background:var(--surface-raised);padding:2px}
+.choice[aria-pressed=true] span{background:var(--badge);color:var(--on-badge)}
+.group+.group{margin-top:20px;padding-top:20px;border-top:1px solid var(--border)}
+.tags,.active{display:flex;flex-wrap:wrap;gap:8px}
+.tags button,.active button,.pages button,#open{border-radius:var(--radius-pill);border:1px solid var(--border);padding:6px 12px;font-size:13px}
+[aria-pressed=true],.tags button:hover,.pages [aria-current],.choice:hover{background:var(--rose-tonal-bg);color:var(--outline-text);border-color:var(--outline)}
+.active:not(:empty){margin-bottom:18px}
+.active button,#close,.pages button:first-child{color:var(--outline)}
+.active button{overflow-wrap:anywhere;max-width:100%}
+.popular a{font-size:14px;font-weight:600;line-height:1.4}
+.popular a+a{margin-top:16px}
+.popular time{display:block;font-weight:400;margin-top:5px;font-size:12px}
+.popular .art{width:76px;height:70px;flex:none;border-radius:var(--radius-sm)}
+.pages{justify-content:center;margin:32px auto}
+.pages button{min-width:40px;height:40px}
+.pages button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--primary);color:var(--on-primary);width:100%;border-radius:var(--radius-sm);padding:10px;font-weight:600}
+.primary:hover{background:var(--primary-hover);color:var(--on-primary)}
+.news{background:var(--wine)}
+.news input{margin:16px 0 10px}
+#status:not(:empty){margin-top:12px;color:var(--info);background:var(--info-bg);padding:10px}
+#status[data-type=error]{color:var(--error);background:var(--error-bg)}
+#status[data-type=success]{color:var(--success);background:var(--success-bg)}
+footer{border-top:1px solid var(--border);padding:24px 0}
+footer .row{flex-wrap:wrap}
+dialog{background:var(--page);color:var(--text);border:none;width:min(380px,94%);height:100%;max-height:100%;margin:0 0 0 auto;padding:20px}
+dialog::backdrop{background:color-mix(in srgb,var(--page) 75%,transparent)}
+body:has(dialog[open]){overflow:hidden}
+#close{font-size:28px}
+#open{display:none}
+#show{position:sticky;bottom:0}
+@media(max-width:960px){
+.layout{grid-template-columns:1fr;gap:16px}
+#open{display:block;color:var(--gold-text);border-color:var(--gold)}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+}
+@media(max-width:660px){
+.wrap{width:calc(100% - 32px)}
+.grid,aside{grid-template-columns:1fr;gap:16px}
+header .row{flex-wrap:wrap;gap:0;padding-top:12px}
+nav{width:100%;justify-content:space-between;gap:8px}
+.brand img{height:32px}
+.intro{padding:20px 0}
+.layout{margin-top:18px}
+.tools{gap:6px}
+.tools label span{display:none}
+.tools select{margin:0}
+#count{order:3;width:100%;margin-top:6px}
+.copy{padding:16px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap row">
+<a class="brand" href="blog-home.html"><img src="../PlexiviaStore/public/assets/surokkha_logo_dark.png" alt="Surokkha"><span>The journal</span></a>
+<nav aria-label="Journal"><a href="blog-home.html">Home</a><a href="blog-archive.html" aria-current="page">Archive</a><a href="blog-about.html">About</a><a href="blog-contact.html">Contact</a></nav>
+</div></header>
+<main class="wrap">
+<div class="intro"><div class="crumb"><a href="blog-home.html">Journal home</a><span>›</span>Archive</div><h1>Journal <span>archive</span></h1></div>
+<div class="layout">
+<section aria-label="Articles">
+<div class="tools" tabindex="-1" id="tools">
+<button id="open" aria-haspopup="dialog">Search &amp; filters</button>
+<div id="count" role="status"></div>
+<label><span>Sort by</span><select id="sort" aria-label="Sort by"><option>Latest</option><option>Popular</option></select></label>
+</div>
+<div class="active" id="active"></div>
+<div class="grid" id="grid"></div>
+<nav class="pages" id="pages" aria-label="Pages"></nav>
+</section>
+<aside>
+<div id="dock"><div id="filters">
+<label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="query" aria-label="Search articles" placeholder="Search articles…"></label>
+<div class="panel">
+<section class="group"><h2>Categories</h2><div id="category"></div></section>
+<section class="group"><h2>Tags</h2><div id="tag" class="tags"></div></section>
+<section class="group"><h2>Monthly archives</h2><div id="month"></div></section>
+</div>
+</div></div>
+<section class="panel popular"><h2>Popular posts</h2><div id="popular"></div></section>
+<form class="panel news" id="newsletter"><h2>Journal newsletter</h2><p>Get new guides and stories in your inbox.</p><input type="email" required placeholder="Email address" aria-label="Email address" autocomplete="email"><button class="primary">Subscribe</button><p id="status" role="status"></p></form>
+</aside>
+</div>
+</main>
+<dialog id="drawer" aria-label="Search and filters"><div class="row"><h2>Search &amp; filters</h2><button id="close" aria-label="Close">×</button></div><div id="mobile"></div><button id="show" class="primary"></button></dialog>
+<footer><div class="wrap row"><span>© 2026 Surokkha</span><a href="blog-privacy.html">Privacy policy</a></div></footer>
+<script>
+// Look up archive elements by ID.
+const el = id => document.getElementById(id)
+const stories = [
+  {title:'How to make space for better wellbeing conversations',category:'Guides',tags:['Communication','Trust'],date:'12 December 2026',minutes:6,rank:2,summary:'A simple way to start a conversation with clarity and respect.'},
+  {title:'What privacy-first care should feel like',category:'Wellbeing',tags:['Privacy','Trust'],date:'4 December 2026',minutes:5,rank:1,summary:'Small choices that make personal care feel more comfortable.'},
+  {title:'A simple guide to reading product labels',category:'Guides',tags:['Labels','Personal care'],date:'22 November 2026',minutes:4,rank:4,summary:'Where to find the details you need on a busy label.'},
+  {title:'Questions that make conversations easier',category:'Relationships',tags:['Communication','Trust'],date:'7 November 2026',minutes:7,rank:3,summary:'Thoughtful prompts for an honest conversation with someone you trust.'},
+  {title:'Small routines that support better days',category:'Everyday care',tags:['Habits','Personal care'],date:'28 October 2026',minutes:5,rank:6,summary:'Practical ways to build a routine that fits your day.'},
+  {title:'When it is useful to ask for professional help',category:'Wellbeing',tags:['Support','Privacy'],date:'9 October 2026',minutes:8,rank:5,summary:'How to prepare for a first conversation with a professional.'}
+]
+const scenes = [
+  '<circle cx="236" cy="92" r="53" fill="var(--ivory)"/><path d="M0 92Q90 55 200 143T400 130V200H0Z" fill="var(--badge)"/><path d="M400 87Q330 76 211 151T0 147V200H400Z" fill="var(--wine)"/><path d="M0 126Q83 99 247 200H0Z" fill="var(--page)"/>',
+  '<path d="M0 0H400V200H305V122a105 105 0 0 0-210 0V200H0Z" fill="var(--wine)"/><path d="M0 0H400V200H343V135a143 143 0 0 0-286 0V200H0Z" fill="var(--page)" opacity=".5"/><circle cx="203" cy="101" r="38" fill="var(--ivory)"/><path d="M95 146Q171 136 305 186V200H95Z" fill="var(--badge)"/><path d="M305 137Q229 137 95 200H305Z" fill="var(--rose-tonal-bg)"/>',
+  '<path d="M66 55Q136 27 200 76Q264 27 334 55V164Q268 136 200 178Q132 136 66 164Z" fill="var(--wine)"/><path d="M82 38Q146 23 200 72V167Q138 121 82 143Z" fill="var(--ivory)"/><path d="M318 38Q254 23 200 72V167Q262 121 318 143Z" fill="var(--outline-text)"/><path d="M263 39V114L277 99 291 109V35Z" fill="var(--badge)"/>',
+  '<circle cx="151" cy="90" r="72" fill="var(--wine)"/><circle cx="249" cy="110" r="72" fill="var(--outline-text)" opacity=".86"/><path d="M179 62H144Q119 62 119 104H152V77H136Q140 70 154 70Z" fill="var(--outline-text)"/><path d="M242 142Q277 142 277 100H244V127H260Q256 134 242 134Z" fill="var(--wine)"/>',
+  '<circle cx="200" cy="126" r="85" fill="var(--ivory)"/><path d="M0 130H400V200H0Z" fill="var(--wine)"/><path d="M127 141H277M157 153H238M181 165H270M179 179H219" stroke="var(--outline)" stroke-width="3"/>',
+  '<path d="M0 200V164H90V132H145V100H200V68H255V36H400V200Z" fill="var(--wine)"/><circle cx="220" cy="40" r="26" fill="var(--ivory)"/>'
+]
+// Draw the same editorial scene at card and sidebar sizes.
+const art = (story, position) => {
+  const index = stories.indexOf(story)
+  const id = position + index
+  const tone = ['accent','outline','badge','primary','outline-text','surface-raised'][index]
+  return `<svg aria-hidden="true" class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="${id}" x2=".28" y2="1"><stop stop-color="var(--${tone})"/><stop offset="1" stop-color="var(--outline-text)"/></linearGradient></defs>
+    <path fill="url(#${id})" d="M0 0H400V200H0Z"/>${scenes[index]}
+    <g fill="var(--page)" transform="${index%2?'translate(400 0) scale(-1 1)':''}">
+      <path d="M0 200V71Q42 101 42 165Q51 84 110 66Q99 120 52 164Q80 124 130 143Q90 179 52 174L66 200Z"/>
+      <path d="M35 162Q0 69 43 17Q69 90 35 162M68 200Q113 165 157 185L155 200Z" opacity=".72"/>
+    </g></svg>`
+}
+const state = {category:'',tag:'',month:''}
+let page = 1
+const size = 4
+// Match each filter against the corresponding story metadata.
+const values = (story,key) => key==='tag' ? story.tags : [key==='month' ? story.date.slice(story.date.indexOf(' ')+1) : story.category]
+// Order the sample articles by their editorial popularity ranking.
+const byRank = (a,b) => a.rank-b.rank
+// Build each sidebar option once so keyboard focus stays in place.
+for (const key of Object.keys(state)) {
+  const options = new Set(stories.flatMap(story => values(story,key)))
+  if (key==='category') el(key).innerHTML='<button class="choice" data-value="">All stories<span>'+stories.length+'</span></button>'
+  for (const option of options) {
+    const total = stories.filter(story => values(story,key).includes(option)).length
+    el(key).insertAdjacentHTML('beforeend', key==='tag' ? `<button data-value="${option}">${option}</button>` : `<button class="choice" data-value="${option}">${option}<span>${total}</span></button>`)
+  }
+  el(key).onclick = event => {
+    const button = event.target.closest('button')
+    if (!button) return
+    state[key] = state[key]===button.dataset.value ? '' : button.dataset.value
+    render()
+  }
+}
+el('popular').innerHTML = [...stories].sort(byRank).slice(0,3).map(story => `<a href="blog-post.html">${art(story,'side')}<span>${story.title}<time>${story.date}</time></span></a>`).join('')
+// Show the selected page after applying all active filters.
+const render = (next=1) => {
+  page = next
+  const query = el('query').value.trim().toLowerCase()
+  const matches = stories.filter(story => Object.entries(state).every(([key,value]) => !value || values(story,key).includes(value)) &&
+    [story.title, story.summary, story.category, ...story.tags].join(' ').toLowerCase().includes(query))
+  if (el('sort').value==='Popular') matches.sort(byRank)
+  const total = matches.length
+  const start = (page-1)*size
+  const pages = Math.ceil(total/size)
+  el('count').textContent = total ? `Showing ${start+1}–${Math.min(start+size,total)} of ${total} ${total===1?'story':'stories'}` : 'No matching stories'
+  el('show').textContent = total ? `Show ${total} ${total===1?'story':'stories'}` : 'View results'
+  el('active').replaceChildren()
+  for (const [key,value] of Object.entries(state)) {
+    for (const button of el(key).children) button.setAttribute('aria-pressed',String(button.dataset.value===value))
+    if (value) el('active').insertAdjacentHTML('beforeend',`<button data-key="${key}" aria-label="Remove ${value}">${value} ×</button>`)
+  }
+  if (query || el('active').childElementCount) el('active').insertAdjacentHTML('beforeend','<button>Clear all</button>')
+  el('grid').innerHTML = matches.slice(start,start+size).map(story => `
+    <a class="card" href="blog-post.html">
+      ${art(story,'main')}
+      <div class="copy">
+        <div class="row"><span class="label">${story.category}</span><small>${story.minutes} min read</small></div>
+        <h2>${story.title}</h2><p>${story.summary}</p>
+        <div class="byline"><b>Surokkha editorial team</b><time>${story.date}</time><span aria-hidden="true">→</span></div>
+      </div>
+    </a>`).join('') || '<p>Try a different keyword or clear your filters.</p>'
+  el('pages').innerHTML = pages<2 ? '' : `<button data-page="${page-1}" aria-label="Previous" ${page===1?'disabled':''}>←</button>
+    ${Array.from({length:pages},(_,i)=>`<button data-page="${i+1}" ${page===i+1?'aria-current="page"':''}>${i+1}</button>`).join('')}
+    <button data-page="${page+1}" aria-label="Next" ${page===pages?'disabled':''}>→</button>`
+}
+el('active').onclick = event => {
+  if (!event.target.matches('button')) return
+  if (event.target.dataset.key) state[event.target.dataset.key]=''
+  else {
+    for (const key in state) state[key]=''
+    el('query').value=''
+  }
+  render()
+}
+el('pages').onclick = event => {
+  if (!event.target.dataset.page) return
+  render(Number(event.target.dataset.page))
+  el('tools').focus()
+  el('tools').scrollIntoView()
+}
+el('query').oninput = el('sort').onchange = () => render()
+const narrow = matchMedia('(max-width:960px)')
+// Share one set of controls between the sidebar and the mobile dialog.
+const positionFilters = () => {
+  el('drawer').close()
+  el(narrow.matches?'mobile':'dock').append(el('filters'))
+  el('dock').hidden = narrow.matches
+}
+narrow.onchange = positionFilters
+el('open').onclick = () => el('drawer').showModal()
+el('close').onclick = el('show').onclick = () => el('drawer').close()
+positionFilters()
+render()
+// Submit only when the archive is served with the storefront API.
+el('newsletter').onsubmit = async event => {
+  event.preventDefault()
+  const form = event.currentTarget
+  const status = el('status')
+  const submit = form.querySelector('button')
+  status.dataset.type='info'
+  if (location.protocol==='file:') {
+    status.textContent='ⓘ Offline preview. No email was sent.'
+    return
+  }
+  submit.disabled=true
+  status.textContent='ⓘ Subscribing…'
+  try {
+    const response = await fetch('/api/v1/subscribers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:form.querySelector('input').value.trim()})})
+    const result = await response.json()
+    if (!response.ok || !result.success) throw new Error()
+    status.dataset.type='success'
+    status.textContent='✓ You’re subscribed.'
+    form.reset()
+  } catch {
+    status.dataset.type='error'
+    status.textContent='⚠ Subscription failed. Check your email address or try again later.'
+  } finally {
+    submit.disabled=false
+  }
+}
+</script>
+</body>
+</html>

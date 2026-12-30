@@ -1,4 +1,4 @@
-.PHONY: deploy deploy-notify store shop build-store build-shop build-bg build-backend build-admin build-dashboard build-frontend restart-backend status logs down help sync-config
+.PHONY: deploy deploy-notify store shop surokkha-store build-store build-shop build-surokkha-store build-bg build-backend build-admin build-dashboard build-frontend restart-backend status logs down help sync-config
 
 # ── Surokkha & Plexivia — Full Docker Deployment ──────────────
 CLIENT := surokkha
@@ -40,6 +40,7 @@ deploy:
 	@$(MAKE) build-admin
 	@$(MAKE) build-shop
 	@$(MAKE) build-store
+	@$(MAKE) build-surokkha-store
 	@docker image prune -f >/dev/null 2>&1 || true
 	@systemctl reload nginx 2>/dev/null || true
 	@bash scripts/deploy-notify.sh
@@ -56,6 +57,14 @@ build-store:
 
 store: build-store
 
+build-surokkha-store:
+	@echo "🐳 Building & starting SurokkhaStore (surokkha.store)..."
+	$(COMPOSE) up -d --build --no-deps surokkha-store-frontend
+	@docker image prune -f >/dev/null 2>&1 || true
+	@echo "✓ SurokkhaStore running on 127.0.0.1:$${SUROKKHA_STORE_FRONTEND_PORT:-3002}"
+
+surokkha-store: build-surokkha-store
+
 build-shop:
 	@echo "🐳 Building & starting SurokkhaShop (surokkha.shop)..."
 	$(COMPOSE) up -d --build --no-deps frontend
@@ -66,11 +75,11 @@ build-shop:
 shop: build-shop
 
 build-bg:
-	@echo "🐳 Building & starting Backend APIs (shop + store + plexi + dashboard)..."
+	@echo "🐳 Building & starting Backend APIs (shop + store + plexi + surokkha-store + dashboard)..."
 	@$(MAKE) sync-config
-	$(COMPOSE) up -d --build --no-deps shop-backend store-backend plexi-backend backend-dashboard
+	$(COMPOSE) up -d --build --no-deps shop-backend store-backend plexi-backend surokkha-store-backend backend-dashboard
 	@docker image prune -f >/dev/null 2>&1 || true
-	@echo "✓ Backend APIs running on 127.0.0.1:$${SHOP_BACKEND_PORT:-5094}, $${STORE_BACKEND_PORT:-5093}, $${PLEXI_BACKEND_PORT:-5092} & $${DASHBOARD_BACKEND_PORT:-5096}"
+	@echo "✓ Backend APIs running on 127.0.0.1:$${SHOP_BACKEND_PORT:-5094}, $${STORE_BACKEND_PORT:-5093}, $${PLEXI_BACKEND_PORT:-5092}, $${SUROKKHA_STORE_BACKEND_PORT:-5095} & $${DASHBOARD_BACKEND_PORT:-5096}"
 
 build-backend: build-bg
 
@@ -84,11 +93,11 @@ build-admin:
 
 build-dashboard: build-admin
 
-build-frontend: build-shop build-store
+build-frontend: build-shop build-store build-surokkha-store
 
 restart-backend:
 	@echo "🔄 Restarting Backend Docker containers..."
-	$(COMPOSE) restart shop-backend store-backend plexi-backend backend-dashboard
+	$(COMPOSE) restart shop-backend store-backend plexi-backend surokkha-store-backend backend-dashboard
 	@echo "✓ Backend containers restarted"
 
 status:

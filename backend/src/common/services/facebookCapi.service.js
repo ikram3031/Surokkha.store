@@ -185,12 +185,34 @@ export const getStoreMetaPixelConfig = async () => {
   };
 };
 
+// Checks whether Meta Pixel tracking is explicitly disabled in clientConfig for the given domain or slug
+const isMetaPixelDisabledInConfig = (domain = "", slug = "") => {
+  const activeKey = String(slug || process.env.APP_SITE || "").trim().toLowerCase();
+  const sites = Object.values(clientConfig?.sites || {});
+  const matched =
+    (domain && sites.find((s) => String(s?.domain || "").toLowerCase() === String(domain).toLowerCase())) ||
+    (activeKey ? clientConfig?.sites?.[activeKey] : null);
+  return matched?.metaPixel?.isEnabled === false;
+};
+
 // Resolves active Meta Pixel configuration dynamically by storefront domain/slug first, then legacy StoreSettings
 export const getMetaPixelConfig = async (source = null, req = null) => {
   const domain = extractRequestDomain(source, req);
   const slug = extractRequestSlug(source, req);
   const dynamicPixel = await getSiteConfigMetaPixel(domain, slug);
   if (dynamicPixel) return dynamicPixel;
+
+  if (isMetaPixelDisabledInConfig(domain, slug)) {
+    return {
+      pixelId: "",
+      accessToken: "",
+      testEventCode: "",
+      isEnabled: false,
+      enableBrowserPixel: false,
+      enableCapi: false,
+      advancedMatching: false,
+    };
+  }
 
   if (isStoreRequest(source, req)) {
     return getStoreMetaPixelConfig().catch((error) => {

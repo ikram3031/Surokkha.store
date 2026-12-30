@@ -257,6 +257,9 @@ export const ProductCatalogGrid = ({
                 {t('products.sold', 'Sold')}
               </TableHead>
               <TableHead className="w-[130px] text-right text-xs font-semibold text-muted-foreground">
+                {t('common.price', 'Price')}
+              </TableHead>
+              <TableHead className="w-[130px] text-right text-xs font-semibold text-muted-foreground">
                 {t('products.selling_price', 'Selling price')}
               </TableHead>
               <TableHead className="w-[135px] text-xs font-semibold text-muted-foreground">
@@ -368,6 +371,11 @@ export const ProductCatalogGrid = ({
                         </del>
                       )}
                     </div>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    <span className="block text-[15px] font-semibold text-foreground">
+                      {formatPrice(sellingPrice)}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <StockStatusPill inStock={inStock} inStockLabel={inStockText} outOfStockLabel={outOfStockText} />

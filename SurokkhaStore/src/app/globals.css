@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --page: #110d0f;
+  --surface: #1c1416;
+  --surface-raised: #261b1e;
+  --wine: #2a0e16;
+  --border: #3a2a2e;
+  --text: #fbf5ec;
+  --text-secondary: #d9cfd2;
+  --text-muted: #bdb2b5;
+  --primary: #e11d48;
+  --primary-hover: #be123c;
+  --on-primary: #ffffff;
+  --accent: #fb5072;
+  --outline: #fb7185;
+  --outline-text: #ffb3c1;
+  --gold: #e6c27a;
+  --gold-text: #f3d9a4;
+  --gold-tonal-bg: #2b2010;
+  --rose-tonal-bg: #3a1520;
+  --ivory: #fbf5ec;
+  --badge: #9f1239;
+  --on-badge: #ffe4e9;
+  --success: #4ade80;
+  --success-bg: #0e2418;
+  --error: #ff8a5c;
+  --error-bg: #2e140c;
+  --info: #60a5fa;
+  --info-bg: #0d1c30;
+  --font-display: var(--font-marcellus), Georgia, serif;
+  --font-ui: var(--font-manrope), var(--font-noto-sans-bengali), system-ui, sans-serif;
+  --font-product: var(--font-jost), var(--font-noto-sans-bengali), system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-wine: var(--wine);
+  --color-border-subtle: var(--border);
+  --color-ink: var(--text);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-outline-rose: var(--outline);
+  --color-outline-text: var(--outline-text);
+  --color-gold: var(--gold);
+  --color-gold-text: var(--gold-text);
+  --color-rose-tonal: var(--rose-tonal-bg);
+  --font-display: var(--font-marcellus), Georgia, serif;
+  --font-sans: var(--font-manrope), var(--font-noto-sans-bengali), system-ui, sans-serif;
+  --font-product: var(--font-jost), var(--font-noto-sans-bengali), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--page);
+    color: var(--text);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+}

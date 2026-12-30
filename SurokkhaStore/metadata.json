@@ -1,0 +1,6 @@
+{
+  "name": "Surokkha Journal",
+  "description": "The Surokkha journal — calm, useful guidance for modern wellbeing and intimate care.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

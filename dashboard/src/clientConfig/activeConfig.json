@@ -139,6 +139,25 @@
       "supportEmail": "support@plexivia.online",
       "apiBaseUrl": "https://api.plexivia.online",
       "invoicePath": "/api/v1/orders"
+    },
+    "str": {
+      "key": "str",
+      "slug": "str",
+      "domain": "surokkha.store",
+      "url": "https://surokkha.store",
+      "storefrontUrl": "https://surokkha.store",
+      "name": "Surokkha Journal",
+      "catalogCollection": "items",
+      "orderPrefix": "STR",
+      "metaPixel": {
+        "isEnabled": false,
+        "enableBrowserPixel": false,
+        "enableCapi": false,
+        "advancedMatching": false
+      },
+      "supportEmail": "hello@surokkha.store",
+      "apiBaseUrl": "https://api.surokkha.store",
+      "invoicePath": "/api/v1/orders"
     }
   },
   "checkout": {

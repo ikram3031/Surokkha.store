@@ -82,6 +82,19 @@ const SEED_SITES = [
     branding: { primaryLogo: '', darkLogo: '', favicon: '' },
     contact: { email: 'support@plexivia.online', phone: '+880 1700-333333', whatsappNumber: '8801700333333', address: 'Dhaka, Bangladesh' },
   },
+  {
+    _id: 'sandbox-site-str',
+    slug: 'str',
+    name: 'Surokkha Journal',
+    domain: 'surokkha.store',
+    sourceType: 'White Label',
+    catalogCollection: 'items',
+    status: 'active',
+    orderPrefix: 'STR',
+    pixel: { pixelId: '', enabled: false, capiEnabled: false, testEventCode: '' },
+    branding: { primaryLogo: '', darkLogo: '', favicon: '' },
+    contact: { email: 'hello@surokkha.store', phone: '+880 1700-444444', whatsappNumber: '8801700444444', address: 'Dhaka, Bangladesh' },
+  },
 ];
 
 // Returns a deterministic pseudo-random integer in [0, max - 1]

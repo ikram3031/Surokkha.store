@@ -1,5 +1,6 @@
 import { CMSContentModel } from "../../common/models/cmsContent.model.js";
 import { env } from "../../common/config/env.js";
+import { config as clientConfig } from "../../common/config/index.js";
 import { extractClientIp, getStoreMetaPixelConfig } from "../../common/services/facebookCapi.service.js";
 import { isIpExcluded } from "../../common/services/capiSettings.service.js";
 import {
@@ -7,8 +8,21 @@ import {
   resolveStorefrontDomain,
 } from "../../common/utils/storefrontPublicPayload.js";
 
+// Checks whether browser/CAPI pixel tracking is explicitly disabled for this domain or APP_SITE
+const isPixelDisabledForSite = (domain = "") => {
+  const activeKey = String(process.env.APP_SITE || "").trim().toLowerCase();
+  const sites = Object.values(clientConfig?.sites || {});
+  const matched =
+    sites.find((s) => domain && String(s?.domain || "").toLowerCase() === String(domain).toLowerCase()) ||
+    (activeKey ? clientConfig?.sites?.[activeKey] : null);
+  return matched?.metaPixel?.isEnabled === false;
+};
+
 // Resolves public browser pixel settings for the store without exposing server CAPI credentials
-const getPublicStorePixel = async () => {
+const getPublicStorePixel = async (domain = "") => {
+  if (isPixelDisabledForSite(domain)) {
+    return { pixelId: "", enabled: false };
+  }
   try {
     const meta = await getStoreMetaPixelConfig();
     const enabled = meta.isEnabled !== false && meta.enableBrowserPixel !== false;
@@ -50,7 +64,7 @@ export const getSiteConfig = async (req, res) => {
 
     const metaPixel = storefrontConfig
       ? resolveStorefrontPublicPixel(storefrontConfig)
-      : await getPublicStorePixel();
+      : await getPublicStorePixel(domain);
 
     const sectionBackgrounds = Object.fromEntries(
       (sectionBgDoc?.items || [])

@@ -95,7 +95,12 @@ export const getSeoSettings = async () => {
 };
 
 // Returns the public storefront base URL without a trailing slash
-export const getStorefrontBaseUrl = () => String(config?.storefrontUrl || (config?.domain ? `https://${config.domain}` : "")).replace(/\/+$/, "");
+export const getStorefrontBaseUrl = () => {
+  const activeSiteKey = String(process.env.APP_SITE || "").trim().toLowerCase();
+  const activeSite = activeSiteKey ? config?.sites?.[activeSiteKey] : null;
+  const raw = activeSite?.storefrontUrl || activeSite?.url || (activeSite?.domain ? `https://${activeSite.domain}` : "") || config?.storefrontUrl || (config?.domain ? `https://${config.domain}` : "");
+  return String(raw).replace(/\/+$/, "");
+};
 
 // Escapes text for safe inclusion in XML
 export const escapeXml = (value = "") =>

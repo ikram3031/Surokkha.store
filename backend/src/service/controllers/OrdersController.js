@@ -1179,6 +1179,7 @@ export const getOrderInvoiceImage = async (req, res, next) => {
       siteSlug: order.siteSlug || storefront?.slug || '',
       siteName: storefront?.name || order.siteName || 'Surokkha Store',
       siteContact: storefront?.contact || null,
+      clientDomain: storefront?.domain || order.clientDomain || '',
       createdAt: order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '',
       customerName: order.billingInfo?.fullName || order.shippingInfo?.fullName || 'Valued Customer',
       customerPhone: order.billingInfo?.phone || order.shippingInfo?.phone || '',
@@ -1187,7 +1188,10 @@ export const getOrderInvoiceImage = async (req, res, next) => {
       items: Array.isArray(order.items) ? order.items : [],
       subtotal,
       shippingFee,
+      discountAmount,
       totalAmount,
+      paymentMethod: order.paymentMethod || 'Cash on Delivery',
+      orderType: order.orderType || 'online',
       paymentStatus: effectivePaymentStatus,
       paidAmount: effectivePaid,
     });

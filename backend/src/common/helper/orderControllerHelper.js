@@ -142,6 +142,8 @@ export const normalizeOrderItems = async (items = [], options = {}) => {
         ? [PlexiProductModel.find(lookupQuery, projection).lean()]
         : cleanSite === 'shop' || cleanSite === 'ssh'
         ? [ProductModel.find(lookupQuery, projection).lean()]
+        : cleanSite === 'str'
+        ? []
         : [
             ProductModel.find(lookupQuery, projection).lean(),
             PlexiProductModel.find(lookupQuery, projection).lean(),

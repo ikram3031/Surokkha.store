@@ -32,6 +32,8 @@ export const createStoreWebApp = async () => {
       "Accept-Language",
       "X-Language",
       "X-Client-Key",
+      "X-Tenant-Domain",
+      "x-tenant-domain",
       "x-language",
       "accept-language"
     ],
@@ -68,6 +70,7 @@ export const createStoreWebApp = async () => {
     });
   });
 
+  app.use("/api/v1", storefrontRouter);
   app.use("/store/v1", storefrontRouter);
 
   app.use((req, res) => {

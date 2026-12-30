@@ -20,11 +20,15 @@ WORKDIR /app
 # Set NODE_ENV to production
 ENV NODE_ENV=production
 
-# mongodump for the scheduled R2 database backup (installed before copying src so Docker caches this layer)
-RUN apk add --no-cache mongodb-tools && \
+# mongodump for R2 backup + fontconfig & fonts for sharp/librsvg invoice PNG text rendering
+RUN apk add --no-cache mongodb-tools fontconfig ttf-dejavu && \
     addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001 && \
-    mkdir -p /app/public /app/uploads /app/src/uploads
+    mkdir -p /app/public /app/uploads /app/src/uploads /usr/share/fonts/surokkha
+
+# Copy bundled Noto Sans & Noto Sans Bengali fonts first so Docker caches the font layer
+COPY --from=builder /app/src/common/assets/fonts/*.ttf /usr/share/fonts/surokkha/
+RUN fc-cache -f
 
 # Copy only necessary files from builder
 COPY --from=builder /app/package.json /app/package-lock.json ./

@@ -1,5 +1,6 @@
 import { StorefrontModel, normalizeDomain } from "../models/storefront.model.js";
 import { SiteConfigModel } from "../models/siteConfig.model.js";
+import { config as clientConfig } from "../config/index.js";
 import { PRODUCT_COLLECTION_MODELS, getProductModelByCollection } from "../models/product.model.js";
 
 const SUPPORTED_PUBLIC_COLLECTIONS = new Set(["items", "products", "plexi_products", "store_products"]);
@@ -157,6 +158,33 @@ export const findActivePublicSiteConfig = async (domain, allowLegacyFallback = t
     return buildPublicSiteConfigPayload(legacyDoc, "siteconfigs");
   }
 
+  const configSites = Object.values(clientConfig?.sites || {});
+  const matchedConfig = configSites.find((site) =>
+    candidateDomains.includes(normalizeDomain(site?.domain))
+  );
+  if (matchedConfig) {
+    return buildPublicSiteConfigPayload(
+      {
+        name: matchedConfig.name || "",
+        domain: matchedConfig.domain || "",
+        slug: matchedConfig.slug || matchedConfig.key || "",
+        catalogCollection: matchedConfig.catalogCollection || "items",
+        status: "active",
+        orderPrefix: matchedConfig.orderPrefix || "",
+        contact: { email: matchedConfig.supportEmail || "" },
+        pixel: {
+          pixelId: matchedConfig.metaPixel?.pixelId || "",
+          enabled: Boolean(matchedConfig.metaPixel?.isEnabled),
+          enableBrowserPixel: matchedConfig.metaPixel?.enableBrowserPixel !== false,
+          enableCapi: matchedConfig.metaPixel?.enableCapi !== false,
+          advancedMatching: matchedConfig.metaPixel?.advancedMatching !== false,
+        },
+        instance: { apiBaseUrl: matchedConfig.apiBaseUrl || "" },
+      },
+      "clientConfig"
+    );
+  }
+
   return null;
 };
 
@@ -202,6 +230,14 @@ export const resolveStorefrontCatalogCollection = async (req) => {
 
   if (legacyDoc?.catalogCollection) {
     return String(legacyDoc.catalogCollection).trim().toLowerCase();
+  }
+
+  const configSites = Object.values(clientConfig?.sites || {});
+  const matchedConfig = configSites.find((site) =>
+    candidateDomains.includes(normalizeDomain(site?.domain))
+  );
+  if (matchedConfig?.catalogCollection) {
+    return String(matchedConfig.catalogCollection).trim().toLowerCase();
   }
 
   return "products";
@@ -259,6 +295,9 @@ export const resolveActiveStorefrontRecord = async (req, explicitSiteKey = "") =
   return (
     (await StorefrontModel.findOne({ domain: { $in: candidateDomains }, status: "active" }).lean()) ||
     (await SiteConfigModel.findOne({ domain: { $in: candidateDomains }, status: "active" }).lean()) ||
+    Object.values(clientConfig?.sites || {}).find((site) =>
+      candidateDomains.includes(normalizeDomain(site?.domain))
+    ) ||
     null
   );
 };

@@ -10,7 +10,7 @@ const ASSETS_DIR = path.resolve(__dirname, '../assets');
 const SOURCE_LABELS = { online: 'Online order', custom: 'Custom order', instore: 'In-store order' };
 
 const BLACK_90 = '#1a1a1a';
-const SANS_FONT = 'Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+const SANS_FONT = 'Noto Sans, Noto Sans Bengali, DejaVu Sans, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif';
 
 // Escapes XML special characters for safe SVG text rendering
 const escapeXml = (val) =>
@@ -42,7 +42,9 @@ const clip = (text, max = 42) => {
 const loadSiteLogoBuffer = async (order) => {
   const slugOrPrefix = String(order.siteSlug || order.orderId || '').toLowerCase();
   let filename = 'surokkha_logo.png';
-  if (slugOrPrefix.startsWith('sst') || String(order.siteName || '').toLowerCase().includes('store')) {
+  if (slugOrPrefix.startsWith('str')) {
+    filename = 'surokkha_logo.png';
+  } else if (slugOrPrefix.startsWith('sst') || String(order.siteName || '').toLowerCase().includes('store')) {
     filename = 'surokkha_store_logo.png';
   } else if (slugOrPrefix.startsWith('px') || slugOrPrefix.startsWith('plx') || String(order.siteName || '').toLowerCase().includes('plexivia')) {
     filename = 'PlexiviaStore.png';
@@ -52,12 +54,11 @@ const loadSiteLogoBuffer = async (order) => {
   return sharp(logoPath).resize({ height: 54, fit: 'inside' }).png().toBuffer();
 };
 
-// Generates a 900x1200 PNG invoice matching surokkhaOrderInvoice.js with store address/contact under logo
+// Generates a 900x1200+ PNG invoice matching surokkhaOrderInvoice.js with store address/contact under logo
 export const generateInvoicePngBuffer = async (order) => {
   const width = 900;
-  const height = 1200;
   const site = resolveSite({ orderId: order.orderId, clientDomain: order.clientDomain });
-  const items = Array.isArray(order.items) ? order.items.slice(0, 7) : [];
+  const items = Array.isArray(order.items) ? order.items.slice(0, 12) : [];
   const isPaid = String(order.paymentStatus || '').toLowerCase() === 'paid';
   const subtotal = Number(order.subtotal || 0);
   const shippingFee = Number(order.shippingFee || 0);
@@ -101,7 +102,10 @@ export const generateInvoicePngBuffer = async (order) => {
 
   const bottomY = itemsStartY + Math.max(1, items.length) * rowHeight + 28;
   const noteY = bottomY + 174;
-  const footerY = 1048;
+  const footerY = Math.max(1048, noteY + 94);
+  const height = footerY + 152;
+  const summaryLineY = bottomY + (discountAmount > 0 ? 106 : 92);
+  const grandTotalY = bottomY + (discountAmount > 0 ? 138 : 126);
 
   const svg = `
   <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
@@ -163,12 +167,12 @@ export const generateInvoicePngBuffer = async (order) => {
     <text x="466" y="${bottomY + 58}" font-family="${SANS_FONT}" font-size="15" fill="${BLACK_90}">Delivery fee</text>
     <text x="844" y="${bottomY + 58}" font-family="${SANS_FONT}" font-size="15" font-weight="500" fill="${BLACK_90}" text-anchor="end">${escapeXml(fmtTk(shippingFee))}</text>
     ${discountAmount > 0 ? `
-      <text x="466" y="${bottomY + 88}" font-family="${SANS_FONT}" font-size="15" fill="${BLACK_90}">Discount</text>
-      <text x="844" y="${bottomY + 88}" font-family="${SANS_FONT}" font-size="15" font-weight="600" fill="${BRAND.maroon}" text-anchor="end">-${escapeXml(fmtTk(discountAmount))}</text>
+      <text x="466" y="${bottomY + 86}" font-family="${SANS_FONT}" font-size="15" fill="${BLACK_90}">Discount</text>
+      <text x="844" y="${bottomY + 86}" font-family="${SANS_FONT}" font-size="15" font-weight="600" fill="${BRAND.maroon}" text-anchor="end">-${escapeXml(fmtTk(discountAmount))}</text>
     ` : ''}
-    <line x1="466" y1="${bottomY + 100}" x2="844" y2="${bottomY + 100}" stroke="${BRAND.maroon}" stroke-width="2" />
-    <text x="466" y="${bottomY + 132}" font-family="${SANS_FONT}" font-size="18" font-weight="700" fill="${BRAND.maroon}">Grand total</text>
-    <text x="844" y="${bottomY + 134}" font-family="${SANS_FONT}" font-size="26" font-weight="700" fill="${BRAND.maroon}" text-anchor="end">${escapeXml(fmtTk(totalAmount))}</text>
+    <line x1="466" y1="${summaryLineY}" x2="844" y2="${summaryLineY}" stroke="${BRAND.maroon}" stroke-width="2" />
+    <text x="466" y="${grandTotalY}" font-family="${SANS_FONT}" font-size="18" font-weight="700" fill="${BRAND.maroon}">Grand total</text>
+    <text x="844" y="${grandTotalY + 2}" font-family="${SANS_FONT}" font-size="26" font-weight="700" fill="${BRAND.maroon}" text-anchor="end">${escapeXml(fmtTk(totalAmount))}</text>
 
     <rect x="56" y="${noteY}" width="788" height="54" rx="12" fill="none" stroke="${BRAND.line}" stroke-width="1.5" stroke-dasharray="6,5" />
     <text x="80" y="${noteY + 32}" font-family="${SANS_FONT}" font-size="14" fill="${BLACK_90}"><tspan font-weight="700">Packed with care.</tspan> Sturdy sealed packaging so your order arrives intact.</text>
