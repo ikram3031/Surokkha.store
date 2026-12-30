@@ -1236,11 +1236,16 @@ const blocksToHtml = (blocks, lang) =>
 const seedCategoriesData = async () => {
   const categoryMap = new Map();
   for (const cat of CATEGORIES) {
-    const doc = await BlogCategoryModel.findOneAndUpdate(
-      { slug: cat.slug },
-      { $set: cat },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
+    const existing = await BlogCategoryModel.findOne({
+      $or: [{ slug: cat.slug }, { name: cat.name }],
+    });
+    const doc = existing
+      ? await BlogCategoryModel.findByIdAndUpdate(
+          existing._id,
+          { $set: { nameBn: cat.nameBn, description: cat.description, descriptionBn: cat.descriptionBn } },
+          { new: true }
+        )
+      : await BlogCategoryModel.create(cat);
     categoryMap.set(cat.slug, doc._id);
   }
   return categoryMap;
@@ -1250,11 +1255,16 @@ const seedCategoriesData = async () => {
 const seedTagsData = async () => {
   const tagMap = new Map();
   for (const tag of TAGS) {
-    const doc = await BlogTagModel.findOneAndUpdate(
-      { slug: tag.slug },
-      { $set: tag },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
+    const existing = await BlogTagModel.findOne({
+      $or: [{ slug: tag.slug }, { name: tag.name }],
+    });
+    const doc = existing
+      ? await BlogTagModel.findByIdAndUpdate(
+          existing._id,
+          { $set: { nameBn: tag.nameBn } },
+          { new: true }
+        )
+      : await BlogTagModel.create(tag);
     tagMap.set(tag.slug, doc.name);
   }
   return tagMap;
