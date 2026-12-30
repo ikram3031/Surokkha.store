@@ -217,7 +217,6 @@ export interface BlogNavCopy {
   navArchive: string;
   navCategories: string;
   navSaved: string;
-  navAsk: string;
   navSubscribe: string;
   searchPlaceholder: string;
   searchLabel: string;
@@ -252,9 +251,6 @@ export interface BlogNavCopy {
   sidebarTagsHeading: string;
   sidebarArchivesHeading: string;
   sidebarPopularHeading: string;
-  sidebarAskHeading: string;
-  sidebarAskCopy: string;
-  sidebarAskCta: string;
   sidebarAllArchives: string;
   viewFullArchive: string;
   savedPageEyebrow: string;
@@ -274,7 +270,6 @@ export const BLOG_NAV_COPY: Record<Language, BlogNavCopy> = {
     navArchive: "Archive",
     navCategories: "Categories",
     navSaved: "Saved",
-    navAsk: "Ask privately",
     navSubscribe: "Subscribe",
     searchPlaceholder: "Search articles, categories, or tags…",
     searchLabel: "Search articles",
@@ -287,7 +282,7 @@ export const BLOG_NAV_COPY: Record<Language, BlogNavCopy> = {
       count === 1 ? "1 article" : `${count} articles`,
     emptyHeading: "No matching articles yet.",
     emptyBody:
-      "Try a broader keyword, clear your month or topic filter, or ask our confidential guide directly.",
+      "Try a broader keyword or clear your month or topic filter.",
     resetFilters: "Reset filters",
     readFullGuide: "Read full guide",
     readStory: "Read story →",
@@ -314,10 +309,6 @@ export const BLOG_NAV_COPY: Record<Language, BlogNavCopy> = {
     sidebarTagsHeading: "Popular tags",
     sidebarArchivesHeading: "Archives by month",
     sidebarPopularHeading: "Most read",
-    sidebarAskHeading: "Have a private question?",
-    sidebarAskCopy:
-      "Ask confidentially in English or বাংলা and receive calm, zero-retention guidance.",
-    sidebarAskCta: "Open private Q&A →",
     sidebarAllArchives: "All months",
     viewFullArchive: "Explore full archive →",
     savedPageEyebrow: "Your private reading list",
@@ -337,7 +328,6 @@ export const BLOG_NAV_COPY: Record<Language, BlogNavCopy> = {
     navArchive: "আর্কাইভ",
     navCategories: "বিভাগসমূহ",
     navSaved: "সংরক্ষিত",
-    navAsk: "গোপনে জিজ্ঞাসা",
     navSubscribe: "সাবস্ক্রাইব",
     searchPlaceholder: "লেখা, বিভাগ বা ট্যাগ খুঁজুন…",
     searchLabel: "লেখা খুঁজুন",
@@ -349,7 +339,7 @@ export const BLOG_NAV_COPY: Record<Language, BlogNavCopy> = {
     resultsCount: (count) => `${count}টি লেখা`,
     emptyHeading: "কোনো মিল পাওয়া যায়নি।",
     emptyBody:
-      "অন্য কোনো শব্দ দিয়ে খুঁজুন, ফিল্টার রিসেট করুন অথবা সরাসরি আমাদের গোপনীয় গাইডে প্রশ্ন করুন।",
+      "অন্য কোনো শব্দ দিয়ে খুঁজুন অথবা ফিল্টার রিসেট করুন।",
     resetFilters: "ফিল্টার রিসেট করুন",
     readFullGuide: "সম্পূর্ণ গাইড পড়ুন",
     readStory: "লেখাটি পড়ুন →",
@@ -376,10 +366,6 @@ export const BLOG_NAV_COPY: Record<Language, BlogNavCopy> = {
     sidebarTagsHeading: "জনপ্রিয় ট্যাগ",
     sidebarArchivesHeading: "মাসভিত্তিক আর্কাইভ",
     sidebarPopularHeading: "সবচেয়ে পঠিত",
-    sidebarAskHeading: "মনে কোনো ব্যক্তিগত প্রশ্ন আছে?",
-    sidebarAskCopy:
-      "বাংলা বা ইংরেজিতে গোপনে প্রশ্ন করুন এবং তাৎক্ষণিক শান্ত নির্দেশনা পান।",
-    sidebarAskCta: "গোপনীয় প্রশ্নোত্তর খুলুন →",
     sidebarAllArchives: "সব মাস",
     viewFullArchive: "সম্পূর্ণ আর্কাইভ দেখুন →",
     savedPageEyebrow: "আপনার ব্যক্তিগত পাঠতালিকা",

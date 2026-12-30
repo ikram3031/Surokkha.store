@@ -122,6 +122,7 @@ export const fetchSiteConfig = async () => {
           Accept: "application/json",
           "X-Tenant-Domain": SITE_DOMAIN,
         },
+        signal: AbortSignal.timeout(3000),
         next: { revalidate: 60 },
       }
     );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fetchSiteConfig } from "@/lib/api";
 import { Jost, Manrope, Marcellus, Noto_Sans_Bengali } from "next/font/google";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { BookmarksProvider } from "@/components/BookmarksProvider";
@@ -52,14 +53,21 @@ export const metadata: Metadata = {
 };
 
 // Renders the root HTML shell and language/bookmark providers for SurokkhaStore
-const RootLayout = ({
+const RootLayout = async ({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) => {
+  const config = await fetchSiteConfig();
+  const primary = config?.storefrontConfig?.theme?.colors?.primary;
+  const theme = typeof primary === "string" && /^#[\da-f]{6}$/i.test(primary.trim())
+    ? { "--site-primary": primary.trim() } as React.CSSProperties
+    : undefined;
+
   return (
     <html
       lang="en"
+      style={theme}
       data-scroll-behavior="smooth"
       className={`${marcellus.variable} ${manrope.variable} ${jost.variable} ${notoSansBengali.variable}`}
     >

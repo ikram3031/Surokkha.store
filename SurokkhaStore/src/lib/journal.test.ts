@@ -6,8 +6,17 @@ import {
   JOURNAL_ARTICLES,
   JOURNAL_COPY,
   filterArticlesByCategory,
+  normalizeLanguage,
   validateNewsletterEmail,
 } from "./journal";
+
+// Verify supported language preferences and the default.
+test("normalizeLanguage defaults safely to en and recognizes bn", () => {
+  assert.equal(normalizeLanguage("bn"), "bn");
+  assert.equal(normalizeLanguage("en"), "en");
+  assert.equal(normalizeLanguage("fr"), "en");
+  assert.equal(normalizeLanguage(null), "en");
+});
 
 test("all category returns all three default journal cards", () => {
   const result = filterArticlesByCategory(JOURNAL_ARTICLES, "all");

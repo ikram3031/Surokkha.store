@@ -685,11 +685,15 @@ const CheckoutViewTwo = () => {
 
       <div className="checkout-v2-main">
         <div className="checkout-v2-back-row">
-          <button type="button" onClick={openCartDrawer} className="checkout-v2-back-btn">
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? window.history.back() : navigateTo('shop'))}
+            className="checkout-v2-back-btn"
+          >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" d="M15 19l-7-7 7-7" />
             </svg>
-            <span>{isBn ? 'কার্টে ফিরুন' : 'Back to cart'}</span>
+            <span>{isBn ? 'ফিরে যান' : 'Back'}</span>
           </button>
         </div>
 

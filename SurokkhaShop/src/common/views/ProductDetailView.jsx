@@ -4,6 +4,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import ProductArtwork from '../components/ProductArtwork';
 import ProductCard from '../components/ProductCard';
 import ProductDetailSkeleton from '../components/ProductDetailSkeleton';
+import ProductAssistPopup from '../components/ProductAssistPopup';
 import { trackViewContent } from '../utils/analytics';
 import { SITE_CONFIG, getSiteWhatsappUrl } from '../config/siteConfig';
 import { hasProductVariants, getEffectiveUnitPrice, isVariantOutOfStock } from '../utils/pricing';
@@ -396,7 +397,7 @@ const ProductDetailView = () => {
       <button
         type="button"
         onClick={() => (window.history.length > 1 ? window.history.back() : navigateTo('shop'))}
-        className="sm:hidden !mt-0 inline-flex items-center gap-1.5 bg-[#e11d48] hover:bg-[#be123c] text-white font-bold text-xs px-3 py-2 rounded-[10px] shadow-sm cursor-pointer active:scale-95 transition"
+        className="sm:hidden inline-flex items-center gap-1.5 bg-[#e11d48] hover:bg-[#be123c] text-white font-bold text-xs px-3 py-2 rounded-[10px] shadow-sm cursor-pointer active:scale-95 transition"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
@@ -785,32 +786,34 @@ const ProductDetailView = () => {
             </div>
           </div>
 
-          <div
-            className="bg-white border border-slate-200 p-3 sm:p-4 rounded-xl shadow-xs flex items-start gap-3 text-sm sm:text-base text-slate-700"
-            style={isBn ? { fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" } : undefined}
-          >
-            <div className="w-9 h-9 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center flex-shrink-0">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
-              </svg>
+          {!product.freeDelivery && (
+            <div
+              className="bg-white border border-slate-200 p-3 sm:p-4 rounded-xl shadow-xs flex items-start gap-3 text-sm sm:text-base text-slate-700"
+              style={isBn ? { fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" } : undefined}
+            >
+              <div className="w-9 h-9 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center flex-shrink-0">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+                </svg>
+              </div>
+              <div className="space-y-0.5 leading-relaxed min-w-0">
+                <div className="text-sm sm:text-base font-bold text-slate-900">
+                  {isBn ? 'ডেলিভারি চার্জ ও সময়' : 'Delivery Charge & Time'}
+                </div>
+                <div className="text-xs sm:text-sm break-words">
+                  {isBn
+                    ? 'ঢাকা সিটি / ঢাকার ভেতরে - ৳৭০ · ঢাকার বাইরে - ৳১২০'
+                    : 'Inside Dhaka - ৳70 · Outside Dhaka - ৳120'}
+                </div>
+                <div className="text-xs sm:text-sm font-semibold text-emerald-700">
+                  {isBn
+                    ? '২৪–৭২ ঘণ্টার মধ্যে হোম ডেলিভারি।'
+                    : 'Home delivery within 24–72 hours.'}
+                </div>
+              </div>
             </div>
-            <div className="space-y-0.5 leading-relaxed min-w-0">
-              <div className="text-sm sm:text-base font-bold text-slate-900">
-                {isBn ? 'ডেলিভারি চার্জ ও সময়' : 'Delivery Charge & Time'}
-              </div>
-              <div className="text-xs sm:text-sm break-words">
-                {isBn
-                  ? 'ঢাকা সিটি - ৳৭০ · ঢাকা সিটির বাইরে - ৳৯০ · ঢাকার বাইরে - ৳১২০'
-                  : 'Dhaka City - ৳70 · Dhaka Suburbs - ৳90 · Outside Dhaka - ৳120'}
-              </div>
-              <div className="text-xs sm:text-sm font-semibold text-emerald-700">
-                {isBn
-                  ? '৳১০০০+ অর্ডারে ফ্রি ডেলিভারি! ২৪–৭২ ঘণ্টার মধ্যে হোম ডেলিভারি।'
-                  : '৳1000+ Free Delivery! Home delivery within 24–72 hours.'}
-              </div>
-            </div>
-          </div>
+          )}
 
         </div>
       </div>
@@ -1054,6 +1057,7 @@ const ProductDetailView = () => {
           </button>
         </div>
       )}
+      <ProductAssistPopup productName={localizedName} isBn={isBn} />
     </div>
   );
 };

@@ -8,8 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Language } from "@/lib/journal";
-import { normalizeLanguage } from "@/lib/qa";
+import { normalizeLanguage, type Language } from "@/lib/journal";
 
 const STORAGE_KEY = "surokkha_journal_lang";
 

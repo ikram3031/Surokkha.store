@@ -46,12 +46,6 @@ export function HeroSection({ language, featuredPost }: HeroSectionProps) {
           >
             {navCopy.readFullGuide}
           </Link>
-          <Link
-            href="/ask"
-            className="inline-flex items-center justify-center rounded-full border border-[#e6c27a] px-[20px] py-[13px] text-[14px] font-semibold text-[#f3d9a4] transition-colors duration-200 hover:bg-[rgba(230,194,122,0.12)]"
-          >
-            {navCopy.navAsk}
-          </Link>
           <button
             type="button"
             onClick={() => toggleSaved(featuredPost.slug)}

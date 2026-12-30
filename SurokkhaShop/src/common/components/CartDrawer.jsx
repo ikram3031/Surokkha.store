@@ -395,9 +395,10 @@ export default function CartDrawer() {
                   <button
                     type="button"
                     onClick={handleBrowseShop}
-                    className="w-full text-xs sm:text-sm font-bold text-emerald-300 md:text-emerald-800 hover:text-emerald-200 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 py-2.5 px-4 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
+                    style={isBn ? { fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" } : undefined}
+                    className="w-full text-sm sm:text-base font-extrabold text-emerald-300 md:text-emerald-800 hover:text-emerald-200 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 py-3 px-4 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
                   >
-                    <span>{isBn ? '+ আরও পণ্য যোগ করুন' : '+ Add More Products'}</span>
+                    <span>{isBn ? '+ আরও যোগ করুন' : '+ Add More'}</span>
                   </button>
                 </div>
 
@@ -413,33 +414,6 @@ export default function CartDrawer() {
                   <TrialPackOfferCard compact />
                 )}
 
-                {/* Optional Mega Saver Nudge for highest percentage discount product */}
-                {isComboInStock && comboSavings > 0 && (
-                  <div className="bg-amber-50/95 border border-amber-300/80 rounded-2xl p-3 space-y-2 text-left">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold bg-[#9F1239] text-white px-2.5 py-0.5 rounded-md uppercase">
-                        🔥 {isBn ? 'মেগা সেভার' : 'Mega Saver'}
-                      </span>
-                      {comboSavings > 0 && (
-                        <span className="text-xs font-extrabold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-md">
-                          {formatPrice(comboSavings)} {isBn ? 'সাশ্রয়' : 'Savings'}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm sm:text-[15px] text-amber-950 font-semibold leading-snug">
-                      {isBn
-                        ? (comboOfferPrice > 0 ? <>{comboName} নিন মাত্র <strong className="font-black text-[#9F1239]">{formatPrice(comboOfferPrice)}</strong> টাকায়!</> : `${comboName} নিন বিশেষ ছাড়ে!`)
-                        : (comboOfferPrice > 0 ? <>Get {comboName} for only <strong className="font-black text-[#9F1239]">{formatPrice(comboOfferPrice)}</strong>!</> : `Get ${comboName} with Special Savings!`)}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => addComboToCart(comboProdKey || comboProd?.slug || comboProd?.id)}
-                      className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold py-2 px-3 rounded-xl transition cursor-pointer shadow-xs active:scale-98"
-                    >
-                      {isBn ? 'যোগ করুন' : 'Add'}
-                    </button>
-                  </div>
-                )}
               </div>
             )}
           </div>

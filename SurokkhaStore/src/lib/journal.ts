@@ -1,5 +1,9 @@
 export type Language = "en" | "bn";
 
+// Fall back to English for an unsupported or missing language preference.
+export const normalizeLanguage = (value: unknown): Language =>
+  value === "bn" ? "bn" : "en";
+
 export type CategoryId =
   | "all"
   | "wellbeing"

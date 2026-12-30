@@ -153,7 +153,6 @@ services:
     restart: always
     environment:
       - APP_URL=https://surokkha.store
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
     ports:
       - "127.0.0.1:${SUROKKHA_STORE_FRONTEND_PORT:-3002}:3000"
     networks:

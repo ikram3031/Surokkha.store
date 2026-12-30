@@ -9,7 +9,6 @@ export interface EditorialPagesCopy {
     about: string;
     contact: string;
     saved: string;
-    ask: string;
     getUpdates: string;
     privacyPolicy: string;
   };
@@ -49,9 +48,6 @@ export interface EditorialPagesCopy {
     nextPage: string;
     articlesAriaLabel: string;
     pagesAriaLabel: string;
-    askCardHeading: string;
-    askCardCopy: string;
-    askCardCta: string;
   };
   about: {
     backLink: string;
@@ -100,7 +96,6 @@ export const EDITORIAL_PAGES_COPY: Record<Language, EditorialPagesCopy> = {
       about: "About",
       contact: "Contact",
       saved: "Saved",
-      ask: "Ask privately",
       getUpdates: "Get updates",
       privacyPolicy: "Privacy policy",
     },
@@ -143,10 +138,6 @@ export const EDITORIAL_PAGES_COPY: Record<Language, EditorialPagesCopy> = {
       nextPage: "Next",
       articlesAriaLabel: "Articles",
       pagesAriaLabel: "Pages",
-      askCardHeading: "Ask privately",
-      askCardCopy:
-        "Have a personal wellbeing question? Get calm, confidential guidance in English or বাংলা.",
-      askCardCta: "Open private Q&A →",
     },
     about: {
       backLink: "← Back to the journal",
@@ -201,7 +192,6 @@ export const EDITORIAL_PAGES_COPY: Record<Language, EditorialPagesCopy> = {
       about: "আমাদের সম্পর্কে",
       contact: "যোগাযোগ",
       saved: "সংরক্ষিত",
-      ask: "গোপনে জিজ্ঞাসা",
       getUpdates: "আপডেট নিন",
       privacyPolicy: "গোপনীয়তা নীতি",
     },
@@ -243,10 +233,6 @@ export const EDITORIAL_PAGES_COPY: Record<Language, EditorialPagesCopy> = {
       nextPage: "পরবর্তী",
       articlesAriaLabel: "লেখাসমূহ",
       pagesAriaLabel: "পৃষ্ঠাসমূহ",
-      askCardHeading: "গোপনে জিজ্ঞাসা করুন",
-      askCardCopy:
-        "ব্যক্তিগত সুস্থতা নিয়ে কোনো প্রশ্ন আছে? বাংলা বা ইংরেজিতে শান্ত, গোপন নির্দেশনা পান।",
-      askCardCta: "ব্যক্তিগত প্রশ্নোত্তর খুলুন →",
     },
     about: {
       backLink: "← জার্নালে ফিরে যান",

@@ -55,6 +55,19 @@ const SurokkhaNavbar = () => {
   // them. Not filtered by what is in stock, so the menu does not lose a category the moment its
   // products sell out. Labels stay in English, the language the dashboard names them in.
   const shopCategories = useMemo(() => {
+    const bnCategoryMap = {
+      'limited edition': 'লিমিটেড এডিশন',
+      'smart packs': 'স্মার্ট প্যাকস',
+      'smart pack': 'স্মার্ট প্যাক',
+      'perfume': 'পারফিউম',
+      'perfumes': 'পারফিউম',
+    };
+    const toBnName = (c) => {
+      if (c.name_bn) return c.name_bn;
+      if (c.bn?.name) return c.bn.name;
+      const key = String(c.name || '').trim().toLowerCase();
+      return bnCategoryMap[key] || c.name;
+    };
     const list = (allCategories || []).filter((c) => c && c.slug && c.isActive !== false);
     const idOf = (c) => String(c._id || c.id || '');
     const parentOf = (c) => (c.parent ? String(c.parent?._id || c.parent) : null);
@@ -62,10 +75,10 @@ const SurokkhaNavbar = () => {
     const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''));
     const tops = list.filter((c) => !parentOf(c) || !ids.has(parentOf(c))).sort(byName);
     return [
-      { slug: 'all', label: 'All Products', depth: 0 },
+      { slug: 'all', label: 'All Products', labelBn: 'সব পণ্য', depth: 0 },
       ...tops.flatMap((top) => [
-        { slug: top.slug, label: top.name, depth: 0 },
-        ...list.filter((c) => parentOf(c) === idOf(top)).sort(byName).map((c) => ({ slug: c.slug, label: c.name, depth: 1 })),
+        { slug: top.slug, label: top.name, labelBn: toBnName(top), depth: 0 },
+        ...list.filter((c) => parentOf(c) === idOf(top)).sort(byName).map((c) => ({ slug: c.slug, label: c.name, labelBn: toBnName(c), depth: 1 })),
       ]),
     ];
   }, [allCategories]);
@@ -215,10 +228,11 @@ const SurokkhaNavbar = () => {
           className={`drawer-scroll absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col bg-[var(--header-bg)] text-slate-100 shadow-xl transform-gpu will-change-transform transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             drawerOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
+          style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
         >
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
             <img src={logoImg} alt="Surokkha Logo" className="h-8 w-auto object-contain" />
-            <button type="button" onClick={() => setDrawerOpen(false)} className="rounded-lg bg-rose-600 p-1.5 text-white hover:bg-rose-700 cursor-pointer" aria-label="Close">
+            <button type="button" onClick={() => setDrawerOpen(false)} className="rounded-lg bg-rose-600 p-1.5 text-white hover:bg-rose-700 cursor-pointer" aria-label="বন্ধ করুন">
               <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
           </div>
@@ -229,19 +243,18 @@ const SurokkhaNavbar = () => {
               onClick={() => go('home')}
               className={`block w-full rounded-lg px-3 py-3 text-left cursor-pointer hover:bg-white/5 ${currentView === 'home' ? 'text-rose-400' : ''}`}
             >
-              {'Home'}
+              {'হোম'}
             </button>
             <details className="rounded-lg [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg font-semibold text-rose-400 hover:bg-white/5">
-                {/* Tapping the label opens the shop; the arrow opens/closes the categories */}
                 <button
                   type="button"
                   onClick={(e) => { e.preventDefault(); go('shop'); }}
                   className="flex-1 px-3 py-3 text-left cursor-pointer"
                 >
-                  {'Shop'}
+                  {'শপ'}
                 </button>
-                <span className="px-3 py-3" aria-label="Show categories">
+                <span className="px-3 py-3" aria-label="ক্যাটাগরি দেখুন">
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
                 </span>
               </summary>
@@ -253,12 +266,17 @@ const SurokkhaNavbar = () => {
                     onClick={() => go('shop', c.slug)}
                     className={`block w-full rounded-lg py-2.5 text-left cursor-pointer hover:bg-white/5 ${c.depth ? 'pl-7 pr-3 text-white/80' : 'px-3'}`}
                   >
-                    {c.label}
+                    {c.labelBn || c.label}
                   </button>
                 ))}
               </div>
             </details>
-            {[...links.filter((l) => l.view !== 'home'), { view: 'account', label: 'Track Order' }].map((l) => (
+            {[
+              { view: 'combo', label: 'অফার' },
+              { view: 'faq', label: 'প্রশ্নোত্তর' },
+              { view: 'contact', label: 'যোগাযোগ' },
+              { view: 'account', label: 'অর্ডার ট্র্যাক করুন' },
+            ].map((l) => (
               <button
                 key={l.view + l.label}
                 type="button"
@@ -271,7 +289,6 @@ const SurokkhaNavbar = () => {
           </nav>
 
           <div className="border-t border-white/10 p-4 space-y-3">
-            <NavOfferCards compact onNavigate={() => setDrawerOpen(false)} />
             {isLoggedIn ? (
               <button
                 type="button"
@@ -279,7 +296,7 @@ const SurokkhaNavbar = () => {
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-rose-600 to-rose-700 py-2.5 text-sm font-semibold cursor-pointer"
               >
                 <ProfileIcon />
-                My Account
+                আমার অ্যাকাউন্ট
               </button>
             ) : (
               <div className="grid grid-cols-2 gap-2">
@@ -289,14 +306,14 @@ const SurokkhaNavbar = () => {
                   className="flex items-center justify-center gap-2 rounded-lg border border-white/30 py-2.5 text-sm font-semibold text-white hover:bg-white/10 cursor-pointer"
                 >
                   <ProfileIcon />
-                  Login
+                  লগইন
                 </button>
                 <button
                   type="button"
                   onClick={() => go('account', 'signup')}
                   className="rounded-lg bg-gradient-to-r from-rose-600 to-rose-700 py-2.5 text-sm font-semibold text-white cursor-pointer"
                 >
-                  Register
+                  রেজিস্টার
                 </button>
               </div>
             )}

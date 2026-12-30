@@ -183,12 +183,6 @@ export function ArticlesSection({
                 >
                   {navCopy.resetFilters}
                 </button>
-                <Link
-                  href="/ask"
-                  className="rounded-full bg-[#e11d48] px-[18px] py-[10px] text-[13px] font-semibold text-white transition-colors hover:bg-[#be123c]"
-                >
-                  {navCopy.navAsk}
-                </Link>
               </div>
             </div>
           ) : (

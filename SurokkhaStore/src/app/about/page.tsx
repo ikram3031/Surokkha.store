@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { JOURNAL_COPY, SUROKKHA_LOGO_SRC, type Language } from "@/lib/journal";
+import { SUROKKHA_LOGO_SRC } from "@/lib/journal";
 import { EDITORIAL_PAGES_COPY } from "@/lib/pages";
+import { HeaderActions } from "@/components/HeaderActions";
 import { useLanguage } from "@/components/LanguageProvider";
 
 export default function AboutPage() {
-  const { language, setLanguage } = useLanguage();
+  const { language } = useLanguage();
   const copy = EDITORIAL_PAGES_COPY[language].about;
-  const journalCopy = JOURNAL_COPY[language];
 
   return (
     <main className="mx-auto max-w-[760px] px-[20px] py-[70px] text-[16px] leading-[1.8] text-[#fbf5ec]">
@@ -20,21 +20,7 @@ export default function AboutPage() {
           {copy.backLink}
         </Link>
 
-        <div>
-          <label className="sr-only" htmlFor="language-switch">
-            {journalCopy.languageLabel}
-          </label>
-          <select
-            id="language-switch"
-            aria-label={journalCopy.languageLabel}
-            value={language}
-            onChange={(event) => setLanguage(event.target.value as Language)}
-            className="cursor-pointer rounded-full border border-[#3a2a2e] bg-[#1c1416] px-[12px] py-[8px] text-[12px] font-medium text-[#d9cfd2] focus:border-[#fb7185] focus:outline-2 focus:outline-[rgba(251,113,133,0.3)]"
-          >
-            <option value="en">English</option>
-            <option value="bn">বাংলা</option>
-          </select>
-        </div>
+        <HeaderActions />
       </div>
 
       <img

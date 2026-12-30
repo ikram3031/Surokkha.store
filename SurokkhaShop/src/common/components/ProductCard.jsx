@@ -81,32 +81,47 @@ const ProductCard = ({ productKey, className = '' }) => {
 
         {hasDiscount && discountPercent > 0 && (
           <div
-            className="absolute top-2 left-2 z-20 pointer-events-none select-none"
+            className="absolute top-2 left-2 z-20 pointer-events-none select-none w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center drop-shadow-md"
             title={`${discountPercent}% Discount`}
           >
-            <span
-              className="inline-flex items-center justify-center bg-emerald-600 text-white text-xs sm:text-sm font-black px-2.5 py-1 rounded-xl shadow-md border border-emerald-400/60 leading-none"
+            <svg viewBox="0 0 100 100" className="w-full h-full">
+              <path
+                d="M 91.35 45.08 Q 96 50 91.35 54.92 Q 86.71 59.84 88.28 66.42 Q 89.84 73 83.36 74.94 Q 76.87 76.87 74.94 83.36 Q 73 89.84 66.42 88.28 Q 59.84 86.71 54.92 91.35 Q 50 96 45.08 91.35 Q 40.16 86.71 33.58 88.28 Q 27 89.84 25.06 83.36 Q 23.13 76.87 16.64 74.94 Q 10.16 73 11.72 66.42 Q 13.29 59.84 8.64 54.92 Q 4 50 8.64 45.08 Q 13.29 40.16 11.72 33.58 Q 10.16 27 16.64 25.06 Q 23.13 23.13 25.06 16.64 Q 27 10.16 33.58 11.72 Q 40.16 13.29 45.08 8.64 Q 50 4 54.92 8.64 Q 59.84 13.29 66.42 11.72 Q 73 10.16 74.94 16.64 Q 76.87 23.13 83.36 25.06 Q 89.84 27 88.28 33.58 Q 86.71 40.16 91.35 45.08 Z"
+                fill="#5E0B15"
+                stroke="#F3D58D"
+                strokeWidth="3.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center text-[#F3D58D]"
               style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif", fontVariantNumeric: 'lining-nums tabular-nums' }}
             >
-              -{formatNumber(discountPercent)}%
-            </span>
-          </div>
-        )}
-
-        {isCombo && (
-          <div className="absolute top-2 right-2 z-20 pointer-events-none select-none">
-            <span className="inline-flex items-center gap-1 bg-rose-950/85 text-amber-300 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full shadow-md border border-amber-500/40 tracking-tight">
-              <span>⚡</span>
-              <span>{isBn ? 'কম্বো' : 'Combo'}</span>
-            </span>
+              <span className="text-base sm:text-lg font-medium leading-none">
+                {formatNumber(discountPercent)}%
+              </span>
+              <span className="text-xs sm:text-sm font-medium leading-none mt-0.5">
+                {isBn ? 'ছাড়' : 'OFF'}
+              </span>
+            </div>
           </div>
         )}
 
         {prod?.freeDelivery && (
-          <div className="absolute bottom-2 left-2 z-20 pointer-events-none select-none">
-            <span className="inline-flex items-center gap-1 bg-emerald-600 text-white text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full shadow-md">
-              <span>🚚</span>
-              <span>{isBn ? 'ফ্রি ডেলিভারি' : 'Free Delivery'}</span>
+          <div
+            className="absolute bottom-3 left-0 z-20 pointer-events-none select-none bg-[#F3D58D] text-[#110d0f] pl-3.5 pr-7 py-2 sm:py-2.5 flex items-center gap-2 shadow-md"
+            style={{
+              clipPath: 'polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%)',
+              ...(isBn ? { fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" } : {})
+            }}
+          >
+            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M1 3h13v11H1V3zm13 4h4l3 3v4h-7V7z" />
+              <circle cx="5.5" cy="17.5" r="2.25" />
+              <circle cx="17.5" cy="17.5" r="2.25" />
+            </svg>
+            <span className="text-sm sm:text-base font-extrabold leading-none whitespace-nowrap">
+              {isBn ? 'ফ্রি ডেলিভারি' : 'Free Delivery'}
             </span>
           </div>
         )}

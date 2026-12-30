@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Calendar, FolderOpen, Lock, Search, Tag, TrendingUp } from "lucide-react";
+import { Calendar, FolderOpen, Search, Tag, TrendingUp } from "lucide-react";
 import type { Language } from "@/lib/journal";
 import {
   BLOG_NAV_COPY,
@@ -250,25 +250,6 @@ export function BlogSidebar({
           </ol>
         </div>
       ) : null}
-
-      <div className="rounded-[14px] border border-[#3a2a2e] bg-[#2a0e16] p-[20px]">
-        <div className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.12em] text-[#fb5072] uppercase">
-          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{navCopy.navAsk}</span>
-        </div>
-        <h3 className="m-0 font-display text-[20px] leading-[1.25] font-normal text-[#fbf5ec]">
-          {navCopy.sidebarAskHeading}
-        </h3>
-        <p className="mt-2 mb-4 text-[13px] leading-[1.65] text-[#d9cfd2]">
-          {navCopy.sidebarAskCopy}
-        </p>
-        <Link
-          href="/ask"
-          className="inline-flex items-center justify-center rounded-full border border-[#e6c27a] px-[15px] py-[9px] text-[12px] font-semibold text-[#f3d9a4] transition-colors hover:bg-[rgba(230,194,122,0.12)]"
-        >
-          {navCopy.sidebarAskCta}
-        </Link>
-      </div>
     </aside>
   );
 }

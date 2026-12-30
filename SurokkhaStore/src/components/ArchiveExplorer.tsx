@@ -718,21 +718,6 @@ export function ArchiveExplorer({
                 </p>
               ) : null}
             </form>
-
-            <div className="rounded-[14px] border border-[#3a2a2e] bg-[#1c1416] p-[20px] max-[960px]:col-span-2 max-[660px]:col-span-1">
-              <h2 className="mb-[8px] font-display text-[22px] leading-[1.25] font-normal text-[#fbf5ec]">
-                {copy.askCardHeading}
-              </h2>
-              <p className="mb-[14px] text-[13px] leading-[1.6] text-[#d9cfd2]">
-                {copy.askCardCopy}
-              </p>
-              <Link
-                href="/ask"
-                className="inline-flex items-center rounded-full border border-[#e6c27a] px-[14px] py-[8px] text-[13px] font-medium text-[#f3d9a4] transition-colors hover:bg-[rgba(230,194,122,0.12)]"
-              >
-                {copy.askCardCta}
-              </Link>
-            </div>
           </aside>
         </div>
       </main>

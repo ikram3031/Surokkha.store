@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bookmark, X } from "lucide-react";
-import { JOURNAL_COPY, SUROKKHA_LOGO_SRC } from "@/lib/journal";
+import { Bookmark } from "lucide-react";
+import { SUROKKHA_LOGO_SRC } from "@/lib/journal";
 import {
   POST_PAGE_COPY,
   buildWhatsAppShareUrl,
@@ -12,13 +12,11 @@ import {
   getTagBySlug,
   type ArticlePostData,
 } from "@/lib/posts";
-import { QA_COPY } from "@/lib/qa";
 import { recordBlogPostView } from "@/lib/api";
 import { useLanguage } from "./LanguageProvider";
 import { useBookmarks } from "./BookmarksProvider";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
-import { ConfidentialQA } from "./ConfidentialQA";
 
 interface BlogPostViewProps {
   post: ArticlePostData;
@@ -32,11 +30,8 @@ export function BlogPostView({ post, relatedPosts }: BlogPostViewProps) {
   const [shareUrl, setShareUrl] = useState("");
   const [readProgress, setReadProgress] = useState(0);
   const [activeHeadingId, setActiveHeadingId] = useState<string>("");
-  const [qaModalOpen, setQaModalOpen] = useState(false);
 
-  const journalCopy = JOURNAL_COPY[language];
   const postCopy = POST_PAGE_COPY[language];
-  const qaCopy = QA_COPY[language];
   const saved = isSaved(post.slug);
 
   const tocItems = useMemo(
@@ -77,24 +72,6 @@ export function BlogPostView({ post, relatedPosts }: BlogPostViewProps) {
     window.addEventListener("scroll", updateScrollMetrics, { passive: true });
     return () => window.removeEventListener("scroll", updateScrollMetrics);
   }, [tocItems]);
-
-  useEffect(() => {
-    if (!qaModalOpen) {
-      return;
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setQaModalOpen(false);
-      }
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [qaModalOpen]);
 
   const handleCopyLink = async () => {
     const urlToCopy =
@@ -308,13 +285,6 @@ export function BlogPostView({ post, relatedPosts }: BlogPostViewProps) {
                   {saved ? postCopy.savedArticle : postCopy.saveArticle}
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={() => setQaModalOpen(true)}
-                className="ml-auto cursor-pointer rounded-full border border-[#e6c27a] px-[14px] py-[8px] text-[12px] font-medium text-[#f3d9a4] transition-colors hover:bg-[rgba(230,194,122,0.12)] max-[560px]:ml-0"
-              >
-                {qaCopy.openDrawerCta}
-              </button>
             </div>
 
             {adjacent.previous || adjacent.next ? (
@@ -415,35 +385,6 @@ export function BlogPostView({ post, relatedPosts }: BlogPostViewProps) {
       </main>
 
       <SiteFooter variant="article" />
-
-      {qaModalOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-          role="presentation"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setQaModalOpen(false);
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={qaCopy.heading}
-            className="relative max-h-[88vh] w-full max-w-[740px] overflow-y-auto rounded-[14px] border border-[#3a2a2e] bg-[#1c1416] p-[28px] shadow-2xl max-[560px]:p-[20px]"
-          >
-            <button
-              type="button"
-              onClick={() => setQaModalOpen(false)}
-              aria-label={journalCopy.closeLabel}
-              className="absolute top-5 right-5 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#3a2a2e] bg-[#261b1e] text-[#d9cfd2] transition-colors hover:border-[#fb7185] hover:text-[#fbf5ec]"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <ConfidentialQA language={language} compact />
-          </div>
-        </div>
-      ) : null}
     </>
   );
 }

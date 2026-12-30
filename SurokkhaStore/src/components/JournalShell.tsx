@@ -13,7 +13,6 @@ import {
 import { BLOG_POSTS, queryBlogPosts } from "@/lib/posts";
 import { useLanguage } from "./LanguageProvider";
 import { SiteHeader } from "./SiteHeader";
-import { ConfidentialQA } from "./ConfidentialQA";
 import { NewsletterSection } from "./NewsletterSection";
 import { SiteFooter } from "./SiteFooter";
 
@@ -267,8 +266,6 @@ export function JournalShell() {
             ))}
           </div>
         </section>
-
-        <ConfidentialQA language={language} />
 
         <NewsletterSection copy={copy} />
       </main>
