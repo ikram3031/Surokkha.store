@@ -79,7 +79,7 @@ services:
     environment:
       APP_ROLE: storefront
       APP_SITE: str
-      PORT: ${SUROKKHA_STORE_BACKEND_PORT:-5095}
+      PORT: ${SUROKKHA_STORE_BACKEND_PORT:-5091}
     command: ["node", "src/surokkhaStoreBackend/server.js"]
 
   backend-dashboard:

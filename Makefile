@@ -79,7 +79,7 @@ build-bg:
 	@$(MAKE) sync-config
 	$(COMPOSE) up -d --build --no-deps shop-backend store-backend plexi-backend surokkha-store-backend backend-dashboard
 	@docker image prune -f >/dev/null 2>&1 || true
-	@echo "✓ Backend APIs running on 127.0.0.1:$${SHOP_BACKEND_PORT:-5094}, $${STORE_BACKEND_PORT:-5093}, $${PLEXI_BACKEND_PORT:-5092}, $${SUROKKHA_STORE_BACKEND_PORT:-5095} & $${DASHBOARD_BACKEND_PORT:-5096}"
+	@echo "✓ Backend APIs running on 127.0.0.1:$${SHOP_BACKEND_PORT:-5094}, $${STORE_BACKEND_PORT:-5093}, $${PLEXI_BACKEND_PORT:-5092}, $${SUROKKHA_STORE_BACKEND_PORT:-5091} & $${DASHBOARD_BACKEND_PORT:-5096}"
 
 build-backend: build-bg
 
