@@ -16,6 +16,30 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useWebPush } from '@/hooks/use-web-push';
 
+// Plays a short gentle chime via Web Audio API when a new WhatsApp message arrives
+const playWhatsAppChime = () => {
+  try {
+    if (localStorage.getItem('wa_notif_muted') === 'true') return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.26);
+    setTimeout(() => ctx.close().catch(() => {}), 350);
+  } catch {
+    return;
+  }
+};
+
 // Renders the real-time notification bell and dropdown list
 export const NotificationBell = () => {
   const { user } = useAuth();
@@ -104,6 +128,36 @@ export const NotificationBell = () => {
               window.dispatchEvent(new CustomEvent('support:updated', { detail: msg.data }));
             } else if (msg.event === 'WHATSAPP_MESSAGE') {
               window.dispatchEvent(new CustomEvent('whatsapp:message', { detail: msg.data }));
+              if (msg.data?.message?.direction === 'in') {
+                const accId = msg.data?.accountId || 'default';
+                const accName = msg.data?.accountName || 'WhatsApp';
+                const senderLabel =
+                  msg.data?.chat?.pushName ||
+                  msg.data?.message?.senderName ||
+                  (msg.data?.chat?.phone ? `+${msg.data.chat.phone}` : 'New message');
+                const preview = String(msg.data?.message?.body || '').slice(0, 80);
+                const jid = msg.data?.message?.jid || msg.data?.chat?.jid || '';
+                const targetUrl = `/dashboard/tools/whatsapp?accountId=${encodeURIComponent(accId)}${jid ? `&jid=${encodeURIComponent(jid)}` : ''}`;
+                playWhatsAppChime();
+                toast.info(`${senderLabel} (${accName})`, {
+                  description: preview,
+                  action: {
+                    label: 'Open',
+                    onClick: () => navigate(targetUrl),
+                  },
+                });
+                if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) {
+                  const n = new Notification(`${senderLabel} · ${accName}`, {
+                    body: preview,
+                    tag: `wa-${accId}-${jid}`,
+                  });
+                  n.onclick = () => {
+                    window.focus();
+                    navigate(targetUrl);
+                    n.close();
+                  };
+                }
+              }
             } else if (msg.event === 'WHATSAPP_MESSAGE_STATUS') {
               window.dispatchEvent(new CustomEvent('whatsapp:message_status', { detail: msg.data }));
             } else if (msg.event === 'WHATSAPP_STATUS') {

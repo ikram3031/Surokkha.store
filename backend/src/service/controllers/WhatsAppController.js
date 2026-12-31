@@ -17,15 +17,30 @@ import {
 } from "../services/whatsappCampaign.service.js";
 import {
   checkWhatsAppNumbers,
+  createWhatsAppAccount,
+  deleteWhatsAppAccount,
   disconnectWhatsAppSession,
   fetchWhatsAppAvatar,
   getWhatsAppStatus,
+  listWhatsAppAccounts,
   normalizeWhatsAppJid,
+  renameWhatsAppAccount,
+  resolveAccountId,
   sendWhatsAppDocument,
   sendWhatsAppImage,
   sendWhatsAppText,
   startWhatsAppSession,
 } from "../services/whatsapp.service.js";
+
+// Extracts the requested WhatsApp inbox accountId from query, body, or params
+const getReqAccountId = (req) =>
+  resolveAccountId(req.query?.accountId || req.body?.accountId || req.params?.accountId);
+
+// Builds a MongoDB accountId filter that includes legacy un-scoped docs under default
+const buildAccountFilter = (accountId) =>
+  accountId === "default"
+    ? { $or: [{ accountId: "default" }, { accountId: { $exists: false } }, { accountId: null }] }
+    : { accountId };
 
 const DEFAULT_TAGS = ["New Customer", "New Order", "Paid", "Follow Up"];
 
@@ -109,6 +124,7 @@ const resolveCustomerContext = async (jidOrPhone) => {
 };
 
 const sendMessageSchema = z.object({
+  accountId: z.string().trim().max(64).optional(),
   jidOrPhone: z.string().trim().min(7).max(80),
   text: z.string().trim().min(1).max(4096),
   quotedBody: z.string().trim().max(500).optional(),
@@ -129,16 +145,66 @@ const updateTagsSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(32)).max(10),
 });
 
+// Lists all configured WhatsApp inbox accounts with live status and unread counts
+export const listAccountsHandler = async (_req, res, next) => {
+  try {
+    const accounts = await listWhatsAppAccounts();
+    return res.json({ status: "success", data: accounts });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+// Creates a new WhatsApp inbox account profile
+export const createAccountHandler = async (req, res, next) => {
+  try {
+    const created = await createWhatsAppAccount({ name: req.body?.name });
+    return res.status(201).json({ status: "success", data: created });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ status: "error", message: err.message });
+    }
+    return next(err);
+  }
+};
+
+// Renames an existing WhatsApp inbox account profile
+export const renameAccountHandler = async (req, res, next) => {
+  try {
+    const updated = await renameWhatsAppAccount(req.params.accountId, req.body?.name);
+    return res.json({ status: "success", data: updated });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ status: "error", message: err.message });
+    }
+    return next(err);
+  }
+};
+
+// Deletes a non-default WhatsApp inbox account and its credentials
+export const deleteAccountHandler = async (req, res, next) => {
+  try {
+    const result = await deleteWhatsAppAccount(req.params.accountId);
+    return res.json({ status: "success", data: result });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ status: "error", message: err.message });
+    }
+    return next(err);
+  }
+};
+
 // Returns current WhatsApp session connection status and QR code if awaiting scan
 export const getStatus = (req, res) => {
-  return res.json({ status: "success", data: getWhatsAppStatus() });
+  return res.json({ status: "success", data: getWhatsAppStatus(getReqAccountId(req)) });
 };
 
 // Initiates a WhatsApp Web session and returns current status or QR data URL
 export const connectSession = async (req, res, next) => {
   try {
     const fresh = Boolean(req.body?.fresh);
-    const status = await startWhatsAppSession({ resetRetries: true, fresh });
+    const accountId = getReqAccountId(req);
+    const status = await startWhatsAppSession({ accountId, resetRetries: true, fresh });
     return res.json({ status: "success", data: status });
   } catch (err) {
     return next(err);
@@ -148,7 +214,8 @@ export const connectSession = async (req, res, next) => {
 // Disconnects WhatsApp Web session and wipes stored credentials
 export const disconnectSession = async (req, res, next) => {
   try {
-    const status = await disconnectWhatsAppSession();
+    const accountId = getReqAccountId(req);
+    const status = await disconnectWhatsAppSession(accountId);
     return res.json({ status: "success", message: "WhatsApp disconnected.", data: status });
   } catch (err) {
     return next(err);
@@ -158,32 +225,40 @@ export const disconnectSession = async (req, res, next) => {
 // Lists WhatsApp inbox conversations ordered by latest activity
 export const listChats = async (req, res, next) => {
   try {
+    const accountId = getReqAccountId(req);
+    const accFilter = buildAccountFilter(accountId);
     const search = String(req.query.search || "").trim();
     const tag = String(req.query.tag || "").trim();
     const unreadOnly = req.query.unreadOnly === "true";
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit || "50", 10), 1), 100);
 
-    const filter = {};
+    const conditions = [accFilter];
     if (search) {
       const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      filter.$or = [
-        { phone: { $regex: escaped, $options: "i" } },
-        { pushName: { $regex: escaped, $options: "i" } },
-        { lastMessage: { $regex: escaped, $options: "i" } },
-      ];
+      conditions.push({
+        $or: [
+          { phone: { $regex: escaped, $options: "i" } },
+          { pushName: { $regex: escaped, $options: "i" } },
+          { lastMessage: { $regex: escaped, $options: "i" } },
+        ],
+      });
     }
     if (tag) {
-      filter.tags = tag;
+      conditions.push({ tags: tag });
     }
     if (unreadOnly) {
-      filter.unreadCount = { $gt: 0 };
+      conditions.push({ unreadCount: { $gt: 0 } });
     }
+    const filter = conditions.length === 1 ? conditions[0] : { $and: conditions };
 
     const [chats, unreadTotal, usedTagDocs] = await Promise.all([
       WhatsAppChatModel.find(filter).sort({ lastMessageAt: -1 }).limit(limit).lean(),
-      WhatsAppChatModel.aggregate([{ $group: { _id: null, total: { $sum: "$unreadCount" } } }]),
       WhatsAppChatModel.aggregate([
-        { $match: { tags: { $exists: true, $ne: [] } } },
+        { $match: accFilter },
+        { $group: { _id: null, total: { $sum: "$unreadCount" } } },
+      ]),
+      WhatsAppChatModel.aggregate([
+        { $match: { ...accFilter, tags: { $exists: true, $ne: [] } } },
         { $unwind: "$tags" },
         { $group: { _id: "$tags" } },
       ]),
@@ -350,16 +425,18 @@ export const updateChatTags = async (req, res, next) => {
       return res.status(400).json({ status: "error", message: "Valid tags array is required." });
     }
 
+    const accountId = getReqAccountId(req);
+    const accFilter = buildAccountFilter(accountId);
     const cleanTags = Array.from(new Set(parsed.data.tags.map((t) => t.trim()).filter(Boolean)));
     const phone = jid.split("@")[0].replace(/\D/g, "");
 
     const chat = await WhatsAppChatModel.findOneAndUpdate(
-      { jid },
-      { $set: { tags: cleanTags }, $setOnInsert: { phone } },
+      { ...accFilter, jid },
+      { $set: { tags: cleanTags, accountId }, $setOnInsert: { phone } },
       { upsert: true, new: true }
     ).lean();
 
-    broadcastEvent("WHATSAPP_CHAT_UPDATED", { chat });
+    broadcastEvent("WHATSAPP_CHAT_UPDATED", { accountId, chat });
 
     return res.json({ status: "success", data: { chat } });
   } catch (err) {
@@ -375,12 +452,14 @@ export const getChatMessages = async (req, res, next) => {
       return res.status(400).json({ status: "error", message: "Invalid chat JID." });
     }
 
+    const accountId = getReqAccountId(req);
+    const accFilter = buildAccountFilter(accountId);
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit || "100", 10), 1), 200);
 
     const [messages, chat, customerContext] = await Promise.all([
-      WhatsAppMessageModel.find({ jid }).sort({ timestamp: -1 }).limit(limit).lean(),
+      WhatsAppMessageModel.find({ ...accFilter, jid }).sort({ timestamp: -1 }).limit(limit).lean(),
       WhatsAppChatModel.findOneAndUpdate(
-        { jid },
+        { ...accFilter, jid },
         { $set: { unreadCount: 0 } },
         { new: true }
       ).lean(),
@@ -388,7 +467,7 @@ export const getChatMessages = async (req, res, next) => {
     ]);
 
     if (chat && !chat.avatarUrl) {
-      void fetchWhatsAppAvatar(jid);
+      void fetchWhatsAppAvatar(jid, accountId);
     }
 
     return res.json({
@@ -467,6 +546,7 @@ export const sendMessage = async (req, res, next) => {
       : "";
 
     const result = await sendWhatsAppText({
+      accountId: resolveAccountId(parsed.data.accountId || getReqAccountId(req)),
       jidOrPhone: parsed.data.jidOrPhone,
       text: parsed.data.text,
       senderName,
@@ -509,6 +589,7 @@ export const sendImage = async (req, res, next) => {
       : "";
 
     const result = await sendWhatsAppImage({
+      accountId: getReqAccountId(req),
       jidOrPhone,
       buffer: req.file.buffer,
       mimeType: req.file.mimetype || "image/jpeg",
@@ -556,6 +637,7 @@ export const sendDocument = async (req, res, next) => {
       .slice(0, 180);
 
     const result = await sendWhatsAppDocument({
+      accountId: getReqAccountId(req),
       jidOrPhone,
       buffer: req.file.buffer,
       mimeType: req.file.mimetype || "application/pdf",

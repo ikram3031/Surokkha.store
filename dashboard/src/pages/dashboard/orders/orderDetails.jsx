@@ -289,20 +289,54 @@ const ProductAddDialog = ({ product, onClose, onAddToCart }) => {
 
 const CATALOG_PAGE_LIMIT = 50;
 
-// Resolves the initial product collection key from the order siteKey or orderId prefix
+// Resolves the initial product collection key from the order siteKey, orderNumber prefix, or item DID prefix
 const resolveOrderCollectionKey = (orderData, collectionList) => {
   if (!Array.isArray(collectionList) || collectionList.length === 0) return "";
-  const siteKey = String(orderData?.tracking?.siteKey || "").trim().toLowerCase();
+  const siteKey = String(
+    orderData?.tracking?.siteKey || orderData?.siteKey || orderData?.metaSite || ""
+  ).trim().toLowerCase();
   if (siteKey) {
-    const bySiteKey = collectionList.find((c) => c.key.toLowerCase() === siteKey);
-    if (bySiteKey) return bySiteKey.key;
+    const bySite = collectionList.find(
+      (c) =>
+        c.key.toLowerCase() === siteKey ||
+        (c.prefix && c.prefix.toLowerCase() === siteKey) ||
+        (c.orderPrefix && c.orderPrefix.toLowerCase() === siteKey) ||
+        (c.collection && c.collection.toLowerCase() === siteKey) ||
+        (c.domain && c.domain.toLowerCase() === siteKey)
+    );
+    if (bySite) return bySite.key;
+    if (siteKey === "shop" || siteKey.includes("surokkha.shop")) {
+      const shopCol = collectionList.find((c) => c.collection === "products");
+      if (shopCol) return shopCol.key;
+    }
+    if (siteKey === "store" || siteKey.includes("surokkhastore")) {
+      const storeCol = collectionList.find((c) => c.collection === "store_products");
+      if (storeCol) return storeCol.key;
+    }
   }
   const rawOrderId = String(orderData?.orderId || orderData?.orderNumber || "").trim().toUpperCase();
   if (rawOrderId) {
-    const byPrefix = collectionList.find((c) => c.prefix && rawOrderId.startsWith(c.prefix.toUpperCase()));
-    if (byPrefix) return byPrefix.key;
+    const sortedByPrefix = [...collectionList].sort(
+      (a, b) =>
+        Math.max(b.orderPrefix?.length || 0, b.prefix?.length || 0) -
+        Math.max(a.orderPrefix?.length || 0, a.prefix?.length || 0)
+    );
+    const byOrderPrefix = sortedByPrefix.find(
+      (c) =>
+        (c.orderPrefix && rawOrderId.startsWith(c.orderPrefix.toUpperCase())) ||
+        (c.prefix && rawOrderId.startsWith(c.prefix.toUpperCase()))
+    );
+    if (byOrderPrefix) return byOrderPrefix.key;
   }
-  return collectionList[0].key;
+  const firstDid = String(orderData?.items?.[0]?.productDid || "").trim().toUpperCase();
+  if (firstDid) {
+    const byItemPrefix = collectionList.find(
+      (c) => c.prefix && firstDid.startsWith(c.prefix.toUpperCase())
+    );
+    if (byItemPrefix) return byItemPrefix.key;
+  }
+  const defaultShop = collectionList.find((c) => c.collection === "products");
+  return (defaultShop || collectionList[0]).key;
 };
 
 const OrderDetailsPage = () => {
@@ -383,12 +417,13 @@ const OrderDetailsPage = () => {
     category: categoryFilter !== "All" ? categoryFilter : undefined,
     brand: brandFilter !== "All" ? brandFilter : undefined,
     stockStatus: "instock",
+    sort: "name-asc",
     page: catalogPage,
     limit: CATALOG_PAGE_LIMIT,
   });
-  const products = (Array.isArray(productsResponse?.data) ? productsResponse.data : []).filter(
-    (p) => p.status !== "Out of Stock" && p.stockStatus !== "outofstock",
-  );
+  const products = (Array.isArray(productsResponse?.data) ? productsResponse.data : [])
+    .filter((p) => p.status !== "Out of Stock" && p.stockStatus !== "outofstock")
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
   const productsTotal = productsResponse?.meta?.total ?? products.length;
   const productsTotalPages = productsResponse?.meta?.totalPages ?? 1;
 
@@ -397,12 +432,13 @@ const OrderDetailsPage = () => {
     category: categoryFilter !== "All" ? categoryFilter : undefined,
     brand: brandFilter !== "All" ? brandFilter : undefined,
     stockStatus: "instock",
+    sort: "name-asc",
     page: catalogPage,
     limit: CATALOG_PAGE_LIMIT,
   });
-  const items = (Array.isArray(itemsResponse?.data) ? itemsResponse.data : []).filter(
-    (i) => i.status !== "Out of Stock" && i.stockStatus !== "outofstock",
-  );
+  const items = (Array.isArray(itemsResponse?.data) ? itemsResponse.data : [])
+    .filter((i) => i.status !== "Out of Stock" && i.stockStatus !== "outofstock")
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
   const itemsTotal = itemsResponse?.meta?.total ?? items.length;
   const itemsTotalPages = itemsResponse?.meta?.totalPages ?? 1;
   const activeTotalPages = catalogType === "products" ? productsTotalPages : itemsTotalPages;
@@ -1296,7 +1332,7 @@ const OrderDetailsPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
           <div className="lg:col-span-3 space-y-4 animate-in fade-in duration-300">
             <div className="bg-card border border-border/80 rounded-xl p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-2 mb-4 pb-2 border-b">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b">
                 <div className="flex items-center gap-2">
                   {catalogType === "products" ? (
                     <Package className="h-5 w-5 text-primary" />
@@ -1306,6 +1342,20 @@ const OrderDetailsPage = () => {
                   <h3 className="font-semibold text-lg">
                     {catalogType === "products" ? "Product Catalogue" : "Item Catalogue"}
                   </h3>
+                  {catalogType === "products" && collections.length > 1 && (
+                    <Select value={activeCollection?.key || ""} onValueChange={(v) => v && setSelectedCollectionKey(v)}>
+                      <SelectTrigger className="h-7 min-w-[140px] text-xs font-medium cursor-pointer">
+                        <SelectValue placeholder="Select site" />
+                      </SelectTrigger>
+                      <SelectContent align="start">
+                        {collections.map((c) => (
+                          <SelectItem key={c.key} value={c.key}>
+                            {c.siteName}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
 
                 <div className="sm:hidden shrink-0">

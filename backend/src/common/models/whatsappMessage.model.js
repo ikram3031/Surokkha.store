@@ -4,10 +4,15 @@ const { models } = mongoose;
 
 const whatsappChatSchema = new Schema(
   {
+    accountId: {
+      type: String,
+      default: "default",
+      index: true,
+      trim: true,
+    },
     jid: {
       type: String,
       required: true,
-      unique: true,
       index: true,
       trim: true,
     },
@@ -66,6 +71,12 @@ const whatsappChatSchema = new Schema(
 
 const whatsappMessageSchema = new Schema(
   {
+    accountId: {
+      type: String,
+      default: "default",
+      index: true,
+      trim: true,
+    },
     jid: {
       type: String,
       required: true,
@@ -94,7 +105,7 @@ const whatsappMessageSchema = new Schema(
     },
     messageType: {
       type: String,
-      enum: ["text", "image", "call"],
+      enum: ["text", "image", "document", "call"],
       default: "text",
     },
     mediaUrl: {
@@ -149,8 +160,11 @@ const whatsappMessageSchema = new Schema(
   }
 );
 
-whatsappMessageSchema.index({ jid: 1, messageId: 1 }, { unique: true });
-whatsappMessageSchema.index({ jid: 1, direction: 1, timestamp: 1 });
+whatsappChatSchema.index({ accountId: 1, jid: 1 }, { unique: true });
+whatsappChatSchema.index({ accountId: 1, lastMessageAt: -1 });
+
+whatsappMessageSchema.index({ accountId: 1, jid: 1, messageId: 1 }, { unique: true });
+whatsappMessageSchema.index({ accountId: 1, jid: 1, direction: 1, timestamp: 1 });
 whatsappMessageSchema.index({ marketingCampaignId: 1, marketingRecipientKey: 1 });
 
 export const WhatsAppChatModel = models.WhatsAppChat || model("WhatsAppChat", whatsappChatSchema);

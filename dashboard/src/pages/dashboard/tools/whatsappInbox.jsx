@@ -24,7 +24,11 @@ import {
   FileText,
   Globe,
   ShoppingBag,
+  Bell,
+  BellOff,
+  Trash2,
 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -139,6 +143,18 @@ const ContactAvatar = ({ avatarUrl, name, phone, sizeClass = 'h-10 w-10' }) => (
 const WhatsappInbox = () => {
   const { user } = useAuth();
   const isAdmin = ['owner', 'admin'].includes(String(user?.role || '').toLowerCase());
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialAccountId = searchParams.get('accountId') || 'default';
+  const initialJid = searchParams.get('jid') || null;
+
+  const [accounts, setAccounts] = useState([
+    { accountId: 'default', name: 'Main Inbox', isDefault: true, status: 'disconnected', connectedPhone: null, unreadCount: 0 },
+  ]);
+  const [activeAccountId, setActiveAccountId] = useState(initialAccountId);
+  const [addInboxOpen, setAddInboxOpen] = useState(false);
+  const [newInboxName, setNewInboxName] = useState('');
+  const [creatingInbox, setCreatingInbox] = useState(false);
+  const [notifMuted, setNotifMuted] = useState(() => localStorage.getItem('wa_notif_muted') === 'true');
 
   const [waStatus, setWaStatus] = useState({
     status: 'disconnected',
@@ -148,7 +164,7 @@ const WhatsappInbox = () => {
   });
   const [chats, setChats] = useState([]);
   const [availableTags, setAvailableTags] = useState(['New Customer', 'New Order', 'Paid', 'Follow Up']);
-  const [selectedJid, setSelectedJid] = useState(null);
+  const [selectedJid, setSelectedJid] = useState(initialJid);
   const [activeChatMeta, setActiveChatMeta] = useState(null);
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState('');
@@ -179,10 +195,25 @@ const WhatsappInbox = () => {
     return () => cancelAnimationFrame(frame);
   }, [selectedJid, waStatus.status, sending]);
 
+  // Fetches all configured WhatsApp inbox accounts with live status and unread counts
+  const fetchAccounts = useCallback(async () => {
+    try {
+      const res = await apiClient.get('/api/v2/whatsapp/accounts');
+      const list = res.data?.data;
+      if (Array.isArray(list) && list.length > 0) {
+        setAccounts(list);
+      }
+    } catch {
+      return;
+    }
+  }, []);
+
   // Fetches current WhatsApp connection status from the service backend
   const fetchStatus = useCallback(async () => {
     try {
-      const res = await apiClient.get('/api/v2/whatsapp/status');
+      const res = await apiClient.get('/api/v2/whatsapp/status', {
+        params: { accountId: activeAccountId },
+      });
       const data = res.data?.data;
       if (data) {
         setWaStatus(data);
@@ -192,12 +223,12 @@ const WhatsappInbox = () => {
     } catch {
       toast.error('Failed to check WhatsApp status');
     }
-  }, []);
+  }, [activeAccountId]);
 
   // Fetches chat threads with optional search and tag/unread filters
   const fetchChats = useCallback(async (q = '', filter = 'all') => {
     try {
-      const params = {};
+      const params = { accountId: activeAccountId };
       if (q) params.search = q;
       if (filter === 'unread') params.unreadOnly = 'true';
       else if (filter !== 'all') params.tag = filter;
@@ -211,7 +242,7 @@ const WhatsappInbox = () => {
     } finally {
       setLoadingChats(false);
     }
-  }, []);
+  }, [activeAccountId]);
 
   // Fetches live customer and WhatsApp contact results for the New Chat drawer
   const fetchContacts = useCallback(async (q = '') => {
@@ -233,19 +264,37 @@ const WhatsappInbox = () => {
     if (!jid) return;
     setLoadingMessages(true);
     try {
-      const res = await apiClient.get(`/api/v2/whatsapp/chats/${encodeURIComponent(jid)}/messages`);
+      const res = await apiClient.get(`/api/v2/whatsapp/chats/${encodeURIComponent(jid)}/messages`, {
+        params: { accountId: activeAccountId },
+      });
       setMessages(res.data?.data?.messages || []);
       if (res.data?.data?.chat) {
         setActiveChatMeta(res.data.data.chat);
       }
       setCustomerContext(res.data?.data?.customerContext || null);
       setChats((prev) => prev.map((c) => (c.jid === jid ? { ...c, unreadCount: 0 } : c)));
+      void fetchAccounts();
     } catch {
       toast.error('Failed to load messages');
     } finally {
       setLoadingMessages(false);
     }
-  }, []);
+  }, [activeAccountId, fetchAccounts]);
+
+  useEffect(() => {
+    void fetchAccounts();
+  }, [fetchAccounts]);
+
+  useEffect(() => {
+    const paramAcc = searchParams.get('accountId');
+    const paramJid = searchParams.get('jid');
+    if (paramAcc && paramAcc !== activeAccountId) {
+      setActiveAccountId(paramAcc);
+    }
+    if (paramJid && paramJid !== selectedJid) {
+      setSelectedJid(paramJid);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     void fetchStatus();
@@ -339,6 +388,15 @@ const WhatsappInbox = () => {
     const onStatus = (e) => {
       const data = e.detail;
       if (!data) return;
+      const evtAcc = data.accountId || 'default';
+      setAccounts((prev) =>
+        prev.map((a) =>
+          a.accountId === evtAcc
+            ? { ...a, status: data.status, connectedPhone: data.connectedPhone || a.connectedPhone }
+            : a
+        )
+      );
+      if (evtAcc !== activeAccountId) return;
       setWaStatus(data);
       if (data.status === 'qr') setShowQrPanel(true);
       if (data.status === 'connected') {
@@ -349,8 +407,19 @@ const WhatsappInbox = () => {
 
     // Handles incoming real-time WhatsApp message events
     const onMessage = (e) => {
-      const { chat, message } = e.detail || {};
+      const { accountId: evtAcc = 'default', chat, message } = e.detail || {};
       if (!chat || !message) return;
+
+      if (evtAcc !== activeAccountId) {
+        if (message.direction === 'in') {
+          setAccounts((prev) =>
+            prev.map((a) =>
+              a.accountId === evtAcc ? { ...a, unreadCount: Number(a.unreadCount || 0) + 1 } : a
+            )
+          );
+        }
+        return;
+      }
 
       setChats((prev) => {
         const filtered = prev.filter((c) => c.jid !== chat.jid);
@@ -369,6 +438,8 @@ const WhatsappInbox = () => {
 
     // Handles real-time tag or avatar updates for a chat
     const onChatUpdated = (e) => {
+      const evtAcc = e.detail?.accountId || 'default';
+      if (evtAcc !== activeAccountId) return;
       const updated = e.detail?.chat;
       if (!updated?.jid) return;
       setChats((prev) => prev.map((c) => (c.jid === updated.jid ? { ...c, ...updated } : c)));
@@ -379,8 +450,8 @@ const WhatsappInbox = () => {
 
     // Handles real-time delivery and read receipt status updates for outgoing messages
     const onMessageStatus = (e) => {
-      const { jid, messageId, status } = e.detail || {};
-      if (!messageId || !status) return;
+      const { accountId: evtAcc = 'default', jid, messageId, status } = e.detail || {};
+      if (evtAcc !== activeAccountId || !messageId || !status) return;
       if (selectedJid === jid) {
         setMessages((prev) =>
           prev.map((m) => (m.messageId === messageId ? { ...m, status } : m))
@@ -403,14 +474,75 @@ const WhatsappInbox = () => {
       window.removeEventListener('whatsapp:chat_updated', onChatUpdated);
       window.removeEventListener('whatsapp:message_status', onMessageStatus);
     };
-  }, [selectedJid]);
+  }, [selectedJid, activeAccountId]);
+
+  // Switches the active WhatsApp inbox tab and resets active chat selection
+  const handleSelectAccount = (accountId) => {
+    if (accountId === activeAccountId) return;
+    setActiveAccountId(accountId);
+    setSelectedJid(null);
+    setActiveChatMeta(null);
+    setMessages([]);
+    setChats([]);
+    setLoadingChats(true);
+    setSearchParams({ accountId });
+  };
+
+  // Creates a new WhatsApp inbox account and switches to it for QR pairing
+  const handleCreateAccount = async (e) => {
+    e.preventDefault();
+    const clean = newInboxName.trim();
+    if (!clean || creatingInbox) return;
+    setCreatingInbox(true);
+    try {
+      const res = await apiClient.post('/api/v2/whatsapp/accounts', { name: clean });
+      const created = res.data?.data;
+      if (created?.accountId) {
+        setAccounts((prev) => [...prev, created]);
+        setNewInboxName('');
+        setAddInboxOpen(false);
+        handleSelectAccount(created.accountId);
+        toast.success(`Inbox "${created.name}" created. Click Connect to scan QR.`);
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to create inbox');
+    } finally {
+      setCreatingInbox(false);
+    }
+  };
+
+  // Deletes a non-default WhatsApp inbox account
+  const handleDeleteAccount = async (accountId) => {
+    if (!accountId || accountId === 'default') return;
+    try {
+      await apiClient.delete(`/api/v2/whatsapp/accounts/${encodeURIComponent(accountId)}`);
+      setAccounts((prev) => prev.filter((a) => a.accountId !== accountId));
+      if (activeAccountId === accountId) {
+        handleSelectAccount('default');
+      }
+      toast.success('Inbox deleted');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to delete inbox');
+    }
+  };
+
+  // Toggles sound notifications for incoming WhatsApp messages
+  const handleToggleNotifMute = () => {
+    const next = !notifMuted;
+    setNotifMuted(next);
+    localStorage.setItem('wa_notif_muted', String(next));
+    toast.info(next ? 'WhatsApp sound notifications muted' : 'WhatsApp sound notifications enabled');
+  };
 
   // Starts WhatsApp session and reveals QR pairing panel
   const handleConnect = async (fresh = false) => {
     setConnecting(true);
     setShowQrPanel(true);
     try {
-      const res = await apiClient.post('/api/v2/whatsapp/connect', fresh ? { fresh: true } : {});
+      const res = await apiClient.post('/api/v2/whatsapp/connect', {
+        accountId: activeAccountId,
+        ...(fresh ? { fresh: true } : {}),
+      });
       if (res.data?.data) setWaStatus(res.data.data);
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to start WhatsApp session');
@@ -422,9 +554,10 @@ const WhatsappInbox = () => {
   // Disconnects and clears the paired WhatsApp session
   const handleDisconnect = async () => {
     try {
-      const res = await apiClient.post('/api/v2/whatsapp/disconnect');
+      const res = await apiClient.post('/api/v2/whatsapp/disconnect', { accountId: activeAccountId });
       if (res.data?.data) setWaStatus(res.data.data);
       setShowQrPanel(false);
+      void fetchAccounts();
       toast.success('WhatsApp disconnected');
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to disconnect');
@@ -457,6 +590,7 @@ const WhatsappInbox = () => {
 
     try {
       const res = await apiClient.patch(`/api/v2/whatsapp/chats/${encodeURIComponent(selectedJid)}/tags`, {
+        accountId: activeAccountId,
         tags: nextTags,
       });
       const updated = res.data?.data?.chat;
@@ -548,6 +682,7 @@ const WhatsappInbox = () => {
       const blob = await captureInvoiceImage(`${apiBase}/api/v1/orders/${orderId}/invoice`);
       const file = new File([blob], `Invoice_${order.orderNumber || 'order'}.png`, { type: 'image/png' });
       const formData = new FormData();
+      formData.append('accountId', activeAccountId);
       formData.append('jidOrPhone', selectedJid);
       formData.append('image', file);
       formData.append('caption', `Invoice for order #${order.orderNumber || ''}`);
@@ -574,6 +709,7 @@ const WhatsappInbox = () => {
       const pdfName = `Invoice_${order.orderNumber || 'order'}.pdf`;
       const pdfFile = await imageBlobToPdfFile(pngBlob, pdfName);
       const formData = new FormData();
+      formData.append('accountId', activeAccountId);
       formData.append('jidOrPhone', selectedJid);
       formData.append('document', pdfFile);
       formData.append('fileName', pdfName);
@@ -653,6 +789,7 @@ const WhatsappInbox = () => {
         }
         if (!sentWithImage) {
           await apiClient.post('/api/v2/whatsapp/send', {
+            accountId: activeAccountId,
             jidOrPhone: selectedJid,
             text: caption,
           });
@@ -660,6 +797,7 @@ const WhatsappInbox = () => {
         setPendingProduct(null);
       } else {
         await apiClient.post('/api/v2/whatsapp/send', {
+          accountId: activeAccountId,
           jidOrPhone: selectedJid,
           text,
           ...(replyTo
@@ -687,6 +825,111 @@ const WhatsappInbox = () => {
 
   return (
     <div className="flex flex-col h-[calc(100vh-4.5rem)] p-2 sm:p-4 gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2 shadow-sm shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          {accounts.map((acc) => {
+            const isActive = acc.accountId === activeAccountId;
+            const dotClass =
+              acc.status === 'connected'
+                ? 'bg-emerald-500'
+                : acc.status === 'connecting' || acc.status === 'qr'
+                  ? 'bg-amber-500 animate-pulse'
+                  : 'bg-destructive';
+            return (
+              <div
+                key={acc.accountId}
+                className={`inline-flex items-center rounded-lg border text-xs transition-all ${
+                  isActive
+                    ? 'border-[#00a884]/60 bg-[#00a884]/12 text-foreground font-semibold'
+                    : 'border-border/70 bg-background text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => handleSelectAccount(acc.accountId)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 cursor-pointer"
+                >
+                  <span className={`h-2 w-2 rounded-full shrink-0 ${dotClass}`} />
+                  <span className="truncate max-w-[140px]">{acc.name}</span>
+                  {acc.connectedPhone && (
+                    <span className="hidden md:inline text-[10px] text-muted-foreground">+{acc.connectedPhone}</span>
+                  )}
+                  {Number(acc.unreadCount) > 0 && (
+                    <Badge className="h-4 min-w-[16px] px-1 text-[10px] bg-[#00a884] text-white">
+                      {acc.unreadCount}
+                    </Badge>
+                  )}
+                </button>
+                {isAdmin && !acc.isDefault && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteAccount(acc.accountId)}
+                    title="Delete inbox"
+                    className="pr-2 pl-0.5 py-1.5 text-destructive hover:text-destructive/80 cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+
+          {isAdmin && (addInboxOpen ? (
+            <form onSubmit={handleCreateAccount} className="inline-flex items-center gap-1">
+              <Input
+                autoFocus
+                value={newInboxName}
+                onChange={(e) => setNewInboxName(e.target.value)}
+                placeholder="Inbox name (e.g. Support)"
+                className="h-7 w-40 text-xs"
+              />
+              <Button type="submit" size="sm" disabled={creatingInbox || !newInboxName.trim()} className="h-7 px-2 text-xs bg-[#00a884] hover:bg-[#008f72] text-white">
+                {creatingInbox ? 'Adding...' : 'Add'}
+              </Button>
+              <Button type="button" size="icon" variant="ghost" onClick={() => setAddInboxOpen(false)} className="h-7 w-7 text-destructive">
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            </form>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setAddInboxOpen(true)}
+              className="h-7 px-2 text-xs gap-1 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Inbox</span>
+            </Button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={handleToggleNotifMute}
+            className="h-7 px-2 text-xs gap-1 cursor-pointer"
+            title={notifMuted ? 'Unmute new message sound' : 'Mute new message sound'}
+          >
+            {notifMuted ? <BellOff className="h-3.5 w-3.5 text-destructive" /> : <Bell className="h-3.5 w-3.5 text-[#00a884]" />}
+            <span className="hidden sm:inline">{notifMuted ? 'Muted' : 'Sound On'}</span>
+          </Button>
+          {typeof Notification !== 'undefined' && Notification.permission === 'default' && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => Notification.requestPermission().catch(() => {})}
+              className="h-7 px-2 text-xs cursor-pointer"
+            >
+              Enable Desktop Alerts
+            </Button>
+          )}
+        </div>
+      </div>
+
       {showQrPanel && waStatus.status !== 'connected' && (
         <div className="rounded-xl border bg-card p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-6 shrink-0">
           <div className="flex h-64 w-64 sm:h-72 sm:w-72 shrink-0 items-center justify-center rounded-xl border bg-white p-3 shadow-xs">

@@ -14,9 +14,10 @@ import pino from "pino";
 import QRCode from "qrcode";
 import { logger } from "../../common/config/logger.js";
 import { broadcastEvent } from "../../common/websocket.js";
-import { WhatsAppAuthModel } from "../../common/models/whatsappAuth.model.js";
+import { WhatsAppAuthModel, WhatsAppAccountModel } from "../../common/models/whatsappAuth.model.js";
 import { WhatsAppChatModel, WhatsAppMessageModel } from "../../common/models/whatsappMessage.model.js";
 
+const DEFAULT_ACCOUNT_ID = "default";
 const CREDS_KEY = "creds";
 const RECONNECT_DELAYS_MS = [5_000, 15_000, 30_000, 60_000, 300_000];
 const STATUS_RANK = { pending: 0, sent: 1, delivered: 2, read: 3 };
@@ -30,16 +31,77 @@ const MIME_TO_EXT = {
 };
 const baileysLogger = pino({ level: "silent" });
 
-let sock = null;
-let connectionStatus = "disconnected";
-let currentQrDataUrl = null;
-let connectedPhone = null;
-let lastError = null;
-let reconnectTimer = null;
-let isStarting = false;
-let sessionGeneration = 0;
-let reconnectAttempts = 0;
-const labelNameMap = new Map();
+const sessions = new Map();
+let indexesMigrated = false;
+
+// Normalizes an accountId string with fallback to default
+export const resolveAccountId = (accountId) => {
+  const clean = String(accountId || "").trim();
+  return clean || DEFAULT_ACCOUNT_ID;
+};
+
+// Returns or initializes the in-memory session state object for an account
+const getSessionState = (accountId) => {
+  const id = resolveAccountId(accountId);
+  let state = sessions.get(id);
+  if (!state) {
+    state = {
+      accountId: id,
+      sock: null,
+      connectionStatus: "disconnected",
+      currentQrDataUrl: null,
+      connectedPhone: null,
+      lastError: null,
+      reconnectTimer: null,
+      isStarting: false,
+      sessionGeneration: 0,
+      reconnectAttempts: 0,
+      labelNameMap: new Map(),
+    };
+    sessions.set(id, state);
+  }
+  return state;
+};
+
+// Builds the MongoDB auth document key for a given account and Baileys key
+const authDocKey = (accountId, key) => {
+  const id = resolveAccountId(accountId);
+  return id === DEFAULT_ACCOUNT_ID ? key : `${id}:${key}`;
+};
+
+// Deletes all stored Baileys auth keys belonging to a specific account
+const clearAccountAuth = async (accountId) => {
+  const id = resolveAccountId(accountId);
+  if (id === DEFAULT_ACCOUNT_ID) {
+    await WhatsAppAuthModel.deleteMany({ _id: { $not: /:/ } });
+    return;
+  }
+  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await WhatsAppAuthModel.deleteMany({ _id: new RegExp(`^${escaped}:`) });
+};
+
+// Ensures the default account record exists and drops legacy single-account unique indexes once
+const ensureAccountsAndIndexes = async () => {
+  const existingDefault = await WhatsAppAccountModel.findOne({ accountId: DEFAULT_ACCOUNT_ID }).lean();
+  if (!existingDefault) {
+    await WhatsAppAccountModel.create({
+      accountId: DEFAULT_ACCOUNT_ID,
+      name: "Main Inbox",
+      isDefault: true,
+      sortOrder: 0,
+    }).catch(() => {});
+  }
+  if (indexesMigrated) return;
+  indexesMigrated = true;
+  try {
+    await WhatsAppChatModel.collection.dropIndex("jid_1").catch(() => {});
+    await WhatsAppMessageModel.collection.dropIndex("jid_1_messageId_1").catch(() => {});
+    await WhatsAppChatModel.syncIndexes().catch(() => {});
+    await WhatsAppMessageModel.syncIndexes().catch(() => {});
+  } catch {
+    indexesMigrated = true;
+  }
+};
 
 // Serializes Baileys auth objects safely using BufferJSON
 const serializeAuthData = (value) => JSON.parse(JSON.stringify(value, BufferJSON.replacer));
@@ -101,15 +163,15 @@ const extractQuotedInfo = (msg) => {
 };
 
 // Resolves a Baileys message JID to its canonical phone JID when LID mapping is available
-const resolveCanonicalJid = async (msg) => {
+const resolveCanonicalJid = async (session, msg) => {
   const rawJid = msg?.key?.remoteJid || "";
   if (!rawJid || rawJid === "status@broadcast" || rawJid.endsWith("@g.us")) return "";
   if (rawJid.endsWith("@s.whatsapp.net")) return rawJid;
   const alt = msg?.key?.remoteJidAlt;
   if (alt && alt.endsWith("@s.whatsapp.net")) return alt;
-  if (rawJid.endsWith("@lid") && sock?.signalRepository?.lidMapping?.getPNForLID) {
+  if (rawJid.endsWith("@lid") && session?.sock?.signalRepository?.lidMapping?.getPNForLID) {
     try {
-      const pn = await sock.signalRepository.lidMapping.getPNForLID(rawJid);
+      const pn = await session.sock.signalRepository.lidMapping.getPNForLID(rawJid);
       if (pn) return normalizeWhatsAppJid(pn);
     } catch {
       return rawJid;
@@ -119,12 +181,14 @@ const resolveCanonicalJid = async (msg) => {
 };
 
 // Fetches and caches the WhatsApp profile picture URL for a JID when connected
-export const fetchWhatsAppAvatar = async (jid) => {
-  if (!sock || connectionStatus !== "connected" || !jid) return "";
+export const fetchWhatsAppAvatar = async (jid, accountId = DEFAULT_ACCOUNT_ID) => {
+  const id = resolveAccountId(accountId);
+  const session = getSessionState(id);
+  if (!session.sock || session.connectionStatus !== "connected" || !jid) return "";
   try {
-    const url = await sock.profilePictureUrl(jid, "image");
+    const url = await session.sock.profilePictureUrl(jid, "image");
     if (url) {
-      await WhatsAppChatModel.updateOne({ jid }, { $set: { avatarUrl: url } });
+      await WhatsAppChatModel.updateOne({ accountId: id, jid }, { $set: { avatarUrl: url } });
       return url;
     }
   } catch {
@@ -133,31 +197,136 @@ export const fetchWhatsAppAvatar = async (jid) => {
   return "";
 };
 
-// Broadcasts current WhatsApp connection state to authenticated dashboard WebSocket clients
-const emitStatus = () => {
-  broadcastEvent("WHATSAPP_STATUS", getWhatsAppStatus());
+// Returns public WhatsApp connection status without exposing session secrets
+export const getWhatsAppStatus = (accountId = DEFAULT_ACCOUNT_ID) => {
+  const id = resolveAccountId(accountId);
+  const session = getSessionState(id);
+  return {
+    accountId: id,
+    status: session.connectionStatus,
+    connectedPhone: session.connectedPhone,
+    qrDataUrl: session.connectionStatus === "qr" ? session.currentQrDataUrl : null,
+    lastError: session.lastError,
+  };
 };
 
-// Provides MongoDB-backed Baileys auth state with zero local credential files
-const useMongoAuthState = async () => {
-  const readData = async (id) => {
-    const doc = await WhatsAppAuthModel.findById(id).lean();
+// Broadcasts current WhatsApp connection state to authenticated dashboard WebSocket clients
+const emitStatus = (accountId) => {
+  broadcastEvent("WHATSAPP_STATUS", getWhatsAppStatus(accountId));
+};
+
+// Lists all configured WhatsApp inbox accounts merged with live session status and unread counts
+export const listWhatsAppAccounts = async () => {
+  await ensureAccountsAndIndexes();
+  const [accounts, unreadAgg] = await Promise.all([
+    WhatsAppAccountModel.find({}).sort({ sortOrder: 1, createdAt: 1 }).lean(),
+    WhatsAppChatModel.aggregate([
+      { $match: { unreadCount: { $gt: 0 } } },
+      { $group: { _id: { $ifNull: ["$accountId", DEFAULT_ACCOUNT_ID] }, unreadCount: { $sum: "$unreadCount" } } },
+    ]),
+  ]);
+  const unreadMap = new Map(unreadAgg.map((r) => [String(r._id || DEFAULT_ACCOUNT_ID), Number(r.unreadCount || 0)]));
+  return accounts.map((acc) => {
+    const live = getWhatsAppStatus(acc.accountId);
+    return {
+      accountId: acc.accountId,
+      name: acc.name,
+      isDefault: Boolean(acc.isDefault),
+      status: live.status,
+      connectedPhone: live.connectedPhone || acc.phone || null,
+      qrDataUrl: live.qrDataUrl,
+      lastError: live.lastError,
+      unreadCount: unreadMap.get(acc.accountId) || 0,
+    };
+  });
+};
+
+// Creates a new WhatsApp inbox account profile
+export const createWhatsAppAccount = async ({ name }) => {
+  await ensureAccountsAndIndexes();
+  const cleanName = String(name || "").trim();
+  if (!cleanName) {
+    const err = new Error("Inbox name is required.");
+    err.statusCode = 400;
+    throw err;
+  }
+  const accountId = `wa-${Date.now().toString(36)}-${crypto.randomBytes(2).toString("hex")}`;
+  const count = await WhatsAppAccountModel.countDocuments();
+  const created = await WhatsAppAccountModel.create({
+    accountId,
+    name: cleanName,
+    isDefault: false,
+    sortOrder: count,
+  });
+  return {
+    accountId: created.accountId,
+    name: created.name,
+    isDefault: false,
+    status: "disconnected",
+    connectedPhone: null,
+    qrDataUrl: null,
+    lastError: null,
+    unreadCount: 0,
+  };
+};
+
+// Renames an existing WhatsApp inbox account profile
+export const renameWhatsAppAccount = async (accountId, name) => {
+  const id = resolveAccountId(accountId);
+  const cleanName = String(name || "").trim();
+  if (!cleanName) {
+    const err = new Error("Inbox name is required.");
+    err.statusCode = 400;
+    throw err;
+  }
+  const updated = await WhatsAppAccountModel.findOneAndUpdate(
+    { accountId: id },
+    { $set: { name: cleanName } },
+    { new: true }
+  ).lean();
+  if (!updated) {
+    const err = new Error("Inbox account not found.");
+    err.statusCode = 404;
+    throw err;
+  }
+  return updated;
+};
+
+// Disconnects and removes a non-default WhatsApp inbox account and its auth credentials
+export const deleteWhatsAppAccount = async (accountId) => {
+  const id = resolveAccountId(accountId);
+  if (id === DEFAULT_ACCOUNT_ID) {
+    const err = new Error("The default Main Inbox cannot be deleted.");
+    err.statusCode = 400;
+    throw err;
+  }
+  await disconnectWhatsAppSession(id);
+  sessions.delete(id);
+  await WhatsAppAccountModel.deleteOne({ accountId: id });
+  await WhatsAppChatModel.deleteMany({ accountId: id });
+  await WhatsAppMessageModel.deleteMany({ accountId: id });
+  return { deleted: true, accountId: id };
+};
+
+// Provides MongoDB-backed Baileys auth state scoped to a specific accountId
+const useMongoAuthState = async (accountId) => {
+  const id = resolveAccountId(accountId);
+  const credsDocKey = authDocKey(id, CREDS_KEY);
+
+  const readData = async (docKey) => {
+    const doc = await WhatsAppAuthModel.findById(docKey).lean();
     return doc?.data ? deserializeAuthData(doc.data) : null;
   };
 
-  const writeData = async (id, data) => {
+  const writeData = async (docKey, data) => {
     await WhatsAppAuthModel.findByIdAndUpdate(
-      id,
+      docKey,
       { $set: { data: serializeAuthData(data) } },
       { upsert: true }
     );
   };
 
-  const removeData = async (id) => {
-    await WhatsAppAuthModel.deleteOne({ _id: id });
-  };
-
-  const creds = (await readData(CREDS_KEY)) || initAuthCreds();
+  const creds = (await readData(credsDocKey)) || initAuthCreds();
 
   return {
     state: {
@@ -165,13 +334,13 @@ const useMongoAuthState = async () => {
       keys: {
         get: async (type, ids) => {
           const result = {};
-          const keys = ids.map((id) => `${type}-${id}`);
+          const keys = ids.map((itemId) => authDocKey(id, `${type}-${itemId}`));
           const docs = await WhatsAppAuthModel.find({ _id: { $in: keys } }).lean();
           const docMap = new Map(docs.map((d) => [d._id, d.data]));
-          for (const id of ids) {
-            const raw = docMap.get(`${type}-${id}`);
+          for (const itemId of ids) {
+            const raw = docMap.get(authDocKey(id, `${type}-${itemId}`));
             if (raw) {
-              result[id] = deserializeAuthData(raw);
+              result[itemId] = deserializeAuthData(raw);
             }
           }
           return result;
@@ -179,8 +348,8 @@ const useMongoAuthState = async () => {
         set: async (data) => {
           const ops = [];
           for (const [category, entries] of Object.entries(data)) {
-            for (const [id, value] of Object.entries(entries)) {
-              const key = `${category}-${id}`;
+            for (const [itemId, value] of Object.entries(entries)) {
+              const key = authDocKey(id, `${category}-${itemId}`);
               if (value) {
                 ops.push({
                   updateOne: {
@@ -203,12 +372,8 @@ const useMongoAuthState = async () => {
       },
     },
     saveCreds: async () => {
-      await writeData(CREDS_KEY, creds);
+      await writeData(credsDocKey, creds);
     },
-    clearAll: async () => {
-      await WhatsAppAuthModel.deleteMany({});
-    },
-    removeData,
   };
 };
 
@@ -240,6 +405,7 @@ const saveInboxImageBuffer = async (buffer, mimeType = "image/jpeg") => {
 
 // Persists incoming or outgoing WhatsApp messages and notifies dashboard
 const persistMessage = async ({
+  accountId = DEFAULT_ACCOUNT_ID,
   jid,
   messageId,
   direction,
@@ -257,14 +423,16 @@ const persistMessage = async ({
   marketingRecipientKey = "",
   marketingSenderPhone = "",
 }) => {
+  const id = resolveAccountId(accountId);
   const phone = extractPhoneFromJid(jid);
   const ts = timestamp ? new Date(timestamp) : new Date();
 
   try {
     await WhatsAppMessageModel.updateOne(
-      { jid, messageId },
+      { accountId: id, jid, messageId },
       {
         $setOnInsert: {
+          accountId: id,
           jid,
           messageId,
           direction,
@@ -290,6 +458,7 @@ const persistMessage = async ({
 
   const chatUpdate = {
     $set: {
+      accountId: id,
       phone,
       lastMessage: body,
       lastDirection: direction,
@@ -302,14 +471,20 @@ const persistMessage = async ({
     chatUpdate.$inc = { unreadCount: 1 };
   }
 
-  const chat = await WhatsAppChatModel.findOneAndUpdate({ jid }, chatUpdate, {
-    upsert: true,
-    new: true,
-  }).lean();
+  const [chat, accountDoc] = await Promise.all([
+    WhatsAppChatModel.findOneAndUpdate({ accountId: id, jid }, chatUpdate, {
+      upsert: true,
+      new: true,
+    }).lean(),
+    WhatsAppAccountModel.findOne({ accountId: id }).select("name").lean(),
+  ]);
 
   broadcastEvent("WHATSAPP_MESSAGE", {
+    accountId: id,
+    accountName: accountDoc?.name || "Main Inbox",
     chat,
     message: {
+      accountId: id,
       jid,
       messageId,
       direction,
@@ -326,27 +501,19 @@ const persistMessage = async ({
   });
 };
 
-// Returns public WhatsApp connection status without exposing session secrets
-export const getWhatsAppStatus = () => ({
-  status: connectionStatus,
-  connectedPhone,
-  qrDataUrl: connectionStatus === "qr" ? currentQrDataUrl : null,
-  lastError,
-});
-
-// Closes any active WhatsApp socket and clears pending reconnect timers
-const closeActiveSocket = () => {
-  if (reconnectTimer) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = null;
+// Closes any active WhatsApp socket and clears pending reconnect timers for an account
+const closeActiveSocket = (session) => {
+  if (session.reconnectTimer) {
+    clearTimeout(session.reconnectTimer);
+    session.reconnectTimer = null;
   }
-  if (sock) {
+  if (session.sock) {
     try {
-      sock.end(undefined);
+      session.sock.end(undefined);
     } catch {
-      sock = null;
+      session.sock = null;
     }
-    sock = null;
+    session.sock = null;
   }
 };
 
@@ -356,41 +523,45 @@ const formatRetryDelay = (ms) => {
   return sec >= 60 ? `${Math.round(sec / 60)}m` : `${sec}s`;
 };
 
-// Starts or resumes the Baileys WhatsApp Web socket inside the service backend
-export const startWhatsAppSession = async ({ resetRetries = false, fresh = false } = {}) => {
+// Starts or resumes a Baileys WhatsApp Web socket for the specified account
+export const startWhatsAppSession = async ({ accountId = DEFAULT_ACCOUNT_ID, resetRetries = false, fresh = false } = {}) => {
+  const id = resolveAccountId(accountId);
+  await ensureAccountsAndIndexes();
+  const session = getSessionState(id);
+
   if (resetRetries || fresh) {
-    reconnectAttempts = 0;
+    session.reconnectAttempts = 0;
   }
-  if (!fresh && (isStarting || connectionStatus === "connected")) {
-    return getWhatsAppStatus();
+  if (!fresh && (session.isStarting || session.connectionStatus === "connected")) {
+    return getWhatsAppStatus(id);
   }
 
-  isStarting = true;
-  lastError = null;
-  currentQrDataUrl = null;
-  connectionStatus = "connecting";
-  emitStatus();
+  session.isStarting = true;
+  session.lastError = null;
+  session.currentQrDataUrl = null;
+  session.connectionStatus = "connecting";
+  emitStatus(id);
 
-  const myGen = ++sessionGeneration;
+  const myGen = ++session.sessionGeneration;
 
   try {
-    closeActiveSocket();
+    closeActiveSocket(session);
 
     if (fresh) {
-      await WhatsAppAuthModel.deleteMany({});
+      await clearAccountAuth(id);
     }
 
-    const { state, saveCreds } = await useMongoAuthState();
+    const { state, saveCreds } = await useMongoAuthState(id);
 
     let version;
     try {
       const latest = await fetchLatestBaileysVersion();
       version = latest?.version;
     } catch (err) {
-      logger.warn({ err: err.message }, "fetchLatestBaileysVersion failed, using Baileys default");
+      logger.warn({ err: err.message, accountId: id }, "fetchLatestBaileysVersion failed, using Baileys default");
     }
 
-    sock = makeWASocket({
+    const sock = makeWASocket({
       ...(version ? { version } : {}),
       auth: state,
       logger: baileysLogger,
@@ -401,41 +572,46 @@ export const startWhatsAppSession = async ({ resetRetries = false, fresh = false
       syncFullHistory: false,
       markOnlineOnConnect: false,
     });
+    session.sock = sock;
 
     sock.ev.on("creds.update", async () => {
-      if (myGen !== sessionGeneration) return;
+      if (myGen !== session.sessionGeneration) return;
       await saveCreds();
     });
 
     sock.ev.on("connection.update", async (update) => {
-      if (myGen !== sessionGeneration) return;
+      if (myGen !== session.sessionGeneration) return;
       const { connection, lastDisconnect, qr } = update;
 
       if (qr) {
         try {
-          reconnectAttempts = 0;
-          currentQrDataUrl = await QRCode.toDataURL(qr, {
+          session.reconnectAttempts = 0;
+          session.currentQrDataUrl = await QRCode.toDataURL(qr, {
             width: 512,
             margin: 4,
             errorCorrectionLevel: "M",
           });
-          connectionStatus = "qr";
-          lastError = null;
-          emitStatus();
-          logger.info("WhatsApp QR code generated and awaiting scan");
+          session.connectionStatus = "qr";
+          session.lastError = null;
+          emitStatus(id);
+          logger.info({ accountId: id }, "WhatsApp QR code generated and awaiting scan");
         } catch (err) {
-          logger.error({ err: err.message }, "Failed to render WhatsApp QR data URL");
+          logger.error({ err: err.message, accountId: id }, "Failed to render WhatsApp QR data URL");
         }
       }
 
       if (connection === "open") {
-        reconnectAttempts = 0;
-        currentQrDataUrl = null;
-        connectionStatus = "connected";
-        connectedPhone = extractPhoneFromJid(sock?.user?.id);
-        lastError = null;
-        emitStatus();
-        logger.info({ phone: connectedPhone }, "WhatsApp Inbox session connected");
+        session.reconnectAttempts = 0;
+        session.currentQrDataUrl = null;
+        session.connectionStatus = "connected";
+        session.connectedPhone = extractPhoneFromJid(sock?.user?.id);
+        session.lastError = null;
+        await WhatsAppAccountModel.updateOne(
+          { accountId: id },
+          { $set: { phone: session.connectedPhone || "", status: "connected" } }
+        ).catch(() => {});
+        emitStatus(id);
+        logger.info({ accountId: id, phone: session.connectedPhone }, "WhatsApp Inbox session connected");
       }
 
       if (connection === "close") {
@@ -446,50 +622,54 @@ export const startWhatsAppSession = async ({ resetRetries = false, fresh = false
         const restartRequired = statusCode === DisconnectReason.restartRequired;
         const isRegistered = Boolean(state?.creds?.registered);
 
-        currentQrDataUrl = null;
-        connectedPhone = null;
-        sock = null;
+        session.currentQrDataUrl = null;
+        session.connectedPhone = null;
+        session.sock = null;
 
         logger.warn(
-          { statusCode, errMessage, isRegistered, reconnectAttempts },
+          { accountId: id, statusCode, errMessage, isRegistered, reconnectAttempts: session.reconnectAttempts },
           "WhatsApp connection closed"
         );
 
         if (loggedOut || ((badSession || statusCode === 405) && !isRegistered)) {
-          reconnectAttempts = 0;
-          connectionStatus = "disconnected";
-          lastError = loggedOut
+          session.reconnectAttempts = 0;
+          session.connectionStatus = "disconnected";
+          session.lastError = loggedOut
             ? "Logged out from WhatsApp. Scan QR again to reconnect."
             : `WhatsApp rejected session (code ${statusCode || "unknown"}). Click Fresh QR to retry.`;
-          await WhatsAppAuthModel.deleteMany({});
-          emitStatus();
-          logger.warn({ statusCode }, "WhatsApp auth state cleared after fatal disconnect");
-        } else if (restartRequired || reconnectAttempts < RECONNECT_DELAYS_MS.length) {
-          const delayMs = restartRequired ? 1000 : RECONNECT_DELAYS_MS[reconnectAttempts];
-          reconnectAttempts += 1;
-          connectionStatus = "connecting";
-          lastError = restartRequired
+          await clearAccountAuth(id);
+          await WhatsAppAccountModel.updateOne(
+            { accountId: id },
+            { $set: { phone: "", status: "disconnected" } }
+          ).catch(() => {});
+          emitStatus(id);
+          logger.warn({ accountId: id, statusCode }, "WhatsApp auth state cleared after fatal disconnect");
+        } else if (restartRequired || session.reconnectAttempts < RECONNECT_DELAYS_MS.length) {
+          const delayMs = restartRequired ? 1000 : RECONNECT_DELAYS_MS[session.reconnectAttempts];
+          session.reconnectAttempts += 1;
+          session.connectionStatus = "connecting";
+          session.lastError = restartRequired
             ? "Completing pairing, reconnecting..."
-            : `${errMessage} — retrying in ${formatRetryDelay(delayMs)} (${reconnectAttempts}/${RECONNECT_DELAYS_MS.length})`;
-          emitStatus();
-          reconnectTimer = setTimeout(() => {
-            void startWhatsAppSession();
+            : `${errMessage} — retrying in ${formatRetryDelay(delayMs)} (${session.reconnectAttempts}/${RECONNECT_DELAYS_MS.length})`;
+          emitStatus(id);
+          session.reconnectTimer = setTimeout(() => {
+            void startWhatsAppSession({ accountId: id });
           }, delayMs);
         } else {
-          reconnectAttempts = 0;
-          connectionStatus = "disconnected";
-          lastError = `Disconnected after ${RECONNECT_DELAYS_MS.length} reconnect attempts (${errMessage}). Click Connect to retry or Fresh QR to re-link.`;
-          emitStatus();
-          logger.error({ statusCode, errMessage }, "WhatsApp reconnect schedule exhausted");
+          session.reconnectAttempts = 0;
+          session.connectionStatus = "disconnected";
+          session.lastError = `Disconnected after ${RECONNECT_DELAYS_MS.length} reconnect attempts (${errMessage}). Click Connect to retry or Fresh QR to re-link.`;
+          emitStatus(id);
+          logger.error({ accountId: id, statusCode, errMessage }, "WhatsApp reconnect schedule exhausted");
         }
       }
     });
 
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
-      if (myGen !== sessionGeneration) return;
+      if (myGen !== session.sessionGeneration) return;
       if (type !== "notify" && type !== "append") return;
       for (const msg of messages || []) {
-        const jid = await resolveCanonicalJid(msg);
+        const jid = await resolveCanonicalJid(session, msg);
         if (!jid) continue;
         const body = extractPlainText(msg);
         if (!body) continue;
@@ -497,7 +677,7 @@ export const startWhatsAppSession = async ({ resetRetries = false, fresh = false
         const tsMs = Number(msg.messageTimestamp || 0) * 1000 || Date.now();
         const messageId = msg.key.id || `${tsMs}-${Math.random().toString(36).slice(2, 8)}`;
         const alreadyExists = msg.key?.id
-          ? await WhatsAppMessageModel.exists({ jid, messageId })
+          ? await WhatsAppMessageModel.exists({ accountId: id, jid, messageId })
           : null;
         if (alreadyExists) continue;
 
@@ -519,13 +699,14 @@ export const startWhatsAppSession = async ({ resetRetries = false, fresh = false
               mediaMime = saved.mediaMime;
             }
           } catch (err) {
-            logger.warn({ err: err.message, messageId }, "Failed to download WhatsApp image media");
+            logger.warn({ err: err.message, messageId, accountId: id }, "Failed to download WhatsApp image media");
           }
         }
 
         const status = direction === "out" ? mapWaStatus(msg.status ?? WAMessageStatus.SERVER_ACK) : "read";
         const { quotedBody, quotedSender } = extractQuotedInfo(msg);
         await persistMessage({
+          accountId: id,
           jid,
           messageId,
           direction,
@@ -544,13 +725,13 @@ export const startWhatsAppSession = async ({ resetRetries = false, fresh = false
     });
 
     sock.ev.on("messages.update", async (updates) => {
-      if (myGen !== sessionGeneration) return;
+      if (myGen !== session.sessionGeneration) return;
       for (const item of updates || []) {
         const rawStatus = item?.update?.status;
         const messageId = item?.key?.id;
         if (rawStatus === undefined || !messageId) continue;
         const nextStatus = mapWaStatus(rawStatus);
-        const existing = await WhatsAppMessageModel.findOne({ messageId, direction: "out" }).lean();
+        const existing = await WhatsAppMessageModel.findOne({ accountId: id, messageId, direction: "out" }).lean();
         if (!existing) continue;
         const currentRank = STATUS_RANK[existing.status] ?? 0;
         const nextRank = STATUS_RANK[nextStatus] ?? 0;
@@ -561,10 +742,11 @@ export const startWhatsAppSession = async ({ resetRetries = false, fresh = false
           { $set: { status: nextStatus } }
         );
         await WhatsAppChatModel.updateOne(
-          { jid: existing.jid, lastDirection: "out" },
+          { accountId: id, jid: existing.jid, lastDirection: "out" },
           { $set: { lastStatus: nextStatus } }
         );
         broadcastEvent("WHATSAPP_MESSAGE_STATUS", {
+          accountId: id,
           jid: existing.jid,
           messageId,
           status: nextStatus,
@@ -573,13 +755,14 @@ export const startWhatsAppSession = async ({ resetRetries = false, fresh = false
     });
 
     sock.ev.on("call", async (calls) => {
-      if (myGen !== sessionGeneration) return;
+      if (myGen !== session.sessionGeneration) return;
       for (const call of calls || []) {
         if (call.status !== "offer") continue;
         const jid = normalizeWhatsAppJid(call.from || call.chatId);
         if (!jid) continue;
         const body = call.isVideo ? "Incoming Video Call" : "Incoming Voice Call";
         await persistMessage({
+          accountId: id,
           jid,
           messageId: `call-${call.id || Date.now()}`,
           direction: "in",
@@ -592,94 +775,113 @@ export const startWhatsAppSession = async ({ resetRetries = false, fresh = false
     });
 
     sock.ev.on("labels.edit", (label) => {
-      if (myGen !== sessionGeneration || !label?.id) return;
+      if (myGen !== session.sessionGeneration || !label?.id) return;
       if (label.deleted) {
-        labelNameMap.delete(label.id);
+        session.labelNameMap.delete(label.id);
       } else if (label.name) {
-        labelNameMap.set(label.id, label.name);
+        session.labelNameMap.set(label.id, label.name);
       }
     });
 
     sock.ev.on("labels.association", async ({ association, type }) => {
-      if (myGen !== sessionGeneration) return;
+      if (myGen !== session.sessionGeneration) return;
       if (!association || association.type !== "chat") return;
       const jid = normalizeWhatsAppJid(association.chatId);
-      const labelName = labelNameMap.get(association.labelId);
+      const labelName = session.labelNameMap.get(association.labelId);
       if (!jid || !labelName) return;
       const op = type === "remove" ? { $pull: { tags: labelName } } : { $addToSet: { tags: labelName } };
-      const updated = await WhatsAppChatModel.findOneAndUpdate({ jid }, op, { new: true }).lean();
+      const updated = await WhatsAppChatModel.findOneAndUpdate({ accountId: id, jid }, op, { new: true }).lean();
       if (updated) {
-        broadcastEvent("WHATSAPP_CHAT_UPDATED", { chat: updated });
+        broadcastEvent("WHATSAPP_CHAT_UPDATED", { accountId: id, chat: updated });
       }
     });
 
-    return getWhatsAppStatus();
+    return getWhatsAppStatus(id);
   } catch (err) {
-    connectionStatus = "disconnected";
-    lastError = err.message || "Failed to initialize WhatsApp session";
-    emitStatus();
-    logger.error({ err: err.message }, "WhatsApp session startup error");
-    return getWhatsAppStatus();
+    session.connectionStatus = "disconnected";
+    session.lastError = err.message || "Failed to initialize WhatsApp session";
+    emitStatus(id);
+    logger.error({ err: err.message, accountId: id }, "WhatsApp session startup error");
+    return getWhatsAppStatus(id);
   } finally {
-    isStarting = false;
+    session.isStarting = false;
   }
 };
 
-// Resumes an existing paired WhatsApp session on service startup without generating unsolicited QR
+// Resumes all previously paired WhatsApp sessions on service startup without generating unsolicited QR
 export const resumeWhatsAppIfPaired = async () => {
   try {
-    const existing = await WhatsAppAuthModel.findById(CREDS_KEY).lean();
-    if (existing?.data) {
-      await startWhatsAppSession();
+    await ensureAccountsAndIndexes();
+    const accounts = await WhatsAppAccountModel.find({}).lean();
+    for (const acc of accounts) {
+      const existing = await WhatsAppAuthModel.findById(authDocKey(acc.accountId, CREDS_KEY)).lean();
+      if (existing?.data) {
+        await startWhatsAppSession({ accountId: acc.accountId });
+      }
     }
   } catch (err) {
     logger.warn({ err: err.message }, "Skipped WhatsApp auto-resume");
   }
 };
 
-// Disconnects and clears stored WhatsApp credentials
-export const disconnectWhatsAppSession = async () => {
-  if (reconnectTimer) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = null;
+// Disconnects and clears stored WhatsApp credentials for a specific account
+export const disconnectWhatsAppSession = async (accountId = DEFAULT_ACCOUNT_ID) => {
+  const id = resolveAccountId(accountId);
+  const session = getSessionState(id);
+  if (session.reconnectTimer) {
+    clearTimeout(session.reconnectTimer);
+    session.reconnectTimer = null;
   }
 
   try {
-    if (sock) {
-      await sock.logout().catch(() => {});
-      sock.end(undefined);
+    if (session.sock) {
+      await session.sock.logout().catch(() => {});
+      session.sock.end(undefined);
     }
   } finally {
-    sock = null;
-    currentQrDataUrl = null;
-    connectedPhone = null;
-    lastError = null;
-    connectionStatus = "disconnected";
-    await WhatsAppAuthModel.deleteMany({});
-    emitStatus();
+    session.sock = null;
+    session.currentQrDataUrl = null;
+    session.connectedPhone = null;
+    session.lastError = null;
+    session.connectionStatus = "disconnected";
+    await clearAccountAuth(id);
+    await WhatsAppAccountModel.updateOne(
+      { accountId: id },
+      { $set: { phone: "", status: "disconnected" } }
+    ).catch(() => {});
+    emitStatus(id);
   }
 
-  return getWhatsAppStatus();
+  return getWhatsAppStatus(id);
 };
 
-// Gracefully closes the WhatsApp socket during server shutdown without clearing auth
-export const stopWhatsAppSession = () => {
-  if (reconnectTimer) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = null;
+// Gracefully closes one or all WhatsApp sockets during server shutdown without clearing auth
+export const stopWhatsAppSession = (accountId = null) => {
+  if (accountId) {
+    const session = sessions.get(resolveAccountId(accountId));
+    if (session) closeActiveSocket(session);
+    return;
   }
-  if (sock) {
-    try {
-      sock.end(undefined);
-    } catch {
-      sock = null;
-    }
-    sock = null;
+  for (const session of sessions.values()) {
+    closeActiveSocket(session);
   }
+};
+
+// Returns an active connected session or throws a 503 error
+const requireConnectedSession = (accountId) => {
+  const id = resolveAccountId(accountId);
+  const session = getSessionState(id);
+  if (!session.sock || session.connectionStatus !== "connected") {
+    const err = new Error("WhatsApp is not connected. Pair a session first.");
+    err.statusCode = 503;
+    throw err;
+  }
+  return { id, session };
 };
 
 // Sends a plain-text WhatsApp message and persists it to the inbox
 export const sendWhatsAppText = async ({
+  accountId = DEFAULT_ACCOUNT_ID,
   jidOrPhone,
   text,
   senderName,
@@ -690,12 +892,7 @@ export const sendWhatsAppText = async ({
   marketingRecipientKey = "",
   marketingSenderPhone = "",
 }) => {
-  if (!sock || connectionStatus !== "connected") {
-    const err = new Error("WhatsApp is not connected. Pair a session first.");
-    err.statusCode = 503;
-    throw err;
-  }
-
+  const { id, session } = requireConnectedSession(accountId);
   const jid = normalizeWhatsAppJid(jidOrPhone);
   if (!jid) {
     const err = new Error("Invalid recipient phone number or JID.");
@@ -703,10 +900,11 @@ export const sendWhatsAppText = async ({
     throw err;
   }
 
-  const sent = await sock.sendMessage(jid, { text });
+  const sent = await session.sock.sendMessage(jid, { text });
   const messageId = sent?.key?.id || `out-${Date.now()}`;
 
   await persistMessage({
+    accountId: id,
     jid,
     messageId,
     direction: "out",
@@ -722,11 +920,12 @@ export const sendWhatsAppText = async ({
     marketingSenderPhone,
   });
 
-  return { jid, messageId };
+  return { accountId: id, jid, messageId };
 };
 
 // Sends an image WhatsApp message, stores it in uploads/inbox/<YY><MM>, and persists it
 export const sendWhatsAppImage = async ({
+  accountId = DEFAULT_ACCOUNT_ID,
   jidOrPhone,
   buffer,
   mimeType = "image/jpeg",
@@ -735,13 +934,11 @@ export const sendWhatsAppImage = async ({
   pushName = "",
   quotedBody = "",
   quotedSender = "",
+  marketingCampaignId = null,
+  marketingRecipientKey = "",
+  marketingSenderPhone = "",
 }) => {
-  if (!sock || connectionStatus !== "connected") {
-    const err = new Error("WhatsApp is not connected. Pair a session first.");
-    err.statusCode = 503;
-    throw err;
-  }
-
+  const { id, session } = requireConnectedSession(accountId);
   const jid = normalizeWhatsAppJid(jidOrPhone);
   if (!jid) {
     const err = new Error("Invalid recipient phone number or JID.");
@@ -751,7 +948,7 @@ export const sendWhatsAppImage = async ({
 
   const saved = await saveInboxImageBuffer(buffer, mimeType);
   const cleanCaption = String(caption || "").trim();
-  const sent = await sock.sendMessage(jid, {
+  const sent = await session.sock.sendMessage(jid, {
     image: buffer,
     mimetype: saved.mediaMime,
     ...(cleanCaption ? { caption: cleanCaption } : {}),
@@ -759,6 +956,7 @@ export const sendWhatsAppImage = async ({
   const messageId = sent?.key?.id || `out-img-${Date.now()}`;
 
   await persistMessage({
+    accountId: id,
     jid,
     messageId,
     direction: "out",
@@ -777,11 +975,12 @@ export const sendWhatsAppImage = async ({
     marketingSenderPhone,
   });
 
-  return { jid, messageId, mediaUrl: saved.mediaUrl };
+  return { accountId: id, jid, messageId, mediaUrl: saved.mediaUrl };
 };
 
 // Sends a document WhatsApp message, stores it in uploads/inbox/<YY><MM>, and persists it
 export const sendWhatsAppDocument = async ({
+  accountId = DEFAULT_ACCOUNT_ID,
   jidOrPhone,
   buffer,
   mimeType = "application/pdf",
@@ -791,13 +990,11 @@ export const sendWhatsAppDocument = async ({
   pushName = "",
   quotedBody = "",
   quotedSender = "",
+  marketingCampaignId = null,
+  marketingRecipientKey = "",
+  marketingSenderPhone = "",
 }) => {
-  if (!sock || connectionStatus !== "connected") {
-    const err = new Error("WhatsApp is not connected. Pair a session first.");
-    err.statusCode = 503;
-    throw err;
-  }
-
+  const { id, session } = requireConnectedSession(accountId);
   const jid = normalizeWhatsAppJid(jidOrPhone);
   if (!jid) {
     const err = new Error("Invalid recipient phone number or JID.");
@@ -808,7 +1005,7 @@ export const sendWhatsAppDocument = async ({
   const saved = await saveInboxImageBuffer(buffer, mimeType);
   const cleanCaption = String(caption || "").trim();
   const cleanFileName = String(fileName || "document.pdf").trim() || "document.pdf";
-  const sent = await sock.sendMessage(jid, {
+  const sent = await session.sock.sendMessage(jid, {
     document: buffer,
     mimetype: saved.mediaMime || "application/pdf",
     fileName: cleanFileName,
@@ -817,6 +1014,7 @@ export const sendWhatsAppDocument = async ({
   const messageId = sent?.key?.id || `out-doc-${Date.now()}`;
 
   await persistMessage({
+    accountId: id,
     jid,
     messageId,
     direction: "out",
@@ -835,17 +1033,12 @@ export const sendWhatsAppDocument = async ({
     marketingSenderPhone,
   });
 
-  return { jid, messageId, mediaUrl: saved.mediaUrl, fileName: cleanFileName };
+  return { accountId: id, jid, messageId, mediaUrl: saved.mediaUrl, fileName: cleanFileName };
 };
 
 // Checks whether a batch of phone numbers are registered on WhatsApp via active session
-export const checkWhatsAppNumbers = async (phones = []) => {
-  if (!sock || connectionStatus !== "connected") {
-    const err = new Error("WhatsApp is not connected. Connect your WhatsApp session first.");
-    err.statusCode = 503;
-    throw err;
-  }
-
+export const checkWhatsAppNumbers = async (phones = [], accountId = DEFAULT_ACCOUNT_ID) => {
+  const { session } = requireConnectedSession(accountId);
   const normalizedPairs = [];
   const jidSet = new Set();
 
@@ -859,8 +1052,8 @@ export const checkWhatsAppNumbers = async (phones = []) => {
   const uniqueJids = Array.from(jidSet);
   const lookupMap = new Map();
 
-  if (uniqueJids.length > 0 && typeof sock.onWhatsApp === "function") {
-    const responses = await sock.onWhatsApp(...uniqueJids);
+  if (uniqueJids.length > 0 && typeof session.sock.onWhatsApp === "function") {
+    const responses = await session.sock.onWhatsApp(...uniqueJids);
     for (const item of responses || []) {
       const key = extractPhoneFromJid(item?.jid || "");
       if (key) {

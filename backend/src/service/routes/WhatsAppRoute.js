@@ -5,17 +5,21 @@ import { authenticateToken, authorizeRoles, ADMINS, MANAGERS } from "../../commo
 import {
   checkWhatsAppNumbersHandler,
   connectSession,
+  createAccountHandler,
   createCampaignHandler,
+  deleteAccountHandler,
   deleteCampaignHandler,
   disconnectSession,
   getCampaignDetailHandler,
   getChatMessages,
   getChatOrders,
   getStatus,
+  listAccountsHandler,
   listCampaignsHandler,
   listChats,
   listMarketingRecipients,
   pauseCampaignHandler,
+  renameAccountHandler,
   retryCampaignFailedHandler,
   searchContacts,
   sendDocument,
@@ -74,6 +78,11 @@ const sendLimiter = rateLimit({
 });
 
 router.use(authenticateToken);
+
+router.get("/accounts", authorizeRoles(MANAGERS), listAccountsHandler);
+router.post("/accounts", authorizeRoles(ADMINS), createAccountHandler);
+router.patch("/accounts/:accountId", authorizeRoles(ADMINS), renameAccountHandler);
+router.delete("/accounts/:accountId", authorizeRoles(ADMINS), deleteAccountHandler);
 
 router.get("/status", authorizeRoles(MANAGERS), getStatus);
 router.post("/connect", authorizeRoles(ADMINS), connectLimiter, connectSession);
