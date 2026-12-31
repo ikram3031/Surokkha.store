@@ -500,7 +500,7 @@ const NewCustomOrderPage = () => {
     brand: brandFilter !== "All" ? brandFilter : undefined,
     stockStatus: "instock",
     page: catalogPage,
-    limit: 12,
+    limit: 50,
   });
   const isInStock = (p) => !(p.status === "Out of Stock" || p.stockStatus === "outofstock" || p.stockStatus === "out_of_stock");
   const products = Array.isArray(productsResponse?.data)
@@ -514,7 +514,7 @@ const NewCustomOrderPage = () => {
     brand: brandFilter !== "All" ? brandFilter : undefined,
     stockStatus: "instock",
     page: catalogPage,
-    limit: 12,
+    limit: 50,
   });
   const { data: combos = [], isLoading: combosLoading } = useQuery({
     queryKey: ["combos", { status: "active", search: searchQuery || undefined, forOrder: true }],

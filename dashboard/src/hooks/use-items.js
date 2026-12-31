@@ -90,6 +90,7 @@ const fetchItems = async (params) => {
 
     return {
       id: p.id || p._id || "UNKNOWN",
+      did: p.did || "",
       name: p.name || "",
       sku: p.sku || p.did || "SKU-UNKNOWN",
       category: categoryName,

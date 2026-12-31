@@ -9,6 +9,13 @@ import { StorefrontModel } from "../models/storefront.model.js";
 import { resolveStorefrontDomain } from "../utils/storefrontPublicPayload.js";
 import { MemberModel } from "../models/member.model.js";
 import { ProductModel, PlexiProductModel, StoreProductModel } from "../models/product.model.js";
+import { ItemModel } from "../models/item.model.js";
+
+// Returns the active offerPrice when positive, falling back to regular price
+const resolveOfferOrBasePrice = (product) => {
+  const offer = Number(product?.offerPrice);
+  return Number.isFinite(offer) && offer > 0 ? offer : Number(product?.price || 0);
+};
 import { dispatchCapiEvent, recordCapiSkip } from "./metaCapiLog.service.js";
 import { isIpExcluded } from "./capiSettings.service.js";
 
@@ -655,15 +662,18 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
 
     }
 
-    const items = (Array.isArray(order.items) ? order.items : []).filter(i => i.itemType !== 'item');
+    const items = Array.isArray(order.items) ? order.items : [];
 
     if (items.length === 0) {
       await recordCapiSkip({ ...skipBase, reason: "The order has no product lines to report." });
       return;
     }
     const productDids = items.map((i) => i.productDid).filter(Boolean);
+    const productSkus = items.map((i) => i.sku).filter(Boolean);
     const productNames = items.map((i) => i.name).filter(Boolean);
-    const validMongoIds = items.map((i) => i.productId).filter((id) => mongoose.Types.ObjectId.isValid(id));
+    const validMongoIds = items
+      .flatMap((i) => [i.productId, i.itemId])
+      .filter((id) => mongoose.Types.ObjectId.isValid(id));
 
     let dbProducts = [];
     if (mongoose.connection?.readyState === 1) {
@@ -671,33 +681,52 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
         $or: [
           ...(validMongoIds.length ? [{ _id: { $in: validMongoIds } }] : []),
           ...(productDids.length ? [{ did: { $in: productDids } }, { slug: { $in: productDids } }] : []),
+          ...(productSkus.length ? [{ sku: { $in: productSkus } }] : []),
           ...(productNames.length ? [{ name: { $in: productNames } }] : []),
         ],
       };
-      const [prods, plexiProds, storeProds] = await Promise.all([
+      const [prods, plexiProds, storeProds, sharedItems] = await Promise.all([
         ProductModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
         PlexiProductModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
         StoreProductModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
+        ItemModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
       ]);
-      dbProducts = [...(prods || []), ...(plexiProds || []), ...(storeProds || [])];
+      dbProducts = [...(prods || []), ...(plexiProds || []), ...(storeProds || []), ...(sharedItems || [])];
     }
 
     const dbMap = new Map();
     dbProducts.forEach((p) => {
+      if (p._id) dbMap.set(String(p._id), p);
       if (p.did) dbMap.set(p.did, p);
       if (p.slug) dbMap.set(p.slug, p);
+      if (p.sku) dbMap.set(p.sku, p);
       if (p.name) dbMap.set(p.name, p);
     });
 
-    const contents = items.map((item) => {
-      const matched = dbMap.get(item.productDid) || dbMap.get(item.name);
-      return {
-        // Custom lines (offer page) have no product; their SKU (e.g. SC01P001-10) is the catalog id
-        id: String(matched?.did || item.productDid || (item.itemType === "custom" && item.sku) || item.name || ""),
-        quantity: item.quantity || 1,
-        item_price: Number(item.unitPrice || 0),
-      };
-    });
+    const contents = items
+      .map((item) => {
+        const matched =
+          dbMap.get(item.productDid) ||
+          dbMap.get(String(item.productId || "")) ||
+          dbMap.get(String(item.itemId || "")) ||
+          dbMap.get(item.sku) ||
+          dbMap.get(item.name);
+        const resolvedId = String(
+          matched?.did ||
+          item.productDid ||
+          (matched?._id ? String(matched._id) : "") ||
+          item.productId ||
+          item.itemId ||
+          item.sku ||
+          ""
+        ).trim();
+        return {
+          id: resolvedId,
+          quantity: item.quantity || 1,
+          item_price: Number(item.unitPrice || 0),
+        };
+      })
+      .filter((c) => c.id);
 
     const contentIds = [...new Set(contents.map((c) => c.id).filter(Boolean))];
 
@@ -842,13 +871,12 @@ export const sendServerViewContentEvent = async ({
       userData.country = [sha256("bd")];
     }
 
-    const price = Number(product?.offerPrice || product?.price || 0);
+    const price = resolveOfferOrBasePrice(product);
     const productId = String(product?.did || product?._id || product?.id || "");
     const category = toCategoryString(product?.category);
 
     const contentIds = [...new Set([
       product?.did,
-      product?.slug,
       product?._id ? String(product._id) : "",
       product?.id ? String(product.id) : "",
     ].filter(Boolean))];
@@ -963,7 +991,7 @@ export const sendServerAddToCartEvent = async ({
       userData.country = [sha256("bd")];
     }
 
-    const price = Number(product?.offerPrice || product?.price || 0);
+    const price = resolveOfferOrBasePrice(product);
     const productId = String(product?.did || product?._id || product?.id || "");
     const productName = product?.name || "";
     const category = toCategoryString(product?.category);
@@ -971,7 +999,6 @@ export const sendServerAddToCartEvent = async ({
 
     const atcContentIds = [...new Set([
       product?.did,
-      product?.slug,
       product?._id ? String(product._id) : "",
       product?.id ? String(product.id) : "",
     ].filter(Boolean))];

@@ -287,7 +287,7 @@ const ProductAddDialog = ({ product, onClose, onAddToCart }) => {
   );
 };
 
-const CATALOG_PAGE_LIMIT = 12;
+const CATALOG_PAGE_LIMIT = 50;
 
 // Resolves the initial product collection key from the order siteKey or orderId prefix
 const resolveOrderCollectionKey = (orderData, collectionList) => {

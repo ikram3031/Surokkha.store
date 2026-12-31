@@ -1,4 +1,4 @@
-import { fbqTrack, trackPurchase, trackProductEvents, syncMetaUserProperties, getStoredUserData, trackableValue, generateEventId, sendCapiEvent, setLastInitiateCheckoutData, saveCheckoutLead, getCheckoutSessionId } from '../utils/analytics';
+import { fbqTrack, trackPurchase, trackProductEvents, syncMetaUserProperties, getStoredUserData, trackableValue, generateEventId, sendCapiEvent, setLastInitiateCheckoutData, saveCheckoutLead, getCheckoutSessionId, effectiveProductPrice } from '../utils/analytics';
 import { firstTime, noteAction } from './botGuard';
 
 
@@ -29,7 +29,7 @@ export const trackOrderPlaced = (order, products = {}, asLead = false) => {
   } catch (_) { /* advanced matching is optional */ }
   const lines = Object.entries(order.items || {}).filter(([, q]) => q > 0).map(([key, qty]) => {
     const p = products[key.split(':::')[0]] || {};
-    return { id: p.did || key, slug: p.slug || key, name: p.name || key, price: Number(p.price) || 0, qty };
+    return { id: p.did || key, slug: p.slug || key, name: p.name || key, price: effectiveProductPrice(p, 0), qty };
   });
   fbqTrack('Lead', {
     content_ids: lines.map((l) => l.id),

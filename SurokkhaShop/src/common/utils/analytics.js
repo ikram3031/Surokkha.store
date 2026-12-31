@@ -9,6 +9,14 @@ export const META_PIXEL_ID = SITE_CONFIG.pixelId;
 
 const isBrowser = typeof window !== 'undefined';
 
+// Returns offerPrice when active (> 0), otherwise regular price or fallback
+export const effectiveProductPrice = (p, fallback = 0) => {
+  const offer = Number(p?.offerPrice);
+  if (Number.isFinite(offer) && offer > 0) return offer;
+  const base = Number(p?.price);
+  return Number.isFinite(base) && base > 0 ? base : fallback;
+};
+
 // Returns true only on live non-localhost domains so local dev never fires pixel or analytics
 export const isLiveDomain = () => {
   if (!isBrowser) return false;
@@ -603,7 +611,7 @@ export const trackViewContent = (product) => {
 
   const isItem = product.itemType === 'item' || product.type === 'item';
   if (isItem) return;
-  const value = Number(product.price) || 400;
+  const value = effectiveProductPrice(product, 400);
   const catalogId = resolveCatalogId(product);
   const contentName = product.name || 'MO Wellness Product';
   if (isDuplicateEvent(`ViewContent|${catalogId}`)) return;
@@ -674,7 +682,7 @@ export const trackViewContent = (product) => {
 export const trackAddToCart = (product, quantity = 1) => {
   if (!product) return;
 
-  const unitPrice = Number(product.price) || 400;
+  const unitPrice = effectiveProductPrice(product, 400);
   const totalPrice = unitPrice * quantity;
   const catalogId = resolveCatalogId(product);
   const contentName = product.name || 'MO Wellness Product';
@@ -686,7 +694,7 @@ export const trackAddToCart = (product, quantity = 1) => {
       productKey: productKeyOf(product),
       productName: product.name,
       quantity,
-      value: (Number(product.price) || 0) * quantity
+      value: effectiveProductPrice(product, 0) * quantity
     }]);
   }
 
@@ -892,7 +900,7 @@ export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => 
       value: 0
     };
     line.quantity += qty || 1;
-    line.value += (Number(p?.price) || 0) * (qty || 1);
+    line.value += effectiveProductPrice(p, 0) * (qty || 1);
     checkoutLines.set(baseSlug, line);
   });
   trackProductEvents([...checkoutLines.values()]);
@@ -912,7 +920,7 @@ export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => 
     if (line) {
       line.quantity += qty || 1;
     } else {
-      byCatalogId.set(catId, { id: catId, quantity: qty || 1, item_price: Number(p?.price || 400) });
+      byCatalogId.set(catId, { id: catId, quantity: qty || 1, item_price: effectiveProductPrice(p, 400) });
     }
   });
   const contents = [...byCatalogId.values()];
@@ -943,7 +951,7 @@ export const trackInitiateCheckout = (cart = {}, products = {}, totals = {}) => 
       return {
         item_id: resolveCatalogId(p || slug, products),
         item_name: p?.name || slug,
-        price: Number(p?.price || 400),
+        price: effectiveProductPrice(p, 400),
         quantity: qty || 1
       };
     })
@@ -981,7 +989,7 @@ export const trackAddPaymentInfo = (paymentType = 'Cash on Delivery', totals = {
     const catId = resolveCatalogId(p || baseSlug, products);
     const line = byCatalogId.get(catId);
     if (line) line.quantity += qty || 1;
-    else byCatalogId.set(catId, { id: catId, quantity: qty || 1, item_price: Number(p?.price || 400) });
+    else byCatalogId.set(catId, { id: catId, quantity: qty || 1, item_price: effectiveProductPrice(p, 400) });
   });
   const contents = [...byCatalogId.values()];
 
@@ -1085,7 +1093,7 @@ export const trackPurchase = (order, products = {}) => {
       value: 0
     };
     line.quantity += qty || 1;
-    line.value += (Number(p?.price) || 0) * (qty || 1);
+    line.value += effectiveProductPrice(p, 0) * (qty || 1);
     purchaseLines.set(baseSlug, line);
   });
   trackProductEvents([...purchaseLines.values()]);
@@ -1104,7 +1112,7 @@ export const trackPurchase = (order, products = {}) => {
     if (line) {
       line.quantity += qty || 1;
     } else {
-      byCatalogId.set(catId, { id: catId, quantity: qty || 1, item_price: Number(p?.price || 400) });
+      byCatalogId.set(catId, { id: catId, quantity: qty || 1, item_price: effectiveProductPrice(p, 400) });
     }
   });
   const contents = [...byCatalogId.values()];
@@ -1162,7 +1170,7 @@ export const trackPurchase = (order, products = {}) => {
       return {
         item_id: resolveCatalogId(p || slug, products),
         item_name: p?.name || slug,
-        price: Number(p?.price || 400),
+        price: effectiveProductPrice(p, 400),
         quantity: qty || 1
       };
     })
