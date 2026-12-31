@@ -73,56 +73,13 @@ const TodaysBestDealsSection = () => {
   return (
     <section className="w-full py-6 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-4 mb-5 sm:mb-6">
-          <div className="flex flex-col justify-center shrink-0">
-            <h2
-              className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight"
-              style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
-            >
-              {isBn ? 'বেস্ট ডিল' : 'Best Deals'}
-            </h2>
-            <span
-              className="sm:hidden text-xs font-semibold text-rose-700 leading-tight mt-0.5"
-              style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
-            >
-              {isBn ? '৩১ ডিসেম্বর পর্যন্ত' : 'Ends Dec 31'}
-            </span>
-          </div>
-
-          <div className="flex items-stretch sm:items-center gap-2 sm:gap-2.5" aria-live="off">
-            <span
-              className="hidden sm:inline text-sm font-semibold text-rose-700"
-              style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
-            >
-              {isBn ? '৩১ ডিসেম্বর পর্যন্ত:' : 'Ends Dec 31:'}
-            </span>
-            <div className="flex items-stretch sm:items-center gap-1 sm:gap-1.5">
-              {timeParts.map((part, idx) => (
-                <React.Fragment key={part.label}>
-                  {idx > 0 && (
-                    <span className="flex items-center text-sm sm:text-base font-extrabold text-rose-600">:</span>
-                  )}
-                  <div className="flex flex-col items-center justify-center min-w-[2.25rem] sm:min-w-[3.25rem] px-1.5 sm:px-2 py-1 rounded-xl bg-[#1c1416] border border-rose-500/30 text-white">
-                    <span
-                      className="text-sm sm:text-base font-extrabold leading-tight"
-                      style={{
-                        fontFamily: "'Noto Sans Bengali', system-ui, sans-serif",
-                        fontVariantNumeric: 'lining-nums tabular-nums',
-                      }}
-                    >
-                      {part.value}
-                    </span>
-                    <span
-                      className="text-[10px] text-rose-200 leading-none mt-0.5"
-                      style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
-                    >
-                      {part.label}
-                    </span>
-                  </div>
-                </React.Fragment>
-              ))}
-            </div>
-          </div>
+        <div className="flex items-center justify-center mb-5 sm:mb-6">
+          <h2
+            className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight text-center"
+            style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif" }}
+          >
+            {isBn ? 'বেস্ট ডিল' : 'Best Deals'}
+          </h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">

@@ -81,27 +81,31 @@ const ProductCard = ({ productKey, className = '' }) => {
 
         {hasDiscount && discountPercent > 0 && (
           <div
-            className="absolute top-2 left-2 z-20 pointer-events-none select-none w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center drop-shadow-md"
+            className="absolute top-2 left-2 z-20 pointer-events-none select-none w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center drop-shadow-md"
             title={`${discountPercent}% Discount`}
           >
             <svg viewBox="0 0 100 100" className="w-full h-full">
+              <defs>
+                <linearGradient id="offerBadgeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#BE123C" />
+                  <stop offset="50%" stopColor="#E11D48" />
+                  <stop offset="100%" stopColor="#9F1239" />
+                </linearGradient>
+              </defs>
               <path
                 d="M 91.35 45.08 Q 96 50 91.35 54.92 Q 86.71 59.84 88.28 66.42 Q 89.84 73 83.36 74.94 Q 76.87 76.87 74.94 83.36 Q 73 89.84 66.42 88.28 Q 59.84 86.71 54.92 91.35 Q 50 96 45.08 91.35 Q 40.16 86.71 33.58 88.28 Q 27 89.84 25.06 83.36 Q 23.13 76.87 16.64 74.94 Q 10.16 73 11.72 66.42 Q 13.29 59.84 8.64 54.92 Q 4 50 8.64 45.08 Q 13.29 40.16 11.72 33.58 Q 10.16 27 16.64 25.06 Q 23.13 23.13 25.06 16.64 Q 27 10.16 33.58 11.72 Q 40.16 13.29 45.08 8.64 Q 50 4 54.92 8.64 Q 59.84 13.29 66.42 11.72 Q 73 10.16 74.94 16.64 Q 76.87 23.13 83.36 25.06 Q 89.84 27 88.28 33.58 Q 86.71 40.16 91.35 45.08 Z"
-                fill="#5E0B15"
+                fill="url(#offerBadgeGrad)"
                 stroke="#F3D58D"
                 strokeWidth="3.5"
                 strokeLinejoin="round"
               />
             </svg>
             <div
-              className="absolute inset-0 flex flex-col items-center justify-center text-[#F3D58D]"
+              className="absolute inset-0 flex items-center justify-center text-white"
               style={{ fontFamily: "'Noto Sans Bengali', system-ui, sans-serif", fontVariantNumeric: 'lining-nums tabular-nums' }}
             >
-              <span className="text-base sm:text-lg font-medium leading-none">
+              <span className="text-xs sm:text-sm font-semibold leading-none">
                 {formatNumber(discountPercent)}%
-              </span>
-              <span className="text-xs sm:text-sm font-medium leading-none mt-0.5">
-                {isBn ? 'ছাড়' : 'OFF'}
               </span>
             </div>
           </div>
