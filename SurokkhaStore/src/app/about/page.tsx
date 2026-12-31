@@ -28,7 +28,7 @@ const AboutPage = () => {
       <img
         src={darkLogoUrl}
         alt={brandName}
-        className="mb-[18px] block h-[42px] w-auto"
+        className="logo-surface mb-[18px] block h-[42px] w-auto"
       />
 
       <div className="text-[12px] tracking-[0.14em] text-accent uppercase">

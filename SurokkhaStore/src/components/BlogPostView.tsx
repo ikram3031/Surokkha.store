@@ -248,7 +248,7 @@ export const BlogPostView = ({
         </header>
 
         <div
-          className="relative mx-auto mt-[52px] mb-[64px] min-h-[380px] max-w-[980px] overflow-hidden rounded-[14px] border border-border-subtle bg-[linear-gradient(145deg,var(--wine),var(--surface-raised))] before:pointer-events-none before:absolute before:top-1/2 before:left-1/2 before:h-[300px] before:w-[300px] before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:border before:border-outline-rose/30 before:content-[''] after:pointer-events-none after:absolute after:inset-0 after:bg-[radial-gradient(circle,color-mix(in_srgb,var(--primary)_26%,transparent),transparent_62%)] after:content-[''] max-[820px]:min-h-[300px] max-[560px]:mt-[38px] max-[560px]:min-h-[240px] max-[560px]:before:h-[190px] max-[560px]:before:w-[190px]"
+          className="logo-surface relative mx-auto mt-[52px] mb-[64px] min-h-[380px] max-w-[980px] overflow-hidden rounded-[14px] border border-border-subtle bg-[linear-gradient(145deg,var(--wine),var(--surface-raised))] before:pointer-events-none before:absolute before:top-1/2 before:left-1/2 before:h-[300px] before:w-[300px] before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:border before:border-outline-rose/30 before:content-[''] after:pointer-events-none after:absolute after:inset-0 after:bg-[radial-gradient(circle,color-mix(in_srgb,var(--primary)_26%,transparent),transparent_62%)] after:content-[''] max-[820px]:min-h-[300px] max-[560px]:mt-[38px] max-[560px]:min-h-[240px] max-[560px]:before:h-[190px] max-[560px]:before:w-[190px]"
           aria-label={postCopy.coverAriaLabel}
         >
           <img

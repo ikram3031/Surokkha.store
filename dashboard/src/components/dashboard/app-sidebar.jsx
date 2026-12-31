@@ -89,6 +89,7 @@ import { useAuth } from "@/lib/auth-context"
 import { hasMenuAccess } from "@/lib/rbac"
 import { useProductCollections, isProductCollectionActive, ITEMS_COLLECTION_CONFIG } from "@/config/productCollections"
 import { useCourierProviders } from "@/hooks/use-couriers"
+import { useWhatsAppAccounts } from "@/hooks/use-whatsapp-accounts"
 
 const navItemClass = "relative h-10 gap-3 rounded-lg px-3 font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:font-medium data-active:text-primary data-active:[&>svg]:text-primary group-data-[collapsible=icon]:justify-center"
 
@@ -214,6 +215,8 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
     return hasItems ? productCollections : [...productCollections, ITEMS_COLLECTION_CONFIG]
   }, [productCollections])
   const { features } = clientConfig
+  const { data: whatsappAccounts = [] } = useWhatsAppAccounts(showSupport)
+  const currentWaAccountId = new URLSearchParams(location.search).get("accountId") || "default"
 
   const [openMenus, setOpenMenus] = React.useState(() => new Set())
   const [menuFilter, setMenuFilter] = React.useState("")
@@ -556,7 +559,36 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
             <NavLink to="/dashboard/tools/support" active={pathname.startsWith("/dashboard/tools/support")} icon={LifeBuoy} label={t("nav.support_desk", "Support Desk")} />
           )}
           {whatsappVisible && (
-            <NavLink to="/dashboard/tools/whatsapp" active={pathname.startsWith("/dashboard/tools/whatsapp")} icon={MessageCircle} label={t("nav.whatsapp_inbox", "WhatsApp Inbox")} />
+            whatsappAccounts.length > 1 ? (
+              <NavGroup
+                id="whatsapp"
+                icon={MessageCircle}
+                label={t("nav.whatsapp_inbox", "WhatsApp Inbox")}
+                active={pathname.startsWith("/dashboard/tools/whatsapp")}
+                open={Boolean(filterQuery) || openMenus.has("whatsapp")}
+                onToggle={toggleMenu}
+              >
+                {whatsappAccounts.map((acc) => (
+                  <NavSub
+                    key={acc.accountId}
+                    to={`/dashboard/tools/whatsapp?accountId=${encodeURIComponent(acc.accountId)}`}
+                    active={pathname.startsWith("/dashboard/tools/whatsapp") && currentWaAccountId === acc.accountId}
+                    icon={MessageCircle}
+                  >
+                    <span className="flex items-center justify-between gap-2 w-full">
+                      <span className="truncate">{acc.name}</span>
+                      {Number(acc.unreadCount) > 0 && (
+                        <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                          {acc.unreadCount}
+                        </span>
+                      )}
+                    </span>
+                  </NavSub>
+                ))}
+              </NavGroup>
+            ) : (
+              <NavLink to="/dashboard/tools/whatsapp" active={pathname.startsWith("/dashboard/tools/whatsapp")} icon={MessageCircle} label={t("nav.whatsapp_inbox", "WhatsApp Inbox")} />
+            )
           )}
           {marketingVisible && (
             <NavLink to="/dashboard/tools/marketing-messages" active={pathname.startsWith("/dashboard/tools/marketing-messages")} icon={Send} label={t("nav.marketing_messages", "Marketing Messages")} />

@@ -29,7 +29,7 @@ const PrivacyPage = () => {
         <img
           src={darkLogoUrl}
           alt={brandName}
-          className="block h-[42px] w-auto"
+          className="logo-surface block h-[42px] w-auto"
         />
       </p>
 

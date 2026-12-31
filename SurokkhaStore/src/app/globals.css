@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
-:root {
+:root,
+main dialog,
+main .logo-surface {
+  --content-bg: #fff;
   --page: var(--site-bg, #110d0f);
   --surface: var(--site-surface, #1c1416);
   --surface-raised: var(--site-card, #261b1e);
@@ -75,5 +78,29 @@
     color: var(--text);
     font-family: var(--font-ui);
     -webkit-font-smoothing: antialiased;
+  }
+
+  main {
+    --page: var(--content-bg);
+    --surface: #faf8f9;
+    --surface-raised: #f3eff0;
+    --wine: #fff1f4;
+    --border: #e5dfe1;
+    --text: #211a1d;
+    --text-secondary: #443b3e;
+    --text-muted: #685d61;
+    --accent: color-mix(in srgb, var(--site-accent, var(--primary)) 72%, black);
+    --outline-text: var(--badge);
+    --rose-tonal-bg: #ffe4e9;
+    --gold-text: #765014;
+    background-color: var(--page);
+    border-image: linear-gradient(var(--page), var(--page)) fill 0 / 0 / 0 100vw;
+    color: var(--text);
+  }
+
+  main img.logo-surface {
+    background-color: var(--page);
+    border-radius: 6px;
+    padding: 4px 10px;
   }
 }

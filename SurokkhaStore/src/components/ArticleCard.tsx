@@ -34,7 +34,7 @@ export const ArticleCard = ({ post, language, tagsList = [] }: ArticleCardProps)
     <article className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-surface transition-[transform,border-color] duration-200 hover:-translate-y-[3px] hover:border-outline-rose">
       <Link
         href={`/blog/${post.slug}`}
-        className="relative flex h-[176px] items-center justify-center overflow-hidden bg-surface-raised before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(135deg,color-mix(in_srgb,var(--primary)_24%,transparent),transparent_60%)] before:content-['']"
+        className="logo-surface relative flex h-[176px] items-center justify-center overflow-hidden bg-surface-raised before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(135deg,color-mix(in_srgb,var(--primary)_24%,transparent),transparent_60%)] before:content-['']"
         aria-label={post.title[language]}
       >
         {post.coverImageUrl ? (

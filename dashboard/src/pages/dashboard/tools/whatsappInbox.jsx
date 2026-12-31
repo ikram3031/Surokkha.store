@@ -29,6 +29,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -142,6 +143,7 @@ const ContactAvatar = ({ avatarUrl, name, phone, sizeClass = 'h-10 w-10' }) => (
 // Renders the WhatsApp-style Inbox with live customer search, tags, and QR pairing
 const WhatsappInbox = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const isAdmin = ['owner', 'admin'].includes(String(user?.role || '').toLowerCase());
   const [searchParams, setSearchParams] = useSearchParams();
   const initialAccountId = searchParams.get('accountId') || 'default';
@@ -189,11 +191,18 @@ const WhatsappInbox = () => {
   const messageInputRef = useRef(null);
   const messagesEndRef = useRef(null);
 
-  useEffect(() => {
-    if (!selectedJid || waStatus.status !== 'connected' || sending) return;
-    const frame = requestAnimationFrame(() => messageInputRef.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [selectedJid, waStatus.status, sending]);
+  // Opens a chat thread and pushes its jid into URL history so mobile Back returns to the chat list
+  const handleOpenChat = useCallback((jid) => {
+    if (!jid) return;
+    setSelectedJid(jid);
+    setSearchParams({ accountId: activeAccountId, jid });
+  }, [activeAccountId, setSearchParams]);
+
+  // Closes the active chat thread and returns to the WhatsApp chat list
+  const handleCloseChat = useCallback(() => {
+    setSelectedJid(null);
+    setSearchParams({ accountId: activeAccountId });
+  }, [activeAccountId, setSearchParams]);
 
   // Fetches all configured WhatsApp inbox accounts with live status and unread counts
   const fetchAccounts = useCallback(async () => {
@@ -291,8 +300,8 @@ const WhatsappInbox = () => {
     if (paramAcc && paramAcc !== activeAccountId) {
       setActiveAccountId(paramAcc);
     }
-    if (paramJid && paramJid !== selectedJid) {
-      setSelectedJid(paramJid);
+    if (paramJid !== selectedJid) {
+      setSelectedJid(paramJid || null);
     }
   }, [searchParams]);
 
@@ -499,6 +508,7 @@ const WhatsappInbox = () => {
       const created = res.data?.data;
       if (created?.accountId) {
         setAccounts((prev) => [...prev, created]);
+        queryClient.invalidateQueries({ queryKey: ['whatsapp-accounts'] });
         setNewInboxName('');
         setAddInboxOpen(false);
         handleSelectAccount(created.accountId);
@@ -517,6 +527,7 @@ const WhatsappInbox = () => {
     try {
       await apiClient.delete(`/api/v2/whatsapp/accounts/${encodeURIComponent(accountId)}`);
       setAccounts((prev) => prev.filter((a) => a.accountId !== accountId));
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-accounts'] });
       if (activeAccountId === accountId) {
         handleSelectAccount('default');
       }
@@ -574,7 +585,7 @@ const WhatsappInbox = () => {
       avatarUrl: contact.avatarUrl || '',
       tags: contact.tags || [],
     });
-    setSelectedJid(contact.jid);
+    handleOpenChat(contact.jid);
     setNewChatOpen(false);
     setContactQuery('');
   };
@@ -810,6 +821,7 @@ const WhatsappInbox = () => {
       }
       setDraft('');
       setReplyTo(null);
+      requestAnimationFrame(() => messageInputRef.current?.focus());
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to send message');
     } finally {
@@ -1235,7 +1247,7 @@ const WhatsappInbox = () => {
                       <button
                         key={chat.jid}
                         type="button"
-                        onClick={() => setSelectedJid(chat.jid)}
+                        onClick={() => handleOpenChat(chat.jid)}
                         className={`w-full text-left px-3 py-2.5 hover:bg-muted/50 transition-colors flex items-start gap-3 ${
                           active ? 'bg-muted' : ''
                         }`}
@@ -1321,7 +1333,7 @@ const WhatsappInbox = () => {
                     size="icon"
                     variant="ghost"
                     className="h-8 w-8 md:hidden shrink-0"
-                    onClick={() => setSelectedJid(null)}
+                    onClick={handleCloseChat}
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </Button>

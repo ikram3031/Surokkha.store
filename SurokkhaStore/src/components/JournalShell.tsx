@@ -105,7 +105,7 @@ export const JournalShell = ({
           </div>
 
           <div
-            className="relative min-h-[450px] overflow-hidden rounded-[14px] border border-border-subtle bg-surface-raised before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(circle_at_70%_25%,color-mix(in_srgb,var(--accent)_24%,transparent),transparent_33%),linear-gradient(145deg,color-mix(in_srgb,var(--primary)_24%,transparent),transparent_55%)] before:content-[''] max-[820px]:min-h-[350px]"
+            className="logo-surface relative min-h-[450px] overflow-hidden rounded-[14px] border border-border-subtle bg-surface-raised before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(circle_at_70%_25%,color-mix(in_srgb,var(--accent)_24%,transparent),transparent_33%),linear-gradient(145deg,color-mix(in_srgb,var(--primary)_24%,transparent),transparent_55%)] before:content-[''] max-[820px]:min-h-[350px]"
             aria-label={copy.heroArtworkAriaLabel}
           >
             {featuredPost?.coverImageUrl ? (
@@ -181,7 +181,7 @@ export const JournalShell = ({
 
           {featuredPost ? (
             <article className="grid grid-cols-[0.9fr_1.1fr] overflow-hidden rounded-[14px] border border-border-subtle bg-surface max-[820px]:grid-cols-1">
-              <div className="relative flex min-h-[370px] items-center justify-center overflow-hidden bg-[linear-gradient(145deg,var(--wine),var(--surface-raised))] max-[820px]:min-h-[280px]">
+              <div className="logo-surface relative flex min-h-[370px] items-center justify-center overflow-hidden bg-[linear-gradient(145deg,var(--wine),var(--surface-raised))] max-[820px]:min-h-[280px]">
                 {featuredPost.coverImageUrl ? (
                   <img
                     src={featuredPost.coverImageUrl}
@@ -317,7 +317,7 @@ export const JournalShell = ({
                 >
                   <Link
                     href={`/blog/${post.slug}`}
-                    className="relative flex h-[190px] items-center justify-center overflow-hidden bg-surface-raised before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(135deg,color-mix(in_srgb,var(--primary)_22%,transparent),transparent_60%)] before:content-['']"
+                    className="logo-surface relative flex h-[190px] items-center justify-center overflow-hidden bg-surface-raised before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(135deg,color-mix(in_srgb,var(--primary)_22%,transparent),transparent_60%)] before:content-['']"
                     aria-label={post.title[language]}
                   >
                     {post.coverImageUrl ? (

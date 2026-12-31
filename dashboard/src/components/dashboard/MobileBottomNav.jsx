@@ -31,6 +31,7 @@ import { useInventoryNav } from '@/components/dashboard/inventory-sidebar';
 import { useAnalyticsNav } from '@/components/dashboard/analytics-sidebar';
 import { useFinanceNav } from '@/components/dashboard/finance-sidebar';
 import { useBlogNav } from '@/components/dashboard/blog-sidebar';
+import { useWhatsAppAccounts } from '@/hooks/use-whatsapp-accounts';
 import { cn } from '@/lib/utils';
 
 const WORKSPACE_META = {
@@ -40,6 +41,7 @@ const WORKSPACE_META = {
   analytics: { labelKey: 'nav.analytics', fallback: 'Analytics' },
   finance: { labelKey: 'nav.finance', fallback: 'Finance' },
   blog: { labelKey: 'nav.blog', fallback: 'Blog' },
+  whatsapp: { labelKey: 'nav.whatsapp_inboxes', fallback: 'Inboxes' },
 };
 
 // Safely reads recently visited page paths from localStorage
@@ -140,6 +142,21 @@ const AnalyticsDrawerLinks = ({ onSelect }) => {
 const FinanceDrawerLinks = ({ onSelect }) => {
   const { mobileItems } = useFinanceNav();
   return <DrawerNavList items={mobileItems} onSelect={onSelect} />;
+};
+
+// Renders WhatsApp inboxes inside the mobile right drawer
+const WhatsAppDrawerLinks = ({ onSelect }) => {
+  const location = useLocation();
+  const currentAccountId = new URLSearchParams(location.search).get('accountId') || 'default';
+  const { data: accounts = [] } = useWhatsAppAccounts(true);
+  const items = accounts.map((acc) => ({
+    to: `/dashboard/tools/whatsapp?accountId=${encodeURIComponent(acc.accountId)}`,
+    label: acc.name,
+    subtitle: acc.connectedPhone ? `+${acc.connectedPhone}` : (acc.status === 'connected' ? 'Connected' : 'Disconnected'),
+    dotTone: acc.status === 'connected' ? 'success' : (acc.status === 'connecting' || acc.status === 'qr' ? 'warning' : 'destructive'),
+    active: currentAccountId === acc.accountId,
+  }));
+  return <DrawerNavList items={items} onSelect={onSelect} />;
 };
 
 // Renders Blog workspace navigation inside the mobile right drawer
@@ -372,6 +389,7 @@ export const MobileBottomNav = ({ activeWorkspace = null }) => {
             {activeWorkspace === 'analytics' && <AnalyticsDrawerLinks onSelect={closeRightDrawer} />}
             {activeWorkspace === 'finance' && <FinanceDrawerLinks onSelect={closeRightDrawer} />}
             {activeWorkspace === 'blog' && <BlogDrawerLinks onSelect={closeRightDrawer} />}
+            {activeWorkspace === 'whatsapp' && <WhatsAppDrawerLinks onSelect={closeRightDrawer} />}
             {!activeWorkspace && <RecentPagesDrawerLinks onSelect={closeRightDrawer} />}
           </div>
         </SheetContent>

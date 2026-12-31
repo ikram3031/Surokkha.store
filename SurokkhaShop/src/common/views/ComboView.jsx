@@ -49,7 +49,16 @@ const isComboProduct = (p, key) => {
   );
 };
 
-// Combo view displaying discounted combo products sorted by highest discount percentage first
+const FEATURED_COMBO_SLUGS = ['mmtuw-20', 'mmtmt-20', '20-pcs-combo-mo-pink'];
+
+// Returns the pinned display rank for featured combos, or fallback after all pinned items
+const getFeaturedComboRank = (item) => {
+  const slug = String(item?.prod?.slug || item?.key || '').toLowerCase();
+  const idx = FEATURED_COMBO_SLUGS.indexOf(slug);
+  return idx === -1 ? FEATURED_COMBO_SLUGS.length : idx;
+};
+
+// Combo view displaying discounted combo products with featured 20-pcs combos pinned first
 const ComboView = () => {
   const navigateTo = useStore((state) => state.navigateTo);
   const isLoadingProducts = useStore((state) => state.isLoadingProducts);
@@ -83,7 +92,11 @@ const ComboView = () => {
       seen.add(uid);
       list.push({ key, prod: p, pct });
     }
-    list.sort((a, b) => b.pct - a.pct);
+    list.sort((a, b) => {
+      const rankDiff = getFeaturedComboRank(a) - getFeaturedComboRank(b);
+      if (rankDiff !== 0) return rankDiff;
+      return b.pct - a.pct;
+    });
     return list;
   }, [productKeys, products]);
 

@@ -33,6 +33,7 @@ const getActiveWorkspace = (pathname) => {
   if (pathname === '/analytics' || pathname.startsWith('/analytics/')) return 'analytics';
   if (pathname === '/finance' || pathname.startsWith('/finance/')) return 'finance';
   if (pathname === '/blog' || pathname.startsWith('/blog/')) return 'blog';
+  if (pathname.startsWith('/dashboard/tools/whatsapp')) return 'whatsapp';
   return null;
 };
 
@@ -48,9 +49,9 @@ const DashboardLayout = ({ children }) => {
   useScrollRestore(mainRef);
 
   const activeWorkspace = getActiveWorkspace(pathname);
-  const hasSecondarySidebar = activeWorkspace !== null;
   const ActiveSecondarySidebar = activeWorkspace ? WORKSPACE_SIDEBARS[activeWorkspace] : null;
-  const wrapPageContainer = Boolean(activeWorkspace && activeWorkspace !== 'sites');
+  const hasSecondarySidebar = Boolean(ActiveSecondarySidebar);
+  const wrapPageContainer = Boolean(activeWorkspace && activeWorkspace !== 'sites' && activeWorkspace !== 'whatsapp');
 
   useEffect(() => {
     const prev = prevWorkspaceRef.current;

@@ -77,7 +77,7 @@ export const HeroSection = ({ language, featuredPost }: HeroSectionProps) => {
 
       <Link
         href={`/blog/${featuredPost.slug}`}
-        className="group relative block min-h-[420px] overflow-hidden rounded-[14px] border border-border-subtle bg-surface-raised transition-colors hover:border-outline-rose before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(circle_at_70%_25%,color-mix(in_srgb,var(--accent)_24%,transparent),transparent_33%),linear-gradient(145deg,color-mix(in_srgb,var(--primary)_24%,transparent),transparent_55%)] before:content-[''] max-[820px]:min-h-[330px]"
+        className="logo-surface group relative block min-h-[420px] overflow-hidden rounded-[14px] border border-border-subtle bg-surface-raised transition-colors hover:border-outline-rose before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(circle_at_70%_25%,color-mix(in_srgb,var(--accent)_24%,transparent),transparent_33%),linear-gradient(145deg,color-mix(in_srgb,var(--primary)_24%,transparent),transparent_55%)] before:content-[''] max-[820px]:min-h-[330px]"
         aria-label={featuredPost.title[language]}
       >
         {featuredPost.coverImageUrl ? (

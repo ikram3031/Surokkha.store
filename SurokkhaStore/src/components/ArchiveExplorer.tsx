@@ -569,7 +569,7 @@ export const ArchiveExplorer = ({
                         href={`/blog/${post.slug}`}
                         className="flex flex-1 flex-col"
                       >
-                        <div className="relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden bg-surface-raised">
+                        <div className="logo-surface relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden bg-surface-raised">
                           {post.coverImageUrl ? (
                             <img
                               src={post.coverImageUrl}
@@ -699,7 +699,7 @@ export const ArchiveExplorer = ({
                       href={`/blog/${post.slug}`}
                       className="group flex items-center gap-[12px] text-[14px] leading-[1.4] font-semibold text-ink transition-colors hover:text-outline-text"
                     >
-                      <div className="flex h-[70px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-surface-raised">
+                      <div className="logo-surface flex h-[70px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-surface-raised">
                         {post.coverImageUrl ? (
                           <img
                             src={post.coverImageUrl}
