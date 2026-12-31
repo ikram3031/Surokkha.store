@@ -215,8 +215,6 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
     return hasItems ? productCollections : [...productCollections, ITEMS_COLLECTION_CONFIG]
   }, [productCollections])
   const { features } = clientConfig
-  const { data: whatsappAccounts = [] } = useWhatsAppAccounts(showSupport)
-  const currentWaAccountId = new URLSearchParams(location.search).get("accountId") || "default"
 
   const [openMenus, setOpenMenus] = React.useState(() => new Set())
   const [menuFilter, setMenuFilter] = React.useState("")
@@ -244,6 +242,8 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
   const showOverview = isAllowed("overview")
   const showWebmail = isAllowed("webmail") || isAllowed("tools.messages")
   const showSupport = isAllowed("tools.support") || isAllowed("admin")
+  const { data: whatsappAccounts = [] } = useWhatsAppAccounts(showSupport)
+  const currentWaAccountId = new URLSearchParams(location.search).get("accountId") || "default"
 
   // Inbox unread count for the Webmail badge; live updates arrive over the websocket
   const { data: webmailUnreadData } = useQuery({
