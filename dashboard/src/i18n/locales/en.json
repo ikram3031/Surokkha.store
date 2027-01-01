@@ -194,7 +194,16 @@
     "total_amount": "Total Amount",
     "delivery_rate": "Delivery Rate",
     "return_rate": "Return Rate",
-    "cancel_rate": "Cancel Rate"
+    "cancel_rate": "Cancel Rate",
+    "tab_overview": "Overview",
+    "tab_sale": "Sale",
+    "tab_completed": "Completed",
+    "orders_placed": "Orders",
+    "delivered": "Delivered",
+    "order_amount": "Order Amount",
+    "paid_amount": "Paid Amount",
+    "completed_amount": "Completed Amount",
+    "daily_trends_desc": "Daily orders, sales, and completed amounts for the selected period."
   },
   "orders": {
     "title": "Orders Management",

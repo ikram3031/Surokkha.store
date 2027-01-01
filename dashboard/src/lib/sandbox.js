@@ -889,6 +889,79 @@ export const handleSandboxApiRequest = async (config) => {
     return okResponse(config, { status: 'success', message: `Asset "${filename}" deleted` });
   }
 
+  if (pathname === '/dashboard/orders/daily' && method === 'get') {
+    const q = getQueryParams(config, rawUrl);
+    const OFFSET_MS = 6 * 60 * 60 * 1000;
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const bdNow = new Date(Date.now() + OFFSET_MS);
+    const todayMs = Date.UTC(bdNow.getUTCFullYear(), bdNow.getUTCMonth(), bdNow.getUTCDate());
+    const range = String(q.range || '').trim();
+    let startMs;
+    let endMs;
+
+    if (range === 'month') {
+      const monthStartMs = Date.UTC(bdNow.getUTCFullYear(), bdNow.getUTCMonth(), 1);
+      if (bdNow.getUTCDate() < 7) {
+        startMs = monthStartMs - 4 * DAY_MS;
+        endMs = todayMs + 3 * DAY_MS;
+      } else {
+        startMs = monthStartMs;
+        endMs = todayMs;
+      }
+    } else {
+      const rangeDaysMap = {
+        today: 1,
+        '7days': 7,
+        '30days': 30,
+        '3months': 90,
+      };
+      const parsedDays = rangeDaysMap[range] || Math.min(366, Math.max(1, parseInt(q.days || '30', 10) || 30));
+      endMs = todayMs;
+      startMs = todayMs - (parsedDays - 1) * DAY_MS;
+    }
+
+    const rows = [];
+    for (let t = startMs; t <= endMs; t += DAY_MS) {
+      const date = new Date(t).toISOString().slice(0, 10);
+      if (t > todayMs) {
+        rows.push({
+          date,
+          isFuture: true,
+          count: null,
+          placed: null,
+          delivered: null,
+          orderAmount: null,
+          paidAmount: null,
+          completedAmount: null,
+        });
+      } else {
+        const dayIndex = Math.floor(t / DAY_MS);
+        const seed = Math.abs((dayIndex * 1103515245 + 12345) % 2147483648);
+        const placed = 6 + (seed % 18);
+        const delivered = Math.max(1, Math.round(placed * (0.55 + ((seed >> 4) % 30) / 100)));
+        const avgTicket = 850 + ((seed >> 8) % 650);
+        const orderAmount = placed * avgTicket;
+        const paidAmount = Math.round(orderAmount * (0.72 + ((seed >> 12) % 20) / 100));
+        const completedAmount = Math.round(delivered * avgTicket * (0.9 + ((seed >> 16) % 10) / 100));
+        rows.push({
+          date,
+          isFuture: false,
+          count: placed,
+          placed,
+          delivered,
+          orderAmount,
+          paidAmount,
+          completedAmount,
+        });
+      }
+    }
+
+    return okResponse(config, {
+      status: 'success',
+      data: rows,
+    });
+  }
+
   if (pathname === '/dashboard/orders/status-distribution' && method === 'get') {
     const q = getQueryParams(config, rawUrl);
     const store = getDemoStore();

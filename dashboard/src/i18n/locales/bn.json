@@ -194,7 +194,16 @@
     "total_amount": "মোট পরিমাণ",
     "delivery_rate": "ডেলিভারি রেট",
     "return_rate": "রিটার্ন রেট",
-    "cancel_rate": "ক্যানসেল রেট"
+    "cancel_rate": "ক্যানসেল রেট",
+    "tab_overview": "ওভারভিউ",
+    "tab_sale": "বিক্রয়",
+    "tab_completed": "সম্পন্ন",
+    "orders_placed": "অর্ডার",
+    "delivered": "ডেলিভারি",
+    "order_amount": "অর্ডার অ্যামাউন্ট",
+    "paid_amount": "পরিশোধিত অ্যামাউন্ট",
+    "completed_amount": "সম্পন্ন অ্যামাউন্ট",
+    "daily_trends_desc": "নির্বাচিত সময়ের দৈনিক অর্ডার, বিক্রয় এবং সম্পন্ন অ্যামাউন্ট।"
   },
   "orders": {
     "title": "অর্ডার ব্যবস্থাপনা",

@@ -55,75 +55,134 @@ export const resolveRange = (query = {}) => {
   };
 };
 
+// Returns daily order counts and net product amounts across placed, delivered, and paid series
 export const dailyOrders = async (req, res, next) => {
   try {
-    // Follow the dashboard range filter; the legacy ?days=N (last N days) still works without ?range
     let startLocal;
-    let days;
+    let totalDays;
+    let todayLocal;
+    let queryEndLocal;
+
     if (req.query.range && req.query.range !== 'all') {
       const r = resolveRange(req.query);
-      startLocal = r.startLocal;
-      days = r.days;
+      todayLocal = r.startLocal + (r.days - 1) * DAY_MS;
+      if (r.range === 'month' && r.days < 7) {
+        startLocal = r.startLocal - 4 * DAY_MS;
+        totalDays = r.days + 7;
+        queryEndLocal = todayLocal + DAY_MS;
+      } else {
+        startLocal = r.startLocal;
+        totalDays = r.days;
+        queryEndLocal = r.startLocal + r.days * DAY_MS;
+      }
     } else {
-      days = Math.min(MAX_CUSTOM_DAYS, Math.max(1, parseInt(req.query.days || '30', 10)));
-      startLocal = Math.floor((Date.now() + OFFSET_MS) / DAY_MS) * DAY_MS - (days - 1) * DAY_MS;
+      totalDays = Math.min(MAX_CUSTOM_DAYS, Math.max(1, parseInt(req.query.days || '30', 10)));
+      todayLocal = Math.floor((Date.now() + OFFSET_MS) / DAY_MS) * DAY_MS;
+      startLocal = todayLocal - (totalDays - 1) * DAY_MS;
+      queryEndLocal = todayLocal + DAY_MS;
     }
+
     const from = new Date(startLocal - OFFSET_MS);
-    const to = new Date(startLocal + days * DAY_MS - OFFSET_MS);
+    const to = new Date(queryEndLocal - OFFSET_MS);
 
-    const pipeline = [
-      { $match: { active: { $ne: false }, createdAt: { $gte: from, $lt: to } } },
-      {
-        $group: {
-          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: '+06:00' } },
-          count: { $sum: 1 },
-          placed: {
-            $sum: {
-              $cond: [
-                { $in: ['$status', ['cancelled', 'fake']] },
-                0,
-                1,
-              ],
-            },
-          },
-          delivered: {
-            $sum: {
-              $cond: [
-                { $eq: ['$status', 'completed'] },
-                1,
-                0,
-              ],
-            },
-          },
-        },
-      },
-      { $sort: { '_id': 1 } },
-    ];
+    const netProductAmount = {
+      $cond: [
+        { $ne: [{ $ifNull: ['$totals.subtotal', null] }, null] },
+        { $max: [0, { $subtract: ['$totals.subtotal', { $ifNull: ['$discountTotalAmount', 0] }] }] },
+        { $max: [0, { $subtract: [{ $ifNull: ['$totals.total', 0] }, { $ifNull: ['$totals.shippingFee', { $ifNull: ['$shippingTotalAmount', 0] }] }] }] },
+      ],
+    };
 
-    const agg = await OrderModel.aggregate(pipeline);
-    const dataByDate = Object.fromEntries(
-      agg.map((r) => [
-        r._id,
+    const [createdAgg, deliveredAgg, paidAgg] = await Promise.all([
+      OrderModel.aggregate([
+        { $match: { active: { $ne: false }, createdAt: { $gte: from, $lt: to } } },
         {
-          count: r.count || 0,
-          placed: r.placed || 0,
-          delivered: r.delivered || 0,
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: '+06:00' } },
+            count: { $sum: 1 },
+            placed: { $sum: { $cond: [{ $in: ['$status', ['cancelled', 'fake']] }, 0, 1] } },
+            orderAmount: { $sum: { $cond: [{ $in: ['$status', ['cancelled', 'fake']] }, 0, netProductAmount] } },
+          },
         },
-      ])
-    );
+      ]),
+      OrderModel.aggregate([
+        { $match: { active: { $ne: false }, status: 'completed' } },
+        { $addFields: { deliveryDate: { $ifNull: ['$courier.deliveredAt', { $ifNull: ['$courier.lastEventAt', '$updatedAt'] }] } } },
+        { $match: { deliveryDate: { $gte: from, $lt: to } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$deliveryDate', timezone: '+06:00' } },
+            delivered: { $sum: 1 },
+            completedAmount: { $sum: netProductAmount },
+          },
+        },
+      ]),
+      PaymentModel.aggregate([
+        { $match: { active: { $ne: false }, paidAmount: { $gt: 0 }, status: { $nin: ['returned', 'cancelled', 'failed'] }, paymentDate: { $gte: from, $lt: to } } },
+        { $lookup: { from: 'orders', localField: 'orderId', foreignField: '_id', as: 'order', pipeline: [{ $project: { 'totals.shippingFee': 1, 'shippingTotalAmount': 1, 'totals.total': 1 } }] } },
+        { $addFields: { orderDoc: { $first: '$order' } } },
+        {
+          $addFields: {
+            deliveryShare: {
+              $let: {
+                vars: {
+                  fee: { $ifNull: ['$orderDoc.totals.shippingFee', { $ifNull: ['$orderDoc.shippingTotalAmount', 0] }] },
+                  orderTotal: { $ifNull: ['$orderDoc.totals.total', 0] },
+                },
+                in: {
+                  $cond: [
+                    { $and: [{ $gt: ['$$fee', 0] }, { $gt: ['$$orderTotal', 0] }] },
+                    { $min: ['$$fee', { $multiply: ['$$fee', { $divide: [{ $ifNull: ['$paidAmount', 0] }, '$$orderTotal'] }] }] },
+                    0,
+                  ],
+                },
+              },
+            },
+          },
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$paymentDate', timezone: '+06:00' } },
+            paidAmount: { $sum: { $max: [0, { $subtract: [{ $ifNull: ['$paidAmount', 0] }, '$deliveryShare'] }] } },
+          },
+        },
+      ]),
+    ]);
+
+    const createdByDate = Object.fromEntries(createdAgg.map((r) => [r._id, r]));
+    const deliveredByDateMap = Object.fromEntries(deliveredAgg.map((r) => [r._id, r]));
+    const paidByDateMap = Object.fromEntries(paidAgg.map((r) => [r._id, r]));
 
     const result = [];
-    for (let i = 0; i < days; i++) {
-      // Generate date key in BD local time to match $dateToString timezone: '+06:00'
-      const d = new Date(startLocal + i * DAY_MS);
-      const key = d.toISOString().slice(0, 10);
-      const dayData = dataByDate[key] || { count: 0, placed: 0, delivered: 0 };
-      result.push({
-        date: key,
-        count: dayData.count,
-        placed: dayData.placed,
-        delivered: dayData.delivered,
-      });
+    for (let i = 0; i < totalDays; i++) {
+      const dayLocal = startLocal + i * DAY_MS;
+      const key = new Date(dayLocal).toISOString().slice(0, 10);
+      if (dayLocal > todayLocal) {
+        result.push({
+          date: key,
+          isFuture: true,
+          count: null,
+          placed: null,
+          delivered: null,
+          orderAmount: null,
+          paidAmount: null,
+          completedAmount: null,
+        });
+      } else {
+        const created = createdByDate[key] || {};
+        const deliv = deliveredByDateMap[key] || {};
+        const paid = paidByDateMap[key] || {};
+        result.push({
+          date: key,
+          isFuture: false,
+          count: created.count || 0,
+          placed: created.placed || 0,
+          delivered: deliv.delivered || 0,
+          orderAmount: Math.round(created.orderAmount || 0),
+          paidAmount: Math.round(paid.paidAmount || 0),
+          completedAmount: Math.round(deliv.completedAmount || 0),
+        });
+      }
     }
 
     return res.json({ status: 'success', data: result });
