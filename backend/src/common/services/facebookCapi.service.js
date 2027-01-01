@@ -703,6 +703,17 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
       if (p.name) dbMap.set(p.name, p);
     });
 
+    const shippingFee = Number(order.totals?.shippingFee ?? order.shippingTotalAmount ?? 0) || 0;
+    const discountAmount = Math.max(0, Number(order.discountTotalAmount ?? order.totals?.discount ?? 0) || 0);
+    const rawSubtotal =
+      order.totals?.subtotal != null
+        ? Number(order.totals.subtotal) || 0
+        : Math.max(0, (Number(order.totals?.total ?? order.total ?? order.totalAmount ?? 0) || 0) - shippingFee);
+    const orderTotalAmount =
+      order.totals?.subtotal != null ? Math.max(0, rawSubtotal - discountAmount) : rawSubtotal;
+    const hasNetScaling = discountAmount > 0 && rawSubtotal > 0;
+    const netRatio = hasNetScaling ? orderTotalAmount / rawSubtotal : 1;
+
     const contents = items
       .map((item) => {
         const matched =
@@ -720,26 +731,16 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
           item.sku ||
           ""
         ).trim();
+        const unitPrice = Number(item.unitPrice || 0);
         return {
           id: resolvedId,
           quantity: item.quantity || 1,
-          item_price: Number(item.unitPrice || 0),
+          item_price: hasNetScaling ? Math.round(unitPrice * netRatio * 100) / 100 : unitPrice,
         };
       })
       .filter((c) => c.id);
 
     const contentIds = [...new Set(contents.map((c) => c.id).filter(Boolean))];
-
-    // Meta gets the product value only: the delivery charge is the courier's money, so counting it
-    // would inflate Purchase value and ROAS. Falls back to the order total when no subtotal is stored.
-    const shippingFee = Number(order.totals?.shippingFee ?? order.shippingTotalAmount ?? 0) || 0;
-    const orderTotalAmount = Math.max(
-      0,
-      Number(
-        order.totals?.subtotal ??
-        (Number(order.totals?.total ?? order.total ?? order.totalAmount ?? 0) - shippingFee)
-      ) || 0
-    );
 
     const customData = {
       currency: "BDT",

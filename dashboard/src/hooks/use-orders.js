@@ -72,6 +72,16 @@ export const fetchOrders = async (params) => {
 
       const id = o._id || o.id || `UNKNOWN-${Math.random().toString(36).slice(2, 10)}`;
       const totalAmount = o.totals?.total ?? o.totalAmount ?? 0;
+      const shippingFee = Number(o.totals?.shippingFee ?? o.totals?.deliveryCharge ?? o.shippingTotalAmount ?? o.shippingFee ?? 0) || 0;
+      const discount = Number(o.discountTotalAmount ?? o.totals?.discount ?? 0) || 0;
+      let productAmount = 0;
+      if (o.totals?.subtotal != null) {
+        productAmount = Math.max(0, Number(o.totals.subtotal) - discount);
+      } else if (o.subtotal != null) {
+        productAmount = Math.max(0, Number(o.subtotal) - discount);
+      } else {
+        productAmount = Math.max(0, Number(totalAmount || 0) - shippingFee);
+      }
       const paidAmount = o.paidAmount ?? (paymentStatus === 'Paid' ? totalAmount : 0);
 
       return {
@@ -82,6 +92,7 @@ export const fetchOrders = async (params) => {
         customer: o.customer || o.billingInfo || o.shippingInfo || {},
         date: o.createdAt || new Date().toISOString(),
         totalAmount,
+        productAmount,
         paidAmount,
         paymentStatus,
         orderStatus: fulfillment,

@@ -141,19 +141,16 @@ const deliveredByDate = (start, end) => OrderModel.aggregate([
 ]);
 
 // Money actually received in a range, dated by payment date (courier orders: the Pathao payout day).
-// The delivery charge is the courier's money, not a sale, so it is taken out of each payment in the
-// same proportion as the amount paid (a half-paid order drops half its delivery charge).
 const paidByDate = (start, end) => PaymentModel.aggregate([
   { $match: { active: { $ne: false }, paidAmount: { $gt: 0 }, status: { $nin: ['returned', 'cancelled', 'failed'] }, paymentDate: { $gte: start, $lt: end } } },
-  { $lookup: { from: 'orders', localField: 'orderId', foreignField: '_id', as: 'order', pipeline: [{ $project: { 'totals.shippingFee': 1, 'totals.total': 1 } }] } },
+  { $lookup: { from: 'orders', localField: 'orderId', foreignField: '_id', as: 'order', pipeline: [{ $project: { 'totals.shippingFee': 1, 'shippingTotalAmount': 1, 'totals.total': 1 } }] } },
   { $addFields: { orderDoc: { $first: '$order' } } },
   {
     $addFields: {
-      // Payments with no order (POS/manual) carry no delivery charge
       deliveryShare: {
         $let: {
           vars: {
-            fee: { $ifNull: ['$orderDoc.totals.shippingFee', 0] },
+            fee: { $ifNull: ['$orderDoc.totals.shippingFee', { $ifNull: ['$orderDoc.shippingTotalAmount', 0] }] },
             orderTotal: { $ifNull: ['$orderDoc.totals.total', 0] },
           },
           in: {
@@ -226,6 +223,7 @@ export const getKpiStats = async (req, res, next) => {
   }
 };
 
+// Aggregates order counts and net product amounts grouped by order status
 export const getOrderStatusDistribution = async (req, res, next) => {
   try {
     const { start: currentStart, end: currentEnd } = resolveRange(req.query);
@@ -254,7 +252,21 @@ export const getOrderStatusDistribution = async (req, res, next) => {
     // Fake orders are stored inactive (active: false), so include them by status; other inactive orders are deleted
     const agg = await OrderModel.aggregate([
       { $match: { $and: andConditions } },
-      { $group: { _id: '$status', count: { $sum: 1 }, amount: { $sum: { $ifNull: ['$totals.subtotal', 0] } } } }
+      {
+        $group: {
+          _id: '$status',
+          count: { $sum: 1 },
+          amount: {
+            $sum: {
+              $cond: [
+                { $ne: [{ $ifNull: ['$totals.subtotal', null] }, null] },
+                { $max: [0, { $subtract: ['$totals.subtotal', { $ifNull: ['$discountTotalAmount', 0] }] }] },
+                { $max: [0, { $subtract: [{ $ifNull: ['$totals.total', 0] }, { $ifNull: ['$totals.shippingFee', { $ifNull: ['$shippingTotalAmount', 0] }] }] }] },
+              ],
+            },
+          },
+        },
+      },
     ]);
 
     // One bucket per order status in the model (pending, processing, hold, shipped, ...)
@@ -290,6 +302,32 @@ export const getTopProducts = async (req, res, next) => {
 
     const products = await OrderModel.aggregate([
       { $match: { active: { $ne: false }, createdAt: { $gte: start, $lt: end }, status: { $nin: ['cancelled', 'fake', 'return'] } } },
+      {
+        $addFields: {
+          netFactor: {
+            $cond: [
+              {
+                $and: [
+                  { $gt: [{ $ifNull: ['$totals.subtotal', 0] }, 0] },
+                  { $gt: [{ $ifNull: ['$discountTotalAmount', 0] }, 0] },
+                ],
+              },
+              {
+                $max: [
+                  0,
+                  {
+                    $divide: [
+                      { $subtract: ['$totals.subtotal', '$discountTotalAmount'] },
+                      '$totals.subtotal',
+                    ],
+                  },
+                ],
+              },
+              1,
+            ],
+          },
+        },
+      },
       { $unwind: '$items' },
       {
         $group: {
@@ -297,7 +335,7 @@ export const getTopProducts = async (req, res, next) => {
           name: { $first: '$items.name' },
           image: { $first: '$items.image' },
           unitsSold: { $sum: '$items.quantity' },
-          salesAmount: { $sum: { $multiply: ['$items.quantity', '$items.unitPrice'] } },
+          salesAmount: { $sum: { $multiply: [{ $ifNull: ['$items.quantity', 0] }, { $ifNull: ['$items.unitPrice', 0] }, '$netFactor'] } },
           orderCount: { $sum: 1 },
         },
       },

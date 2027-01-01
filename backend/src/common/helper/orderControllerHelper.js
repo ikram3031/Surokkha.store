@@ -13,6 +13,7 @@ import { buildOrderNumber } from './orderHelper.js';
 import { config, getClientPolicy } from '../config/index.js';
 import { extractClientIp } from '../services/facebookCapi.service.js';
 import { normalizeCustomerPhone } from '../services/customer.service.js';
+import { applyDirectOffers } from '../utils/directOffer.js';
 import { invoiceDateFromId } from '../../service/services/pathaoCourierEvents.service.js';
 
 const { Types } = mongoose;
@@ -88,7 +89,13 @@ const resolveCatalogEffectivePrice = (entity, fallback = 0) => {
 const resolveCatalogVariant = (doc, sizeKey) => {
   if (!doc || !Array.isArray(doc.variants) || doc.variants.length === 0 || !sizeKey) return null;
   const key = String(sizeKey).trim();
-  return doc.variants.find((v) => v && (String(v.size || '').trim() === key || String(v._id || v.id || v.name || '').trim() === key)) || null;
+  if (!key) return null;
+  const lowerKey = key.toLowerCase();
+  return (
+    doc.variants.find((v) => v && (String(v.size || '').trim() === key || String(v._id || v.id || v.name || '').trim() === key)) ||
+    doc.variants.find((v) => v && (String(v.size || '').trim().toLowerCase() === lowerKey || String(v.name || '').trim().toLowerCase() === lowerKey)) ||
+    null
+  );
 };
 
 // Normalizes checkout items into the order schema shape and optionally reconciles catalog unit prices
@@ -133,7 +140,7 @@ export const normalizeOrderItems = async (items = [], options = {}) => {
         { name: { $in: names } },
       ],
     };
-    const projection = '_id did slug name sku type price regularPrice offerPrice variants';
+    const projection = '_id did slug name sku type price regularPrice offerPrice variants groupOffer';
     const cleanSite = normalizeText(siteKey).toLowerCase();
     const productQueries =
       cleanSite === 'store' || cleanSite === 'sst'
@@ -155,6 +162,10 @@ export const normalizeOrderItems = async (items = [], options = {}) => {
       ...productQueries,
     ]);
     const foundProds = prodResults.flat();
+
+    if (reconcileCatalogPrices && (foundProds.length > 0 || foundItems.length > 0)) {
+      await applyDirectOffers([...foundProds, ...foundItems], siteKey).catch(() => null);
+    }
 
     const buildLookupMaps = (docs, defaultType) => {
       const byId = new Map();

@@ -180,16 +180,26 @@ export const sendTikTokServerPurchaseEvent = async (order, req = null) => {
     let items = Array.isArray(order.items) ? order.items : [];
     items = items.filter(i => i.itemType !== 'item');
     if (items.length === 0) return;
-    const contents = items.map((item) => ({
-      content_id: String(item.productDid || item.sku || item.productId || item.name || ""),
-      content_name: String(item.name || "Product"),
-      quantity: Number(item.quantity || 1),
-      price: Number(item.unitPrice || 0),
-    }));
+    const shippingFee = Number(order.totals?.shippingFee ?? order.shippingTotalAmount ?? 0) || 0;
+    const discountAmount = Math.max(0, Number(order.discountTotalAmount ?? order.totals?.discount ?? 0) || 0);
+    const rawSubtotal =
+      order.totals?.subtotal != null
+        ? Number(order.totals.subtotal) || 0
+        : Math.max(0, (Number(order.totals?.total ?? order.total ?? order.totalAmount ?? 0) || 0) - shippingFee);
+    const orderTotalAmount =
+      order.totals?.subtotal != null ? Math.max(0, rawSubtotal - discountAmount) : rawSubtotal;
+    const hasNetScaling = discountAmount > 0 && rawSubtotal > 0;
+    const netRatio = hasNetScaling ? orderTotalAmount / rawSubtotal : 1;
 
-    const orderTotalAmount = Number(
-      order.totals?.total ?? order.total ?? order.totalAmount ?? 0
-    );
+    const contents = items.map((item) => {
+      const unitPrice = Number(item.unitPrice || 0);
+      return {
+        content_id: String(item.productDid || item.sku || item.productId || item.name || ""),
+        content_name: String(item.name || "Product"),
+        quantity: Number(item.quantity || 1),
+        price: hasNetScaling ? Math.round(unitPrice * netRatio * 100) / 100 : unitPrice,
+      };
+    });
 
     const eventPayload = {
       event_source: "web",

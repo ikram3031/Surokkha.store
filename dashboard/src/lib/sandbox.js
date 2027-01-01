@@ -550,6 +550,20 @@ const renderSandboxInvoicePng = (order) =>
     canvas.toBlob((blob) => resolve(blob || new Blob([], { type: 'image/png' })), 'image/png');
   });
 
+// Computes net product selling amount for a sandbox order excluding shipping and after discounts
+const getSandboxOrderProductAmount = (order) => {
+  const totalAmount = Number(order?.totals?.total ?? order?.totalAmount ?? 0) || 0;
+  const shippingFee = Number(order?.totals?.shippingFee ?? order?.totals?.deliveryCharge ?? order?.shippingTotalAmount ?? order?.shippingFee ?? 0) || 0;
+  const discount = Number(order?.discountTotalAmount ?? order?.totals?.discount ?? 0) || 0;
+  if (order?.totals?.subtotal != null) {
+    return Math.max(0, Number(order.totals.subtotal) - discount);
+  }
+  if (order?.subtotal != null) {
+    return Math.max(0, Number(order.subtotal) - discount);
+  }
+  return Math.max(0, totalAmount - shippingFee);
+};
+
 // Intercepts and fulfills API requests locally when running in sandbox/demo mode
 export const handleSandboxApiRequest = async (config) => {
   const method = String(config.method || 'get').toLowerCase();
@@ -896,7 +910,7 @@ export const handleSandboxApiRequest = async (config) => {
     for (const o of filtered) {
       const st = String(o.status || 'pending').toLowerCase();
       statusCounts[st] = (statusCounts[st] || 0) + 1;
-      statusAmounts[st] = (statusAmounts[st] || 0) + (Number(o.totals?.subtotal ?? o.totalAmount) || 0);
+      statusAmounts[st] = (statusAmounts[st] || 0) + getSandboxOrderProductAmount(o);
     }
     return okResponse(config, {
       status: 'success',
@@ -906,8 +920,8 @@ export const handleSandboxApiRequest = async (config) => {
 
   if (pathname === '/dashboard/kpi' || pathname.includes('/kpi')) {
     const store = getDemoStore();
-    const completed = store.orders.filter((o) => o.status === 'completed');
-    const sales = completed.reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
+    const completed = store.orders.filter((o) => o.active !== false && o.status === 'completed');
+    const sales = completed.reduce((sum, o) => sum + getSandboxOrderProductAmount(o), 0);
     return okResponse(config, {
       status: 'success',
       data: {
@@ -1392,13 +1406,18 @@ export const handleSandboxApiRequest = async (config) => {
   }
 
   if (pathname === '/reports/summary') {
+    const store = getDemoStore();
+    const completed = store.orders.filter((o) => o.active !== false && o.status === 'completed');
+    const totalSales = completed.reduce((sum, o) => sum + getSandboxOrderProductAmount(o), 0);
+    const totalOrders = completed.length;
+    const totalExpenses = 214000;
     return okResponse(config, {
       status: 'success',
       data: {
-        totalSales: 482500,
-        totalOrders: 132,
-        totalExpenses: 214000,
-        netProfit: 268500,
+        totalSales,
+        totalOrders,
+        totalExpenses,
+        netProfit: totalSales - totalExpenses,
       },
     });
   }

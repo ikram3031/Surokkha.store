@@ -94,7 +94,7 @@ export const getSummaryReport = async (req, res, next) => {
             $sum: {
               $cond: [
                 { $eq: ['$status', 'completed'] },
-                { $add: [{ $ifNull: ['$totals.subtotal', 0] }, { $ifNull: ['$discountTotalAmount', 0] }] },
+                { $ifNull: ['$totals.subtotal', 0] },
                 0
               ]
             }
@@ -103,7 +103,7 @@ export const getSummaryReport = async (req, res, next) => {
             $sum: {
               $cond: [
                 { $eq: ['$status', 'completed'] },
-                { $ifNull: ['$totals.subtotal', 0] },
+                { $max: [0, { $subtract: [{ $ifNull: ['$totals.subtotal', 0] }, { $ifNull: ['$discountTotalAmount', 0] }] }] },
                 0
               ]
             }
@@ -136,7 +136,7 @@ export const getSummaryReport = async (req, res, next) => {
                     { $not: [{ $regexMatch: { input: { $ifNull: ['$orderNumber', ''] }, regex: '^IS' } }] }
                   ]
                 },
-                { $ifNull: ['$totals.subtotal', 0] },
+                { $max: [0, { $subtract: [{ $ifNull: ['$totals.subtotal', 0] }, { $ifNull: ['$discountTotalAmount', 0] }] }] },
                 0
               ]
             }
@@ -150,7 +150,7 @@ export const getSummaryReport = async (req, res, next) => {
                     { $regexMatch: { input: { $ifNull: ['$orderNumber', ''] }, regex: '^IS' } }
                   ]
                 },
-                { $ifNull: ['$totals.subtotal', 0] },
+                { $max: [0, { $subtract: [{ $ifNull: ['$totals.subtotal', 0] }, { $ifNull: ['$discountTotalAmount', 0] }] }] },
                 0
               ]
             }
@@ -188,8 +188,8 @@ export const getSalesTimeline = async (req, res, next) => {
       {
         $group: {
           _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: '+06:00' } },
-          grossSales: { $sum: { $add: [{ $ifNull: ['$totals.subtotal', 0] }, { $ifNull: ['$discountTotalAmount', 0] }] } },
-          netSales: { $sum: { $ifNull: ['$totals.subtotal', 0] } },
+          grossSales: { $sum: { $ifNull: ['$totals.subtotal', 0] } },
+          netSales: { $sum: { $max: [0, { $subtract: [{ $ifNull: ['$totals.subtotal', 0] }, { $ifNull: ['$discountTotalAmount', 0] }] }] } },
           discount: { $sum: { $ifNull: ['$discountTotalAmount', 0] } },
           ordersCount: { $sum: 1 }
         }

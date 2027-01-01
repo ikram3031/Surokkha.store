@@ -108,7 +108,7 @@ export const RecentOrdersCard = () => {
                     </Link>
                     <div className="grid shrink-0 justify-items-end gap-1">
                       <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">
-                        ৳{Number(order.totalAmount || 0).toLocaleString()}
+                        ৳{Number(order.productAmount ?? order.totalAmount ?? 0).toLocaleString()}
                       </span>
                       <span
                         className="rounded-md px-2 py-0.5 text-[11px] font-semibold leading-4"

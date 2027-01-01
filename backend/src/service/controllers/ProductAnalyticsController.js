@@ -75,7 +75,20 @@ const countWebsiteOrders = async (range) => {
         createdAt: { $gte: range.from, $lte: range.to },
       },
     },
-    { $group: { _id: null, orders: { $sum: 1 }, revenue: { $sum: { $ifNull: ["$totals.subtotal", 0] } } } },
+    {
+      $group: {
+        _id: null,
+        orders: { $sum: 1 },
+        revenue: {
+          $sum: {
+            $max: [
+              0,
+              { $subtract: [{ $ifNull: ["$totals.subtotal", 0] }, { $ifNull: ["$discountTotalAmount", 0] }] },
+            ],
+          },
+        },
+      },
+    },
   ]);
   return { orders: agg?.orders || 0, revenue: agg?.revenue || 0 };
 };
@@ -268,17 +281,20 @@ export const getProductTrend = async (req, res) => {
   }
 };
 
+// Live today activity across ProductEvents and PageViews with optional type and site filters
 export const getLiveActivity = async (req, res) => {
   try {
     const since = startOfDhakaToday();
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
     const filterType = String(req.query.type || "").trim();
+    const siteFilter = String(req.query.site || "").trim().toLowerCase();
+    const siteMatch = siteFilter && siteFilter !== "all" ? { site: siteFilter } : {};
     const wantPageViews = !filterType || filterType === "page_view";
     const wantProductEvents = !filterType || PRODUCT_EVENT_TYPES.includes(filterType);
 
     const [hourly, pageViewHourly, activeProductVisitors, activePageVisitors, recentProducts, recentPages] = await Promise.all([
       ProductEventModel.aggregate([
-        { $match: { createdAt: { $gte: since } } },
+        { $match: { createdAt: { $gte: since }, ...siteMatch } },
         {
           $group: {
             _id: { hour: { $hour: { date: "$createdAt", timezone: "Asia/Dhaka" } }, type: "$eventType" },
@@ -287,7 +303,7 @@ export const getLiveActivity = async (req, res) => {
         },
       ]),
       PageViewModel.aggregate([
-        { $match: { createdAt: { $gte: since } } },
+        { $match: { createdAt: { $gte: since }, ...siteMatch } },
         {
           $group: {
             _id: { $hour: { date: "$createdAt", timezone: "Asia/Dhaka" } },
@@ -296,22 +312,26 @@ export const getLiveActivity = async (req, res) => {
         },
       ]),
       ProductEventModel.aggregate([
-        { $match: { createdAt: { $gte: fiveMinAgo }, visitorId: { $ne: "" } } },
+        { $match: { createdAt: { $gte: fiveMinAgo }, visitorId: { $ne: "" }, ...siteMatch } },
         { $group: { _id: "$visitorId" } },
       ]),
       PageViewModel.aggregate([
-        { $match: { createdAt: { $gte: fiveMinAgo }, visitorId: { $ne: "" } } },
+        { $match: { createdAt: { $gte: fiveMinAgo }, visitorId: { $ne: "" }, ...siteMatch } },
         { $group: { _id: "$visitorId" } },
       ]),
       wantProductEvents
-        ? ProductEventModel.find({ createdAt: { $gte: since }, ...(PRODUCT_EVENT_TYPES.includes(filterType) ? { eventType: filterType } : {}) })
+        ? ProductEventModel.find({
+            createdAt: { $gte: since },
+            ...siteMatch,
+            ...(PRODUCT_EVENT_TYPES.includes(filterType) ? { eventType: filterType } : {}),
+          })
             .select("site productKey productName eventType pageUrl quantity value source device os browser ipAddress visitorId createdAt")
             .sort({ createdAt: -1 })
             .limit(40)
             .lean()
         : Promise.resolve([]),
       wantPageViews
-        ? PageViewModel.find({ createdAt: { $gte: since } })
+        ? PageViewModel.find({ createdAt: { $gte: since }, ...siteMatch })
             .select("site path pageType title source device os browser ipAddress visitorId createdAt")
             .sort({ createdAt: -1 })
             .limit(40)

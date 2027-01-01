@@ -108,7 +108,14 @@ export const listMembers = async (req, res, next) => {
             email: { $toLower: "$billingInfo.email" },
           },
           totalOrders: { $sum: 1 },
-          totalSpent: { $sum: { $ifNull: ["$totals.subtotal", 0] } },
+          totalSpent: {
+            $sum: {
+              $max: [
+                0,
+                { $subtract: [{ $ifNull: ["$totals.subtotal", 0] }, { $ifNull: ["$discountTotalAmount", 0] }] },
+              ],
+            },
+          },
         },
       },
     ]);
@@ -193,10 +200,13 @@ export const getMemberById = async (req, res, next) => {
       .lean();
 
     const nonCancelledOrders = orders.filter((o) => o.status !== "cancelled");
-    const dynamicTotalSpent = nonCancelledOrders.reduce(
-      (sum, o) => sum + Number(o.totals?.total || 0),
-      0
-    );
+    const dynamicTotalSpent = nonCancelledOrders.reduce((sum, o) => {
+      const hasSubtotal = o.totals?.subtotal !== undefined && o.totals?.subtotal !== null;
+      const net = hasSubtotal
+        ? Math.max(0, Number(o.totals.subtotal) - Number(o.discountTotalAmount || 0))
+        : Math.max(0, Number(o.totals?.total || 0) - Number(o.totals?.shippingFee ?? o.shippingTotalAmount ?? 0));
+      return sum + net;
+    }, 0);
 
     res.json({
       status: "success",
