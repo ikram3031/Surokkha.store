@@ -2,6 +2,12 @@ import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { EVENT_LABELS, formatDateTime, formatMoney } from '@/pages/analytics/shared';
 
+const JOURNEY_EVENT_LABELS = {
+  ...EVENT_LABELS,
+  page_view: 'PageView',
+};
+
+// Displays a single metric label/value box in the visitor summary grid
 const Stat = ({ label, value }) => (
   <div className="rounded-md border px-3 py-2">
     <div className="text-[11px] text-muted-foreground">{label}</div>
@@ -49,7 +55,7 @@ export const VisitorJourney = ({ visitor }) => {
         <Stat label="First seen" value={formatDateTime(visitor.firstSeen)} />
         <Stat label="Last seen" value={formatDateTime(visitor.lastSeen)} />
         <Stat label="First source" value={visitor.firstSource} />
-        <Stat label="Views / Cart / Checkout" value={`${visitor.views} / ${visitor.carts} / ${visitor.checkouts}`} />
+        <Stat label="Page / Views / Cart / Checkout" value={`${visitor.pageViews ?? 0} / ${visitor.views} / ${visitor.carts} / ${visitor.checkouts}`} />
         <Stat label="IPs used" value={visitor.ips?.join(', ')} />
         <Stat label="Devices" value={visitor.devices?.join(', ')} />
         <Stat label="Sources" value={visitor.sources?.map((s) => `${s.source} (${s.count})`).join(', ')} />
@@ -67,10 +73,10 @@ export const VisitorJourney = ({ visitor }) => {
             <div key={e._id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
               <div className="min-w-0">
                 <div className="truncate">
-                  <span className="font-medium">{EVENT_LABELS[e.eventType] || e.eventType}</span> · {e.productName || e.productKey}
+                  <span className="font-medium">{JOURNEY_EVENT_LABELS[e.eventType] || e.eventType}</span> · {e.productName || e.productKey || e.pageUrl || '—'}
                 </div>
                 <div className="truncate text-[11px] text-muted-foreground">
-                  {[e.site, e.source, e.device, e.os, e.browser, e.ipAddress].filter(Boolean).join(' · ')}
+                  {[e.site, e.pageUrl, e.source, e.device, e.os, e.browser, e.ipAddress].filter(Boolean).join(' · ')}
                 </div>
               </div>
               <span className="shrink-0 text-[11px] text-muted-foreground">{formatDateTime(e.createdAt)}</span>

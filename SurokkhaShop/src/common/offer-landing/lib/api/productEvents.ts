@@ -14,6 +14,16 @@ export interface ProductEvent {
 
 const VIEW_REPEAT_WINDOW_MS = 30 * 60 * 1000
 
+// Returns true only on live non-localhost domains so local dev never logs analytics
+const isLiveDomain = () => {
+  if (typeof window === 'undefined') return false
+  const host = (window.location.hostname || '').toLowerCase()
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '[::1]' || host.endsWith('.local')) {
+    return false
+  }
+  return true
+}
+
 function resolveTrafficSource(): string {
   try {
     const params = new URLSearchParams(window.location.search)
@@ -32,7 +42,7 @@ function resolveTrafficSource(): string {
 
 // Posts first-party product funnel events with the active storefront slug
 export const trackProductEvents = (events: ProductEvent[]) => {
-  if (typeof window === 'undefined' || events.length === 0) return
+  if (!isLiveDomain() || events.length === 0) return
   const visitorId = getExternalId()
   const source = resolveTrafficSource()
   const referrer = document.referrer || ''
@@ -67,7 +77,7 @@ const SKIPPED_PAGE_TYPES = ['product', 'checkout']
 
 // Posts a first-party page view for the dashboard Pages report
 export const trackPageView = (pageType: string) => {
-  if (typeof window === 'undefined' || SKIPPED_PAGE_TYPES.includes(pageType)) return
+  if (!isLiveDomain() || SKIPPED_PAGE_TYPES.includes(pageType)) return
   let landing = false
   try {
     landing = !sessionStorage.getItem('_sk_landed')

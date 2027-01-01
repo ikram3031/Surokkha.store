@@ -1,5 +1,6 @@
 import { api } from '@flashSale/lib/api/client'
 import { getFbIdentifiers } from '@flashSale/lib/pixel'
+import { SITE_CONFIG } from '@common/config/siteConfig'
 
 // Browser pixel and server CAPI send the same event_id, so Meta counts each view / add-to-cart once
 export function newEventId(prefix: string) {
@@ -14,12 +15,11 @@ interface ServerEvent {
   eventId: string
 }
 
-function post(path: string, payload: Record<string, unknown>) {
+// Posts a server-side tracking event with site slug and Meta identifiers
+const post = (path: string, payload: Record<string, unknown>) => {
   return api
-    .post<void>(path, { ...payload, ...getFbIdentifiers(), eventSourceUrl: window.location.href }, { keepalive: true })
-    .catch(() => {
-      /* analytics events should never block or surface errors to the user */
-    })
+    .post<void>(path, { site: SITE_CONFIG.siteKey, ...payload, ...getFbIdentifiers(), eventSourceUrl: window.location.href }, { keepalive: true })
+    .catch(() => {})
 }
 
 /** POST /store/v1/events/add-to-cart — server-side AddToCart (Meta CAPI + TikTok). Fire-and-forget. */

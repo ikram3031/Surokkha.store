@@ -6,17 +6,20 @@ import { Radio, List, Globe, Eye, ShoppingCart, CreditCard, PackageCheck } from 
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table-v2';
 import { EVENT_LABELS, formatTime, tooltipStyle } from './shared';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { VisitorJourney } from '@/components/dashboard/analytics/VisitorJourney';
 import { PageHeader } from '@/components/ui/page-header';
 import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
+import { ErrorState } from '@/components/common/FeedbackStates';
 import { useSitesData } from '@/pages/sites/useSitesData';
 
 // Side panel with one visitor's full history
 const VisitorSheet = ({ visitorId, onClose }) => {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['analytics-visitor', visitorId],
     queryFn: async () => (await apiClient.get(`/api/v1/product-analytics/visitor/${encodeURIComponent(visitorId)}`)).data?.data,
     enabled: Boolean(visitorId),
@@ -26,7 +29,17 @@ const VisitorSheet = ({ visitorId, onClose }) => {
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader><SheetTitle>Visitor</SheetTitle></SheetHeader>
         <div className="px-4 pb-6">
-          {isLoading ? <p className="text-sm text-muted-foreground">Loading...</p> : <VisitorJourney visitor={data} />}
+          {isLoading ? (
+            <p className="text-sm text-muted-foreground">Loading...</p>
+          ) : isError ? (
+            <ErrorState
+              title="Failed to load visitor profile"
+              description={error?.response?.data?.message || error?.message || 'Could not load visitor journey.'}
+              onRetry={() => refetch()}
+            />
+          ) : (
+            <VisitorJourney visitor={data} />
+          )}
         </div>
       </SheetContent>
     </Sheet>
@@ -95,9 +108,30 @@ const AnalyticsLive = () => {
   const { t } = useTranslation();
   const { sites } = useSitesData();
   const [tab, setTab] = useState('all');
-  const { data } = useQuery({
-    queryKey: ['analytics-live', tab],
-    queryFn: async () => (await apiClient.get('/api/v1/product-analytics/live', { params: tab === 'all' ? {} : { type: tab } })).data?.data,
+  const [site, setSite] = useState('all');
+
+  const siteOptions = useMemo(
+    () => [
+      { id: 'all', label: 'All sites' },
+      ...sites.map((s) => ({
+        id: s.slug,
+        label: s.domain || s.name || s.slug,
+      })),
+    ],
+    [sites]
+  );
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['analytics-live', tab, site],
+    queryFn: async () =>
+      (
+        await apiClient.get('/api/v1/product-analytics/live', {
+          params: {
+            ...(tab !== 'all' ? { type: tab } : {}),
+            ...(site !== 'all' ? { site } : {}),
+          },
+        })
+      ).data?.data,
     placeholderData: (prev) => prev,
     refetchInterval: 15000,
   });
@@ -118,6 +152,7 @@ const AnalyticsLive = () => {
   }, [sites]);
 
   const [openVisitor, setOpenVisitor] = useState(null);
+  const errorMessage = error?.response?.data?.message || error?.message || t('analytics.live_error_desc', 'Could not fetch live analytics. Please try again.');
   const flags = data?.visitors || {};
   const todayStart = data?.todayStart ? new Date(data.todayStart) : null;
   const counts = (data?.hourly || []).reduce((acc, h) => {
@@ -133,15 +168,40 @@ const AnalyticsLive = () => {
         back={false}
         icon={<Radio />}
         title={t('analytics.live_title', 'Live Today')}
-        description={
-          <span className="inline-flex items-center gap-1.5">
-            <span className="relative flex size-2.5 shrink-0">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-500 opacity-75" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-green-500" />
+        badge={
+          isError ? (
+            <span className="inline-flex items-center rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-0.5 text-xs font-medium text-destructive">
+              {t('analytics.live_error', 'Failed to load live feed')}
             </span>
-            <span className="font-semibold tabular-nums text-foreground">{data?.activeNow ?? 0}</span>
-            <span>{t('analytics.active_now', 'visitors active in the last 5 minutes')}</span>
-          </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs text-muted-foreground">
+              <span className="relative flex size-2 shrink-0">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-500 opacity-75" />
+                <span className="relative inline-flex size-2 rounded-full bg-green-500" />
+              </span>
+              {isLoading ? (
+                <Skeleton className="h-3.5 w-6" />
+              ) : (
+                <span className="font-semibold tabular-nums text-foreground">{data?.activeNow ?? 0}</span>
+              )}
+              <span>{t('analytics.active_now', 'active (5m)')}</span>
+            </span>
+          )
+        }
+        actions={
+          <Select value={site} onValueChange={setSite}>
+            <SelectTrigger size="sm" className="w-[165px] sm:w-[200px]">
+              <Globe className="size-3.5 shrink-0 text-muted-foreground" />
+              <SelectValue placeholder="All sites" />
+            </SelectTrigger>
+            <SelectContent>
+              {siteOptions.map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         }
       />
 
@@ -150,38 +210,52 @@ const AnalyticsLive = () => {
           <CardTitle className="text-sm">{t('analytics.hourly', 'Hour by hour (today)')}</CardTitle>
         </CardHeader>
         <CardContent className="px-1 pt-0 pb-2">
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={hourly} margin={{ left: -24, right: 4, top: 4, bottom: 0 }}>
-                <defs>
+          {isLoading ? (
+            <div className="p-2">
+              <Skeleton className="h-64 w-full rounded-lg" />
+            </div>
+          ) : isError ? (
+            <div className="p-2">
+              <ErrorState
+                title={t('analytics.live_chart_error', 'Could not load hourly activity')}
+                description={errorMessage}
+                onRetry={() => refetch()}
+              />
+            </div>
+          ) : (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={hourly} margin={{ left: -24, right: 4, top: 4, bottom: 0 }}>
+                  <defs>
+                    {SERIES.map((s) => (
+                      <linearGradient key={s.id} id={`live-grad-${s.id}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor={s.color} stopOpacity={0.28} />
+                        <stop offset="95%" stopColor={s.color} stopOpacity={0.02} />
+                      </linearGradient>
+                    ))}
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} interval={1} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
                   {SERIES.map((s) => (
-                    <linearGradient key={s.id} id={`live-grad-${s.id}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={s.color} stopOpacity={0.28} />
-                      <stop offset="95%" stopColor={s.color} stopOpacity={0.02} />
-                    </linearGradient>
+                    <Area
+                      key={s.id}
+                      type="monotone"
+                      dataKey={s.id}
+                      name={s.label}
+                      stroke={s.color}
+                      strokeWidth={2}
+                      fill={`url(#live-grad-${s.id})`}
+                      dot={false}
+                      activeDot={{ r: 4, strokeWidth: 0 }}
+                    />
                   ))}
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} interval={1} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                {SERIES.map((s) => (
-                  <Area
-                    key={s.id}
-                    type="monotone"
-                    dataKey={s.id}
-                    name={s.label}
-                    stroke={s.color}
-                    strokeWidth={2}
-                    fill={`url(#live-grad-${s.id})`}
-                    dot={false}
-                    activeDot={{ r: 4, strokeWidth: 0 }}
-                  />
-                ))}
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -202,7 +276,9 @@ const AnalyticsLive = () => {
               >
                 <Icon className="size-4 shrink-0" />
                 <span className="hidden sm:inline">{label}</span>
-                <span className="rounded bg-muted-foreground/15 px-1 text-[11px] tabular-nums">{counts[id] || 0}</span>
+                <span className="rounded bg-muted-foreground/15 px-1 text-[11px] tabular-nums">
+                  {isLoading || isError ? '—' : counts[id] || 0}
+                </span>
               </button>
             ))}
           </div>
@@ -210,6 +286,11 @@ const AnalyticsLive = () => {
         <CardContent className="p-0 sm:p-6 min-w-0">
           <ResponsiveDataTable
             rows={data?.recent || []}
+            isLoading={isLoading}
+            isError={isError}
+            errorTitle={t('analytics.live_table_error', 'Failed to load live actions')}
+            errorDescription={errorMessage}
+            onRetry={() => refetch()}
             emptyTitle={t('analytics.no_data_today', 'No activity yet today.')}
             emptyDescription="Live visitor pageviews and product events will appear here."
             renderMobileCard={(e) => {

@@ -37,3 +37,6 @@ export const trackViewContent = (payload: ServerEvent) => {
 export const trackAddPaymentInfo = (payload: { customData: Record<string, unknown>; paymentType?: string; eventId: string; user?: Record<string, unknown> }) => {
   return post('/events/add-payment-info', { ...payload, paymentType: payload.paymentType ?? 'Cash on Delivery' })
 }
+
+// Sends server-side PageView event to Meta CAPI for pixel deduplication
+export const trackPageViewCapi = (eventId: string) => post('/events/page-view', { eventId })

@@ -32,8 +32,8 @@ import { checkPhone } from '@offer/lib/api/orders'
 import { bdPhoneSuffix, normalizePhone, sanitizeBdPhoneSuffix } from '@offer/lib/checkout'
 import { pixelTrack as track } from '@offer/lib/pixel'
 import { firstTime, isFieldOptional, isFieldRequired, isFieldShown, noteAction, OrderConfirmModal, placeOrder, trackClickedPurchase, useCheckoutLead, validateCustomerField, validateCustomerForm, type TrackLine } from '@offer/lib/checkout-core'
-import { newEventId, trackAddToCart, trackViewContent } from '@offer/lib/api/events'
-import { trackProductEvents, trackProductView } from '@offer/lib/api/productEvents'
+import { newEventId, trackAddToCart, trackPageViewCapi, trackViewContent } from '@offer/lib/api/events'
+import { trackPageView, trackProductEvents, trackProductView } from '@offer/lib/api/productEvents'
 import { bn, taka } from '@offer/lib/bn'
 import { L, LANG } from '@offer/lib/i18n'
 import { STORE_WHATSAPP_NUMBER } from '@offer/lib/siteConfig'
@@ -178,6 +178,21 @@ export function OfferHome() {
     setForm((f) => ({ ...f, [key]: value }))
     if (key !== 'note') setErrors((e) => ({ ...e, [key]: undefined }))
   }
+
+  useEffect(() => {
+    trackPageView('offer')
+    const win = window as Window & { __skInitialPvPath?: string | null; __skInitialPvId?: string | null }
+    if (win.__skInitialPvPath === window.location.pathname && win.__skInitialPvId) {
+      const initialPvId = win.__skInitialPvId
+      win.__skInitialPvPath = null
+      win.__skInitialPvId = null
+      trackPageViewCapi(initialPvId)
+    } else {
+      const pvId = newEventId('pv')
+      track('PageView', {}, pvId)
+      trackPageViewCapi(pvId)
+    }
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
