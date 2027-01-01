@@ -27,17 +27,19 @@ const badgeVariants = cva(
   }
 )
 
-function Badge({
+// Renders a compact status or metadata badge with variant attribute for live theme styling
+const Badge = ({
   className,
   variant = "default",
   render,
   ...props
-}) {
-  return useRender({
+}) =>
+  useRender({
     defaultTagName: "span",
     props: mergeProps(
       {
         className: cn(badgeVariants({ variant }), className),
+        "data-variant": variant,
       },
       props
     ),
@@ -47,6 +49,5 @@ function Badge({
       variant,
     },
   })
-}
 
 export { Badge, badgeVariants }

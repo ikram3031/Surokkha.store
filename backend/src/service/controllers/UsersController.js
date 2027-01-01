@@ -477,11 +477,72 @@ const PROFILE_TIME_FORMATS = ["12h", "24h"];
 const APPEARANCE_RADII = ["0rem", "0.25rem", "0.5rem", "0.75rem", "1rem"];
 const APPEARANCE_BACKGROUNDS = ["neutral", "tint", "warm", "cool"];
 
-// Keeps only valid hex colours, allowed corner radii and background presets; anything else clears the choice
+const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+const COMPONENT_STYLE_KEYS = ["primary", "secondary", "outline", "cancel", "delete", "badge", "input", "chart"];
+
+// Validates a 6-digit hex string or returns empty
+const cleanHex = (val) => (HEX_COLOR_PATTERN.test(String(val || "").trim()) ? String(val).trim() : "");
+
+// Clamps an optional opacity percentage to 0..100 or returns null
+const clampOpacity = (val) => {
+  if (val === "" || val === null || val === undefined) return null;
+  const num = Number(val);
+  if (!Number.isFinite(num)) return null;
+  return Math.min(100, Math.max(0, Math.round(num)));
+};
+
+// Sanitizes per-element appearance overrides (buttons, badges, inputs, and charts)
+const sanitizeComponentStyles = (raw = {}) => {
+  if (!raw || typeof raw !== "object") return {};
+  const result = {};
+  for (const key of COMPONENT_STYLE_KEYS) {
+    const entry = raw[key];
+    if (!entry || typeof entry !== "object") continue;
+    if (key === "chart") {
+      const cleaned = {
+        ...(cleanHex(entry.chart1) ? { chart1: cleanHex(entry.chart1) } : {}),
+        ...(cleanHex(entry.chart2) ? { chart2: cleanHex(entry.chart2) } : {}),
+        ...(cleanHex(entry.chart3) ? { chart3: cleanHex(entry.chart3) } : {}),
+      };
+      if (Object.keys(cleaned).length > 0) result[key] = cleaned;
+      continue;
+    }
+    const bgOpacity = clampOpacity(entry.bgOpacity);
+    const borderOpacity = clampOpacity(entry.borderOpacity);
+    const cleaned = {
+      ...(cleanHex(entry.bgColor) ? { bgColor: cleanHex(entry.bgColor) } : {}),
+      ...(bgOpacity !== null ? { bgOpacity } : {}),
+      ...(cleanHex(entry.textColor) ? { textColor: cleanHex(entry.textColor) } : {}),
+      ...(cleanHex(entry.borderColor) ? { borderColor: cleanHex(entry.borderColor) } : {}),
+      ...(borderOpacity !== null ? { borderOpacity } : {}),
+      ...(key === "input" && cleanHex(entry.focusColor) ? { focusColor: cleanHex(entry.focusColor) } : {}),
+    };
+    if (Object.keys(cleaned).length > 0) result[key] = cleaned;
+  }
+  return result;
+};
+
+// Validates and keeps saved custom colour swatches with name and 6-digit hex
+const sanitizeSwatches = (list) => {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item) => item && HEX_COLOR_PATTERN.test(String(item.hex || "")))
+    .slice(0, 24)
+    .map((item) => ({
+      name: String(item.name || item.hex).trim().slice(0, 40) || String(item.hex),
+      hex: String(item.hex).trim(),
+    }));
+};
+
+// Keeps only valid hex colours, allowed corner radii, background presets, and component style overrides
 const sanitizeAppearance = (value = {}) => ({
-  primaryColor: /^#[0-9a-f]{6}$/i.test(String(value.primaryColor || "")) ? String(value.primaryColor) : "",
+  primaryColor: cleanHex(value.primaryColor),
+  secondaryColor: cleanHex(value.secondaryColor),
   radius: APPEARANCE_RADII.includes(value.radius) ? value.radius : "",
-  background: APPEARANCE_BACKGROUNDS.includes(value.background) || /^#[0-9a-f]{6}$/i.test(String(value.background || "")) ? String(value.background) : "",
+  background: APPEARANCE_BACKGROUNDS.includes(value.background) || HEX_COLOR_PATTERN.test(String(value.background || "")) ? String(value.background) : "",
+  customBrandColors: sanitizeSwatches(value.customBrandColors),
+  customBackgroundColors: sanitizeSwatches(value.customBackgroundColors),
+  componentStyles: sanitizeComponentStyles(value.componentStyles),
 });
 
 // Accepts a single "avatar" image up to 10MB, kept in memory for resizing

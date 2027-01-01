@@ -34,8 +34,18 @@ const userSchema = new Schema(
       timeFormat: { type: String, enum: ["12h", "24h"], default: "12h" },
       appearance: {
         primaryColor: { type: String, trim: true, default: "" },
+        secondaryColor: { type: String, trim: true, default: "" },
         radius: { type: String, trim: true, default: "" },
         background: { type: String, trim: true, default: "" },
+        customBrandColors: {
+          type: [{ name: { type: String, trim: true }, hex: { type: String, trim: true } }],
+          default: [],
+        },
+        customBackgroundColors: {
+          type: [{ name: { type: String, trim: true }, hex: { type: String, trim: true } }],
+          default: [],
+        },
+        componentStyles: { type: Schema.Types.Mixed, default: {} },
       },
     },
     refreshTokens: {

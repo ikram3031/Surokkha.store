@@ -8,10 +8,12 @@ const UserAppearance = () => {
   const saved = user?.preferences?.appearance;
   const appearance = saved ?? (isLoading ? readStoredAppearance() : null);
 
+  const componentStylesKey = JSON.stringify(appearance?.componentStyles || {});
+
   useLayoutEffect(() => {
     if (appearance) applyAppearance(appearance);
     else clearAppearance();
-  }, [appearance?.primaryColor, appearance?.radius, appearance?.background]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [appearance?.primaryColor, appearance?.secondaryColor, appearance?.radius, appearance?.background, componentStylesKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 };
