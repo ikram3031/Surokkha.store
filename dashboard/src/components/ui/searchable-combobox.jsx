@@ -151,9 +151,9 @@ export function SearchableCombobox({
         disabled={disabled}
         aria-label={ariaLabel || placeholder}
         className={cn(
-          "group relative flex h-9 w-full min-w-0 items-center justify-between rounded-lg border border-input bg-raised px-3 text-left text-xs transition-all outline-none select-none",
+          "group relative flex h-9 w-full min-w-0 items-center justify-between rounded-lg border border-(--ui-input-border) bg-(--ui-input-bg) px-3 text-left text-xs text-(--ui-input-text) transition-all outline-none select-none",
           "hover:border-primary/60 hover:bg-muted/60",
-          "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40",
+          "focus-visible:border-(--ui-input-focus) focus-visible:ring-2 focus-visible:ring-(--ui-input-ring)",
           "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-input disabled:hover:bg-raised",
           open && "border-primary ring-2 ring-primary/20",
           triggerClassName,
@@ -237,7 +237,7 @@ export function SearchableCombobox({
               }}
               onKeyDown={handleKeyDown}
               placeholder={searchPlaceholder}
-              className="h-9 w-full rounded-lg border border-input bg-raised pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all"
+              className="h-9 w-full rounded-lg border border-(--ui-input-border) bg-(--ui-input-bg) pl-8 pr-7 text-xs text-(--ui-input-text) placeholder:text-muted-foreground outline-none focus:border-(--ui-input-focus) focus:ring-2 focus:ring-(--ui-input-ring) transition-all"
             />
             {search && (
               <button

@@ -534,12 +534,14 @@ const sanitizeSwatches = (list) => {
     }));
 };
 
-// Keeps only valid hex colours, allowed corner radii, background presets, and component style overrides
+// Keeps only valid hex colours, allowed corner radii, background presets, card surface/border overrides, and component style overrides
 const sanitizeAppearance = (value = {}) => ({
   primaryColor: cleanHex(value.primaryColor),
   secondaryColor: cleanHex(value.secondaryColor),
   radius: APPEARANCE_RADII.includes(value.radius) ? value.radius : "",
-  background: APPEARANCE_BACKGROUNDS.includes(value.background) || HEX_COLOR_PATTERN.test(String(value.background || "")) ? String(value.background) : "",
+  background: APPEARANCE_BACKGROUNDS.includes(value.background) ? value.background : cleanHex(value.background),
+  cardColor: cleanHex(value.cardColor),
+  cardBorderColor: cleanHex(value.cardBorderColor),
   customBrandColors: sanitizeSwatches(value.customBrandColors),
   customBackgroundColors: sanitizeSwatches(value.customBackgroundColors),
   componentStyles: sanitizeComponentStyles(value.componentStyles),

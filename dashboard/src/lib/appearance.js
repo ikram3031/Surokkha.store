@@ -1,3 +1,5 @@
+import { clientConfig } from '@/clientConfig';
+
 const STYLE_ID = 'user-appearance-styles';
 const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
 
@@ -88,14 +90,16 @@ export const COMPONENT_STYLE_DEFS = [
 ];
 
 export const COLOR_PRESETS = [
+  { name: 'Deep Teal', value: '#0A5E61' },
+  { name: 'Brand Teal', value: '#0C7C7B' },
+  { name: 'Clinical Navy', value: '#132B47' },
+  { name: 'Botanical Forest', value: '#125A45' },
+  { name: 'Ocean Cobalt', value: '#194575' },
+  { name: 'Accent Teal', value: '#128C8A' },
   { name: 'Gold', value: '#c5a059' },
   { name: 'Blue', value: '#2563eb' },
-  { name: 'Teal', value: '#0d9488' },
   { name: 'Emerald', value: '#059669' },
-  { name: 'Orange', value: '#ea580c' },
   { name: 'Rose', value: '#e11d48' },
-  { name: 'Violet', value: '#7c3aed' },
-  { name: 'Slate', value: '#475569' },
 ];
 
 export const RADIUS_OPTIONS = [
@@ -128,19 +132,21 @@ const foregroundFor = (hex) => (luminanceOf(hex) > 0.4 ? '#111827' : '#ffffff');
 // CSS colour mix of two colours, giving b the stated share
 const mix = (a, b, pct) => `color-mix(in oklch, ${a}, ${b} ${pct}%)`;
 
-// Every surface, text, border and chart token for one mode, derived from primary, secondary and page background
-const buildPalette = (brand, secondary, bg, dark) => {
+// Every surface, text, border and chart token for one mode, derived from primary, secondary, canvas background, and card overrides
+const buildPalette = (brand, secondary, bg, dark, cardColor = '', cardBorderColor = '') => {
   const fg = dark ? '#e7e5e4' : '#111827';
-  const border = mix(mix(bg, fg, dark ? 14 : 11), brand, 10);
+  const border = cardBorderColor || mix(mix(bg, fg, dark ? 14 : 11), brand, 10);
+  const surface = cardColor || mix(bg, '#ffffff', dark ? 4 : 60);
+  const surfaceFg = cardColor ? (luminanceOf(cardColor) > 0.4 ? '#111827' : '#e7e5e4') : fg;
   const sidebar = mix(mix(bg, fg, dark ? 3 : 4), brand, dark ? 8 : 7);
   const secBase = secondary || brand;
   return {
     '--background': bg,
     '--foreground': fg,
-    '--card': mix(bg, '#ffffff', dark ? 4 : 60),
-    '--card-foreground': fg,
-    '--popover': mix(bg, '#ffffff', dark ? 5 : 70),
-    '--popover-foreground': fg,
+    '--card': surface,
+    '--card-foreground': surfaceFg,
+    '--popover': cardColor || mix(bg, '#ffffff', dark ? 5 : 70),
+    '--popover-foreground': surfaceFg,
     '--secondary': mix(bg, secBase, dark ? 20 : 13),
     '--secondary-foreground': mix(secBase, dark ? '#ffffff' : '#000000', dark ? 55 : 40),
     '--muted': mix(mix(bg, fg, dark ? 7 : 5), brand, 4),
@@ -173,8 +179,9 @@ const backgroundFor = (choice, brand, dark) => {
   return dark ? preset.dark : preset.light;
 };
 
-// Reads the tenant brand colour currently in effect, used when the user keeps the tenant colour
-const tenantPrimary = () => getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#c5a059';
+// Reads the tenant brand colour per mode without mount-order dependency on ClientThemeProvider
+const tenantPrimary = (dark) =>
+  clientConfig?.theme?.[dark ? 'dark' : 'light']?.['--primary'] || (dark ? '#97CC6F' : '#c5a059');
 
 // Checks whether an optional numeric opacity (0..100) is explicitly configured
 const hasOpacity = (val) =>
@@ -193,10 +200,26 @@ const colorWithOpacity = (hex, opacity, defaultColor, defaultOpacity) => {
   return `color-mix(in srgb, ${base} ${pct}%, transparent)`;
 };
 
-// Generates high-specificity CSS rules for customized buttons, badges, inputs, and charts
-const buildComponentCss = (componentStyles = {}) => {
-  if (!componentStyles || typeof componentStyles !== 'object') return '';
-  const rules = [];
+// Computes hover background colour expression from customized colour and opacity
+const hoverBgExpression = (hex, opacity, defaultColor, defaultOpacity, solidTarget = 'var(--foreground)') => {
+  const base = isValidColor(hex) ? hex : defaultColor;
+  const pct = hasOpacity(opacity)
+    ? Math.min(100, Math.max(0, Math.round(Number(opacity))))
+    : isValidColor(hex)
+      ? 100
+      : defaultOpacity;
+  if (pct < 85) return `color-mix(in srgb, ${base} ${Math.min(100, pct + 14)}%, transparent)`;
+  return `color-mix(in srgb, ${base} 86%, ${solidTarget})`;
+};
+
+// Builds CSS variable override maps for customized buttons, badges, and inputs without !important conflicts
+const buildComponentTokenMaps = (componentStyles = {}) => {
+  const shellSafe = {};
+  const contentOnly = {};
+  if (!componentStyles || typeof componentStyles !== 'object') {
+    return { shellSafe, contentOnly };
+  }
+
   for (const def of COMPONENT_STYLE_DEFS) {
     if (def.kind === 'chart') continue;
     const cfg = componentStyles[def.key];
@@ -204,48 +227,51 @@ const buildComponentCss = (componentStyles = {}) => {
     const hasBg = isValidColor(cfg.bgColor) || hasOpacity(cfg.bgOpacity);
     const hasBorder = isValidColor(cfg.borderColor) || hasOpacity(cfg.borderOpacity);
     const hasText = isValidColor(cfg.textColor);
-    const hasFocus = def.kind === 'input' && isValidColor(cfg.focusColor);
-    const decls = [];
+
+    if (def.kind === 'input') {
+      if (hasBg) {
+        const bgVal = colorWithOpacity(cfg.bgColor, cfg.bgOpacity, def.defaultBg, def.defaultBgOpacity);
+        contentOnly['--ui-input-bg'] = bgVal;
+        contentOnly['--ui-input-textarea-bg'] = bgVal;
+      }
+      if (hasBorder) {
+        contentOnly['--ui-input-border'] = colorWithOpacity(
+          cfg.borderColor,
+          cfg.borderOpacity,
+          def.defaultBorder,
+          def.defaultBorderOpacity
+        );
+      }
+      if (hasText) contentOnly['--ui-input-text'] = cfg.textColor;
+      if (isValidColor(cfg.focusColor)) {
+        contentOnly['--ui-input-focus'] = cfg.focusColor;
+        contentOnly['--ui-input-ring'] = `color-mix(in srgb, ${cfg.focusColor} 35%, transparent)`;
+      }
+      continue;
+    }
+
+    const prefix = def.key === 'badge' ? '--ui-badge-default' : `--ui-btn-${def.key}`;
     if (hasBg) {
-      decls.push(`background-color: ${colorWithOpacity(cfg.bgColor, cfg.bgOpacity, def.defaultBg, def.defaultBgOpacity)} !important`);
+      shellSafe[`${prefix}-bg`] = colorWithOpacity(cfg.bgColor, cfg.bgOpacity, def.defaultBg, def.defaultBgOpacity);
+      if (def.kind === 'button') {
+        shellSafe[`${prefix}-hover`] = hoverBgExpression(cfg.bgColor, cfg.bgOpacity, def.defaultBg, def.defaultBgOpacity);
+      }
     }
     if (hasBorder) {
-      decls.push(`border-color: ${colorWithOpacity(cfg.borderColor, cfg.borderOpacity, def.defaultBorder, def.defaultBorderOpacity)} !important`);
-    }
-    if (hasText) {
-      decls.push(`color: ${cfg.textColor} !important`);
-    }
-    if (decls.length > 0) {
-      const scoped = def.selector
-        .split(',')
-        .map((s) => `html body ${s.trim()}`)
-        .join(', ');
-      rules.push(`${scoped} { ${decls.join('; ')}; }`);
-    }
-    if (hasBg && def.kind === 'button') {
-      const base = isValidColor(cfg.bgColor) ? cfg.bgColor : def.defaultBg;
-      const pct = hasOpacity(cfg.bgOpacity)
-        ? Math.min(100, Math.max(0, Math.round(Number(cfg.bgOpacity))))
-        : isValidColor(cfg.bgColor)
-          ? 100
-          : def.defaultBgOpacity;
-      const hoverVal =
-        pct < 85
-          ? `color-mix(in srgb, ${base} ${Math.min(100, pct + 14)}%, transparent)`
-          : `color-mix(in srgb, ${base} 86%, var(--foreground))`;
-      rules.push(`html body ${def.selector}:hover:not(:disabled) { background-color: ${hoverVal} !important; }`);
-    }
-    if (hasFocus) {
-      const focusSelectors = def.selector
-        .split(',')
-        .map((s) => `html body ${s.trim()}:focus-visible`)
-        .join(', ');
-      rules.push(
-        `${focusSelectors} { border-color: ${cfg.focusColor} !important; box-shadow: 0 0 0 3px color-mix(in srgb, ${cfg.focusColor} 35%, transparent) !important; }`
+      shellSafe[`${prefix}-border`] = colorWithOpacity(
+        cfg.borderColor,
+        cfg.borderOpacity,
+        def.defaultBorder,
+        def.defaultBorderOpacity
       );
     }
+    if (hasText) {
+      shellSafe[`${prefix}-text`] = cfg.textColor;
+      if (def.key === 'outline') shellSafe['--ui-btn-outline-hover-text'] = cfg.textColor;
+    }
   }
-  return rules.join(' ');
+
+  return { shellSafe, contentOnly };
 };
 
 // Clears the injected user appearance stylesheet
@@ -254,30 +280,35 @@ export const clearAppearance = () => {
   document.getElementById(STYLE_ID)?.remove();
 };
 
-// Overrides the tenant theme for the signed-in user: primary, secondary, page background, corner roundness, and UI elements
+// Overrides the tenant theme for the signed-in user: primary, secondary, page background, card surface/border, corner roundness, and UI elements
 export const applyAppearance = (appearance) => {
   if (typeof document === 'undefined') return;
   const color = isValidColor(appearance?.primaryColor) ? appearance.primaryColor : '';
   const secondary = isValidColor(appearance?.secondaryColor) ? appearance.secondaryColor : '';
   const radius = RADIUS_OPTIONS.some((o) => o.value === appearance?.radius) ? appearance.radius : '';
   const background = appearance?.background || '';
+  const cardColor = isValidColor(appearance?.cardColor) ? appearance.cardColor : '';
+  const cardBorderColor = isValidColor(appearance?.cardBorderColor) ? appearance.cardBorderColor : '';
   const componentStyles = appearance?.componentStyles || {};
-  const componentCss = buildComponentCss(componentStyles);
+  const { shellSafe, contentOnly } = buildComponentTokenMaps(componentStyles);
   const chartCfg = componentStyles?.chart || {};
   const chart1 = isValidColor(chartCfg.chart1) ? chartCfg.chart1 : '';
   const chart2 = isValidColor(chartCfg.chart2) ? chartCfg.chart2 : '';
   const chart3 = isValidColor(chartCfg.chart3) ? chartCfg.chart3 : '';
 
-  if (!color && !secondary && !radius && !background && !componentCss && !chart1 && !chart2 && !chart3) {
+  const hasCustomTokens =
+    Object.keys(shellSafe).length > 0 || Object.keys(contentOnly).length > 0;
+
+  if (!color && !secondary && !radius && !background && !cardColor && !cardBorderColor && !hasCustomTokens && !chart1 && !chart2 && !chart3) {
     clearAppearance();
     return;
   }
 
   clearAppearance();
-  const brand = color || tenantPrimary();
   const block = (dark) => {
-    const tokens = color || secondary || background
-      ? buildPalette(brand, secondary, backgroundFor(background, brand, dark), dark)
+    const brand = color || tenantPrimary(dark);
+    const tokens = color || secondary || background || cardColor || cardBorderColor
+      ? buildPalette(brand, secondary, backgroundFor(background, brand, dark), dark, cardColor, cardBorderColor)
       : {};
     if (color) {
       tokens['--primary'] = color;
@@ -290,15 +321,22 @@ export const applyAppearance = (appearance) => {
     if (chart3) tokens['--chart-3'] = chart3;
     if (isValidColor(background)) {
       const text = luminanceOf(background) > 0.4 ? '#111827' : '#e7e5e4';
-      Object.assign(tokens, { '--foreground': text, '--card-foreground': text, '--popover-foreground': text, '--accent-foreground': text, '--sidebar-foreground': text, '--sidebar-accent-foreground': text });
+      Object.assign(tokens, {
+        '--foreground': text,
+        '--accent-foreground': text,
+        '--sidebar-foreground': text,
+        '--sidebar-accent-foreground': text,
+        ...(cardColor ? {} : { '--card-foreground': text, '--popover-foreground': text }),
+      });
     }
     if (radius) tokens['--radius'] = radius;
+    Object.assign(tokens, shellSafe, contentOnly);
     return Object.entries(tokens).map(([k, v]) => `${k}: ${v} !important`).join('; ');
   };
 
   const tag = document.createElement('style');
   tag.id = STYLE_ID;
-  const shellTokens = {};
+  const shellTokens = { ...shellSafe };
   if (color) {
     Object.assign(shellTokens, {
       '--primary': color,
@@ -320,11 +358,12 @@ export const applyAppearance = (appearance) => {
       ...(secondary ? { '--chart-2': secondary } : {}),
     });
   }
+  if (radius) shellTokens['--radius'] = radius;
   if (chart1) shellTokens['--chart-1'] = chart1;
   if (chart2) shellTokens['--chart-2'] = chart2;
   if (chart3) shellTokens['--chart-3'] = chart3;
   const shell = Object.entries(shellTokens).map(([k, v]) => `${k}: ${v} !important`).join('; ');
-  tag.textContent = `html:root { ${block(false)}; } html.dark { ${block(true)}; }${shell ? ` html .dark { ${shell}; }` : ''}${componentCss ? ` ${componentCss}` : ''}`;
+  tag.textContent = `html:root { ${block(false)}; } html.dark { ${block(true)}; }${shell ? ` html .dark { ${shell}; }` : ''}`;
   document.head.appendChild(tag);
 };
 

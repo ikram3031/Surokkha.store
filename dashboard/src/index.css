@@ -66,6 +66,36 @@
   --shadow-2xl: 0px 1px 4px 0px hsl(0 0% 0% / 0.13);
   --tracking-normal: 0rem;
   --spacing: 0.25rem;
+  --ui-btn-primary-border: var(--primary);
+  --ui-btn-primary-bg: color-mix(in oklab, var(--primary) 10%, transparent);
+  --ui-btn-primary-text: var(--primary);
+  --ui-btn-primary-hover: color-mix(in oklab, var(--primary) 20%, transparent);
+  --ui-btn-secondary-border: var(--warning);
+  --ui-btn-secondary-bg: color-mix(in oklab, var(--warning) 10%, transparent);
+  --ui-btn-secondary-text: var(--warning);
+  --ui-btn-secondary-hover: color-mix(in oklab, var(--warning) 20%, transparent);
+  --ui-btn-outline-border: var(--input);
+  --ui-btn-outline-bg: var(--raised);
+  --ui-btn-outline-text: inherit;
+  --ui-btn-outline-hover-text: var(--foreground);
+  --ui-btn-outline-hover: color-mix(in oklab, var(--muted) 60%, transparent);
+  --ui-btn-cancel-border: color-mix(in oklab, var(--destructive) 40%, transparent);
+  --ui-btn-cancel-bg: transparent;
+  --ui-btn-cancel-text: var(--destructive);
+  --ui-btn-cancel-hover: color-mix(in oklab, var(--destructive) 10%, transparent);
+  --ui-btn-delete-border: transparent;
+  --ui-btn-delete-bg: var(--destructive);
+  --ui-btn-delete-text: #ffffff;
+  --ui-btn-delete-hover: color-mix(in oklab, var(--destructive) 90%, transparent);
+  --ui-badge-default-border: transparent;
+  --ui-badge-default-bg: var(--primary);
+  --ui-badge-default-text: var(--primary-foreground);
+  --ui-input-border: var(--input);
+  --ui-input-bg: var(--raised);
+  --ui-input-textarea-bg: transparent;
+  --ui-input-text: inherit;
+  --ui-input-focus: var(--ring);
+  --ui-input-ring: color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
 .dark {
@@ -128,6 +158,7 @@
   --shadow-lg: 0px 1px 4px 0px hsl(0 0% 0% / 0.05), 0px 4px 6px -1px hsl(0 0% 0% / 0.05);
   --shadow-xl: 0px 1px 4px 0px hsl(0 0% 0% / 0.05), 0px 8px 10px -1px hsl(0 0% 0% / 0.05);
   --shadow-2xl: 0px 1px 4px 0px hsl(0 0% 0% / 0.13);
+  --ui-input-textarea-bg: color-mix(in oklab, var(--input) 30%, transparent);
 }
 
 @theme inline {
@@ -336,4 +367,11 @@ input[type="number"] {
   --background: #0a0a0a;
   --border: #1f1f1f;
   --muted-foreground: #bdbdc4;
+}
+
+html:not(.dark) .v2-shell {
+  --ui-input-border: #222222;
+  --ui-input-bg: #18181b;
+  --ui-input-textarea-bg: #18181b;
+  --ui-input-text: #f5f7f7;
 }

@@ -600,6 +600,37 @@ export const handleSandboxApiRequest = async (config) => {
     return okResponse(config, { status: 'success', data: stored });
   }
 
+  if (method === 'put' && pathname === '/users/me') {
+    const body = parseBody(config.data);
+    let stored = SANDBOX_USER_DEFAULT;
+    try {
+      const parsed = JSON.parse(localStorage.getItem('user') || 'null');
+      if (parsed) stored = { ...SANDBOX_USER_DEFAULT, ...parsed };
+    } catch {
+      stored = SANDBOX_USER_DEFAULT;
+    }
+    const nextPrefs =
+      body.preferences && typeof body.preferences === 'object'
+        ? { ...(stored.preferences || {}), ...body.preferences }
+        : stored.preferences;
+    const updated = {
+      ...stored,
+      ...(body.firstName !== undefined ? { firstName: String(body.firstName).trim() } : {}),
+      ...(body.lastName !== undefined ? { lastName: String(body.lastName).trim() } : {}),
+      ...(body.preferredName !== undefined ? { preferredName: String(body.preferredName).trim() } : {}),
+      ...(body.phone !== undefined ? { phone: String(body.phone).trim() } : {}),
+      ...(body.address !== undefined ? { address: String(body.address).trim() } : {}),
+      ...(body.website !== undefined ? { website: String(body.website).trim() } : {}),
+      preferences: nextPrefs,
+    };
+    try {
+      localStorage.setItem('user', JSON.stringify(updated));
+    } catch {
+      return okResponse(config, { status: 'success', data: updated });
+    }
+    return okResponse(config, { status: 'success', data: updated });
+  }
+
   const isStorefrontRoot = pathname === '/site-configs' || pathname === '/storefronts';
 
   if (isStorefrontRoot && method === 'get') {

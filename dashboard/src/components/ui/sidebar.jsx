@@ -116,7 +116,7 @@ function SidebarProvider({
           }
         }
         className={cn(
-          "group/sidebar-wrapper flex h-svh overflow-hidden w-full has-data-[variant=inset]:bg-sidebar",
+          "group/sidebar-wrapper flex h-svh h-dvh overflow-hidden w-full has-data-[variant=inset]:bg-sidebar",
           className
         )}
         {...props}

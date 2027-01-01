@@ -61,20 +61,22 @@ export const PushNotificationToggle = () => {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="relative h-8.5 w-8.5 rounded-lg border border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-sidebar-accent cursor-pointer shrink-0"
-          title="Mobile Push Alerts"
-          aria-label="Mobile Push Alerts"
-        >
-          {isSubscribed ? <BellRing className="h-4 w-4 text-emerald-500" /> : <Bell className="h-4 w-4" />}
-          {isSubscribed && (
-            <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-sidebar" />
-          )}
-        </Button>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="relative h-8.5 w-8.5 rounded-lg border border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-sidebar-accent cursor-pointer shrink-0"
+            title="Mobile Push Alerts"
+            aria-label="Mobile Push Alerts"
+          />
+        }
+      >
+        {isSubscribed ? <BellRing className="h-4 w-4 text-emerald-500" /> : <Bell className="h-4 w-4" />}
+        {isSubscribed && (
+          <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-sidebar" />
+        )}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 p-3.5 space-y-3">
         <div className="flex items-start gap-2.5">

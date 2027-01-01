@@ -178,10 +178,10 @@ export const RevenueChart = ({ filter }) => {
                     type="monotone"
                     dataKey={activeConfig.primary.dataKey}
                     name={activeConfig.primary.name}
-                    stroke="var(--primary)"
+                    stroke="var(--chart-1)"
                     strokeWidth={2.5}
-                    dot={{ r: 3, fill: 'var(--primary)' }}
-                    activeDot={{ r: 6, fill: 'var(--primary)' }}
+                    dot={{ r: 3, fill: 'var(--chart-1)' }}
+                    activeDot={{ r: 6, fill: 'var(--chart-1)' }}
                     connectNulls={false}
                   />
                   {activeConfig.secondary && (
@@ -202,7 +202,7 @@ export const RevenueChart = ({ filter }) => {
             {activeConfig.secondary && (
               <div className="mt-3 flex flex-wrap items-center justify-center gap-5 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: 'var(--primary)' }} />
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: 'var(--chart-1)' }} />
                   <span>{activeConfig.primary.name}</span>
                 </span>
                 <span className="flex items-center gap-1.5">

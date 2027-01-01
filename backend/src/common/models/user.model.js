@@ -37,12 +37,14 @@ const userSchema = new Schema(
         secondaryColor: { type: String, trim: true, default: "" },
         radius: { type: String, trim: true, default: "" },
         background: { type: String, trim: true, default: "" },
+        cardColor: { type: String, trim: true, default: "" },
+        cardBorderColor: { type: String, trim: true, default: "" },
         customBrandColors: {
-          type: [{ name: { type: String, trim: true }, hex: { type: String, trim: true } }],
+          type: [{ _id: false, name: { type: String, trim: true }, hex: { type: String, trim: true } }],
           default: [],
         },
         customBackgroundColors: {
-          type: [{ name: { type: String, trim: true }, hex: { type: String, trim: true } }],
+          type: [{ _id: false, name: { type: String, trim: true }, hex: { type: String, trim: true } }],
           default: [],
         },
         componentStyles: { type: Schema.Types.Mixed, default: {} },

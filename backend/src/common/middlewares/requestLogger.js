@@ -1,5 +1,6 @@
 import { env } from "../config/env.js";
 import { getClientIp } from "../utils/clientIp.js";
+import { parseClientDetails } from "../helper/visitorTracking.js";
 import { RequestLogModel } from "../models/requestLog.model.js";
 
 // Formats transfer byte size
@@ -51,6 +52,12 @@ export const createRequestLogger = (layer, config = {}) => (req, res, next) => {
   const startTime = process.hrtime();
 
   const clientIp = getClientIp(req);
+  const rawUa = (req.headers["user-agent"] || "").slice(0, 300);
+  const clientMeta = parseClientDetails(rawUa, req.headers);
+
+  if (!res.headersSent) {
+    res.setHeader("Accept-CH", "Sec-CH-UA-Model, Sec-CH-UA-Platform");
+  }
 
   const source = getRequestSource(req, config);
   const requestDate = new Date();
@@ -128,7 +135,13 @@ export const createRequestLogger = (layer, config = {}) => (req, res, next) => {
       responseTime: timeMs,
       size: sizeStr,
       ip: clientIp,
-      userAgent: (req.headers["user-agent"] || "").slice(0, 200),
+      userAgent: rawUa.slice(0, 200),
+      clientType: clientMeta.clientType,
+      browser: clientMeta.browser,
+      os: clientMeta.os,
+      device: clientMeta.device,
+      deviceModel: clientMeta.deviceModel,
+      apiClient: clientMeta.apiClient,
       method: req.method,
       url: req.originalUrl,
       path: req.originalUrl,

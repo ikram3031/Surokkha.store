@@ -50,6 +50,105 @@ export const parseUserAgent = (ua = "") => {
   };
 };
 
+const API_CLIENT_RULES = [
+  [/PostmanRuntime\/([^\s;]+)/i, "Postman"],
+  [/Insomnia\/([^\s;]+)/i, "Insomnia"],
+  [/Thunder Client/i, "Thunder Client"],
+  [/curl\/([^\s;]+)/i, "curl"],
+  [/HTTPie\/([^\s;]+)/i, "HTTPie"],
+  [/axios\/([^\s;]+)/i, "Axios"],
+  [/node-fetch\/([^\s;]+)/i, "node-fetch"],
+  [/undici/i, "Node.js (Undici)"],
+  [/node/i, "Node.js"],
+  [/python-requests\/([^\s;]+)/i, "Python Requests"],
+  [/python-httpx\/([^\s;]+)/i, "Python HTTPX"],
+  [/aiohttp\/([^\s;]+)/i, "Python aiohttp"],
+  [/Go-http-client\/([^\s;]+)/i, "Go HTTP"],
+  [/okhttp\/([^\s;]+)/i, "OkHttp"],
+  [/Dalvik\/([^\s;]+)/i, "Android App"],
+  [/Next\.js/i, "Next.js SSR"],
+  [/CFNetwork/i, "Apple CFNetwork"],
+];
+
+const BOT_CLIENT_RULES = [
+  [/facebookexternalhit|Facebot|meta-externalagent/i, "Meta Crawler"],
+  [/Googlebot/i, "Googlebot"],
+  [/bingbot/i, "Bingbot"],
+  [/Applebot/i, "Applebot"],
+  [/TelegramBot/i, "Telegram Bot"],
+  [/WhatsApp/i, "WhatsApp Preview"],
+];
+
+// Parses clean value from Client Hints header such as Sec-CH-UA-Model
+const cleanHint = (val) => String(val ?? "").replace(/^"+|"+$/g, "").trim().slice(0, 80);
+
+// Extracts web browser, device hardware model, OS, or API caller from User-Agent and headers
+export const parseClientDetails = (ua = "", headers = {}) => {
+  const rawUa = str(ua, 500);
+  const customClient = cleanHint(headers["x-client-name"] || headers["x-app-name"]);
+  const hintModel = cleanHint(headers["sec-ch-ua-model"] || headers["x-device-model"]);
+  const hintPlatform = cleanHint(headers["sec-ch-ua-platform"]);
+
+  const apiMatch = API_CLIENT_RULES.find(([rx]) => rx.test(rawUa));
+  if (apiMatch || (!rawUa && customClient)) {
+    const ver = apiMatch && rawUa.match(apiMatch[0])?.[1];
+    const apiClient = customClient || (ver ? `${apiMatch[1]} ${ver}` : apiMatch[1]);
+    return {
+      clientType: "api",
+      browser: apiClient,
+      os: hintPlatform || "",
+      device: "api",
+      deviceModel: hintModel || "API Request",
+      apiClient,
+    };
+  }
+
+  const botMatch = BOT_CLIENT_RULES.find(([rx]) => rx.test(rawUa));
+  if (botMatch) {
+    return {
+      clientType: "bot",
+      browser: botMatch[1],
+      os: "",
+      device: "bot",
+      deviceModel: "Crawler / Webhook",
+      apiClient: botMatch[1],
+    };
+  }
+
+  const parsed = parseUserAgent(rawUa);
+  const verMatch =
+    rawUa.match(/Edg\/(\d+)/i) ||
+    rawUa.match(/Firefox\/(\d+)/i) ||
+    rawUa.match(/FxiOS\/(\d+)/i) ||
+    rawUa.match(/OPR\/(\d+)/i) ||
+    rawUa.match(/SamsungBrowser\/(\d+)/i) ||
+    rawUa.match(/CriOS\/(\d+)/i) ||
+    rawUa.match(/Chrome\/(\d+)/i) ||
+    rawUa.match(/Version\/(\d+)/i);
+  const browserWithVer = parsed.browser && verMatch?.[1] && !parsed.browser.includes("app")
+    ? `${parsed.browser} ${verMatch[1]}`
+    : parsed.browser;
+
+  let resolvedModel = hintModel || parsed.deviceModel || "";
+  if (!resolvedModel) {
+    if (/iPhone/i.test(rawUa)) resolvedModel = "iPhone";
+    else if (/iPad/i.test(rawUa)) resolvedModel = "iPad";
+    else if (/Macintosh|Mac OS X/i.test(rawUa)) resolvedModel = "Mac";
+    else if (/Windows/i.test(rawUa)) resolvedModel = "Windows PC";
+    else if (/Android/i.test(rawUa)) resolvedModel = "Android Device";
+    else if (/Linux/i.test(rawUa)) resolvedModel = "Linux PC";
+  }
+
+  return {
+    clientType: parsed.browser ? "browser" : "api",
+    browser: customClient || browserWithVer || (rawUa ? rawUa.slice(0, 40) : "Unknown Client"),
+    os: parsed.os || hintPlatform || "",
+    device: parsed.device,
+    deviceModel: resolvedModel || (parsed.device === "desktop" ? "Desktop" : "Unknown Device"),
+    apiClient: customClient || "",
+  };
+};
+
 // Who placed a storefront order: browser visitor id, IP, device details and Meta click ids
 export const buildOrderTracking = (req, payload = {}) => {
   const userAgent = str(req?.headers?.["user-agent"], 500);

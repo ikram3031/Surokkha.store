@@ -85,7 +85,7 @@ const DashboardLayout = ({ children }) => {
           <Header hasSecondarySidebar={hasSecondarySidebar} />
           <div className="flex flex-1 min-h-0 overflow-hidden">
             {ActiveSecondarySidebar && <ActiveSecondarySidebar />}
-            <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 min-w-0 p-2 pb-24 sm:p-6 md:pb-6">
+            <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 min-w-0 p-2 pb-[calc(7.5rem+env(safe-area-inset-bottom))] scroll-pb-32 sm:px-6 sm:pt-6 md:pb-6 md:scroll-pb-6">
               <ClientRouteGuard>
                 {wrapPageContainer ? (
                   <div className="page-container">{children || <Outlet />}</div>

@@ -95,12 +95,14 @@ const ReviewsPage = () => {
           {selectedIds.length > 0 && (
             <>
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="shadow-sm">
-                    {t('common.actions')} ({selectedIds.length})
-                    <ChevronDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
+                <DropdownMenuTrigger
+                  render={
+                    <Button variant="outline" className="shadow-sm">
+                      {t('common.actions')} ({selectedIds.length})
+                      <ChevronDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  }
+                />
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => handleBulkApprove(true)}>
                     <CheckCircle className="mr-2 h-4 w-4 text-green-600" />

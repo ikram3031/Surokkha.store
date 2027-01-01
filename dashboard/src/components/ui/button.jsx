@@ -24,14 +24,15 @@ const Button = ({
   children,
   ...props
 }) => {
+  const normalizedVariant = variant || "default";
   const finalRender = render || (asChild && isValidElement(children) ? children : undefined);
   const finalChildren = asChild && isValidElement(children) ? undefined : children;
 
   return (
     <ButtonPrimitive
       data-slot="button"
-      data-variant={variant}
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-variant={normalizedVariant}
+      className={cn(buttonVariants({ variant: normalizedVariant, size, className }))}
       render={finalRender}
       {...props}
     >
