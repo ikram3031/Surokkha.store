@@ -230,6 +230,10 @@ const PathaoCourierCardInner = ({
       setCities(cityList);
       setCachedDistricts(districtList);
 
+      if (cityList.length === 0) {
+        toast.error("Could not load Pathao cities/districts. Please check Pathao settings or sync locations.");
+      }
+
       const targetDistrict = (
         sInfo.district ||
         bInfo.district ||
@@ -325,6 +329,10 @@ const PathaoCourierCardInner = ({
     try {
       const zList = await fetchPathaoZonesWithFallback(cityId, cachedDistricts);
       setZones(zList);
+
+      if (zList.length === 0) {
+        toast.error("Could not load zones/thanas for this city.");
+      }
 
       const targetThana = (order?.shippingInfo?.thana || order?.billingInfo?.thana || "").toLowerCase().trim();
       let autoZoneId = "";
