@@ -266,29 +266,76 @@ export const createStoreController = async (req, res, next) => {
   }
 };
 
-/**
- * Get cities list
- */
+// Maps stored DistrictModel records into Pathao city entries
+const mapDistrictsFallback = (districts = []) =>
+  districts
+    .filter((d) => d?.cityId && d?.name)
+    .map((d) => ({ city_id: d.cityId, city_name: d.name }));
+
+// Maps stored ThanaModel or District.thanas records into Pathao zone entries
+const mapThanasFallback = (thanas = []) =>
+  thanas
+    .filter((t) => t?.zoneId && t?.name)
+    .map((t) => ({ zone_id: t.zoneId, zone_name: t.name }));
+
+// Returns Pathao cities from live API with automatic fallback to stored districts
 export const getCitiesController = async (req, res, next) => {
   try {
-    const cities = await getPathaoCities();
-    return res.json({ status: "success", data: cities });
+    try {
+      const cities = await getPathaoCities();
+      if (Array.isArray(cities) && cities.length > 0) {
+        return res.json({ status: "success", data: cities });
+      }
+    } catch (liveErr) {
+      const districts = await DistrictModel.find({ isActive: true }).sort({ name: 1 }).lean();
+      const fallbackCities = mapDistrictsFallback(districts);
+      if (fallbackCities.length > 0) {
+        return res.json({ status: "success", source: "database", data: fallbackCities });
+      }
+      throw liveErr;
+    }
+
+    const districts = await DistrictModel.find({ isActive: true }).sort({ name: 1 }).lean();
+    return res.json({ status: "success", source: "database", data: mapDistrictsFallback(districts) });
   } catch (error) {
     next(error);
   }
 };
 
-/**
- * Get zones in a city
- */
+// Returns Pathao zones for a city from live API with automatic fallback to stored thanas
 export const getZonesController = async (req, res, next) => {
   try {
     const { cityId } = req.params;
     if (!cityId) {
       return res.status(400).json({ status: "error", message: "cityId is required" });
     }
-    const zones = await getPathaoZones(cityId);
-    return res.json({ status: "success", data: zones });
+
+    try {
+      const zones = await getPathaoZones(cityId);
+      if (Array.isArray(zones) && zones.length > 0) {
+        return res.json({ status: "success", data: zones });
+      }
+    } catch (liveErr) {
+      const numCityId = Number(cityId);
+      if (Number.isFinite(numCityId)) {
+        const thanas = await ThanaModel.find({ cityId: numCityId, isActive: true }).sort({ name: 1 }).lean();
+        if (thanas.length > 0) {
+          return res.json({ status: "success", source: "database", data: mapThanasFallback(thanas) });
+        }
+        const district = await DistrictModel.findOne({ cityId: numCityId, isActive: true }).lean();
+        const nested = mapThanasFallback(district?.thanas || []);
+        if (nested.length > 0) {
+          return res.json({ status: "success", source: "database", data: nested });
+        }
+      }
+      throw liveErr;
+    }
+
+    const numCityId = Number(cityId);
+    const thanas = Number.isFinite(numCityId)
+      ? await ThanaModel.find({ cityId: numCityId, isActive: true }).sort({ name: 1 }).lean()
+      : [];
+    return res.json({ status: "success", source: "database", data: mapThanasFallback(thanas) });
   } catch (error) {
     next(error);
   }

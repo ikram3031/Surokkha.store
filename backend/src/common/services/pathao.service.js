@@ -1,5 +1,20 @@
 import { StoreSettingsModel } from "../models/storeSettings.model.js";
 
+// Executes Pathao HTTP requests with a 15s timeout and readable network error diagnostics
+const pathaoFetch = async (url, options = {}) => {
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: options.signal || AbortSignal.timeout(15000),
+    });
+  } catch (err) {
+    const causeDetail = err?.cause?.code || err?.cause?.message || err?.message || "network error";
+    const enriched = new Error(`Pathao network error (${causeDetail})`);
+    enriched.cause = err?.cause || err;
+    throw enriched;
+  }
+};
+
 /**
  * Helper to fetch Pathao configuration from StoreSettingsModel or environment
  */
@@ -57,7 +72,7 @@ export async function getValidPathaoToken(forceRefresh = false) {
   // If we have a refresh token, try refreshing
   if (config.refreshToken && !forceRefresh) {
     try {
-      const refreshRes = await fetch(`${config.baseUrl}/aladdin/api/v1/issue-token`, {
+      const refreshRes = await pathaoFetch(`${config.baseUrl}/aladdin/api/v1/issue-token`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -97,7 +112,7 @@ export async function getValidPathaoToken(forceRefresh = false) {
     throw new Error("Pathao Courier credentials (Client ID, Secret, Username, Password) are not configured.");
   }
 
-  const issueRes = await fetch(`${config.baseUrl}/aladdin/api/v1/issue-token`, {
+  const issueRes = await pathaoFetch(`${config.baseUrl}/aladdin/api/v1/issue-token`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -148,7 +163,7 @@ async function pathaoRequest(endpoint, options = {}) {
     ...(options.headers || {}),
   };
 
-  const res = await fetch(url, {
+  const res = await pathaoFetch(url, {
     ...options,
     headers,
   });
@@ -209,7 +224,7 @@ export async function testPathaoConnection(credentials = {}) {
     credentials.baseUrl ||
     (env === "sandbox" ? "https://courier-api-sandbox.pathao.com" : "https://api-hermes.pathao.com");
 
-  const response = await fetch(`${baseUrl}/aladdin/api/v1/issue-token`, {
+  const response = await pathaoFetch(`${baseUrl}/aladdin/api/v1/issue-token`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -232,7 +247,7 @@ export async function testPathaoConnection(credentials = {}) {
 
   // If auth is successful, fetch stores list as a secondary check
   try {
-    const storesRes = await fetch(`${baseUrl}/aladdin/api/v1/stores`, {
+    const storesRes = await pathaoFetch(`${baseUrl}/aladdin/api/v1/stores`, {
       headers: {
         Accept: "application/json",
         Authorization: `Bearer ${data.access_token}`,

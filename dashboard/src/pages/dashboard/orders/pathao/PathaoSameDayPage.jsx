@@ -12,7 +12,11 @@ import { SearchableCombobox } from '@/components/ui/searchable-combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-handler';
-import { useCourierEnabled } from '@/hooks/use-couriers';
+import {
+  useCourierEnabled,
+  fetchPathaoCitiesWithFallback,
+  fetchPathaoZonesWithFallback,
+} from '@/hooks/use-couriers';
 import { PathaoPickupStore } from '@/components/dashboard/orders/pathaoParcel';
 import { ACTION_BTN, money } from './pathaoUtils';
 import { PageHeader } from '@/components/ui/page-header';
@@ -111,10 +115,14 @@ export default function PathaoSameDayPage() {
     enabled: mode === 'existing',
     staleTime: 30000,
   });
-  const { data: cities = [] } = useQuery({ queryKey: ['pathao-cities'], queryFn: () => get('/api/v1/courier/pathao/cities'), staleTime: 3600000 });
+  const { data: cities = [] } = useQuery({
+    queryKey: ['pathao-cities'],
+    queryFn: async () => (await fetchPathaoCitiesWithFallback()).cities,
+    staleTime: 3600000,
+  });
   const { data: zones = [], isFetching: zonesLoading } = useQuery({
     queryKey: ['pathao-zones', form.city],
-    queryFn: () => get(`/api/v1/courier/pathao/zones/${form.city}`),
+    queryFn: () => fetchPathaoZonesWithFallback(form.city),
     enabled: Boolean(form.city),
     staleTime: 3600000,
   });

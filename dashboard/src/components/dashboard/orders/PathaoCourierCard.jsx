@@ -1,4 +1,8 @@
-import { useCourierEnabled } from '@/hooks/use-couriers';
+import {
+  useCourierEnabled,
+  fetchPathaoCitiesWithFallback,
+  fetchPathaoZonesWithFallback,
+} from '@/hooks/use-couriers';
 import { useEffect, useState, useMemo } from "react";
 import {
   Truck,
@@ -75,6 +79,7 @@ const PathaoCourierCardInner = ({
   const [estimatedPrice, setEstimatedPrice] = useState(null);
   const [isCalculatingRate, setIsCalculatingRate] = useState(false);
   const [pathaoConfig, setPathaoConfig] = useState(null);
+  const [cachedDistricts, setCachedDistricts] = useState([]);
 
   const cityItems = useMemo(
     () =>
@@ -110,14 +115,18 @@ const PathaoCourierCardInner = ({
     if (!storeId || !cityId || !zoneId) return;
     try {
       setIsCalculatingRate(true);
-      const res = await apiClient.post("/api/v1/courier/pathao/price-plan", {
-        store_id: Number(storeId),
-        item_type: Number(iType ?? itemType ?? 2),
-        delivery_type: Number(dType ?? deliveryType ?? 48),
-        item_weight: Number(weight ?? itemWeight) || 0.5,
-        recipient_city: Number(cityId),
-        recipient_zone: Number(zoneId),
-      });
+      const res = await apiClient.post(
+        "/api/v1/courier/pathao/price-plan",
+        {
+          store_id: Number(storeId),
+          item_type: Number(iType ?? itemType ?? 2),
+          delivery_type: Number(dType ?? deliveryType ?? 48),
+          item_weight: Number(weight ?? itemWeight) || 0.5,
+          recipient_city: Number(cityId),
+          recipient_zone: Number(zoneId),
+        },
+        { skipGlobalError: true }
+      );
       const price = res.data?.data?.price ?? res.data?.price ?? null;
       setEstimatedPrice(price);
     } catch (err) {
@@ -194,31 +203,33 @@ const PathaoCourierCardInner = ({
     const pending = Math.max(0, total - paid);
     setAmountToCollect(pending);
 
-    // Load Pathao config (the pickup store always comes from settings) and cities
     try {
-      const [configRes, citiesRes, districtsRes] = await Promise.all([
-        apiClient.get("/api/v1/courier/pathao/config").catch(() => ({ data: {} })),
-        apiClient.get("/api/v1/courier/pathao/cities").catch(() => ({ data: {} })),
-        apiClient.get("/api/v1/courier/districts").catch(() => ({ data: {} })),
-      ]);
+      const configPromise = apiClient
+        .get("/api/v1/courier/pathao/config", { skipGlobalError: true })
+        .catch(() => ({ data: {} }))
+        .then((configRes) => {
+          const cfg = configRes.data?.data || {};
+          setPathaoConfig(cfg);
+          const effectiveStoreId = cfg.storeId ? String(cfg.storeId) : "";
+          const effectiveWeight = cfg.defaultItemWeight ?? 0.5;
+          const effectiveDelType = cfg.defaultDeliveryType ?? 48;
+          const effectiveItmType = cfg.defaultItemType ?? 2;
+          setSelectedStoreId(effectiveStoreId);
+          setItemWeight(effectiveWeight);
+          setDeliveryType(effectiveDelType);
+          setItemType(effectiveItmType);
+          return { effectiveStoreId, effectiveWeight, effectiveDelType, effectiveItmType };
+        });
 
-      const cfg = configRes.data?.data || {};
-      setPathaoConfig(cfg);
-      const cityList = citiesRes.data?.data || [];
+      const locationsPromise = fetchPathaoCitiesWithFallback();
+      const [configValues, locationData] = await Promise.all([configPromise, locationsPromise]);
+      const { effectiveStoreId, effectiveWeight, effectiveDelType, effectiveItmType } = configValues;
+      const cityList = locationData.cities || [];
+      const districtList = locationData.districts || [];
 
       setCities(cityList);
+      setCachedDistricts(districtList);
 
-      const effectiveStoreId = cfg.storeId ? String(cfg.storeId) : "";
-      setSelectedStoreId(effectiveStoreId);
-
-      const effectiveWeight = cfg.defaultItemWeight ?? 0.5;
-      const effectiveDelType = cfg.defaultDeliveryType ?? 48;
-      const effectiveItmType = cfg.defaultItemType ?? 2;
-      setItemWeight(effectiveWeight);
-      setDeliveryType(effectiveDelType);
-      setItemType(effectiveItmType);
-
-      // Auto-match city & zone from the order's district (shipping, then billing, then customer)
       const targetDistrict = (
         sInfo.district ||
         bInfo.district ||
@@ -235,10 +246,8 @@ const PathaoCourierCardInner = ({
       }
 
       if (targetDistrict && cityList.length > 0) {
-        // 1) Our district table stores each district's Pathao city ID, so match by ID (spelling-proof)
         const DISTRICT_ALIASES = { comilla: "cumilla", "rangamati hill": "rangamati", chattogram: "chittagong" };
         const lookupName = DISTRICT_ALIASES[targetDistrict] || targetDistrict;
-        const districtList = districtsRes.data?.data || [];
         const district = districtList.find(
           (d) =>
             String(d.name || "").toLowerCase().trim() === lookupName ||
@@ -246,7 +255,6 @@ const PathaoCourierCardInner = ({
         );
         const byId = district ? cityList.find((c) => String(c.city_id) === String(district.cityId)) : null;
 
-        // 2) Fallback: exact Pathao city name, then a partial name match. Never silently default to Dhaka.
         const norm = (v) => String(v || "").toLowerCase().trim();
         const matchedCity =
           byId ||
@@ -261,8 +269,7 @@ const PathaoCourierCardInner = ({
           const matchedCityId = String(matchedCity.city_id);
           setSelectedCity(matchedCityId);
 
-          const zonesRes = await apiClient.get(`/api/v1/courier/pathao/zones/${matchedCityId}`).catch(() => ({ data: {} }));
-          const zList = zonesRes.data?.data || [];
+          const zList = await fetchPathaoZonesWithFallback(matchedCityId, districtList);
           setZones(zList);
 
           const targetThana = (
@@ -286,7 +293,6 @@ const PathaoCourierCardInner = ({
             }
           }
 
-          // No fallback: if the thana doesn't match, leave Zone empty for manual selection
           if (matchedZoneId) {
             setSelectedZone(matchedZoneId);
 
@@ -308,6 +314,7 @@ const PathaoCourierCardInner = ({
     }
   };
 
+  // Loads Pathao zones with stored thana fallback when city selection changes
   const handleCityChange = async (cityId) => {
     setSelectedCity(cityId);
     setSelectedZone("");
@@ -316,8 +323,7 @@ const PathaoCourierCardInner = ({
 
     if (!cityId) return;
     try {
-      const res = await apiClient.get(`/api/v1/courier/pathao/zones/${cityId}`);
-      const zList = res.data?.data || [];
+      const zList = await fetchPathaoZonesWithFallback(cityId, cachedDistricts);
       setZones(zList);
 
       const targetThana = (order?.shippingInfo?.thana || order?.billingInfo?.thana || "").toLowerCase().trim();
@@ -333,7 +339,6 @@ const PathaoCourierCardInner = ({
         }
       }
 
-      // No fallback: if the thana doesn't match, leave Zone empty for manual selection
       if (autoZoneId) {
         handleZoneChange(autoZoneId, cityId);
       }

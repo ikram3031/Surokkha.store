@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { apiClient } from '@/lib/api-client';
+import { fetchPathaoCitiesWithFallback, fetchPathaoZonesWithFallback } from '@/hooks/use-couriers';
 import { toast } from 'sonner';
 import { formatDateTime } from '@/utils/dateHelper';
 import PathaoWebhookCard from './PathaoWebhookCard';
@@ -200,12 +201,12 @@ const PathaoCourierSettingsPage = () => {
     }
   };
 
-  // Fetch cities for lookup tool
+  // Fetches Pathao cities with stored district fallback for the rate tester
   const fetchCities = async () => {
     try {
       setLoadingCities(true);
-      const res = await apiClient.get('/api/v1/courier/pathao/cities');
-      setCities(res.data?.data || []);
+      const { cities: resolvedCities } = await fetchPathaoCitiesWithFallback();
+      setCities(resolvedCities);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load Pathao cities.');
     } finally {
@@ -213,7 +214,7 @@ const PathaoCourierSettingsPage = () => {
     }
   };
 
-  // Handle City Change in tester
+  // Loads Pathao zones with stored thana fallback when city selection changes
   const handleCityChange = async (cityId) => {
     setCalcCity(cityId);
     setCalcZone('');
@@ -225,8 +226,8 @@ const PathaoCourierSettingsPage = () => {
     if (!cityId) return;
     try {
       setLoadingZones(true);
-      const res = await apiClient.get(`/api/v1/courier/pathao/zones/${cityId}`);
-      setZones(res.data?.data || []);
+      const resolvedZones = await fetchPathaoZonesWithFallback(cityId);
+      setZones(resolvedZones);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load zones for this city.');
     } finally {
