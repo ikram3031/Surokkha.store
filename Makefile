@@ -41,6 +41,7 @@ deploy:
 	@$(MAKE) build-shop
 	@$(MAKE) build-store
 	@$(MAKE) build-surokkha-store
+	@$(MAKE) build-sst
 	@docker image prune -f >/dev/null 2>&1 || true
 	@systemctl reload nginx 2>/dev/null || true
 	@bash scripts/deploy-notify.sh
@@ -50,10 +51,10 @@ deploy-notify:
 	@bash scripts/deploy-notify.sh
 
 build-store:
-	@echo "🐳 Building & starting PlexiviaStore (plexivia.online)..."
+	@echo "🐳 Building & starting KawaiiKutir (kawaiikutir.shop)..."
 	$(COMPOSE) up -d --build --no-deps frontend-store
 	@docker image prune -f >/dev/null 2>&1 || true
-	@echo "✓ PlexiviaStore running on 127.0.0.1:$${STORE_FRONTEND_PORT:-3001}"
+	@echo "✓ KawaiiKutir running on 127.0.0.1:$${STORE_FRONTEND_PORT:-3001}"
 
 store: build-store
 
@@ -64,6 +65,14 @@ build-surokkha-store:
 	@echo "✓ SurokkhaStore running on 127.0.0.1:$${SUROKKHA_STORE_FRONTEND_PORT:-3002}"
 
 surokkha-store: build-surokkha-store
+
+build-sst:
+	@echo "🐳 Building & starting SST (surokkhastore.shop)..."
+	$(COMPOSE) up -d --build --no-deps sst-frontend
+	@docker image prune -f >/dev/null 2>&1 || true
+	@echo "✓ SST running on 127.0.0.1:$${SST_FRONTEND_PORT:-3003}"
+
+sst: build-sst
 
 build-shop:
 	@echo "🐳 Building & starting SurokkhaShop (surokkha.shop)..."

@@ -158,6 +158,19 @@ services:
     networks:
       - surokkha-network
 
+  sst-frontend:
+    build:
+      context: ./SST
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_BASE_URL=${VITE_SST_API_BASE_URL:-https://api.surokkhastore.shop}
+    container_name: ${SST_FRONTEND_CONTAINER_NAME:-sst-frontend-live}
+    restart: always
+    ports:
+      - "127.0.0.1:${SST_FRONTEND_PORT:-3003}:3001"
+    networks:
+      - surokkha-network
+
 networks:
   surokkha-network:
     driver: bridge

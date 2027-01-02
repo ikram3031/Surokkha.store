@@ -58,20 +58,6 @@ export const Header: React.FC = () => {
               }}
               className="h-10 w-auto max-h-10 object-contain group-hover:scale-105 transition-transform"
             />
-            <div className="flex flex-col">
-              <span className="font-extrabold text-xl tracking-tight text-gray-900 group-hover:text-pink-600 transition-colors">
-                {siteConfig.name === 'KawaiiKutir' ? (
-                  <>
-                    Kawaii<span className="text-pink-500 font-normal">Kutir</span>
-                  </>
-                ) : (
-                  siteConfig.name
-                )}
-              </span>
-              <span className="text-[10px] text-pink-400 -mt-1 font-medium tracking-wide">
-                Cute Cottage • カワイイ
-              </span>
-            </div>
           </a>
         </div>
 
