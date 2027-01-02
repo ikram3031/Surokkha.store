@@ -47,7 +47,14 @@ function loadCatalog(): Promise<Product[]> {
         })
       }
 
-      return mapped
+      return mapped.map((p) =>
+        p.price > 0
+          ? {
+              ...p,
+              regularPrice: Math.round(p.price / 0.73),
+            }
+          : p,
+      )
     },
   )
   return inflight
