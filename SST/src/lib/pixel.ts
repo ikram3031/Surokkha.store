@@ -1,4 +1,4 @@
-import { loadSiteConfig } from '@/lib/siteConfig'
+import { getSiteConfig, loadSiteConfig } from '@/lib/siteConfig'
 
 // Meta (Facebook) browser pixel. Purchase uses the order number as eventID so it
 // de-duplicates against the server-side CAPI Purchase the backend sends with the same id.
@@ -34,11 +34,21 @@ export function getExternalId(): string {
   }
 }
 
-/** Resolves the pixel id for this site, or '' when the dashboard has the browser pixel turned off. */
+/** Resolves the pixel id for this site, or '' when the dashboard has the browser pixel turned off or IP is excluded. */
 async function resolvePixelId(): Promise<string> {
-  const { metaPixel } = await loadSiteConfig()
+  const { metaPixel, excludeMetaTracking } = await loadSiteConfig()
+  if (excludeMetaTracking) return ''
   if (!metaPixel) return STORE_FALLBACK_PIXEL_ID
-  return metaPixel.enabled ? metaPixel.pixelId : ''
+  if (!metaPixel.enabled || metaPixel.enableBrowserPixel === false) return ''
+  return metaPixel.pixelId
+}
+
+// Returns whether server-side CAPI tracking is allowed by siteConfig
+export const isCapiEnabled = (): boolean => {
+  const { metaPixel, excludeMetaTracking } = getSiteConfig()
+  if (excludeMetaTracking) return false
+  if (metaPixel && metaPixel.enableCapi === false) return false
+  return true
 }
 
 // Events fired before the pixel id is known wait here, then go out in order

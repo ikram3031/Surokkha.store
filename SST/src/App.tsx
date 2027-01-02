@@ -38,6 +38,7 @@ import { AccountPage } from '@/components/account/AccountPage'
 import { NotFoundPage } from '@/components/pages/NotFoundPage'
 import { categoryPath, navigate, useRoute, type Route } from '@/lib/router'
 import { pixelTrack } from '@/lib/pixel'
+import { newEventId, trackPageViewCapi } from '@/lib/api/events'
 import { staticRouteTitle } from '@/lib/pageTitle'
 import { trackPageView } from '@/lib/api/productEvents'
 import type { ShopFilter } from '@/components/shop/FilterBar'
@@ -76,12 +77,14 @@ function AppShell() {
     if (title) document.title = title
   }, [routeKey])
 
-  // Meta gets one PageView per visit (on entry); every page change is counted only in our own Pages report
+  // Meta gets one PageView per visit (skipped on product routes, matching SurokkhaShop) with eventId CAPI dedup
   const metaPageViewSent = useRef(false)
   useEffect(() => {
-    if (!metaPageViewSent.current) {
+    if (!metaPageViewSent.current && route.name !== 'product') {
       metaPageViewSent.current = true
-      pixelTrack('PageView')
+      const pvId = newEventId('pv')
+      pixelTrack('PageView', {}, pvId)
+      trackPageViewCapi(pvId)
     }
     trackPageView(route.name)
     // Opening any page (a product from the results, a category...) ends the search

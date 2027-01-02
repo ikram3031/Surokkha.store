@@ -1,4 +1,4 @@
-import { sendServerAddToCartEvent, sendServerViewContentEvent, sendServerAddPaymentInfoEvent, extractClientIp } from '../../common/services/facebookCapi.service.js';
+import { sendServerAddToCartEvent, sendServerViewContentEvent, sendServerAddPaymentInfoEvent, sendServerPageViewEvent, extractClientIp } from '../../common/services/facebookCapi.service.js';
 import { sendTikTokServerAddToCartEvent } from '../../common/services/tiktokEventsApi.service.js';
 import { isIpExcluded } from '../../common/services/capiSettings.service.js';
 import { seenRecently } from '../../common/utils/recentEvents.js';
@@ -199,5 +199,34 @@ export const trackAddPaymentInfo = async (req, res) => {
     return res.json({ status: 'success', message: 'AddPaymentInfo event dispatched.' });
   } catch (err) {
     return res.status(500).json({ status: 'error', message: 'Failed to dispatch AddPaymentInfo event.' });
+  }
+};
+
+// Dispatches server-side PageView CAPI event for Meta with matching browser eventId
+export const trackPageViewEvent = async (req, res) => {
+  try {
+    if (await isIpExcluded(extractClientIp(req))) {
+      return res.json({ status: 'success', skipped: true });
+    }
+    const { fbp, fbc, fb_login_id, fbLoginId, eventId, eventSourceUrl, user = {} } = req.body || {};
+
+    if (eventId && seenRecently(`pv:${eventId}`)) {
+      return res.json({ status: 'success', message: 'PageView event already dispatched.' });
+    }
+
+    const resolvedFbLoginId = fb_login_id || fbLoginId || user?.fb_login_id || user?.fbLoginId || '';
+    const enrichedReq = buildEnrichedReq(req, { fbp, fbc, resolvedFbLoginId });
+
+    sendServerPageViewEvent({
+      customData: {},
+      req: enrichedReq,
+      eventId,
+      eventSourceUrl,
+      user: { ...user, ...(resolvedFbLoginId ? { fb_login_id: resolvedFbLoginId } : {}) },
+    });
+
+    return res.json({ status: 'success', message: 'PageView event dispatched.' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: 'Failed to dispatch PageView event.' });
   }
 };

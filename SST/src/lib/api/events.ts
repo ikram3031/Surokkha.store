@@ -1,5 +1,5 @@
 import { api } from '@/lib/api/client'
-import { getFbIdentifiers } from '@/lib/pixel'
+import { getFbIdentifiers, isCapiEnabled } from '@/lib/pixel'
 
 // Browser pixel and server CAPI send the same event_id, so Meta counts each view / add-to-cart once
 export function newEventId(prefix: string) {
@@ -15,11 +15,17 @@ interface ServerEvent {
 }
 
 function post(path: string, payload: Record<string, unknown>) {
+  if (!isCapiEnabled()) return Promise.resolve()
   return api
     .post<void>(path, { ...payload, ...getFbIdentifiers(), eventSourceUrl: window.location.href }, { keepalive: true })
     .catch(() => {
       /* analytics events should never block or surface errors to the user */
     })
+}
+
+/** POST /store/v1/events/page-view — server-side PageView (Meta CAPI) with event_id deduplication. */
+export function trackPageViewCapi(eventId: string) {
+  return post('/events/page-view', { eventId })
 }
 
 /** POST /store/v1/events/add-to-cart — server-side AddToCart (Meta CAPI + TikTok). Fire-and-forget. */
