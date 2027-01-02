@@ -8,21 +8,21 @@ const FALLBACK_IMAGE = '/banners/trial-pack-packets.webp'
 
 const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000
 
-// Returns Dec 31 23:59:59 of the current Bangladesh year as a UTC timestamp
-const dec31EndMs = () => {
+// Returns Jan 31 23:59:59 of the current Bangladesh year as a UTC timestamp
+const jan31EndMs = () => {
   const dhakaNow = new Date(Date.now() + DHAKA_OFFSET_MS)
   const year = dhakaNow.getUTCFullYear()
-  return Date.UTC(year, 11, 31, 17, 59, 59, 999)
+  return Date.UTC(year, 0, 31, 17, 59, 59, 999)
 }
 
 // Pads a number to two digits and shows it in Bangla digits when the site is in Bangla
 const two = (n: number) => L(String(n).padStart(2, '0'), String(n).padStart(2, '0').replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]))
 
-// Counts down days, hours, minutes, and seconds left until Dec 31, Bangladesh time
-const useDec31Countdown = () => {
-  const [left, setLeft] = useState(() => Math.max(0, dec31EndMs() - Date.now()))
+// Counts down days, hours, minutes, and seconds left until Jan 31, Bangladesh time
+const useJan31Countdown = () => {
+  const [left, setLeft] = useState(() => Math.max(0, jan31EndMs() - Date.now()))
   useEffect(() => {
-    const id = window.setInterval(() => setLeft(Math.max(0, dec31EndMs() - Date.now())), 1000)
+    const id = window.setInterval(() => setLeft(Math.max(0, jan31EndMs() - Date.now())), 1000)
     return () => window.clearInterval(id)
   }, [])
   const total = Math.floor(left / 1000)
@@ -38,7 +38,7 @@ const useDec31Countdown = () => {
 // Home hero: unified full-container-width banner across mobile and desktop, plus delivery notice
 export const HomeHero = () => {
   const cmsImage = useSectionBackground('hero')
-  const { d, h, m, s } = useDec31Countdown()
+  const { d, h, m, s } = useJan31Countdown()
   const units = [
     { v: d, label: L('Days', 'দিন') },
     { v: h, label: L('Hours', 'ঘণ্টা') },
@@ -67,7 +67,7 @@ export const HomeHero = () => {
               </span>
             </div>
             <p className="mt-3 text-sm font-semibold md:text-base">
-              {L('On everything · ends December 31', 'সব কিছুতে · অফার চলবে ৩১ ডিসেম্বর পর্যন্ত')}
+              {L('On everything · ends January 31', 'সব কিছুতে · অফার চলবে ৩১ জানুয়ারি পর্যন্ত')}
             </p>
             <div className="mt-3 flex items-center justify-center gap-2" role="timer" aria-label={L('Time left in the offer', 'অফার শেষ হতে বাকি')}>
               {units.map((u, i) => (
