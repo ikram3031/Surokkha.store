@@ -4,7 +4,7 @@ import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-rea
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { FILTER_CONTROL_CLASS, PRIMARY_BUTTON_CLASS } from '../constants';
+import { FILTER_CONTROL_CLASS } from '../constants';
 import { useIsWide } from './useMediaQuery';
 
 // ---- date helpers (local dates as 'YYYY-MM-DD', same format the API filter uses)
@@ -236,7 +236,7 @@ export function DateRangePicker({ from, to, onChange, className }) {
                 <Button type="button" variant="outline" className="h-8 px-3 text-sm" onClick={clear}>
                   {t('common.clear', 'Clear')}
                 </Button>
-                <Button type="button" className={cn('h-8 px-3 text-sm', PRIMARY_BUTTON_CLASS)} onClick={done}>
+                <Button type="button" className="h-8 px-3 text-sm" onClick={done}>
                   {t('common.done', 'Done')}
                 </Button>
               </div>

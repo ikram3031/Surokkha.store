@@ -255,7 +255,7 @@ const PurchaseEditorPage = () => {
                   </div>
                   <div className="col-span-12 flex items-center justify-end gap-1 md:col-span-2">
                     <span className="text-sm font-semibold">{taka(r.total)}</span>
-                    <Button type="button" variant="cancel" size="icon" aria-label="Remove item" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((l) => l.key !== r.key))}>
+                    <Button type="button" variant="destructive" size="icon" aria-label="Remove item" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((l) => l.key !== r.key))}>
                       <Trash2 />
                     </Button>
                   </div>
@@ -286,7 +286,7 @@ const PurchaseEditorPage = () => {
               {payments.map((p) => (
                 <div key={p.key} className="flex items-start gap-2 rounded-lg border p-3">
                   <div className="flex-1"><PaymentFields value={p} onChange={(next) => setPayment(p.key, next)} methods={paymentMethods} /></div>
-                  <Button type="button" variant="cancel" size="icon" aria-label="Remove payment" onClick={() => setPayments((ps) => ps.filter((x) => x.key !== p.key))}>
+                  <Button type="button" variant="destructive" size="icon" aria-label="Remove payment" onClick={() => setPayments((ps) => ps.filter((x) => x.key !== p.key))}>
                     <Trash2 />
                   </Button>
                 </div>

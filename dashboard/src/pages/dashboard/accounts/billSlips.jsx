@@ -328,10 +328,10 @@ export const BillSlipsPage = () => {
               <input type="checkbox" className="h-4 w-4" checked={syncBill} onChange={(e) => setSyncBill(e.target.checked)} />
               Also add to Bills
             </label>
-            <Button variant="outline" onClick={handleSave} disabled={isCreating || isUpdating} className="h-9 text-xs gap-1.5">
+            <Button variant="default" onClick={handleSave} disabled={isCreating || isUpdating} className="h-9 text-xs gap-1.5">
               <Save className="h-4 w-4" /> Save
             </Button>
-            <Button onClick={() => window.print()} className="h-9 text-xs gap-1.5">
+            <Button variant="secondary" onClick={() => window.print()} className="h-9 text-xs gap-1.5">
               <Printer className="h-4 w-4" /> Print / Save PDF
             </Button>
           </div>
@@ -360,7 +360,7 @@ export const BillSlipsPage = () => {
                       <b>{s.no}</b> · {s.data.party} · {money(s.total)}
                       {s.billId ? <span className="ml-1 text-emerald-600">(in Bills)</span> : null}
                     </button>
-                    <Button type="button" variant="cancel" size="icon" className="h-6 w-6" onClick={() => persistSaved(saved.filter((x) => x.no !== s.no))}>
+                    <Button type="button" variant="destructive" size="icon" className="h-6 w-6" onClick={() => persistSaved(saved.filter((x) => x.no !== s.no))}>
                       <Trash2 className="h-3 w-3" />
                     </Button>
                   </div>
@@ -425,7 +425,7 @@ export const BillSlipsPage = () => {
                       <Input type="number" min="0" className={input} placeholder="Price" value={it.price} onChange={(e) => setItem(i, 'price', e.target.value)} />
                     </div>
                     <Button
-                      type="button" variant="cancel" size="icon" className="h-8 w-8 justify-self-end"
+                      type="button" variant="destructive" size="icon" className="h-8 w-8 justify-self-end"
                       disabled={v.items.length === 1}
                       onClick={() => setV((s) => ({ ...s, items: s.items.filter((_, idx) => idx !== i) }))}
                     >

@@ -261,7 +261,7 @@ const CategoriesPage = () => {
                 </div>
                 <div className="flex items-center justify-end gap-1.5 border-t border-border/60 pt-2">
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => openEditDialog(cat)}
                     className="h-8 gap-1 px-2.5 text-xs"
@@ -270,7 +270,7 @@ const CategoriesPage = () => {
                     {t('common.edit', 'Edit')}
                   </Button>
                   <Button
-                    variant="cancel"
+                    variant="destructive"
                     size="sm"
                     onClick={() => setDeleteTarget({ did: cat.did, name: cat.name })}
                     className="h-8 gap-1 px-2.5 text-xs"
@@ -325,7 +325,7 @@ const CategoriesPage = () => {
                           <Edit2 className="h-3.5 w-3.5" />
                         </Button>
                         <Button
-                          variant="cancel"
+                          variant="destructive"
                           size="sm"
                           onClick={() => setDeleteTarget({ did: cat.did, name: cat.name })}
                           className="h-8 w-8 p-0"

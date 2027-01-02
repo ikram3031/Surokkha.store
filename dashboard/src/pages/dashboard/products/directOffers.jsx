@@ -597,7 +597,7 @@ const DirectOffersPage = () => {
                 <span className="text-muted-foreground">{describeDates(o)}</span>
                 <div className="flex items-center gap-1.5">
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => {
                       setEditing(o);
@@ -609,7 +609,7 @@ const DirectOffersPage = () => {
                     Edit
                   </Button>
                   {!o.systemKey && (
-                    <Button variant="cancel" size="sm" onClick={() => setToDelete(o)} className="h-8 gap-1 px-2.5 text-xs">
+                    <Button variant="destructive" size="sm" onClick={() => setToDelete(o)} className="h-8 gap-1 px-2.5 text-xs">
                       <Trash2 className="h-3.5 w-3.5" />
                       Delete
                     </Button>
@@ -702,7 +702,7 @@ const DirectOffersPage = () => {
                           <Pencil className="h-4 w-4" />
                         </Button>
                         {!o.systemKey && (
-                          <Button variant="cancel" size="icon" onClick={() => setToDelete(o)}>
+                          <Button variant="destructive" size="icon" onClick={() => setToDelete(o)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         )}

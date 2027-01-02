@@ -408,10 +408,11 @@ export const SupportDesk = () => {
         description="Submit engineering tickets, track SLA response times, and collaborate with support."
         actions={
           <Button
+            variant="default"
             size="sm"
             onClick={() => openNewTicketDialog()}
             disabled={notConfigured}
-            className="text-xs gap-1.5 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm cursor-pointer"
+            className="text-xs gap-1.5 h-9 font-semibold shadow-sm cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Ticket
@@ -722,9 +723,10 @@ export const SupportDesk = () => {
                     </div>
                     <Button
                       type="submit"
+                      variant="default"
                       size="sm"
                       disabled={sending || uploading || !replyText.trim()}
-                      className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 font-semibold"
+                      className="gap-1.5 font-semibold"
                     >
                       <Send className="w-3.5 h-3.5" />
                       {sending ? "Sending..." : "Send Reply"}
@@ -821,9 +823,10 @@ export const SupportDesk = () => {
               </Button>
               <Button
                 type="submit"
+                variant="default"
                 size="sm"
                 disabled={submitting}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 font-semibold"
+                className="gap-1.5 font-semibold"
               >
                 <Send className="w-3.5 h-3.5" />
                 {submitting ? "Submitting..." : "Submit Ticket"}

@@ -116,7 +116,7 @@ export const GA4SetupTab = ({ config, brandName = 'Store', onOpenConfigModal }) 
               variant="outline"
               size="sm"
               onClick={handleCopy}
-              className="h-8 text-xs flex items-center gap-1.5 border-primary/30 text-primary hover:border-primary cursor-pointer"
+              className="h-8 text-xs flex items-center gap-1.5"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copied ? 'Copied to Clipboard' : 'Copy Script'}</span>

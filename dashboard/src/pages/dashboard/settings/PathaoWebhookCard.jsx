@@ -13,9 +13,6 @@ import { useAuth } from '@/lib/auth-context';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { formatDateTime } from '@/utils/dateHelper';
 
-const ACTION_BTN =
-  'cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
-
 const copy = async (value, label) => {
   try {
     await navigator.clipboard.writeText(value);
@@ -26,7 +23,7 @@ const copy = async (value, label) => {
 };
 
 // Pathao webhook setup: URL + secret to paste into Pathao, the integration header value from Pathao, and mode
-export default function PathaoWebhookCard() {
+const PathaoWebhookCard = () => {
   const queryClient = useQueryClient();
   const [enabled, setEnabled] = useState(false);
   const [mode, setMode] = useState('log');
@@ -155,7 +152,7 @@ export default function PathaoWebhookCard() {
           <p className="text-xs text-muted-foreground">
             Last event received: {data?.lastWebhookAt ? formatDateTime(data.lastWebhookAt) : 'never'}
           </p>
-          <Button type="button" className={ACTION_BTN} disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
+          <Button type="button" variant="default" className="cursor-pointer" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
             <Save className="h-4 w-4 mr-1.5" />
             Save webhook settings
           </Button>
@@ -163,4 +160,6 @@ export default function PathaoWebhookCard() {
       </CardContent>
     </Card>
   );
-}
+};
+
+export default PathaoWebhookCard;

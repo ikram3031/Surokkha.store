@@ -284,7 +284,7 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
             </Button>
             <Button
               asChild
-              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90"
+              className="h-9 text-xs gap-1.5 shadow-sm"
             >
               <Link to="/finance/bills/new">
                 <PlusCircle className="w-4 h-4" />
@@ -488,7 +488,7 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
                       Details
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       className="h-8 gap-1 px-2.5 text-xs"
                       onClick={() => navigate(`/finance/bills/new?edit=${b.id}`)}
@@ -497,7 +497,7 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
                       Edit
                     </Button>
                     <Button
-                      variant="cancel"
+                      variant="destructive"
                       size="icon"
                       className="h-8 w-8"
                       onClick={() => setSingleDeleteTarget(b)}
@@ -817,6 +817,7 @@ export const AllBillsPage = ({ pathaoOnly = false }) => {
               Close
             </Button>
             <Button
+              variant="secondary"
               size="sm"
               onClick={() => {
                 const id = viewBillTarget?.id;

@@ -507,7 +507,7 @@ const UsersPage = () => {
                       </Button>
                     )}
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       className="h-8 gap-1 px-2 text-xs"
                       disabled={!canManageStaff(staff) && staff.id !== currentUser?.id}
@@ -538,7 +538,7 @@ const UsersPage = () => {
                       Reset
                     </Button>
                     <Button
-                      variant="cancel"
+                      variant="destructive"
                       size="icon"
                       className="h-8 w-8"
                       disabled={!canManageStaff(staff) || staff.id === currentUser?.id}

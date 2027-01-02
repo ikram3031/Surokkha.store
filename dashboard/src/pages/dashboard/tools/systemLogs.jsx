@@ -564,9 +564,9 @@ const SystemLogs = () => {
             <Button
               type="button"
               size="icon"
-              variant="ghost"
+              variant="cancel"
               onClick={() => setSelectedLog(null)}
-              className="h-7 w-7 text-destructive hover:bg-destructive/15 shrink-0"
+              className="h-7 w-7 shrink-0"
               aria-label="Close request inspector"
             >
               <X className="size-3.5" />

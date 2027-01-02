@@ -58,12 +58,12 @@ import { StatusChip } from './StatusChip';
 const COLUMNS = [
   { key: 'select', className: 'w-12' },
   { key: 'id', className: 'w-[140px]' },
-  { key: 'customer', className: 'w-[240px]' },
-  { key: 'notes', className: '' },
-  { key: 'amount', className: 'w-[130px]' },
-  { key: 'date', className: 'w-[130px]' },
-  { key: 'payment', className: 'w-[124px]' },
-  { key: 'status', className: 'w-[124px]' },
+  { key: 'customer', className: 'w-[220px]' },
+  { key: 'notes', className: 'min-w-[150px]' },
+  { key: 'amount', className: 'w-[120px]' },
+  { key: 'date', className: 'w-[120px]' },
+  { key: 'payment', className: 'w-[120px]' },
+  { key: 'status', className: 'w-[120px]' },
   { key: 'actions', className: 'w-20' },
 ];
 

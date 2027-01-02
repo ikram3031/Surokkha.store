@@ -768,7 +768,7 @@ const MarketingCampaignsPage = () => {
                         Pause
                       </Button>
                     )}
-                    <Button size="sm" variant="outline" onClick={() => openEditCampaign(c)}>
+                    <Button size="sm" variant="secondary" onClick={() => openEditCampaign(c)}>
                       <Edit3 className="mr-1 h-3.5 w-3.5" />
                       Edit / Add Pool
                     </Button>

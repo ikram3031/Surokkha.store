@@ -1,13 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Download, Loader2, PlusCircle } from 'lucide-react';
-import { EXPORT_BUTTON_CLASS } from '@/lib/export-button';
 import { Button } from '@/components/ui/button';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { SendOrderInvoiceModal } from '@/components/dashboard/orders/SendOrderInvoiceModal';
-import { cn } from '@/lib/utils';
 import { BulkActionDialogs } from './BulkActionDialogs';
-import { PRIMARY_BUTTON_CLASS } from './constants';
 import { OrdersPagination } from './view2/OrdersPagination';
 import { OrdersTableV2 } from './view2/OrdersTableV2';
 import { OrderQuickView } from './view2/OrderQuickView';
@@ -43,17 +40,17 @@ const View2 = ({ list }) => {
               <Button
                 nativeButton={false}
                 render={<Link to={newOrderAction.to} />}
-                className={cn('h-9 gap-2 px-3 text-sm sm:px-4', PRIMARY_BUTTON_CLASS)}
+                className="h-9 gap-2 px-3 text-sm sm:px-4"
               >
                 <PlusCircle className="size-4" />
                 {t(newOrderAction.labelKey, newOrderAction.label)}
               </Button>
             )}
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={exporter.run}
               disabled={exporter.isExporting}
-              className={cn('hidden sm:inline-flex', EXPORT_BUTTON_CLASS)}
+              className="hidden sm:inline-flex"
             >
               {exporter.isExporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
               {t('common.export', 'Export')}

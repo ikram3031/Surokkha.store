@@ -381,7 +381,7 @@ const GroupOffersPage = () => {
               </div>
               <div className="flex items-center justify-end gap-1.5 border-t border-border/60 pt-2">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     setEditing(o);
@@ -392,7 +392,7 @@ const GroupOffersPage = () => {
                   <Pencil className="h-3.5 w-3.5" />
                   Edit
                 </Button>
-                <Button variant="cancel" size="sm" onClick={() => setToDelete(o)} className="h-8 gap-1 px-2.5 text-xs">
+                <Button variant="destructive" size="sm" onClick={() => setToDelete(o)} className="h-8 gap-1 px-2.5 text-xs">
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete
                 </Button>
@@ -442,7 +442,7 @@ const GroupOffersPage = () => {
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="cancel" size="icon" onClick={() => setToDelete(o)}>
+                        <Button variant="destructive" size="icon" onClick={() => setToDelete(o)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </td>

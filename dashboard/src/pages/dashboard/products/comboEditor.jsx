@@ -24,7 +24,6 @@ import { RichTextEditor } from '@/components/dashboard/rich-text-editor';
 import { PageHeader } from '@/components/ui/page-header';
 import { useProductCollections } from '@/config/productCollections';
 
-const ACTION_BTN = 'cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
 const API_BASE = (baseURL || '').replace(/\/$/, '');
 const DISCOUNTS = [
   { value: 'none', label: 'No discount' },
@@ -207,7 +206,7 @@ const InventoryPicker = ({ open, onOpenChange, onPick }) => {
           })}
         </div>
         <div className="flex justify-end">
-          <Button type="button" className={ACTION_BTN} disabled={picked.length === 0} onClick={() => { onPick(picked.map(pieceFromStock)); close(false); }}>
+          <Button type="button" className="cursor-pointer" disabled={picked.length === 0} onClick={() => { onPick(picked.map(pieceFromStock)); close(false); }}>
             Add {picked.length || ''} piece{picked.length === 1 ? '' : 's'}
           </Button>
         </div>
@@ -382,7 +381,7 @@ const ComboEditor = () => {
         description="Set pieces sold together. One discount on the whole group."
         actions={
           !readOnly && (
-            <Button type="submit" className={ACTION_BTN} disabled={saving}>
+            <Button type="submit" className="cursor-pointer" disabled={saving}>
               {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{isNew ? 'Create group' : 'Save'}
             </Button>
           )
@@ -467,7 +466,7 @@ const ComboEditor = () => {
                       ৳<Input type="number" min={0} step="any" className="w-24" value={p.unitPrice} onChange={(e) => setPiece(p.key, { unitPrice: e.target.value })} />
                     </label>
                     <span className="w-20 text-right text-sm font-semibold">{taka(lineTotal)}</span>
-                    <Button type="button" size="icon" variant="cancel" aria-label="Remove piece" onClick={() => set({ pieces: form.pieces.filter((x) => x.key !== p.key) })}><Trash2 className="h-4 w-4" /></Button>
+                    <Button type="button" size="icon" variant="destructive" aria-label="Remove piece" onClick={() => set({ pieces: form.pieces.filter((x) => x.key !== p.key) })}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 );
               })}

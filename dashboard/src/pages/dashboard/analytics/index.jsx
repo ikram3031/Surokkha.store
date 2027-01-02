@@ -127,7 +127,7 @@ const AnalyticsPage = () => {
             variant="outline"
             size="sm"
             onClick={() => setConfigModalOpen(true)}
-            className="h-9 px-3 text-xs flex items-center gap-1.5 border-primary/40 text-primary hover:bg-primary/10 cursor-pointer"
+            className="h-9 px-3 text-xs flex items-center gap-1.5"
           >
             <Settings2 className="h-3.5 w-3.5" />
             <span>GA4 & Looker Config</span>

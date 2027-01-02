@@ -250,9 +250,7 @@ export const ProductShowcaseManager = ({ showcaseKey, title, icon: TagIcon, icon
                 onClick={() => saveMutation.mutate()}
                 disabled={!isDirty || saveMutation.isPending}
                 className={`h-9 gap-1.5 text-xs font-semibold px-4 cursor-pointer transition-all ${
-                  isDirty
-                    ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-md ring-2 ring-primary/30'
-                    : 'bg-muted text-muted-foreground hover:bg-muted opacity-70'
+                  isDirty ? 'shadow-md ring-2 ring-primary/30' : 'opacity-70'
                 }`}
               >
                 {saveMutation.isPending ? (
@@ -419,7 +417,7 @@ export const ProductShowcaseManager = ({ showcaseKey, title, icon: TagIcon, icon
                       </div>
                       <Button
                         size="sm"
-                        variant="cancel"
+                        variant="destructive"
                         className="h-8 gap-1 px-2.5 text-xs cursor-pointer"
                         title={`Remove from ${title}`}
                         onClick={() => handleRemoveProduct(pId)}
@@ -488,7 +486,7 @@ export const ProductShowcaseManager = ({ showcaseKey, title, icon: TagIcon, icon
                           <TableCell className="text-right">
                             <Button
                               size="icon"
-                              variant="cancel"
+                              variant="destructive"
                               className="h-8 w-8 cursor-pointer"
                               title={`Remove from ${title}`}
                               onClick={() => handleRemoveProduct(pId)}

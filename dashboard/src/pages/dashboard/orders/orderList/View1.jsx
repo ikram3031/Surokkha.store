@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Search, Download, PlusCircle, Trash2, X, Filter, RotateCcw } from 'lucide-react';
-import { EXPORT_BUTTON_CLASS } from '@/lib/export-button';
 import { OrdersTable } from '@/components/dashboard/orders-table';
 import PathaoSyncBar from '@/components/dashboard/orders/PathaoSyncBar';
 import { Input } from '@/components/ui/input';
@@ -59,8 +58,7 @@ const View1 = ({ list }) => {
             </Button>
           )}
           <Button
-            variant="outline"
-            className={EXPORT_BUTTON_CLASS}
+            variant="secondary"
             onClick={exporter.run}
             disabled={exporter.isExporting}
           >

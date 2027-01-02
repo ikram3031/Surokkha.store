@@ -699,7 +699,8 @@ const ProductListView = ({
               {t('common.cancel')}
             </Button>
             <Button
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium cursor-pointer"
+              variant="default"
+              className="font-medium cursor-pointer"
               onClick={async () => {
                 if (bulkStockConfirmStatus) {
                   await handleBulkStockStatus(bulkStockConfirmStatus);

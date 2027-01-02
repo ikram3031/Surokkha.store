@@ -1,4 +1,5 @@
 ﻿import React, { useState, useRef, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Pipette, Sparkles, Check } from 'lucide-react';
@@ -157,13 +158,15 @@ export function ColorPickerInput({
         <div className="p-3 rounded-xl bg-card border border-border/80 shadow-lg space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
           <div className="flex items-center justify-between pb-1 border-b border-border/60">
             <span className="text-[11px] font-bold text-foreground">Designer Color Harmonies</span>
-            <button
+            <Button
               type="button"
+              variant="cancel"
+              size="xs"
               onClick={() => setIsOpen(false)}
-              className="text-[10px] text-muted-foreground hover:text-foreground font-semibold cursor-pointer"
+              className="h-5 px-2 text-[10px]"
             >
               Close
-            </button>
+            </Button>
           </div>
 
           <div className="space-y-2">

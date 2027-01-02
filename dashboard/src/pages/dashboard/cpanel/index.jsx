@@ -129,8 +129,9 @@ const CPanelManager = () => {
           </Button>
 
           <Button
+            variant="default"
             size="sm"
-            className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
+            className="gap-2"
             onClick={() => window.open(cpanelHost, '_blank')}
           >
             <ExternalLink className="h-4 w-4" />

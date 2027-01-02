@@ -218,9 +218,9 @@ function BulkBar({ list }) {
         </Button>
 )}
         <Button
-          variant="outline"
+          variant="cancel"
           onClick={selection.clear}
-          className="hidden h-9 gap-1.5 border-destructive/40 px-3 text-sm text-destructive hover:bg-destructive/15 hover:text-destructive sm:inline-flex"
+          className="hidden h-9 gap-1.5 px-3 text-sm sm:inline-flex"
         >
           <X className="size-4" />
           {t('common.clear', 'Clear')}

@@ -542,10 +542,11 @@ export function TemplatesPage() {
 
           <Button
             type="button"
+            variant="default"
             size="sm"
             onClick={() => saveMutation.mutate(config)}
             disabled={saveMutation.isPending}
-            className="text-xs h-9 font-semibold cursor-pointer gap-1.5 bg-primary shadow-md"
+            className="text-xs h-9 font-semibold cursor-pointer gap-1.5 shadow-md"
           >
             <Save className="h-3.5 w-3.5" />
             <span>{saveMutation.isPending ? 'Saving...' : 'Save Settings'}</span>
@@ -841,13 +842,15 @@ export function TemplatesPage() {
                           <span>Choose from Media Library</span>
                         </Button>
                         {config.header?.logoUrl && (
-                          <button
+                          <Button
                             type="button"
+                            variant="destructive"
+                            size="xs"
                             onClick={() => updateNested('header', 'logoUrl', '')}
-                            className="text-[11px] text-muted-foreground hover:text-destructive text-left cursor-pointer"
+                            className="w-fit text-[11px]"
                           >
                             Clear custom logo (use tenant default)
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -1294,25 +1297,27 @@ export function TemplatesPage() {
 
                   {previewTab === 'invoice' && (
                     <div className="hidden sm:flex items-center gap-1 text-xs">
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         onClick={() => setZoomScale((prev) => Math.max(0.65, prev - 0.08))}
-                        className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
                         title="Zoom Out"
                       >
                         <ZoomOut className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                       <span className="text-[11px] font-mono text-muted-foreground w-10 text-center">
                         {Math.round(zoomScale * 100)}%
                       </span>
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         onClick={() => setZoomScale((prev) => Math.min(1.15, prev + 0.08))}
-                        className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
                         title="Zoom In"
                       >
                         <ZoomIn className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>

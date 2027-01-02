@@ -21,7 +21,6 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { WhatsAppIcon, handleCopyText } from '@/utils/orderDetailsHelper';
-import { LIGHT_BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from './orderList/constants';
 import { PageHeader } from '@/components/ui/page-header';
 import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/ResponsiveDataTable';
 
@@ -84,7 +83,7 @@ const LeadDrawer = ({ lead, onClose, onCreateOrder }) => {
                   <Button
                     variant="outline"
                     onClick={() => window.open(whatsAppUrl(shown), '_blank')}
-                    className={cn(actionTile, LIGHT_BUTTON_CLASS)}
+                    className={actionTile}
                   >
                     <WhatsAppIcon className="size-3.5" /> WhatsApp
                   </Button>
@@ -93,12 +92,12 @@ const LeadDrawer = ({ lead, onClose, onCreateOrder }) => {
                   <Button
                     variant="outline"
                     onClick={() => (window.location.href = `tel:${shown.phone}`)}
-                    className={cn(actionTile, LIGHT_BUTTON_CLASS)}
+                    className={actionTile}
                   >
                     <Phone className="size-3.5" /> {t('abandoned.call', 'Call')}
                   </Button>
                 ) : null}
-                <Button onClick={() => onCreateOrder(shown)} className={cn(actionTile, PRIMARY_BUTTON_CLASS)}>
+                <Button onClick={() => onCreateOrder(shown)} className={actionTile}>
                   <FilePlus className="size-3.5" /> {t('abandoned.create_order', 'Create order')}
                 </Button>
               </div>
@@ -269,7 +268,7 @@ const LeadDrawer = ({ lead, onClose, onCreateOrder }) => {
             </div>
 
             <div className="border-t p-4">
-              <Button onClick={() => onCreateOrder(shown)} className={cn('h-9 w-full gap-2 text-sm', PRIMARY_BUTTON_CLASS)}>
+              <Button onClick={() => onCreateOrder(shown)} className="h-9 w-full gap-2 text-sm">
                 <FilePlus className="size-4" />
                 {t('abandoned.create_order', 'Create order')}
               </Button>
@@ -468,7 +467,7 @@ export default function AbandonedCheckouts() {
                         size="sm"
                         nativeButton={false}
                         render={<a href={whatsAppUrl(lead)} target="_blank" rel="noopener noreferrer" />}
-                        className="h-8 gap-1 border-emerald-500/40 px-2.5 text-xs text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+                        className="h-8 gap-1 px-2.5 text-xs"
                       >
                         <WhatsAppIcon className="size-3.5" />
                         WhatsApp
@@ -477,7 +476,7 @@ export default function AbandonedCheckouts() {
                     <Button
                       size="sm"
                       onClick={() => createOrderFromLead(lead)}
-                      className={cn('h-8 flex-1 gap-1 px-2.5 text-xs', PRIMARY_BUTTON_CLASS)}
+                      className="h-8 flex-1 gap-1 px-2.5 text-xs"
                     >
                       <FilePlus className="size-3.5" />
                       {t('abandoned.create_order', 'Create order')}

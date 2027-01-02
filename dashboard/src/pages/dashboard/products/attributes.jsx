@@ -399,8 +399,8 @@ const AttributesPage = () => {
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Button
                         size="icon"
-                        variant="outline"
-                        className="h-8 w-8 rounded-full border-border/80 hover:bg-primary/15 hover:text-primary hover:border-primary/40 cursor-pointer transition-all"
+                        variant="secondary"
+                        className="h-8 w-8 rounded-full cursor-pointer transition-all"
                         title="Edit Attribute"
                         onClick={() => openEditDialog(attr)}
                       >
@@ -408,7 +408,7 @@ const AttributesPage = () => {
                       </Button>
                       <Button
                         size="icon"
-                        variant="cancel"
+                        variant="destructive"
                         className="h-8 w-8 rounded-full cursor-pointer transition-all"
                         title="Delete Attribute"
                         onClick={() => setDeleteTarget(attr)}

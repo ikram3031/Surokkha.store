@@ -10,7 +10,6 @@ import { MobileRecordCard, ResponsiveDataTable } from '@/components/common/Respo
 import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { formatDateTime } from '@/utils/dateHelper';
-import { ACTION_BTN } from './pathaoUtils';
 
 const LIMIT = 50;
 
@@ -69,7 +68,7 @@ const WebhookEventsTab = () => {
                 <SelectItem value="failed">Failed</SelectItem>
               </SelectContent>
             </Select>
-            <Button type="button" className={ACTION_BTN} disabled={replayMutation.isPending} onClick={() => replayMutation.mutate()}>
+            <Button type="button" variant="secondary" className="cursor-pointer" disabled={replayMutation.isPending} onClick={() => replayMutation.mutate()}>
               <RotateCcw className={`h-4 w-4 mr-1.5 ${replayMutation.isPending ? 'animate-spin' : ''}`} />
               Replay unprocessed
             </Button>

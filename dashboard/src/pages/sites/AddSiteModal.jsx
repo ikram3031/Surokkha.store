@@ -260,10 +260,10 @@ export const AddSiteModal = () => {
           <DialogFooter className="-mx-5 -mb-5 mt-2 rounded-b-2xl border-t border-border/70 bg-muted/35 px-5 py-3.5 gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant="cancel"
               onClick={() => setOpen(false)}
               disabled={createMutation.isPending}
-              className="border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-colors cursor-pointer"
+              className="cursor-pointer"
             >
               Cancel
             </Button>

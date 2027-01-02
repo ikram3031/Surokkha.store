@@ -9,9 +9,6 @@ import { apiClient, resolveImageUrl } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/page-header';
 
-const buttonClass =
-  'cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/80 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
-
 // Home page sections whose background image can be set from here.
 // The key is stored in the CMS item's `badge` field; the storefront looks sections up by it.
 const SECTIONS = [
@@ -135,7 +132,7 @@ const SectionBackgroundsPage = ({ site: siteProp = '' }) => {
         description="Set a background image for homepage sections. Sections without an image keep their plain colour."
         actions={
           <>
-            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !dirty} className={`h-9 gap-1.5 ${buttonClass}`}>
+            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !dirty}>
           {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           <span>{dirty ? 'Save Changes' : 'Saved'}</span>
         </Button>
@@ -185,11 +182,11 @@ const SectionBackgroundsPage = ({ site: siteProp = '' }) => {
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" className={`h-8 flex-1 gap-1 text-xs ${buttonClass}`} onClick={() => fileInputRefs.current[section.key]?.click()}>
+                  <Button size="sm" variant="secondary" className="flex-1" onClick={() => fileInputRefs.current[section.key]?.click()}>
                     <UploadCloud className="h-3.5 w-3.5" /> {image ? 'Replace' : 'Upload'}
                   </Button>
                   {image && (
-                    <Button size="sm" variant="ghost" className="h-8 text-xs text-destructive hover:text-destructive cursor-pointer" onClick={() => setImage(section.key, '')}>
+                    <Button size="sm" variant="destructive" onClick={() => setImage(section.key, '')}>
                       Remove
                     </Button>
                   )}

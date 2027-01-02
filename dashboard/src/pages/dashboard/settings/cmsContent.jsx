@@ -505,7 +505,7 @@ const CMSContentPage = () => {
 
                           <Button
                             size="icon"
-                            variant="cancel"
+                            variant="destructive"
                             onClick={() => setDeleteTarget(currentAsset.filename)}
                             className="h-8 w-8 cursor-pointer"
                             title="Delete Asset"
@@ -575,21 +575,25 @@ const CMSContentPage = () => {
                       {asset.sizeFormatted || formatBytes(asset.size)}
                     </p>
                     <div className="flex items-center justify-between pt-1 border-t border-border/40">
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="xs"
                         onClick={() => handleCopyUrl(asset.relativePath, asset.filename)}
-                        className="text-[11px] text-primary hover:underline cursor-pointer flex items-center gap-1"
+                        className="cursor-pointer"
                       >
                         <Copy className="h-3 w-3" />
                         Copy
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="destructive"
+                        size="xs"
                         onClick={() => setDeleteTarget(asset.filename)}
-                        className="text-[11px] text-destructive hover:underline cursor-pointer"
+                        className="cursor-pointer"
                       >
                         Delete
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>

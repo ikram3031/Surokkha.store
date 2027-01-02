@@ -43,7 +43,8 @@ export function BulkActionDialogs({ list }) {
               {t('common.cancel', 'Cancel')}
             </Button>
             <Button
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium cursor-pointer"
+              variant="default"
+              className="font-medium cursor-pointer"
               onClick={bulk.confirmStatus}
               disabled={bulk.isUpdating}
             >
@@ -66,7 +67,8 @@ export function BulkActionDialogs({ list }) {
               {t('common.cancel', 'Cancel')}
             </Button>
             <Button
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium cursor-pointer"
+              variant="default"
+              className="font-medium cursor-pointer"
               onClick={bulk.confirmPayment}
               disabled={bulk.isUpdating}
             >

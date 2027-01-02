@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Download, CheckCircle2, XCircle, Clock, Trash2, MoreHorizontal } from 'lucide-react';
-import { EXPORT_BUTTON_CLASS } from '@/lib/export-button';
 import {
   Select,
   SelectContent,
@@ -190,7 +189,7 @@ const PaymentsPage = () => {
         description="Track all payment transactions"
         actions={
           <>
-            <Button variant="outline" className={EXPORT_BUTTON_CLASS}>
+            <Button variant="secondary" className="h-9 gap-2 px-4 text-sm font-medium cursor-pointer">
           <Download className="size-4" />
           Export
         </Button>
@@ -273,9 +272,9 @@ const PaymentsPage = () => {
                   {selectedIds.length} selected:
                 </span>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   onClick={handleBulkExport}
-                  className={EXPORT_BUTTON_CLASS}
+                  className="h-9 gap-2 px-4 text-sm font-medium cursor-pointer"
                 >
                   <Download className="size-4" />
                   Export

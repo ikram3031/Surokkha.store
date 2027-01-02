@@ -203,7 +203,7 @@ const RedxCourierSettingsPage = () => {
             <Button type="button" variant="outline" onClick={() => test.mutate()} disabled={test.isPending} className="gap-1.5">
               <Activity className="size-4" /> {test.isPending ? 'Testing…' : 'Test connection'}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => save.mutate()} disabled={save.isPending} className="gap-1.5">
+            <Button type="button" variant="default" onClick={() => save.mutate()} disabled={save.isPending} className="gap-1.5">
               <Save className="size-4" /> {save.isPending ? 'Saving…' : 'Save'}
             </Button>
           </div>
@@ -244,7 +244,7 @@ const RedxCourierSettingsPage = () => {
         <Button type="button" variant="outline" onClick={() => test.mutate()} disabled={test.isPending} className="flex-1 text-xs gap-1.5">
           <Activity className="size-3.5" /> {test.isPending ? 'Testing…' : 'Test'}
         </Button>
-        <Button type="button" variant="secondary" onClick={() => save.mutate()} disabled={save.isPending} className="flex-[1.5] text-xs gap-1.5">
+        <Button type="button" variant="default" onClick={() => save.mutate()} disabled={save.isPending} className="flex-[1.5] text-xs gap-1.5">
           <Save className="size-3.5" /> {save.isPending ? 'Saving…' : 'Save'}
         </Button>
       </MobileActionBar>

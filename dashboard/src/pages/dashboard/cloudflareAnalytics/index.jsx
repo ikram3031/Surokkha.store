@@ -36,6 +36,7 @@ import { toast } from 'sonner';
 import { clientConfig } from '@/clientConfig';
 import { apiClient } from '@/lib/api-client';
 import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
 import { useSitesData } from '@/pages/sites/useSitesData';
 
 const CF_BLUE = '#0051C3';
@@ -268,31 +269,37 @@ const CloudflareTrafficOverviewPage = () => {
         actions={
           <>
             <div className="flex items-center gap-2 flex-wrap">
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={handlePurgeCache}
             disabled={isPurging}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted/70 text-foreground transition-all cursor-pointer disabled:opacity-50"
             title={`Purge edge cache for ${currentSite?.domain}`}
           >
             <RefreshCw className={`h-3.5 w-3.5 text-muted-foreground ${isPurging ? 'animate-spin' : ''}`} />
             <span>{isPurging ? 'Purging...' : 'Purge Cache'}</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted/70 text-foreground transition-all cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5 text-muted-foreground" />
             <span>Print</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={handleCopyLink}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted/70 text-foreground transition-all cursor-pointer"
           >
             <LinkIcon className="h-3.5 w-3.5 text-muted-foreground" />
             <span>Copy link</span>
-          </button>
+          </Button>
 
           <a
             href={currentSite?.url || `https://${currentSite?.domain}`}
@@ -338,21 +345,20 @@ const CloudflareTrafficOverviewPage = () => {
 
         {/* Live Refresh and Range Filter */}
         <div className="flex items-center gap-2 flex-wrap">
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={() => {
               setIsLiveActive(!isLiveActive);
               fetchOverview();
               toast.success(isLiveActive ? 'Live refresh paused' : 'Live refresh active');
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
-              isLiveActive
-                ? 'border-[#0051C3]/40 bg-[#0051C3]/10 text-[#0051C3] dark:text-blue-400'
-                : 'border-border bg-card text-muted-foreground'
-            }`}
+            className={isLiveActive ? 'border-[#0051C3]/40 bg-[#0051C3]/10 text-[#0051C3] dark:text-blue-400' : 'text-muted-foreground'}
           >
             <Radio className={`h-3.5 w-3.5 ${isLiveActive ? 'animate-pulse text-[#0051C3]' : ''}`} />
             <span>Live refresh</span>
-          </button>
+          </Button>
 
           <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card text-foreground">
             <Calendar className="h-3.5 w-3.5 text-muted-foreground" />

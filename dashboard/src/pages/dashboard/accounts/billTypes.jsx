@@ -197,7 +197,7 @@ export const BillTypesPage = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
               onClick={handleOpenAdd}
-              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              className="h-9 text-xs gap-1.5 shadow-sm cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>{t('accounts.add_bill_type_btn', 'Add Bill Type')}</span>
@@ -353,7 +353,7 @@ export const BillTypesPage = () => {
                   </span>
                   <div className="flex items-center gap-1.5">
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       className="h-8 gap-1 px-2.5 text-xs"
                       onClick={() => handleOpenEdit(type)}
@@ -362,7 +362,7 @@ export const BillTypesPage = () => {
                       Edit
                     </Button>
                     <Button
-                      variant="cancel"
+                      variant="destructive"
                       size="icon"
                       className="h-8 w-8"
                       onClick={() => setDeleteTarget(type)}
@@ -464,7 +464,7 @@ export const BillTypesPage = () => {
                               <Edit className="h-3.5 w-3.5" />
                             </Button>
                             <Button
-                              variant="cancel"
+                              variant="destructive"
                               size="icon"
                               className="h-8 w-8 cursor-pointer"
                               onClick={() => setDeleteTarget(type)}

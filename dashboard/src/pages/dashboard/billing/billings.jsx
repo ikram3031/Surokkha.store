@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Download, CheckCircle2, XCircle, Clock, FileText } from 'lucide-react';
-import { EXPORT_BUTTON_CLASS } from '@/lib/export-button';
 import {
   Select,
   SelectContent,
@@ -101,7 +100,7 @@ const BillingsPage = () => {
         description={t('admin.billing')}
         actions={
           <>
-            <Button variant="outline" className={EXPORT_BUTTON_CLASS}>
+            <Button variant="secondary" className="h-9 gap-2 px-4 text-sm font-medium cursor-pointer">
           <Download className="size-4" />
           {t('common.export')}
         </Button>
@@ -123,9 +122,9 @@ const BillingsPage = () => {
           <div className="flex gap-2 items-center w-full sm:w-auto">
             {selectedIds.length > 0 && (
               <Button
-                variant="outline"
+                variant="secondary"
                 onClick={handleBulkExport}
-                className={EXPORT_BUTTON_CLASS}
+                className="h-9 gap-2 px-4 text-sm font-medium cursor-pointer"
               >
                 <Download className="size-4" />
                 {t('common.export')} ({selectedIds.length})

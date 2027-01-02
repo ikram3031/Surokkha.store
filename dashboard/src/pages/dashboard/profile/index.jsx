@@ -235,7 +235,7 @@ export default function UserProfile() {
               {t('profile.shared_desc', 'Changes sync to mentions, approvals and the people directory across the dashboard.')}
             </p>
           </div>
-          <Button type="button" variant="ghost" size="sm" onClick={dismissBanner} className="h-7 text-xs cursor-pointer">
+          <Button type="button" variant="cancel" size="sm" onClick={dismissBanner} className="h-7 text-xs cursor-pointer">
             <X className="h-3.5 w-3.5" />
             {t('common.dismiss', 'Dismiss')}
           </Button>
@@ -270,7 +270,7 @@ export default function UserProfile() {
                 {user?.avatar && (
                   <Button
                     type="button"
-                    variant="cancel"
+                    variant="destructive"
                     size="icon"
                     onClick={handleAvatarRemove}
                     disabled={isUploading}

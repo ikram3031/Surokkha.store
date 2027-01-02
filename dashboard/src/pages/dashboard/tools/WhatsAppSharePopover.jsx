@@ -596,10 +596,10 @@ export const WhatsAppProductPreviewCard = ({ product, collection, onRemove }) =>
       <Button
         type="button"
         size="icon"
-        variant="ghost"
+        variant="destructive"
         onClick={onRemove}
         title="Remove product"
-        className="h-7 w-7 shrink-0 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:border-destructive/60 hover:text-destructive cursor-pointer"
+        className="h-7 w-7 shrink-0 cursor-pointer"
       >
         <X className="h-3.5 w-3.5 stroke-[2.5]" />
       </Button>

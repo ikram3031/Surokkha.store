@@ -405,7 +405,7 @@ const GoogleAnalyticsPage = () => {
           <Button
             type="submit"
             disabled={saveMutation.isPending}
-            className="w-full sm:w-auto cursor-pointer flex items-center gap-2 font-semibold bg-amber-500 hover:bg-amber-600 text-neutral-950"
+            className="w-full sm:w-auto cursor-pointer flex items-center gap-2 font-semibold"
           >
             <Save className="h-4 w-4" />
             <span>Save Google Analytics Settings</span>

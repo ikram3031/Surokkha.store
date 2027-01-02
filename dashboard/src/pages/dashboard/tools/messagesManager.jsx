@@ -548,7 +548,7 @@ const MessagesManager = () => {
                       <Mail className="h-3.5 w-3.5" />
                     </Button>
                     <Button
-                      variant="cancel"
+                      variant="destructive"
                       size="icon"
                       onClick={() => batchActionMutation.mutate({ ids: checkedIds, action: 'trash' })}
                       className="h-7 w-7"
@@ -808,7 +808,7 @@ const MessagesManager = () => {
                   )}
 
                   <Button
-                    variant="cancel"
+                    variant="destructive"
                     size="icon"
                     onClick={() => setDeleteTargetId(activeMessage.id || activeMessage.did)}
                     className="h-8 w-8 cursor-pointer"

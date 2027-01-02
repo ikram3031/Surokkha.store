@@ -1426,7 +1426,7 @@ const NewInStoreOrderPage = () => {
           )}
 
           <DialogFooter>
-            <Button variant="secondary" onClick={closeCompletedDialog} className="cursor-pointer">
+            <Button variant="cancel" onClick={closeCompletedDialog} className="cursor-pointer">
               {t("common.close", "Close")}
             </Button>
           </DialogFooter>

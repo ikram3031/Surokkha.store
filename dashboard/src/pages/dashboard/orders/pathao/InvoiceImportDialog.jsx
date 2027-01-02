@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-handler';
-import { ACTION_BTN, money } from './pathaoUtils';
+import { money } from './pathaoUtils';
 
 const postCsv = async (csvText, { apply, invoiceId }) => {
   const res = await apiClient.post('/api/v1/courier/pathao/invoices/import', csvText, {
@@ -147,11 +147,11 @@ export default function InvoiceImportDialog({ open, onOpenChange }) {
             Cancel
           </Button>
           {!preview ? (
-            <Button type="button" className={ACTION_BTN} disabled={!csvText || previewMutation.isPending} onClick={() => previewMutation.mutate()}>
+            <Button type="button" variant="secondary" className="cursor-pointer" disabled={!csvText || previewMutation.isPending} onClick={() => previewMutation.mutate()}>
               {previewMutation.isPending ? 'Reading…' : 'Preview'}
             </Button>
           ) : (
-            <Button type="button" className={ACTION_BTN} disabled={!totals?.applicable || applyMutation.isPending} onClick={() => applyMutation.mutate()}>
+            <Button type="button" variant="default" className="cursor-pointer" disabled={!totals?.applicable || applyMutation.isPending} onClick={() => applyMutation.mutate()}>
               {applyMutation.isPending ? 'Applying…' : `Settle ${totals?.applicable ?? 0} parcel(s)`}
             </Button>
           )}

@@ -128,10 +128,10 @@ const VendorsPage = () => {
                     </p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <Button size="icon" variant="outline" className="h-8 w-8" title="Edit" onClick={() => setEditing(v)}>
+                    <Button size="icon" variant="secondary" className="h-8 w-8" title="Edit" onClick={() => setEditing(v)}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="icon" variant="cancel" className="h-8 w-8" title="Remove" onClick={() => setRemoving(v)}>
+                    <Button size="icon" variant="destructive" className="h-8 w-8" title="Remove" onClick={() => setRemoving(v)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -187,7 +187,7 @@ const VendorsPage = () => {
                         <TableCell>
                           <TableActionMenu>
                             <Button size="icon" variant="ghost" title="Edit" onClick={() => setEditing(v)}><Pencil className="h-4 w-4" /></Button>
-                            <Button size="icon" variant="cancel" title="Remove" className="" onClick={() => setRemoving(v)}><Trash2 className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="destructive" title="Remove" onClick={() => setRemoving(v)}><Trash2 className="h-4 w-4" /></Button>
                           </TableActionMenu>
                         </TableCell>
                       </TableRow>

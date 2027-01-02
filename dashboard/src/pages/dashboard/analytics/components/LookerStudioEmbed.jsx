@@ -124,10 +124,10 @@ export const LookerStudioEmbed = ({
 
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={onOpenConfig}
-            className="h-8 px-2.5 text-xs flex items-center gap-1.5 border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
+            className="h-8 px-2.5 text-xs flex items-center gap-1.5"
             title="Change Looker Studio Embed URL or GA4 IDs"
           >
             <Settings2 className="h-3.5 w-3.5" />

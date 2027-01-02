@@ -895,10 +895,10 @@ const WhatsappInbox = () => {
                 placeholder="Inbox name (e.g. Support)"
                 className="h-7 w-40 text-xs"
               />
-              <Button type="submit" size="sm" disabled={creatingInbox || !newInboxName.trim()} className="h-7 px-2 text-xs bg-[#00a884] hover:bg-[#008f72] text-white">
+              <Button type="submit" variant="default" size="sm" disabled={creatingInbox || !newInboxName.trim()} className="h-7 px-2 text-xs">
                 {creatingInbox ? 'Adding...' : 'Add'}
               </Button>
-              <Button type="button" size="icon" variant="ghost" onClick={() => setAddInboxOpen(false)} className="h-7 w-7 text-destructive">
+              <Button type="button" size="icon" variant="cancel" onClick={() => setAddInboxOpen(false)} className="h-7 w-7">
                 <X className="h-3.5 w-3.5" />
               </Button>
             </form>
@@ -1052,10 +1052,11 @@ const WhatsappInbox = () => {
               {isAdmin && waStatus.status !== 'connected' && (
                 <Button
                   type="button"
+                  variant="default"
                   size="sm"
                   onClick={() => handleConnect(false)}
                   disabled={connecting}
-                  className="h-8 px-2.5 text-xs bg-[#00a884] hover:bg-[#008f72] text-white gap-1"
+                  className="h-8 px-2.5 text-xs gap-1"
                 >
                   <QrCode className="h-3.5 w-3.5" />
                   <span>{connecting ? 'Starting...' : 'Connect'}</span>
@@ -1065,9 +1066,9 @@ const WhatsappInbox = () => {
                 <Button
                   type="button"
                   size="icon"
-                  variant="ghost"
+                  variant="destructive"
                   onClick={handleDisconnect}
-                  className="h-8 w-8 text-destructive"
+                  className="h-8 w-8"
                   title="Disconnect WhatsApp"
                 >
                   <Power className="h-4 w-4" />
@@ -1331,7 +1332,7 @@ const WhatsappInbox = () => {
                   <Button
                     type="button"
                     size="icon"
-                    variant="ghost"
+                    variant="cancel"
                     className="h-8 w-8 md:hidden shrink-0"
                     onClick={handleCloseChat}
                   >
@@ -1575,7 +1576,7 @@ const WhatsappInbox = () => {
                   <Button
                     type="button"
                     size="icon"
-                    variant="ghost"
+                    variant="cancel"
                     className="h-7 w-7 shrink-0"
                     onClick={() => setReplyTo(null)}
                   >
@@ -1618,8 +1619,8 @@ const WhatsappInbox = () => {
                   <Button
                     type="button"
                     size="icon"
-                    variant="ghost"
-                    className="h-7 w-7 shrink-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                    variant="cancel"
+                    className="h-7 w-7 shrink-0"
                     onClick={clearPendingImage}
                   >
                     <X className="h-3.5 w-3.5" />
@@ -1673,9 +1674,10 @@ const WhatsappInbox = () => {
                 />
                 <Button
                   type="submit"
+                  variant="default"
                   size="icon"
                   disabled={sending || (!draft.trim() && !pendingImage && !pendingProduct) || waStatus.status !== 'connected'}
-                  className="h-10 w-10 rounded-full bg-[#00a884] hover:bg-[#008f72] text-white shrink-0"
+                  className="h-10 w-10 rounded-full shrink-0"
                 >
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
@@ -1699,14 +1701,16 @@ const WhatsappInbox = () => {
           className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
           onClick={() => setLightboxUrl('')}
         >
-          <button
+          <Button
             type="button"
+            variant="cancel"
+            size="icon"
             onClick={() => setLightboxUrl('')}
-            className="absolute top-4 right-4 h-9 w-9 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
+            className="absolute top-4 right-4 h-9 w-9 rounded-full"
             aria-label="Close image preview"
           >
             <X className="h-5 w-5" />
-          </button>
+          </Button>
           <img
             src={lightboxUrl}
             alt="Full size preview"

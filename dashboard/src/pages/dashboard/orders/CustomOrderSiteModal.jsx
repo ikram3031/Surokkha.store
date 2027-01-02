@@ -146,7 +146,7 @@ export const CustomOrderSiteModal = ({
         <DialogFooter>
           <Button
             type="button"
-            variant="destructive"
+            variant="cancel"
             onClick={() => handleOpenChange(false)}
             className="gap-1.5 cursor-pointer"
           >

@@ -511,7 +511,7 @@ const SizeChartsPage = () => {
                     {isConfigured && (
                       <Button
                         size="icon"
-                        variant="cancel"
+                        variant="destructive"
                         className="h-8 w-8 rounded-full cursor-pointer shrink-0"
                         title="Delete Size Chart"
                         onClick={() =>
@@ -998,7 +998,7 @@ const SizeChartsPage = () => {
               <div className="flex items-center justify-between gap-3 pt-4 border-t">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="cancel"
                   onClick={() => setCurrentStep(1)}
                   className="cursor-pointer text-xs gap-1.5"
                 >
@@ -1113,7 +1113,7 @@ const SizeChartsPage = () => {
               <div className="flex items-center justify-between gap-3 pt-4 border-t">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="cancel"
                   onClick={() => setCurrentStep(2)}
                   className="cursor-pointer text-xs gap-1.5"
                 >

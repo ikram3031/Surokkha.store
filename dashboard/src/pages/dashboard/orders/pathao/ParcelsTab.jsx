@@ -16,7 +16,7 @@ import { apiClient } from '@/lib/api-client';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { formatDateTime } from '@/utils/dateHelper';
 import InvoiceImportDialog from './InvoiceImportDialog';
-import { ACTION_BTN, money, SETTLEMENT_META, ORDER_STATUS_META, CATEGORY_META } from './pathaoUtils';
+import { money, SETTLEMENT_META, ORDER_STATUS_META, CATEGORY_META } from './pathaoUtils';
 
 const GROUPS = [{ value: 'all', label: 'All' }, ...Object.entries(CATEGORY_META).map(([value, meta]) => ({ value, label: meta.label }))];
 
@@ -136,7 +136,7 @@ const ParcelsTab = ({ range }) => {
                     ))}
                   </SelectContent>
                 </Select>
-                <Button type="button" className={`${ACTION_BTN} w-full sm:w-auto`} onClick={() => setImportOpen(true)}>
+                <Button type="button" variant="secondary" className="cursor-pointer w-full sm:w-auto" onClick={() => setImportOpen(true)}>
                   <FileUp className="h-4 w-4 mr-1.5" />
                   Import invoice
                 </Button>

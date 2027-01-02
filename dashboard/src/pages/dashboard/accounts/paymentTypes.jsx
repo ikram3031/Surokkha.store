@@ -321,7 +321,7 @@ export const PaymentTypesPage = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
               onClick={handleOpenAdd}
-              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-emerald-600 dark:hover:bg-emerald-700 cursor-pointer"
+              className="h-9 text-xs gap-1.5 shadow-sm cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>{t('accounts.add_payment_method_btn', 'Add Payment Method')}</span>
@@ -590,7 +590,7 @@ export const PaymentTypesPage = () => {
                     Details
                   </Button>
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     className="h-8 gap-1 px-2.5 text-xs"
                     onClick={() => handleOpenEdit(type)}
@@ -599,7 +599,7 @@ export const PaymentTypesPage = () => {
                     Edit
                   </Button>
                   <Button
-                    variant="cancel"
+                    variant="destructive"
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => setDeleteTarget(type)}
@@ -788,7 +788,7 @@ export const PaymentTypesPage = () => {
                               <Edit className="w-3.5 h-3.5" />
                             </Button>
                             <Button
-                              variant="cancel"
+                              variant="destructive"
                               size="icon"
                               className="h-7 w-7 cursor-pointer"
                               onClick={() => setDeleteTarget(type)}
@@ -1075,7 +1075,7 @@ export const PaymentTypesPage = () => {
                 type="submit"
                 size="sm"
                 disabled={isAdding || isUpdating}
-                className="text-xs bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer"
+                className="text-xs cursor-pointer"
               >
                 {isAdding || isUpdating ? 'Saving...' : editingType ? 'Update Method' : 'Create Method'}
               </Button>
@@ -1184,12 +1184,13 @@ export const PaymentTypesPage = () => {
                 </Button>
                 <Button
                   type="button"
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     setDetailsModalOpen(false);
                     handleOpenEdit(viewingMethod);
                   }}
-                  className="text-xs bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer"
+                  className="text-xs cursor-pointer"
                 >
                   Edit Details
                 </Button>

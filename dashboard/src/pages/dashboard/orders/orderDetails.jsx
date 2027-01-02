@@ -703,7 +703,7 @@ const OrderDetailsPage = () => {
       <div className="flex-1 p-8 text-center space-y-4">
         <h2 className="text-2xl font-bold text-destructive">Order Not Found</h2>
         <p className="text-muted-foreground">The order you are looking for does not exist or failed to load.</p>
-        <Button onClick={() => window.history.length > 1 ? navigate(-1) : navigate("/dashboard/orders")}>
+        <Button variant="cancel" onClick={() => window.history.length > 1 ? navigate(-1) : navigate("/dashboard/orders")}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Back to Orders
         </Button>
       </div>
@@ -738,7 +738,7 @@ const OrderDetailsPage = () => {
               <>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="outline"
                   size="lg"
                   className="gap-1.5 cursor-pointer"
                   onClick={() => setIsEditMode(false)}
@@ -831,7 +831,7 @@ const OrderDetailsPage = () => {
                   Delivered by courier · view only
                 </span>
               ) : (
-                <Button className="gap-1.5 shadow-sm cursor-pointer" onClick={() => setIsEditMode(true)}>
+                <Button variant="secondary" className="gap-1.5 shadow-sm cursor-pointer" onClick={() => setIsEditMode(true)}>
                   <Edit className="h-4 w-4" /> Edit Order
                 </Button>
               )}

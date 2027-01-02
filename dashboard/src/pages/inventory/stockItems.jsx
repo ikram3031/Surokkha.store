@@ -17,8 +17,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { PageHeader } from '@/components/ui/page-header';
 import { ResponsiveDataTable, MobileRecordCard } from '@/components/common/ResponsiveDataTable';
 
-const ACTION_BTN = 'bg-secondary text-secondary-foreground hover:bg-secondary/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
-
 const STATUS_FILTERS = [
   { key: 'active', label: 'Active' },
   { key: 'low', label: 'Low stock' },
@@ -214,7 +212,7 @@ const ItemDialog = ({ open, onOpenChange, item, onSave, saving }) => {
 
           <DialogFooter>
             <Button type="button" variant="cancel" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" className={ACTION_BTN} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
+            <Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -293,7 +291,6 @@ const AdjustDialog = ({ item, onOpenChange, onSave, onUndo, saving }) => {
         <DialogFooter>
           <Button variant="cancel" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button
-            className={ACTION_BTN}
             disabled={saving || change === 0 || next < 0}
             onClick={() => onSave({ id: item.id, mode: 'set', quantity: next, note })}
           >
@@ -344,7 +341,7 @@ const StockItemsPage = () => {
         title="Stock Items"
         description="What you actually hold, counted in single units. Received purchases add here automatically."
         actions={
-          <Button className={ACTION_BTN} onClick={() => setEditing({ item: null })}><Plus className="mr-1.5 h-4 w-4" />Stock item</Button>
+          <Button onClick={() => setEditing({ item: null })}><Plus className="mr-1.5 h-4 w-4" />Stock item</Button>
         }
       />
 
@@ -444,11 +441,11 @@ const StockItemsPage = () => {
                       <History className="h-3.5 w-3.5" />
                       History
                     </Button>
-                    <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" onClick={() => setEditing({ item: r })}>
+                    <Button size="sm" variant="secondary" className="h-8 gap-1 px-2 text-xs" onClick={() => setEditing({ item: r })}>
                       <Pencil className="h-3.5 w-3.5" />
                       Edit
                     </Button>
-                    <Button size="icon" variant="cancel" className="h-8 w-8" title="Delete" onClick={() => setDeleting(r)}>
+                    <Button size="icon" variant="destructive" className="h-8 w-8" title="Delete" onClick={() => setDeleting(r)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -503,7 +500,7 @@ const StockItemsPage = () => {
                             <Button size="icon" variant="ghost" title="Adjust stock" onClick={() => setAdjusting(r)}><SlidersHorizontal className="h-4 w-4" /></Button>
                             <Button size="icon" variant="ghost" title="History" render={<Link to={`/inventory/movements?refId=${r.id}&name=${encodeURIComponent(r.shortName)}`} />}><History className="h-4 w-4" /></Button>
                             <Button size="icon" variant="ghost" title="Edit" onClick={() => setEditing({ item: r })}><Pencil className="h-4 w-4" /></Button>
-                            <Button size="icon" variant="cancel" title="Delete" className="" onClick={() => setDeleting(r)}><Trash2 className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="destructive" title="Delete" onClick={() => setDeleting(r)}><Trash2 className="h-4 w-4" /></Button>
                           </TableActionMenu>
                         </TableCell>
                       </TableRow>

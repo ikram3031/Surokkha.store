@@ -21,10 +21,8 @@ import {
   WhatsAppIcon,
 } from '@/utils/orderDetailsHelper';
 import {
-  LIGHT_BUTTON_CLASS,
   ORDER_STATUS_OPTIONS,
   PAYMENT_UPDATE_OPTIONS,
-  PRIMARY_BUTTON_CLASS,
 } from '../constants';
 import { StatusChip } from './StatusChip';
 
@@ -171,15 +169,15 @@ export function OrderQuickView({ list }) {
                   <CourierDispatchButton
                     order={order}
                     buttonVariant="outline"
-                    buttonClassName={cn(actionTile, LIGHT_BUTTON_CLASS)}
+                    buttonClassName={actionTile}
                   />
                 )}
-                <Button variant="outline" onClick={() => orderActions.openInvoice(order)} className={cn(actionTile, LIGHT_BUTTON_CLASS)}>
+                <Button variant="outline" onClick={() => orderActions.openInvoice(order)} className={actionTile}>
                   <Printer className="size-3.5" /> {t('orders.print_invoice', 'Print Invoice')}
                 </Button>
-                <WhatsAppInvoiceButton order={order} iconClass="size-3.5" className={cn(actionTile, LIGHT_BUTTON_CLASS)} />
+                <WhatsAppInvoiceButton order={order} iconClass="size-3.5" className={actionTile} />
                 {!isReadOnly && !isCourierDeliveredLocked(order) && (
-                  <Button onClick={() => orderActions.edit(order)} className={cn(actionTile, PRIMARY_BUTTON_CLASS)}>
+                  <Button variant="secondary" onClick={() => orderActions.edit(order)} className={actionTile}>
                     <Pencil className="size-3.5" /> {t('common.edit', 'Edit')}
                   </Button>
                 )}
@@ -430,7 +428,7 @@ export function OrderQuickView({ list }) {
                 <Button
                   onClick={save}
                   disabled={isSaving || !hasChanges}
-                  className={cn('h-9 w-full gap-2 text-sm', PRIMARY_BUTTON_CLASS)}
+                  className="h-9 w-full gap-2 text-sm"
                 >
                   {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
                   {isSaving ? t('common.saving', 'Saving...') : t('common.save_changes', 'Save Changes')}

@@ -236,8 +236,9 @@ export const LookerStudioSetup = ({
               />
               <Button
                 type="submit"
+                size="lg"
                 disabled={isSaving || !urlInput.trim()}
-                className="h-10 px-5 font-semibold text-xs cursor-pointer bg-amber-500 hover:bg-amber-600 text-neutral-950 shrink-0 flex items-center gap-1.5"
+                className="shrink-0"
               >
                 <span>{isSaving ? 'Connecting...' : 'Connect Live Dashboard'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />

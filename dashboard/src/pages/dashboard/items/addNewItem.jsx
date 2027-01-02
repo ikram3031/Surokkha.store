@@ -779,14 +779,16 @@ const AddNewItem = () => {
               <span className="opacity-80">&ldquo;{draftSourceName}&rdquo;</span>
               {' '}— Review and update before publishing.
             </span>
-            <button
+            <Button
               type="button"
+              variant="cancel"
+              size="icon-xs"
               onClick={clearDuplicateDraft}
-              className="text-amber-600 hover:text-amber-800 dark:hover:text-amber-300 transition-colors flex-shrink-0"
+              className="shrink-0"
               title="Clear draft"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         )}
 

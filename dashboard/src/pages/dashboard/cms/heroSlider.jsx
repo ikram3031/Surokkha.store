@@ -28,9 +28,6 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SLIDER_TEMPLATES, DEFAULT_SLIDER_TEMPLATE, getSliderTemplate } from '@/lib/slider-templates';
 
-const buttonClass =
-  'cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/80 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
-
 const DEFAULT_SETTINGS = {
   autoplay: true,
   speedMs: 5000,
@@ -225,7 +222,7 @@ const HeroSliderPage = () => {
         description="Manage the homepage hero slides, their content and the autoplay speed. Changes go live as soon as you save."
         actions={
           <>
-            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !dirty} className={`h-9 gap-1.5 ${buttonClass}`}>
+            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !dirty}>
           {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           <span>{dirty ? 'Save Changes' : 'Saved'}</span>
         </Button>
@@ -317,7 +314,7 @@ const HeroSliderPage = () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-foreground">Slides ({slides.length})</h2>
-          <Button onClick={addSlide} className={`h-9 gap-1.5 ${buttonClass}`}>
+          <Button variant="secondary" onClick={addSlide}>
             <Plus className="h-4 w-4" />
             <span>Add Slide</span>
           </Button>
@@ -356,7 +353,7 @@ const HeroSliderPage = () => {
                   <Button size="icon" variant="ghost" className="h-8 w-8 cursor-pointer" onClick={() => duplicateSlide(index)} title="Duplicate">
                     <Copy className="h-4 w-4" />
                   </Button>
-                  <Button size="icon" variant="cancel" className="h-8 w-8 cursor-pointer" onClick={() => setDeleteIndex(index)} title="Delete">
+                  <Button size="icon" variant="destructive" className="h-8 w-8" onClick={() => setDeleteIndex(index)} title="Delete">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
@@ -391,8 +388,8 @@ const HeroSliderPage = () => {
                     <div className="flex items-center justify-between">
                       <Label className="text-xs font-semibold">Chips</Label>
                       <Button
-                        size="sm"
-                        className={`h-7 gap-1 text-xs ${buttonClass}`}
+                        size="xs"
+                        variant="outline"
                         onClick={() => updateSlide(index, { chips: [...slide.chips, { label: '', color: '#e05578' }] })}
                       >
                         <Plus className="h-3 w-3" /> Add chip
@@ -417,9 +414,9 @@ const HeroSliderPage = () => {
                           }
                         />
                         <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 shrink-0 cursor-pointer"
+                          size="icon-sm"
+                          variant="destructive"
+                          className="shrink-0"
                           onClick={() => updateSlide(index, { chips: slide.chips.filter((_, i) => i !== ci) })}
                         >
                           <X className="h-4 w-4" />
@@ -470,11 +467,11 @@ const HeroSliderPage = () => {
                     )}
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" className={`h-8 flex-1 gap-1 text-xs ${buttonClass}`} onClick={() => fileInputRefs.current[slide.key]?.click()}>
+                    <Button size="sm" variant="secondary" className="flex-1" onClick={() => fileInputRefs.current[slide.key]?.click()}>
                       <UploadCloud className="h-3.5 w-3.5" /> {slide.image ? 'Replace' : 'Upload'}
                     </Button>
                     {slide.image && (
-                      <Button size="sm" variant="ghost" className="h-8 text-xs text-destructive hover:text-destructive cursor-pointer" onClick={() => updateSlide(index, { image: '' })}>
+                      <Button size="sm" variant="destructive" onClick={() => updateSlide(index, { image: '' })}>
                         Remove
                       </Button>
                     )}

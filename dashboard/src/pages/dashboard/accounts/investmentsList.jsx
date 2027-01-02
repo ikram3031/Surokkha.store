@@ -390,8 +390,8 @@ export const InvestmentsListPage = () => {
                 setReturnTarget(null);
                 setReturnModalOpen(true);
               }}
-              variant="outline"
-              className="h-9 text-xs gap-1.5 shadow-sm border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 cursor-pointer"
+              variant="secondary"
+              className="h-9 text-xs gap-1.5 shadow-sm cursor-pointer"
             >
               <CornerDownLeft className="w-4 h-4" />
               <span>{t('accounts.return_investment_btn', 'Return Investment')}</span>
@@ -399,7 +399,7 @@ export const InvestmentsListPage = () => {
 
             <Button
               onClick={handleOpenAdd}
-              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              className="h-9 text-xs gap-1.5 shadow-sm cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>{t('accounts.add_investment_btn', 'Add Investment')}</span>
@@ -640,7 +640,7 @@ export const InvestmentsListPage = () => {
                       </Button>
                     )}
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       className="h-8 gap-1 px-2 text-xs"
                       onClick={() => handleOpenEdit(inv)}
@@ -649,7 +649,7 @@ export const InvestmentsListPage = () => {
                       Edit
                     </Button>
                     <Button
-                      variant="cancel"
+                      variant="destructive"
                       size="icon"
                       className="h-8 w-8"
                       onClick={() => setDeleteTarget(inv)}

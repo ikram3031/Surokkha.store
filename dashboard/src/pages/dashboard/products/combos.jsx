@@ -17,7 +17,6 @@ import { useAuth } from '@/lib/auth-context';
 import { isReadOnlyRole } from '@/lib/rbac';
 import { PageHeader } from '@/components/ui/page-header';
 
-const ACTION_BTN = 'cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
 const STATUS_ITEMS = [
   { value: 'all', label: 'All' },
   { value: 'active', label: 'Active' },
@@ -74,7 +73,7 @@ const CombosPage = () => {
         actions={
           <>
             {!readOnly && (
-          <Button className={ACTION_BTN} onClick={() => navigate('/dashboard/products/combos/new')}><Plus className="mr-1.5 h-4 w-4" /> Group product</Button>
+          <Button className="cursor-pointer" onClick={() => navigate('/dashboard/products/combos/new')}><Plus className="mr-1.5 h-4 w-4" /> Group product</Button>
         )}
           </>
         }
@@ -148,7 +147,7 @@ const CombosPage = () => {
                         <TableActionMenu>
                           <Button size="icon" variant="ghost" title="Edit" onClick={() => navigate(`/dashboard/products/combos/${c.id}`)}><Pencil className="h-4 w-4" /></Button>
                           {!readOnly && <Button size="icon" variant="ghost" title="Duplicate" onClick={() => navigate(`/dashboard/products/combos/new?copy=${c.id}`)}><Copy className="h-4 w-4" /></Button>}
-                          {!readOnly && <Button size="icon" variant="cancel" title="Delete" onClick={() => setDeleting(c)}><Trash2 className="h-4 w-4 text-red-600" /></Button>}
+                          {!readOnly && <Button size="icon" variant="destructive" title="Delete" onClick={() => setDeleting(c)}><Trash2 className="h-4 w-4" /></Button>}
                         </TableActionMenu>
                       </TableCell>
                     </TableRow>

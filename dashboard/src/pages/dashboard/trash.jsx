@@ -453,10 +453,9 @@ const TrashPage = () => {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
-              variant="outline"
+              variant="success"
               onClick={() => setBulkActionTarget('restore')}
               disabled={isProcessing}
-              className="h-8 text-xs font-semibold flex items-center gap-1.5 text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Restore Selected
@@ -528,9 +527,8 @@ const TrashPage = () => {
                 <div className="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-border/60">
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="success"
                     onClick={() => setRestoreTarget(product)}
-                    className="h-8 px-3 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
                     Restore
@@ -539,7 +537,6 @@ const TrashPage = () => {
                     size="sm"
                     variant="destructive"
                     onClick={() => setDeleteTarget(product)}
-                    className="h-8 px-3 text-xs cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5 mr-1.5" />
                     Delete Permanently
@@ -641,20 +638,18 @@ const TrashPage = () => {
                           <div className="flex items-center justify-end gap-2">
                             <Button
                               size="sm"
-                              variant="outline"
+                              variant="success"
                               onClick={() => setRestoreTarget(product)}
                               title={`Restore ${catalogNoun} (Set Active)`}
-                              className="h-8 px-2.5 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
                             >
                               <RotateCcw className="h-3.5 w-3.5 mr-1" />
                               Restore
                             </Button>
                             <Button
-                              size="sm"
-                              variant="cancel"
+                              size="icon-sm"
+                              variant="destructive"
                               onClick={() => setDeleteTarget(product)}
                               title={`Permanently Delete ${catalogNoun}`}
-                              className="h-8 px-2 text-xs cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -740,16 +735,14 @@ const TrashPage = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => navigate(`/dashboard/orders/${id}`)}
-                    className="h-8 px-3 text-xs cursor-pointer"
                   >
                     <Eye className="h-3.5 w-3.5 mr-1.5" />
                     View
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="success"
                     onClick={() => setRestoreTarget(order)}
-                    className="h-8 px-3 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
                     Restore
@@ -875,17 +868,15 @@ const TrashPage = () => {
                               variant="outline"
                               onClick={() => navigate(`/dashboard/orders/${id}`)}
                               title="View Order Details"
-                              className="h-8 px-2.5 text-xs hover:bg-muted cursor-pointer"
                             >
                               <Eye className="h-3.5 w-3.5 mr-1" />
                               View
                             </Button>
                             <Button
                               size="sm"
-                              variant="outline"
+                              variant="success"
                               onClick={() => setRestoreTarget(order)}
                               title="Restore Order"
-                              className="h-8 px-2.5 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
                             >
                               <RotateCcw className="h-3.5 w-3.5 mr-1" />
                               Restore

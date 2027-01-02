@@ -472,7 +472,7 @@ export const AddNewPaymentPage = () => {
               <div className="hidden md:block pt-3 border-t space-y-2">
                 <Button
                   type="submit"
-                  className="w-full text-xs gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground"
+                  className="w-full text-xs gap-1.5 shadow-sm"
                   disabled={isCreating || isUpdating}
                 >
                   <Save className="w-3.5 h-3.5" />
@@ -509,7 +509,7 @@ export const AddNewPaymentPage = () => {
           </Button>
           <Button
             type="submit"
-            className="flex-[2] text-xs gap-1.5 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground"
+            className="flex-[2] text-xs gap-1.5 shadow-sm"
             disabled={isCreating || isUpdating}
           >
             <Save className="w-3.5 h-3.5" />

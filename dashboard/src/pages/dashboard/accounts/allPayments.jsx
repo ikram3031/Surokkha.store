@@ -251,7 +251,7 @@ export const AllPaymentsPage = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
               asChild
-              className="h-9 text-xs gap-1.5 shadow-sm bg-primary text-primary-foreground hover:bg-primary/90"
+              className="h-9 text-xs gap-1.5 shadow-sm"
             >
               <Link to="/finance/payments/new">
                 <PlusCircle className="w-4 h-4" />
@@ -445,7 +445,7 @@ export const AllPaymentsPage = () => {
                       Details
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       className="h-8 gap-1 px-2.5 text-xs"
                       onClick={() => navigate(`/finance/payments/new?edit=${p.id}`)}
@@ -454,7 +454,7 @@ export const AllPaymentsPage = () => {
                       Edit
                     </Button>
                     <Button
-                      variant="cancel"
+                      variant="destructive"
                       size="icon"
                       className="h-8 w-8"
                       onClick={() => setSingleDeleteTarget(p)}
@@ -693,6 +693,7 @@ export const AllPaymentsPage = () => {
               Close
             </Button>
             <Button
+              variant="secondary"
               size="sm"
               onClick={() => {
                 const id = viewPaymentTarget?.id;

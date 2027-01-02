@@ -18,7 +18,7 @@ import {
   fetchPathaoZonesWithFallback,
 } from '@/hooks/use-couriers';
 import { PathaoPickupStore } from '@/components/dashboard/orders/pathaoParcel';
-import { ACTION_BTN, money } from './pathaoUtils';
+import { money } from './pathaoUtils';
 import { PageHeader } from '@/components/ui/page-header';
 
 const WEIGHTS = ['0.5', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
@@ -421,7 +421,7 @@ export default function PathaoSameDayPage() {
           </div>
 
           <div className="flex justify-center gap-3">
-            <Button type="submit" className={ACTION_BTN} disabled={!canSubmit}>
+            <Button type="submit" variant="default" className="cursor-pointer" disabled={!canSubmit}>
               {createMutation.isPending && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
               Save
             </Button>

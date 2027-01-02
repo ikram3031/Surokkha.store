@@ -187,7 +187,7 @@ export const GA4ConfigModal = ({ open, onOpenChange, brandName = 'Store', onSett
                 variant="outline"
                 size="sm"
                 onClick={handleCopySnippet}
-                className="h-7 px-2.5 text-xs flex items-center gap-1 border-primary/30 hover:border-primary text-primary cursor-pointer"
+                className="h-7 px-2.5 text-xs flex items-center gap-1"
               >
                 {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
                 <span>{copied ? 'Copied' : 'Copy Script'}</span>
@@ -204,14 +204,12 @@ export const GA4ConfigModal = ({ open, onOpenChange, brandName = 'Store', onSett
             type="button"
             variant="cancel"
             onClick={() => onOpenChange(false)}
-            className="text-xs cursor-pointer"
           >
             Cancel
           </Button>
           <Button
             type="button"
             onClick={handleSave}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs cursor-pointer"
           >
             Save Configuration
           </Button>

@@ -27,7 +27,6 @@ import {
 import { useAuth } from '@/lib/auth-context';
 import { getApiErrorMessage } from '@/lib/error-handler';
 import { toast } from 'sonner';
-import { LanguageToggle } from '@/components/LanguageToggle';
 import plexiviaLogo from '@/assets/plexivia.png';
 import { apiClient } from '@/lib/api-client';
 import { isSandboxMode } from '@/lib/sandbox';
@@ -281,7 +280,6 @@ const LoginPage = () => {
       <div className="relative flex min-h-screen flex-col">
         <header className="flex justify-end gap-2 p-3 sm:p-4">
           <ThemeButton />
-          <LanguageToggle className="h-9 rounded-lg border-border bg-card text-foreground hover:bg-accent" />
         </header>
 
         <main className="flex flex-1 items-center justify-center px-4 pb-6">
