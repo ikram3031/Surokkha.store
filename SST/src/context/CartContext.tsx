@@ -148,7 +148,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }])
     const eventId = newEventId('atc')
     if (contentIds[0]) {
-      capiAddToCart({ productDid: contentIds[0], productName: rule.name, price: totalValue, qty: 1, eventId })
+      trackAddToCart({ productDid: contentIds[0], productName: rule.name, price: totalValue, qty: 1, eventId })
     }
     pixelTrack('AddToCart', {
       content_ids: contentIds,
