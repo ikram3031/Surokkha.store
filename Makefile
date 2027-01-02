@@ -75,11 +75,11 @@ build-shop:
 shop: build-shop
 
 build-bg:
-	@echo "🐳 Building & starting Backend APIs (shop + store + plexi + surokkha-store + dashboard)..."
+	@echo "🐳 Building & starting Backend APIs (shop + store + kawaii + surokkha-store + dashboard)..."
 	@$(MAKE) sync-config
-	$(COMPOSE) up -d --build --no-deps shop-backend store-backend plexi-backend surokkha-store-backend backend-dashboard
+	$(COMPOSE) up -d --build --no-deps shop-backend store-backend kawaii-backend surokkha-store-backend backend-dashboard
 	@docker image prune -f >/dev/null 2>&1 || true
-	@echo "✓ Backend APIs running on 127.0.0.1:$${SHOP_BACKEND_PORT:-5094}, $${STORE_BACKEND_PORT:-5093}, $${PLEXI_BACKEND_PORT:-5092}, $${SUROKKHA_STORE_BACKEND_PORT:-5091} & $${DASHBOARD_BACKEND_PORT:-5096}"
+	@echo "✓ Backend APIs running on 127.0.0.1:$${SHOP_BACKEND_PORT:-5094}, $${STORE_BACKEND_PORT:-5093}, $${KAWAII_BACKEND_PORT:-5092}, $${SUROKKHA_STORE_BACKEND_PORT:-5091} & $${DASHBOARD_BACKEND_PORT:-5096}"
 
 build-backend: build-bg
 
@@ -97,7 +97,7 @@ build-frontend: build-shop build-store build-surokkha-store
 
 restart-backend:
 	@echo "🔄 Restarting Backend Docker containers..."
-	$(COMPOSE) restart shop-backend store-backend plexi-backend surokkha-store-backend backend-dashboard
+	$(COMPOSE) restart shop-backend store-backend kawaii-backend surokkha-store-backend backend-dashboard
 	@echo "✓ Backend containers restarted"
 
 status:

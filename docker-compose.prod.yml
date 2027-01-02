@@ -48,11 +48,11 @@ services:
       PORT: ${STORE_BACKEND_PORT:-5093}
     command: ["node", "src/storeBackend/server.js"]
 
-  plexi-backend:
+  kawaii-backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: ${PLEXI_BACKEND_CONTAINER_NAME:-plexiBackend}
+    container_name: ${KAWAII_BACKEND_CONTAINER_NAME:-kawaiiBackend}
     restart: always
     network_mode: host
     volumes:
@@ -62,8 +62,8 @@ services:
     environment:
       APP_ROLE: storefront
       APP_SITE: kkt
-      PORT: ${PLEXI_BACKEND_PORT:-5092}
-    command: ["node", "src/plexiBackend/server.js"]
+      PORT: ${KAWAII_BACKEND_PORT:-5092}
+    command: ["node", "src/kawaiiBackend/server.js"]
 
   surokkha-store-backend:
     build:
