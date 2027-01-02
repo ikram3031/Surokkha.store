@@ -1,5 +1,7 @@
 import * as React from "react"
+import { AnimatePresence, motion } from "motion/react"
 import { resolveImageUrl, apiClient } from "@/lib/api-client"
+import { useMotionSettings } from "@/components/motion"
 import { useQuery } from "@tanstack/react-query"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
@@ -95,6 +97,26 @@ const navItemClass = "relative h-10 gap-3 rounded-lg px-3 font-medium text-sideb
 
 const railLabelClass = "truncate group-data-[collapsible=icon]:block group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:max-w-[66px] group-data-[collapsible=icon]:text-center group-data-[collapsible=icon]:text-[10px] group-data-[collapsible=icon]:leading-tight"
 
+// Renders the animated or static active bar indicator for sidebar navigation items
+const SidebarActiveIndicator = ({ animate }) => {
+  if (!animate) {
+    return (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
+      />
+    )
+  }
+  return (
+    <motion.span
+      layoutId="sidebar-active-indicator"
+      aria-hidden="true"
+      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+      className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
+    />
+  )
+}
+
 // Section caption rendered above a navigation group, collapsing to a divider in rail mode
 export const NavLabel = ({ children }) => (
   <li
@@ -106,78 +128,105 @@ export const NavLabel = ({ children }) => (
 )
 
 // Expandable parent entry with animated accordion submenu
-export const NavGroup = ({ id, icon: Icon, label, active, open, onToggle, children }) => (
-  <SidebarMenuItem>
-    <SidebarMenuButton
-      tooltip={label}
-      closeOnClick={false}
-      onClick={() => onToggle(id)}
-      aria-expanded={open}
-      data-has-active={active ? "true" : "false"}
-      className="relative h-10 cursor-pointer justify-between rounded-lg px-3 font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-[has-active=true]:bg-primary/12 data-[has-active=true]:text-primary data-[has-active=true]:[&>div>svg]:text-primary group-data-[collapsible=icon]:justify-center"
-    >
-      {active && (
-        <span
-          aria-hidden="true"
-          className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
+export const NavGroup = ({ id, icon: Icon, label, active, open, onToggle, children }) => {
+  const { isEnabled } = useMotionSettings()
+  const sidebarAnimate = isEnabled("sidebarAnimation")
+  const microAnimate = isEnabled("microInteractions")
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        tooltip={label}
+        closeOnClick={false}
+        onClick={() => onToggle(id)}
+        aria-expanded={open}
+        data-has-active={active ? "true" : "false"}
+        className="group/navitem relative h-10 cursor-pointer justify-between rounded-lg px-3 font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-[has-active=true]:bg-primary/12 data-[has-active=true]:text-primary data-[has-active=true]:[&>div>svg]:text-primary group-data-[collapsible=icon]:justify-center"
+      >
+        {active && <SidebarActiveIndicator animate={sidebarAnimate} />}
+        <div className="flex min-w-0 items-center gap-2.5 group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
+          <Icon className={cn("h-4 w-4 shrink-0", microAnimate && "transition-transform duration-150 group-hover/navitem:scale-110")} />
+          <span className={railLabelClass}>{label}</span>
+        </div>
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 opacity-60 group-data-[collapsible=icon]:hidden",
+            sidebarAnimate && "transition-transform duration-200",
+            open && "rotate-180"
+          )}
         />
+      </SidebarMenuButton>
+      {sidebarAnimate ? (
+        <AnimatePresence initial={false}>
+          {open && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden group-data-[collapsible=icon]:hidden"
+            >
+              <SidebarMenuSub className="mx-0 ml-9 my-1 translate-x-0 gap-1 border-0 px-0 py-0">
+                {children}
+              </SidebarMenuSub>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      ) : (
+        open && (
+          <div className="group-data-[collapsible=icon]:hidden">
+            <SidebarMenuSub className="mx-0 ml-9 my-1 translate-x-0 gap-1 border-0 px-0 py-0">
+              {children}
+            </SidebarMenuSub>
+          </div>
+        )
       )}
-      <div className="flex min-w-0 items-center gap-2.5 group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
-        <Icon className="h-4 w-4 shrink-0" />
-        <span className={railLabelClass}>{label}</span>
-      </div>
-      <ChevronDown
-        className={cn(
-          "h-3.5 w-3.5 opacity-60 transition-transform duration-200 group-data-[collapsible=icon]:hidden",
-          open && "rotate-180"
-        )}
-      />
-    </SidebarMenuButton>
-    <div
-      className={cn(
-        "grid transition-[grid-template-rows] duration-200 ease-out group-data-[collapsible=icon]:hidden",
-        open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-      )}
-    >
-      <div className={cn("min-h-0 overflow-hidden transition-[visibility] duration-200", open ? "visible" : "invisible")}>
-        <SidebarMenuSub className="mx-0 ml-9 my-1 translate-x-0 gap-1 border-0 px-0 py-0">
-          {children}
-        </SidebarMenuSub>
-      </div>
-    </div>
-  </SidebarMenuItem>
-)
+    </SidebarMenuItem>
+  )
+}
 
 // Submenu link with active state highlighting
-export const NavSub = ({ to, active, icon: Icon, iconClass = "", children, className = "" }) => (
-  <SidebarMenuSubItem>
-    <SidebarMenuSubButton
-      isActive={active}
-      render={<Link to={to} />}
-      className={cn(
-        "relative h-9 translate-x-0 rounded-lg px-3 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:text-primary",
-        className
-      )}
-    >
-      {Icon && <Icon className={cn("h-3.5 w-3.5", iconClass)} />}
-      <span>{children}</span>
-    </SidebarMenuSubButton>
-  </SidebarMenuSubItem>
-)
+export const NavSub = ({ to, active, icon: Icon, iconClass = "", children, className = "" }) => {
+  const { isEnabled } = useMotionSettings()
+  const microAnimate = isEnabled("microInteractions")
+
+  return (
+    <SidebarMenuSubItem>
+      <SidebarMenuSubButton
+        isActive={active}
+        render={<Link to={to} />}
+        className={cn(
+          "group/navitem relative h-9 translate-x-0 rounded-lg px-3 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary data-active:bg-primary/12 data-active:text-primary",
+          className
+        )}
+      >
+        {Icon && (
+          <Icon
+            className={cn(
+              "h-3.5 w-3.5",
+              microAnimate && "transition-transform duration-150 group-hover/navitem:scale-110",
+              iconClass
+            )}
+          />
+        )}
+        <span>{children}</span>
+      </SidebarMenuSubButton>
+    </SidebarMenuSubItem>
+  )
+}
 
 // Top-level single link entry
 export const NavLink = ({ to, active, icon: Icon, label, badge = 0 }) => {
+  const { isEnabled } = useMotionSettings()
+  const sidebarAnimate = isEnabled("sidebarAnimation")
+  const microAnimate = isEnabled("microInteractions")
   const badgeText = badge > 99 ? "99+" : String(badge)
+
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton isActive={active} tooltip={label} render={<Link to={to} />} className={navItemClass}>
-        {active && (
-          <span
-            aria-hidden="true"
-            className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
-          />
-        )}
-        <Icon className="h-4 w-4 shrink-0" />
+      <SidebarMenuButton isActive={active} tooltip={label} render={<Link to={to} />} className={cn("group/navitem", navItemClass)}>
+        {active && <SidebarActiveIndicator animate={sidebarAnimate} />}
+        <Icon className={cn("h-4 w-4 shrink-0", microAnimate && "transition-transform duration-150 group-hover/navitem:scale-110")} />
         <span className={railLabelClass}>{label}</span>
         {badge > 0 && (
           <>
@@ -209,6 +258,9 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
   const pathname = location.pathname
   const { user, logout } = useAuth()
   const { state, setOpen, isMobile, setOpenMobile } = useSidebar()
+  const { isEnabled } = useMotionSettings()
+  const sidebarAnimate = isEnabled("sidebarAnimation")
+  const microAnimate = isEnabled("microInteractions")
   const { collections: productCollections } = useProductCollections()
   const catalogCollections = React.useMemo(() => {
     const hasItems = productCollections.some((col) => col.key === "items" || col.collection === "items")
@@ -599,15 +651,10 @@ export const AppSidebar = ({ overlayOnExpand = false, ...props }) => {
                 isActive={pathname.startsWith("/admin")}
                 tooltip={t("nav.admin_layout", "Admin View")}
                 render={<Link to="/admin" />}
-                className={navItemClass}
+                className={cn("group/navitem", navItemClass)}
               >
-                {pathname.startsWith("/admin") && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
-                  />
-                )}
-                <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
+                {pathname.startsWith("/admin") && <SidebarActiveIndicator animate={sidebarAnimate} />}
+                <ShieldCheck className={cn("h-4 w-4 shrink-0 text-primary", microAnimate && "transition-transform duration-150 group-hover/navitem:scale-110")} />
                 <span className={cn("font-semibold text-primary", railLabelClass)}>{t("nav.admin_layout", "Admin View")}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>

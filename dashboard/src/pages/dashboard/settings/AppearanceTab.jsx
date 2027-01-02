@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Layers, Loader2, Palette, Plus, RotateCcw, SlidersHorizontal, Square, X } from 'lucide-react';
+import { Check, Layers, Loader2, Palette, Plus, RotateCcw, SlidersHorizontal, Sparkles, Square, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ColorPicker } from '@/components/ui/color-picker';
+import { Switch } from '@/components/ui/switch';
+import { DEFAULT_MOTION_SETTINGS, MOTION_PRESETS, useMotionSettings } from '@/components/motion';
 import { useAuth } from '@/lib/auth-context';
 import { apiClient } from '@/lib/api-client';
 import { useSitesData } from '@/pages/sites/useSitesData';
@@ -23,6 +25,46 @@ const DEFAULT_COLOR = COLOR_PRESETS[0].value;
 const DEFAULT_SECONDARY_COLOR = COLOR_PRESETS[5]?.value || '#128C8A';
 const DEFAULT_RADIUS = RADIUS_OPTIONS[1].value;
 const COMPONENT_HEX_FIELDS = ['bgColor', 'borderColor', 'textColor', 'focusColor', 'chart1', 'chart2', 'chart3'];
+const MOTION_PRESET_ORDER = ['off', 'minimal', 'smooth', 'expressive'];
+const MOTION_TOGGLES = [
+  {
+    key: 'pageTransition',
+    label: 'Page Transitions',
+    description: 'Smooth fade-up entrance and exit when switching dashboard routes.',
+    isStringMode: true,
+  },
+  {
+    key: 'sidebarAnimation',
+    label: 'Sidebar Navigation',
+    description: 'Fluid active indicator pill and collapsible group transitions.',
+  },
+  {
+    key: 'cardStagger',
+    label: 'Card Stagger',
+    description: 'Sequential reveal for dashboard KPI cards and content grids.',
+  },
+  {
+    key: 'animatedCounters',
+    label: 'Animated Counters',
+    description: 'Count-up number transitions on revenue, orders, and analytics KPIs.',
+  },
+  {
+    key: 'chartAnimation',
+    label: 'Chart Animations',
+    description: 'Animated series drawing and tooltip transitions in analytics charts.',
+  },
+  {
+    key: 'microInteractions',
+    label: 'Micro-Interactions',
+    description: 'Tactile press and hover feedback on buttons, cards, and interactive items.',
+  },
+  {
+    key: 'respectReducedMotion',
+    label: 'Respect Reduced Motion',
+    description: 'Automatically disable motion when your OS prefers reduced motion.',
+    alwaysInteractive: true,
+  },
+];
 
 // Normalizes user-typed hex string without blocking intermediate edits
 const formatTypedHex = (raw) => {
@@ -459,10 +501,118 @@ const ComponentStyleSection = ({ componentStyles, activeKey, onSelectKey, onChan
   );
 };
 
+// Renders animation preset cards and granular motion feature toggles inside its own section card
+const AnimationsSection = ({ motion, onSelectPreset, onToggleFlag, onReset }) => {
+  const activePreset = motion?.enabled === false ? 'off' : (motion?.preset || DEFAULT_MOTION_SETTINGS.preset);
+  const isOff = activePreset === 'off';
+  const isModified = JSON.stringify(motion) !== JSON.stringify(DEFAULT_MOTION_SETTINGS);
+
+  return (
+    <Card className="border shadow-xs w-full">
+      <CardHeader className="pb-3 border-b border-border/60">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Sparkles className="size-4 text-primary" />
+              Animations
+            </CardTitle>
+            <CardDescription className="text-xs mt-1">
+              Choose an animation intensity preset and fine-tune individual motion behaviours across the dashboard.
+            </CardDescription>
+          </div>
+          {isModified && (
+            <Button
+              type="button"
+              size="xs"
+              variant="cancel"
+              onClick={onReset}
+              className="h-7 px-2.5 text-xs cursor-pointer"
+            >
+              Reset Animations
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="pt-4 space-y-5">
+        <div className="space-y-2.5">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
+            Motion Preset
+          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {MOTION_PRESET_ORDER.map((key) => {
+              const presetMeta = MOTION_PRESETS?.[key] || {};
+              const active = activePreset === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onSelectPreset(key)}
+                  aria-pressed={active}
+                  className={`flex flex-col gap-2 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                    active
+                      ? 'border-primary bg-primary/8 ring-1 ring-primary/30 shadow-2xs'
+                      : 'border-border bg-card hover:border-primary/40 hover:bg-muted/30'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-foreground">{presetMeta.label || key}</span>
+                    {active && (
+                      <span className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shrink-0">
+                        <Check className="size-3" />
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-muted-foreground leading-snug">
+                    {presetMeta.description || ''}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2.5 pt-2 border-t border-border/60">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
+            Granular Motion Controls
+          </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {MOTION_TOGGLES.map((item) => {
+              const checked = item.isStringMode ? motion?.[item.key] !== 'none' : motion?.[item.key] !== false;
+              const disabled = isOff && !item.alwaysInteractive;
+              return (
+                <div
+                  key={item.key}
+                  className={`flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-muted/20 px-3.5 py-2.5 ${
+                    disabled ? 'opacity-60' : ''
+                  }`}
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="text-xs font-medium text-foreground">{item.label}</p>
+                    <p className="text-[11px] text-muted-foreground leading-snug">{item.description}</p>
+                  </div>
+                  <Switch
+                    checked={disabled ? false : checked}
+                    disabled={disabled}
+                    onCheckedChange={(nextChecked) => onToggleFlag(item, nextChecked)}
+                    aria-label={item.label}
+                    className="cursor-pointer shrink-0"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 // Personal dashboard appearance organized into separate section cards with live previews and hex-first pickers
 const AppearanceTab = () => {
   const { user, updateUser } = useAuth();
   const { sites } = useSitesData();
+  const { settings: motionContextSettings, updateSettings: updateMotionSettings } = useMotionSettings();
   const saved = user?.preferences?.appearance || {};
   const savedColor = saved.primaryColor || '';
   const savedSecondaryColor = saved.secondaryColor || '';
@@ -474,6 +624,10 @@ const AppearanceTab = () => {
   const savedBgColors = Array.isArray(saved.customBackgroundColors) ? saved.customBackgroundColors : [];
   const savedComponentStyles =
     saved.componentStyles && typeof saved.componentStyles === 'object' ? saved.componentStyles : {};
+  const savedMotion = useMemo(
+    () => (saved.motion && typeof saved.motion === 'object' ? { ...DEFAULT_MOTION_SETTINGS, ...saved.motion } : { ...DEFAULT_MOTION_SETTINGS }),
+    [saved.motion]
+  );
 
   const [color, setColor] = useState(savedColor);
   const [secondaryColor, setSecondaryColor] = useState(savedSecondaryColor);
@@ -484,6 +638,11 @@ const AppearanceTab = () => {
   const [customBrandColors, setCustomBrandColors] = useState(savedBrandColors);
   const [customBgColors, setCustomBgColors] = useState(savedBgColors);
   const [componentStyles, setComponentStyles] = useState(savedComponentStyles);
+  const [motion, setMotion] = useState(() =>
+    saved.motion && typeof saved.motion === 'object'
+      ? { ...DEFAULT_MOTION_SETTINGS, ...saved.motion }
+      : { ...DEFAULT_MOTION_SETTINGS, ...motionContextSettings }
+  );
   const [activeElement, setActiveElement] = useState('primary');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -530,6 +689,7 @@ const AppearanceTab = () => {
     savedBrandColors,
     savedBgColors,
     savedComponentStyles,
+    savedMotion,
   });
   const lastSyncedSavedKeyRef = useRef(savedKey);
   const latestDraftRef = useRef({});
@@ -543,6 +703,7 @@ const AppearanceTab = () => {
     customBrandColors,
     customBgColors,
     componentStyles,
+    motion,
   };
 
   useEffect(() => {
@@ -558,7 +719,8 @@ const AppearanceTab = () => {
       curr.cardBorderColor === prev.savedCardBorderColor &&
       JSON.stringify(curr.customBrandColors) === JSON.stringify(prev.savedBrandColors) &&
       JSON.stringify(curr.customBgColors) === JSON.stringify(prev.savedBgColors) &&
-      JSON.stringify(curr.componentStyles) === JSON.stringify(prev.savedComponentStyles);
+      JSON.stringify(curr.componentStyles) === JSON.stringify(prev.savedComponentStyles) &&
+      JSON.stringify(curr.motion) === JSON.stringify(prev.savedMotion);
     lastSyncedSavedKeyRef.current = savedKey;
     if (!isPristine) return;
     const next = JSON.parse(savedKey);
@@ -571,9 +733,11 @@ const AppearanceTab = () => {
     setCustomBrandColors(next.savedBrandColors);
     setCustomBgColors(next.savedBgColors);
     setComponentStyles(next.savedComponentStyles);
+    setMotion(next.savedMotion);
   }, [savedKey]);
 
   const hasComponentChanges = JSON.stringify(componentStyles) !== JSON.stringify(savedComponentStyles);
+  const hasMotionChanges = JSON.stringify(motion) !== JSON.stringify(savedMotion);
   const hasChanges =
     color !== savedColor ||
     secondaryColor !== savedSecondaryColor ||
@@ -582,6 +746,7 @@ const AppearanceTab = () => {
     cardColor !== savedCardColor ||
     cardBorderColor !== savedCardBorderColor ||
     hasComponentChanges ||
+    hasMotionChanges ||
     JSON.stringify(customBrandColors) !== JSON.stringify(savedBrandColors) ||
     JSON.stringify(customBgColors) !== JSON.stringify(savedBgColors);
 
@@ -640,6 +805,35 @@ const AppearanceTab = () => {
   // Clears custom style overrides for a single component key
   const handleResetComponentKey = (key) => handleComponentStyleChange(key, null);
 
+  // Applies a motion preset immediately to draft state and MotionProvider
+  const handleSelectMotionPreset = (presetKey) => {
+    const nextMotion = {
+      ...motion,
+      preset: presetKey,
+      enabled: presetKey !== 'off',
+    };
+    setMotion(nextMotion);
+    updateMotionSettings(nextMotion);
+  };
+
+  // Updates an individual motion toggle flag immediately in draft state and MotionProvider
+  const handleToggleMotionFlag = (item, nextChecked) => {
+    const nextValue = item.isStringMode ? (nextChecked ? 'fade-up' : 'none') : nextChecked;
+    const nextMotion = {
+      ...motion,
+      [item.key]: nextValue,
+    };
+    setMotion(nextMotion);
+    updateMotionSettings(nextMotion);
+  };
+
+  // Resets motion preferences back to default settings
+  const handleResetMotion = () => {
+    const nextMotion = { ...DEFAULT_MOTION_SETTINGS };
+    setMotion(nextMotion);
+    updateMotionSettings(nextMotion);
+  };
+
   // Validates all appearance settings and persists them to the signed-in user's preferences
   const save = async () => {
     if (color && !isValidColor(color)) {
@@ -687,6 +881,7 @@ const AppearanceTab = () => {
             customBrandColors,
             customBackgroundColors: customBgColors,
             componentStyles,
+            motion,
           },
         },
       });
@@ -701,6 +896,12 @@ const AppearanceTab = () => {
         setCustomBrandColors(Array.isArray(nextApp.customBrandColors) ? nextApp.customBrandColors : []);
         setCustomBgColors(Array.isArray(nextApp.customBackgroundColors) ? nextApp.customBackgroundColors : []);
         setComponentStyles(nextApp.componentStyles && typeof nextApp.componentStyles === 'object' ? nextApp.componentStyles : {});
+        const nextMotion =
+          nextApp.motion && typeof nextApp.motion === 'object'
+            ? { ...DEFAULT_MOTION_SETTINGS, ...nextApp.motion }
+            : motion;
+        setMotion(nextMotion);
+        updateMotionSettings(nextMotion);
         updateUser(res.data.data);
       }
       toast.success('Appearance saved');
@@ -720,6 +921,7 @@ const AppearanceTab = () => {
     setCardColor('');
     setCardBorderColor('');
     setComponentStyles({});
+    handleResetMotion();
   };
 
   // Appends a newly created custom brand swatch
@@ -736,7 +938,8 @@ const AppearanceTab = () => {
     Boolean(background) ||
     Boolean(cardColor) ||
     Boolean(cardBorderColor) ||
-    Object.keys(componentStyles).length > 0;
+    Object.keys(componentStyles).length > 0 ||
+    JSON.stringify(motion) !== JSON.stringify(DEFAULT_MOTION_SETTINGS);
 
   return (
     <div className="space-y-4 w-full">
@@ -853,6 +1056,19 @@ const AppearanceTab = () => {
                 <span className="size-2.5 rounded-full" style={{ backgroundColor: 'var(--chart-2)' }} />
                 Accent Dots
               </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5 text-xs">
+            <span className="text-muted-foreground font-medium">Button System Live Preview:</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="default">Save</Button>
+              <Button type="button" size="sm" variant="secondary">Edit</Button>
+              <Button type="button" size="sm" variant="outline">Filter</Button>
+              <Button type="button" size="sm" variant="ghost">More</Button>
+              <Button type="button" size="sm" variant="destructive">Delete</Button>
+              <Button type="button" size="sm" variant="cancel">Cancel</Button>
+              <Button type="button" size="sm" variant="success">Approve</Button>
             </div>
           </div>
         </CardContent>
@@ -1134,6 +1350,13 @@ const AppearanceTab = () => {
         onSelectKey={setActiveElement}
         onChange={handleComponentStyleChange}
         onResetKey={handleResetComponentKey}
+      />
+
+      <AnimationsSection
+        motion={motion}
+        onSelectPreset={handleSelectMotionPreset}
+        onToggleFlag={handleToggleMotionFlag}
+        onReset={handleResetMotion}
       />
 
       <Card className="border shadow-xs w-full">

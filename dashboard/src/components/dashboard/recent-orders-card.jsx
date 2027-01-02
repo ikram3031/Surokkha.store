@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ChevronRight, ChevronUp, ShoppingBag } from 'lucide-react';
+import { motion } from 'motion/react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOrders } from '@/hooks/use-orders';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useMotionSettings } from '@/components/motion/useMotionSettings';
 
 const STATUS_META = {
   completed: { tone: 'var(--success)', key: 'orders.status_delivered', label: 'Delivered' },
@@ -52,8 +54,29 @@ export const RecentOrdersCard = () => {
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
   const { data: ordersData, isLoading } = useOrders({ limit: DESKTOP_LIMIT, page: 1 });
+  const { isEnabled, shouldAnimate, presetConfig } = useMotionSettings();
+  const staggerActive = isEnabled('cardStagger') && shouldAnimate;
   const visibleLimit = isMobile && !expanded ? MOBILE_COLLAPSED_LIMIT : DESKTOP_LIMIT;
   const orders = (ordersData?.data || []).slice(0, visibleLimit);
+  const listVariants = {
+    hidden: {},
+    visible: {
+      transition: {
+        staggerChildren: presetConfig.staggerDelay,
+      },
+    },
+  };
+  const rowVariants = {
+    hidden: { opacity: 0, y: Math.min(8, presetConfig.pageSlideY) },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: presetConfig.cardDuration,
+        ease: [0.22, 1, 0.36, 1],
+      },
+    },
+  };
 
   return (
     <Card className="col-span-1 flex min-w-0 flex-col rounded-[20px] border border-border bg-card ring-0">
@@ -91,13 +114,22 @@ export const RecentOrdersCard = () => {
           </div>
         ) : orders.length > 0 ? (
           <>
-            <div className="divide-y divide-border/70 border-t border-border/70">
+            <motion.div
+              initial={staggerActive ? 'hidden' : false}
+              animate={staggerActive ? 'visible' : false}
+              variants={staggerActive ? listVariants : undefined}
+              className="divide-y divide-border/70 border-t border-border/70"
+            >
               {orders.map((order) => {
                 const status = String(order.orderStatus || order.paymentStatus || '').toLowerCase();
                 const { tone, label } = getStatusMeta(t, status);
                 const orderRef = order.id || order.orderNumber;
                 return (
-                  <div key={orderRef} className="flex items-center justify-between gap-3 py-3 first:pt-3 last:pb-0">
+                  <motion.div
+                    key={orderRef}
+                    variants={staggerActive ? rowVariants : undefined}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-3 last:pb-0"
+                  >
                     <Link to={`/dashboard/orders/${orderRef}`} className="group min-w-0 flex-1">
                       <div className="break-words text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
                         {order.customerName || t('common.guest', 'Guest')}
@@ -121,10 +153,10 @@ export const RecentOrdersCard = () => {
                         {label}
                       </span>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
-            </div>
+            </motion.div>
             {isMobile && expanded && (
               <div className="mt-3 flex justify-end border-t border-border/70 pt-3">
                 <Link

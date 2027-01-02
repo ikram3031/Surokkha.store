@@ -6,7 +6,9 @@ import { AuthProvider } from '@/lib/auth-context';
 import UserAppearance from '@/components/userAppearance';
 import { ThemeProvider } from '@/components/theme-provider';
 import { handleGlobalError } from '@/lib/error-handler';
+import { MotionProvider } from '@/components/motion';
 
+// Wraps the application root with query, theme, auth, and motion providers
 export const ReactQueryProvider = ({ children }) => {
   React.useEffect(() => {
     const handleUnhandledRejection = (event) => {
@@ -32,9 +34,11 @@ export const ReactQueryProvider = ({ children }) => {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
         <AuthProvider>
-          <UserAppearance />
-          {children}
-          <Toaster />
+          <MotionProvider>
+            <UserAppearance />
+            {children}
+            <Toaster />
+          </MotionProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

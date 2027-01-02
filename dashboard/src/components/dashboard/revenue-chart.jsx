@@ -13,6 +13,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOrderCountsByRange } from '@/hooks/use-order-counts';
+import { useMotionSettings } from '@/components/motion/useMotionSettings';
 
 // Formats a YYYY-MM-DD date string in UTC so local browser timezones never shift the day
 const formatUtcDate = (dateStr, locale) =>
@@ -50,6 +51,9 @@ export const RevenueChart = ({ filter }) => {
   const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState('overview');
   const { data: counts = [], isLoading } = useOrderCountsByRange(filter);
+  const { isEnabled, shouldAnimate, presetConfig } = useMotionSettings();
+  const chartAnimated = isEnabled('chartAnimation') && shouldAnimate;
+  const animationDuration = Math.round((presetConfig.cardDuration || 0.24) * 2000);
 
   const locale = i18n.language?.startsWith('bn') ? 'bn-BD' : undefined;
 
@@ -183,6 +187,8 @@ export const RevenueChart = ({ filter }) => {
                     dot={{ r: 3, fill: 'var(--chart-1)' }}
                     activeDot={{ r: 6, fill: 'var(--chart-1)' }}
                     connectNulls={false}
+                    isAnimationActive={chartAnimated}
+                    animationDuration={animationDuration}
                   />
                   {activeConfig.secondary && (
                     <Line
@@ -194,6 +200,8 @@ export const RevenueChart = ({ filter }) => {
                       dot={{ r: 3, fill: 'var(--chart-2)' }}
                       activeDot={{ r: 6, fill: 'var(--chart-2)' }}
                       connectNulls={false}
+                      isAnimationActive={chartAnimated}
+                      animationDuration={animationDuration}
                     />
                   )}
                 </LineChart>

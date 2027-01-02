@@ -2,6 +2,8 @@ import { clientConfig } from '@/clientConfig';
 
 const STYLE_ID = 'user-appearance-styles';
 const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
+const MOTION_STORAGE_KEY = 'surokkha_motion_settings';
+const MOTION_UPDATED_EVENT = 'motion-settings-updated';
 
 export const COMPONENT_STYLE_DEFS = [
   {
@@ -20,11 +22,11 @@ export const COMPONENT_STYLE_DEFS = [
     label: 'Secondary',
     kind: 'button',
     selector: '[data-slot="button"][data-variant="secondary"]',
-    defaultBg: 'var(--warning)',
+    defaultBg: 'var(--brand-secondary)',
     defaultBgOpacity: 10,
-    defaultBorder: 'var(--warning)',
+    defaultBorder: 'var(--brand-secondary)',
     defaultBorderOpacity: 100,
-    defaultText: 'var(--warning)',
+    defaultText: 'var(--brand-secondary)',
   },
   {
     key: 'outline',
@@ -33,9 +35,9 @@ export const COMPONENT_STYLE_DEFS = [
     selector: '[data-slot="button"][data-variant="outline"]',
     defaultBg: 'var(--raised)',
     defaultBgOpacity: 100,
-    defaultBorder: 'var(--input)',
+    defaultBorder: 'color-mix(in oklab, var(--brand-secondary) 38%, var(--input))',
     defaultBorderOpacity: 100,
-    defaultText: 'var(--foreground)',
+    defaultText: 'color-mix(in oklab, var(--brand-secondary) 70%, var(--foreground))',
   },
   {
     key: 'cancel',
@@ -119,15 +121,49 @@ export const BACKGROUND_PRESETS = [
 
 export const isValidColor = (value) => HEX_PATTERN.test(String(value || ''));
 
-// Relative luminance of a hex colour, used to pick readable text on top of it
+// Parses a 6-digit hex colour into [r, g, b] channels (0..255)
+const parseHexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+// Formats [r, g, b] channels (0..255) back to a 6-digit hex string
+const toHexRgb = (channels) =>
+  `#${channels.map((c) => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0')).join('')}`;
+
+// Relative luminance of a hex colour, used to compute WCAG contrast ratios
 const luminanceOf = (hex) => {
   const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
+  const [r, g, b] = parseHexRgb(hex).map((v) => lin(v / 255));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-// Text colour that stays readable on top of the chosen brand colour
-const foregroundFor = (hex) => (luminanceOf(hex) > 0.4 ? '#111827' : '#ffffff');
+// Computes WCAG 2.1 contrast ratio between two 6-digit hex colours
+export const contrastRatio = (hexA, hexB) => {
+  const l1 = luminanceOf(hexA);
+  const l2 = luminanceOf(hexB);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+};
+
+// Text colour that achieves maximum WCAG contrast on top of the chosen solid colour
+const foregroundFor = (hex) => {
+  if (!isValidColor(hex)) return '#ffffff';
+  return contrastRatio(hex, '#ffffff') >= contrastRatio(hex, '#0f172a') ? '#ffffff' : '#0f172a';
+};
+
+// Adjusts a brand hex colour so tinted button text meets WCAG AA (>= 4.5:1) on light or dark canvas
+const accessibleTextForTint = (hex, dark, minRatio = 4.5) => {
+  if (!isValidColor(hex)) return dark ? '#e5e7eb' : '#111827';
+  const canvas = dark ? '#121113' : '#ffffff';
+  if (contrastRatio(hex, canvas) >= minRatio) return hex;
+  const rgb = parseHexRgb(hex);
+  const target = dark ? 255 : 0;
+  for (let step = 1; step <= 20; step += 1) {
+    const t = step / 20;
+    const candidate = toHexRgb(rgb.map((c) => c + (target - c) * t));
+    if (contrastRatio(candidate, canvas) >= minRatio) return candidate;
+  }
+  return dark ? '#f8fafc' : '#0f172a';
+};
 
 // CSS colour mix of two colours, giving b the stated share
 const mix = (a, b, pct) => `color-mix(in oklch, ${a}, ${b} ${pct}%)`;
@@ -213,7 +249,7 @@ const hoverBgExpression = (hex, opacity, defaultColor, defaultOpacity, solidTarg
 };
 
 // Builds CSS variable override maps for customized buttons, badges, and inputs without !important conflicts
-const buildComponentTokenMaps = (componentStyles = {}) => {
+const buildComponentTokenMaps = (componentStyles = {}, dark = false) => {
   const shellSafe = {};
   const contentOnly = {};
   if (!componentStyles || typeof componentStyles !== 'object') {
@@ -255,6 +291,10 @@ const buildComponentTokenMaps = (componentStyles = {}) => {
       shellSafe[`${prefix}-bg`] = colorWithOpacity(cfg.bgColor, cfg.bgOpacity, def.defaultBg, def.defaultBgOpacity);
       if (def.kind === 'button') {
         shellSafe[`${prefix}-hover`] = hoverBgExpression(cfg.bgColor, cfg.bgOpacity, def.defaultBg, def.defaultBgOpacity);
+        if (!hasText && isValidColor(cfg.bgColor)) {
+          const pct = hasOpacity(cfg.bgOpacity) ? Math.min(100, Math.max(0, Number(cfg.bgOpacity))) : 100;
+          shellSafe[`${prefix}-text`] = pct >= 55 ? foregroundFor(cfg.bgColor) : accessibleTextForTint(cfg.bgColor, dark);
+        }
       }
     }
     if (hasBorder) {
@@ -274,6 +314,20 @@ const buildComponentTokenMaps = (componentStyles = {}) => {
   return { shellSafe, contentOnly };
 };
 
+// Syncs backend motion appearance preferences to localStorage and notifies MotionProvider
+export const syncMotionAppearance = (motion) => {
+  if (typeof window === 'undefined' || !motion || typeof motion !== 'object') return;
+  try {
+    const current = JSON.parse(window.localStorage.getItem(MOTION_STORAGE_KEY) || '{}');
+    const next = { ...current, ...motion };
+    if (JSON.stringify(current) === JSON.stringify(next)) return;
+    window.localStorage.setItem(MOTION_STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent(MOTION_UPDATED_EVENT, { detail: next }));
+  } catch {
+    return;
+  }
+};
+
 // Clears the injected user appearance stylesheet
 export const clearAppearance = () => {
   if (typeof document === 'undefined') return;
@@ -283,6 +337,7 @@ export const clearAppearance = () => {
 // Overrides the tenant theme for the signed-in user: primary, secondary, page background, card surface/border, corner roundness, and UI elements
 export const applyAppearance = (appearance) => {
   if (typeof document === 'undefined') return;
+  syncMotionAppearance(appearance?.motion);
   const color = isValidColor(appearance?.primaryColor) ? appearance.primaryColor : '';
   const secondary = isValidColor(appearance?.secondaryColor) ? appearance.secondaryColor : '';
   const radius = RADIUS_OPTIONS.some((o) => o.value === appearance?.radius) ? appearance.radius : '';
@@ -290,14 +345,15 @@ export const applyAppearance = (appearance) => {
   const cardColor = isValidColor(appearance?.cardColor) ? appearance.cardColor : '';
   const cardBorderColor = isValidColor(appearance?.cardBorderColor) ? appearance.cardBorderColor : '';
   const componentStyles = appearance?.componentStyles || {};
-  const { shellSafe, contentOnly } = buildComponentTokenMaps(componentStyles);
+  const lightMaps = buildComponentTokenMaps(componentStyles, false);
+  const darkMaps = buildComponentTokenMaps(componentStyles, true);
   const chartCfg = componentStyles?.chart || {};
   const chart1 = isValidColor(chartCfg.chart1) ? chartCfg.chart1 : '';
   const chart2 = isValidColor(chartCfg.chart2) ? chartCfg.chart2 : '';
   const chart3 = isValidColor(chartCfg.chart3) ? chartCfg.chart3 : '';
 
   const hasCustomTokens =
-    Object.keys(shellSafe).length > 0 || Object.keys(contentOnly).length > 0;
+    Object.keys(lightMaps.shellSafe).length > 0 || Object.keys(lightMaps.contentOnly).length > 0;
 
   if (!color && !secondary && !radius && !background && !cardColor && !cardBorderColor && !hasCustomTokens && !chart1 && !chart2 && !chart3) {
     clearAppearance();
@@ -307,6 +363,7 @@ export const applyAppearance = (appearance) => {
   clearAppearance();
   const block = (dark) => {
     const brand = color || tenantPrimary(dark);
+    const { shellSafe, contentOnly } = dark ? darkMaps : lightMaps;
     const tokens = color || secondary || background || cardColor || cardBorderColor
       ? buildPalette(brand, secondary, backgroundFor(background, brand, dark), dark, cardColor, cardBorderColor)
       : {};
@@ -314,8 +371,20 @@ export const applyAppearance = (appearance) => {
       tokens['--primary'] = color;
       tokens['--primary-foreground'] = foregroundFor(color);
       tokens['--sidebar-primary-foreground'] = foregroundFor(color);
+      if (!componentStyles?.primary?.bgColor && !componentStyles?.primary?.textColor) {
+        tokens['--ui-btn-primary-text'] = accessibleTextForTint(color, dark);
+      }
     }
-    if (secondary) tokens['--chart-2'] = secondary;
+    if (secondary) {
+      const accessibleSec = accessibleTextForTint(secondary, dark);
+      tokens['--brand-secondary'] = secondary;
+      tokens['--chart-2'] = secondary;
+      if (!componentStyles?.secondary?.textColor) tokens['--ui-btn-secondary-text'] = accessibleSec;
+      if (!componentStyles?.outline?.textColor) {
+        tokens['--ui-btn-outline-text'] = accessibleSec;
+        tokens['--ui-btn-outline-hover-text'] = accessibleSec;
+      }
+    }
     if (chart1) tokens['--chart-1'] = chart1;
     if (chart2) tokens['--chart-2'] = chart2;
     if (chart3) tokens['--chart-3'] = chart3;
@@ -336,7 +405,7 @@ export const applyAppearance = (appearance) => {
 
   const tag = document.createElement('style');
   tag.id = STYLE_ID;
-  const shellTokens = { ...shellSafe };
+  const shellTokens = { ...darkMaps.shellSafe };
   if (color) {
     Object.assign(shellTokens, {
       '--primary': color,
@@ -352,10 +421,19 @@ export const applyAppearance = (appearance) => {
   }
   if (color || secondary) {
     const sec = secondary || color;
+    const accessibleSecDark = secondary ? accessibleTextForTint(secondary, true) : '';
     Object.assign(shellTokens, {
       '--secondary': mix('#0a0a0a', sec, 20),
       '--accent': mix('#0a0a0a', sec, 16),
-      ...(secondary ? { '--chart-2': secondary } : {}),
+      ...(secondary ? {
+        '--brand-secondary': secondary,
+        '--chart-2': secondary,
+        ...(!componentStyles?.secondary?.textColor ? { '--ui-btn-secondary-text': accessibleSecDark } : {}),
+        ...(!componentStyles?.outline?.textColor ? {
+          '--ui-btn-outline-text': accessibleSecDark,
+          '--ui-btn-outline-hover-text': accessibleSecDark,
+        } : {}),
+      } : {}),
     });
   }
   if (radius) shellTokens['--radius'] = radius;

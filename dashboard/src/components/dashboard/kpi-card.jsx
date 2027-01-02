@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
+import { useMotionSettings } from '@/components/motion/useMotionSettings';
 
 const HERO_CURVE_PATHS = Array.from(
   { length: 32 },
@@ -35,6 +37,8 @@ export const KpiCard = ({
   className,
 }) => {
   const { t } = useTranslation();
+  const { isEnabled, shouldAnimate, presetConfig } = useMotionSettings();
+  const microActive = isEnabled('microInteractions') && shouldAnimate;
   const cleanTrend = String(trend ?? '0.0').trim().replace(/^[+-]+/, '').replace(/%$/, '');
   const sign = trendDirection === 'up' ? '+' : trendDirection === 'down' ? '-' : '';
   const TrendIcon = trendDirection === 'down' ? ArrowDownRight : ArrowUpRight;
@@ -42,7 +46,9 @@ export const KpiCard = ({
 
   if (variant === 'hero') {
     return (
-      <section
+      <motion.section
+        whileHover={microActive ? { y: -2, transition: presetConfig.spring } : undefined}
+        whileTap={microActive ? { scale: 0.99 } : undefined}
         className={cn(
           'relative isolate flex h-full flex-col justify-between overflow-hidden rounded-[21px] p-[19px] text-primary-foreground sm:p-6',
           className
@@ -77,12 +83,14 @@ export const KpiCard = ({
           </span>
           <span className="text-xs font-medium opacity-80">{trendLabel}</span>
         </div>
-      </section>
+      </motion.section>
     );
   }
 
   return (
-    <article
+    <motion.article
+      whileHover={microActive ? { y: -2, transition: presetConfig.spring } : undefined}
+      whileTap={microActive ? { scale: 0.985 } : undefined}
       className={cn(
         'flex h-full min-w-0 flex-col justify-between rounded-2xl p-2.5 sm:p-4 transition-colors',
         className
@@ -123,6 +131,6 @@ export const KpiCard = ({
           {renderMetricValue(value)}
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 };

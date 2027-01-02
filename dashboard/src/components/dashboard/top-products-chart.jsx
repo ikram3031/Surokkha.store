@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTopProducts } from '@/hooks/use-top-products';
+import { useMotionSettings } from '@/components/motion/useMotionSettings';
 
 const METRICS = {
   unitsSold: { label: 'Units', format: (v) => Number(v || 0).toLocaleString() },
@@ -34,6 +35,9 @@ export const TopProductsChart = ({ filter }) => {
   const { t } = useTranslation();
   const [metric, setMetric] = useState('unitsSold');
   const { data: products = [], isLoading } = useTopProducts(filter, 8);
+  const { isEnabled, shouldAnimate, presetConfig } = useMotionSettings();
+  const chartAnimated = isEnabled('chartAnimation') && shouldAnimate;
+  const animationDuration = Math.round((presetConfig.cardDuration || 0.24) * 2000);
 
   const chartData = [...products]
     .sort((a, b) => Number(b[metric] || 0) - Number(a[metric] || 0))
@@ -99,7 +103,13 @@ export const TopProductsChart = ({ filter }) => {
                   />
                 }
               />
-              <Bar dataKey={metric} radius={4} minPointSize={140}>
+              <Bar
+                dataKey={metric}
+                radius={4}
+                minPointSize={140}
+                isAnimationActive={chartAnimated}
+                animationDuration={animationDuration}
+              >
                 {chartData.map((p, i) => (
                   <Cell key={p._id || p.name} fill={BAR_COLORS[i % BAR_COLORS.length]} />
                 ))}

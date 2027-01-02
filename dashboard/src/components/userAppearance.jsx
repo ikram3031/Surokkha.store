@@ -9,11 +9,12 @@ const UserAppearance = () => {
   const appearance = saved ?? (isLoading ? readStoredAppearance() : null);
 
   const componentStylesKey = JSON.stringify(appearance?.componentStyles || {});
+  const motionKey = JSON.stringify(appearance?.motion || {});
 
   useLayoutEffect(() => {
     if (appearance) applyAppearance(appearance);
     else clearAppearance();
-  }, [appearance?.primaryColor, appearance?.secondaryColor, appearance?.radius, appearance?.background, componentStylesKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [appearance?.primaryColor, appearance?.secondaryColor, appearance?.radius, appearance?.background, appearance?.cardColor, appearance?.cardBorderColor, componentStylesKey, motionKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 };

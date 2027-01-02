@@ -4,6 +4,8 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOrderInsight } from '@/hooks/use-order-insight';
+import { AnimatedCounter } from '@/components/motion/AnimatedCounter';
+import { useMotionSettings } from '@/components/motion/useMotionSettings';
 
 const STATUSES = [
   { id: 'completed', key: 'orders.status_delivered', label: 'Delivered', color: 'var(--success)' },
@@ -36,6 +38,9 @@ export const OrdersInsight = ({ filter }) => {
   const { t } = useTranslation();
   const [view, setView] = useState('insight');
   const { data, isLoading } = useOrderInsight(filter);
+  const { isEnabled, shouldAnimate, presetConfig } = useMotionSettings();
+  const chartAnimated = isEnabled('chartAnimation') && shouldAnimate;
+  const animationDuration = Math.round((presetConfig.cardDuration || 0.24) * 2000);
 
   const counts = data?.statusCounts || {};
   const amounts = data?.statusAmounts || {};
@@ -115,10 +120,10 @@ export const OrdersInsight = ({ filter }) => {
                       {t('overview.total_orders', 'Total Orders')}
                     </span>
                     <strong className="text-xl font-bold tabular-nums text-foreground">
-                      {totalOrders.toLocaleString()}
+                      <AnimatedCounter value={totalOrders} />
                     </strong>
                     <span className="border-l border-border pl-3 text-[15px] font-semibold tabular-nums text-foreground">
-                      {money(totalAmount)}
+                      <AnimatedCounter value={totalAmount} prefix="৳" />
                     </span>
                   </div>
                   <div className="divide-y divide-border/70">
@@ -132,12 +137,14 @@ export const OrdersInsight = ({ filter }) => {
                           <span className="truncate text-foreground">{r.name}</span>
                         </span>
                         <strong className="font-semibold tabular-nums text-foreground">
-                          {r.count.toLocaleString()}
+                          <AnimatedCounter value={r.count} />
                         </strong>
                         <span className="text-xs tabular-nums text-muted-foreground">
                           {pct(r.count, totalOrders)}%
                         </span>
-                        <span className="tabular-nums text-foreground">{money(r.amount)}</span>
+                        <span className="tabular-nums text-foreground">
+                          <AnimatedCounter value={r.amount} prefix="৳" />
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -168,6 +175,8 @@ export const OrdersInsight = ({ filter }) => {
                       outerRadius={95}
                       paddingAngle={chartData.length > 1 ? 2 : 0}
                       stroke="transparent"
+                      isAnimationActive={chartAnimated}
+                      animationDuration={animationDuration}
                     >
                       {(chartData.length ? chartData : [{ color: 'var(--muted)' }]).map((e, i) => (
                         <Cell key={i} fill={e.color} />
@@ -189,8 +198,12 @@ export const OrdersInsight = ({ filter }) => {
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-xs text-muted-foreground">{t('overview.total_orders', 'Total Orders')}</span>
-                  <span className="text-3xl font-bold tabular-nums">{totalOrders.toLocaleString()}</span>
-                  <span className="text-sm tabular-nums text-muted-foreground">{money(totalAmount)}</span>
+                  <span className="text-3xl font-bold tabular-nums">
+                    <AnimatedCounter value={totalOrders} />
+                  </span>
+                  <span className="text-sm tabular-nums text-muted-foreground">
+                    <AnimatedCounter value={totalAmount} prefix="৳" />
+                  </span>
                 </div>
               </div>
 
@@ -203,12 +216,16 @@ export const OrdersInsight = ({ filter }) => {
                         <span className="truncate">{r.name}</span>
                       </div>
                       <div className="mt-1 flex items-baseline gap-2">
-                        <span className="text-2xl font-bold tabular-nums">{r.count.toLocaleString()}</span>
+                        <span className="text-2xl font-bold tabular-nums">
+                          <AnimatedCounter value={r.count} />
+                        </span>
                         <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground">
                           {pct(r.count, totalOrders)}%
                         </span>
                       </div>
-                      <div className="mt-0.5 text-sm tabular-nums text-muted-foreground">{money(r.amount)}</div>
+                      <div className="mt-0.5 text-sm tabular-nums text-muted-foreground">
+                        <AnimatedCounter value={r.amount} prefix="৳" />
+                      </div>
                     </div>
                   ))}
                 </div>

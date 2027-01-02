@@ -15,6 +15,7 @@ import { AuthGuard } from '@/components/auth-guard';
 import { ClientRouteGuard } from '@/components/clientRouteGuard';
 import { useDashboardStore } from '@/store/use-dashboard-store';
 import { AddSiteModal } from '@/pages/sites/AddSiteModal';
+import { PageTransition } from '@/components/motion';
 
 const WORKSPACE_SIDEBARS = {
   sites: SitesSidebar,
@@ -87,11 +88,13 @@ const DashboardLayout = ({ children }) => {
             {ActiveSecondarySidebar && <ActiveSecondarySidebar />}
             <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 min-w-0 p-2 pb-[calc(7.5rem+env(safe-area-inset-bottom))] scroll-pb-32 sm:px-6 sm:pt-6 md:pb-6 md:scroll-pb-6">
               <ClientRouteGuard>
-                {wrapPageContainer ? (
-                  <div className="page-container">{children || <Outlet />}</div>
-                ) : (
-                  children || <Outlet />
-                )}
+                <PageTransition>
+                  {wrapPageContainer ? (
+                    <div className="page-container">{children || <Outlet />}</div>
+                  ) : (
+                    children || <Outlet />
+                  )}
+                </PageTransition>
               </ClientRouteGuard>
             </main>
           </div>
