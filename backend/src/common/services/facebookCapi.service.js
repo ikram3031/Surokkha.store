@@ -8,7 +8,7 @@ import { SiteConfigModel, normalizeDomain } from "../models/siteConfig.model.js"
 import { StorefrontModel } from "../models/storefront.model.js";
 import { resolveStorefrontDomain } from "../utils/storefrontPublicPayload.js";
 import { MemberModel } from "../models/member.model.js";
-import { ProductModel, PlexiProductModel, StoreProductModel } from "../models/product.model.js";
+import { ProductModel, KawaiiProductModel, StoreProductModel } from "../models/product.model.js";
 import { ItemModel } from "../models/item.model.js";
 
 // Returns the active offerPrice when positive, falling back to regular price
@@ -687,7 +687,7 @@ export const sendServerPurchaseEvent = async (order, req = null, options = {}) =
       };
       const [prods, plexiProds, storeProds, sharedItems] = await Promise.all([
         ProductModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
-        PlexiProductModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
+        KawaiiProductModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
         StoreProductModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
         ItemModel.find(productQuery, 'slug did _id sku name').lean().catch(() => []),
       ]);

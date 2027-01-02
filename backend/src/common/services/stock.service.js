@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { ProductModel, PlexiProductModel, StoreProductModel } from "../models/product.model.js";
+import { ProductModel, KawaiiProductModel, StoreProductModel } from "../models/product.model.js";
 import { ItemModel } from "../models/item.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { StockItemModel } from "../models/stockItem.model.js";
@@ -335,7 +335,7 @@ export const annotateOrderStockAlerts = async (orders = []) => {
 
     const [prods, plexiProds, storeProds, items] = await Promise.all([
       fetchCatalogDocs(ProductModel, productIds, productDids),
-      fetchCatalogDocs(PlexiProductModel, productIds, productDids),
+      fetchCatalogDocs(KawaiiProductModel, productIds, productDids),
       fetchCatalogDocs(StoreProductModel, productIds, productDids),
       fetchCatalogDocs(ItemModel, itemIds, itemDids),
     ]);
@@ -361,7 +361,7 @@ export const annotateOrderStockAlerts = async (orders = []) => {
     if (extraProductIds.size > 0 || extraItemIds.size > 0) {
       const [extraProds, extraPlexi, extraStore, extraItems] = await Promise.all([
         fetchCatalogDocs(ProductModel, extraProductIds, new Set()),
-        fetchCatalogDocs(PlexiProductModel, extraProductIds, new Set()),
+        fetchCatalogDocs(KawaiiProductModel, extraProductIds, new Set()),
         fetchCatalogDocs(StoreProductModel, extraProductIds, new Set()),
         fetchCatalogDocs(ItemModel, extraItemIds, new Set()),
       ]);

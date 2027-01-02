@@ -5,7 +5,7 @@ import { BillingModel } from '../../common/models/billing.model.js';
 import { BillTypeModel } from '../../common/models/billType.model.js';
 import { validateOrderPayload } from '../../common/helper/orderHelper.js';
 import { OrderModel } from '../../common/models/order.model.js';
-import { ProductModel, PlexiProductModel, StoreProductModel } from '../../common/models/product.model.js';
+import { ProductModel, KawaiiProductModel, StoreProductModel } from '../../common/models/product.model.js';
 import { ItemModel } from '../../common/models/item.model.js';
 import { CouponModel } from '../../common/models/coupon.model.js';
 import { PaymentModel } from '../../common/models/payment.model.js';
@@ -144,7 +144,7 @@ export const createOrder = async (req, res, next) => {
         const productName = item.name || item.productName || 'Product';
         
         let productDoc = null;
-        const catalogModels = [ProductModel, PlexiProductModel, StoreProductModel, ItemModel];
+        const catalogModels = [ProductModel, KawaiiProductModel, StoreProductModel, ItemModel];
         const findFirstCatalogDoc = async (query) => {
           for (const Model of catalogModels) {
             const doc = await Model.findOne(query).select('name stockStatus isActive type combo').lean();
