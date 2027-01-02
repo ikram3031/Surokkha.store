@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Star, Heart, Quote, ThumbsUp, ShoppingBag } from 'lucide-react';
 import { OptimizedImage } from './OptimizedImage';
+import { useSiteConfig } from '../context/SiteConfigContext';
 
 interface Testimonial {
   id: string;
@@ -120,7 +121,28 @@ const CATEGORY_FILTERS = [
 ];
 
 export const CustomerReviews: React.FC = () => {
+  const { reviews, siteConfig } = useSiteConfig();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+
+  const sourceTestimonials = useMemo<Testimonial[]>(() => {
+    if (reviews.length === 0) return TESTIMONIALS;
+    return reviews.map((rev, idx) => ({
+      id: rev.id || `rev-${idx}`,
+      author: rev.userName,
+      avatar: rev.avatar,
+      location: 'Verified Buyer',
+      rating: rev.rating,
+      date: rev.date,
+      title: `${siteConfig.name} Verified Review`,
+      comment: rev.comment,
+      purchasedItem: siteConfig.name,
+      productImage: rev.image || '/assets/Products/BunnyPlush_Raw (1).png',
+      category: 'all',
+      likes: 10 + idx,
+      verified: rev.verifiedPurchase,
+    }));
+  }, [reviews, siteConfig.name]);
+
   const [likesState, setLikesState] = useState<Record<string, number>>(() => {
     const initial: Record<string, number> = {};
     TESTIMONIALS.forEach((t) => {
@@ -133,7 +155,8 @@ export const CustomerReviews: React.FC = () => {
   const handleLike = (id: string) => {
     setLikesState((prev) => {
       const isLiked = likedIds.has(id);
-      const nextLikes = isLiked ? prev[id] - 1 : prev[id] + 1;
+      const current = prev[id] ?? 10;
+      const nextLikes = isLiked ? current - 1 : current + 1;
       return { ...prev, [id]: nextLikes };
     });
 
@@ -150,8 +173,8 @@ export const CustomerReviews: React.FC = () => {
 
   const filteredTestimonials =
     selectedCategory === 'all'
-      ? TESTIMONIALS
-      : TESTIMONIALS.filter((t) => t.category === selectedCategory);
+      ? sourceTestimonials
+      : sourceTestimonials.filter((t) => t.category === selectedCategory || t.category === 'all');
 
   return (
     <section className="py-16 bg-gradient-to-b from-pink-50/50 via-white to-pink-50/30 border-t border-b border-pink-100/60 overflow-hidden">

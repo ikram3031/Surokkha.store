@@ -40,7 +40,7 @@ const DEFAULT_SITE_CONFIG: DynamicSiteConfig = {
   branding: {
     primaryLogo: '/logo.png',
     darkLogo: '/logo.png',
-    favicon: '/logo.png',
+    favicon: '/fav.png',
   },
   contact: {
     email: 'support@kawaiikutir.shop',
@@ -200,6 +200,12 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
       if (merged.seo.title) {
         document.title = merged.seo.title;
+      }
+      if (merged.branding.favicon) {
+        const iconLink = document.querySelector("link[rel~='icon']") as HTMLLinkElement | null;
+        if (iconLink) {
+          iconLink.href = merged.branding.favicon;
+        }
       }
 
       if (productPage.products.length > 0) {

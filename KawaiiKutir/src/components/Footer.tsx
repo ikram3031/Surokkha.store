@@ -5,8 +5,9 @@ import { useSiteConfig } from '../context/SiteConfigContext';
 import { subscribeNewsletter } from '../services/api';
 
 export const Footer: React.FC = () => {
-  const { siteConfig } = useSiteConfig();
+  const { siteConfig, categories } = useSiteConfig();
   const openProfile = useStore((s) => s.openProfile);
+  const setActiveCategory = useStore((s) => s.setActiveCategory);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -80,6 +81,10 @@ export const Footer: React.FC = () => {
               <img
                 src={siteConfig.branding.primaryLogo || '/logo.png'}
                 alt={`${siteConfig.name} Logo`}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/logo.png';
+                }}
                 className="h-8 w-auto max-h-8 object-contain"
               />
               <span className="font-extrabold text-lg text-gray-900">
@@ -108,11 +113,24 @@ export const Footer: React.FC = () => {
               Categories
             </h4>
             <ul className="space-y-1.5 text-gray-600">
-              <li><a href="#" className="hover:text-pink-600 transition-colors">Giant Plushies</a></li>
-              <li><a href="#" className="hover:text-pink-600 transition-colors">Pastel Stationery</a></li>
-              <li><a href="#" className="hover:text-pink-600 transition-colors">Desk Night Lights</a></li>
-              <li><a href="#" className="hover:text-pink-600 transition-colors">Mystery Blind Boxes</a></li>
-              <li><a href="#" className="hover:text-pink-600 transition-colors">Boba Tumblers</a></li>
+              {categories
+                .filter((c) => c.id !== 'all')
+                .slice(0, 5)
+                .map((cat) => (
+                  <li key={cat.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveCategory(cat.id);
+                        const el = document.getElementById('catalog-grid');
+                        if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="hover:text-pink-600 transition-colors cursor-pointer text-left"
+                    >
+                      {cat.name}
+                    </button>
+                  </li>
+                ))}
             </ul>
           </div>
 

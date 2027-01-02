@@ -26,11 +26,18 @@ export const HeroBanner: React.FC = () => {
               className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight"
               style={{ color: 'var(--kk-primary)' }}
             >
-              Bring Soft, Pastel <br />
-              <span style={{ color: 'var(--kk-button)' }}>
-                Kawaii Joy
-              </span>{' '}
-              To Your Everyday.
+              {activeSlide?.title &&
+              activeSlide.title !== 'Bring Soft, Pastel Kawaii Joy To Your Everyday.' ? (
+                activeSlide.title
+              ) : (
+                <>
+                  Bring Soft, Pastel <br />
+                  <span style={{ color: 'var(--kk-button)' }}>
+                    Kawaii Joy
+                  </span>{' '}
+                  To Your Everyday.
+                </>
+              )}
             </h1>
 
             <p className="text-sm sm:text-base text-gray-600 max-w-lg leading-relaxed">
