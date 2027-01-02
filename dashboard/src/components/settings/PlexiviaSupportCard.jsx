@@ -139,7 +139,7 @@ const PlexiviaSupportCard = () => {
             <>
               <Button
                 type="button"
-                variant="outline"
+                variant="destructive"
                 onClick={() => save.mutate({ remove: true })}
                 disabled={save.isPending}
                 className="cursor-pointer"

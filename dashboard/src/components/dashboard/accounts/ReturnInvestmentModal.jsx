@@ -411,7 +411,7 @@ export const ReturnInvestmentModal = ({
               type="submit"
               size="sm"
               disabled={isSubmitting || !selectedInvestorId || !returnAmount}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 shadow-sm cursor-pointer"
+              className="gap-1.5 shadow-sm cursor-pointer"
             >
               <CornerDownLeft className="w-4 h-4" />
               <span>{isSubmitting ? 'Recording...' : 'Confirm Return Payment'}</span>

@@ -279,10 +279,10 @@ export const ReviewsTable = ({
                     </Button>
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="destructive"
                       size="sm"
                       onClick={() => setDeleteTarget(review)}
-                      className="h-8 gap-1 border-destructive/40 px-2.5 text-xs text-destructive hover:bg-destructive/15 hover:text-destructive"
+                      className="h-8 gap-1 px-2.5 text-xs"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Delete
@@ -604,7 +604,7 @@ export const ReviewsTable = ({
 
             <DialogFooter className="flex items-center justify-between gap-2">
               <Button
-                variant={viewReview.isApproved ? 'outline' : 'default'}
+                variant={viewReview.isApproved ? 'outline' : 'success'}
                 onClick={() => {
                   handleToggleApproval(viewReview, viewReview.isApproved);
                   setViewReview({

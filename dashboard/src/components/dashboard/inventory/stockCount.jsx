@@ -105,7 +105,7 @@ export function UndoMovementButton({ movement, unit = 'pcs', onUndo, size = 'sm'
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>Keep it</Button>
+            <Button type="button" variant="cancel" disabled={busy} onClick={() => setOpen(false)}>Keep it</Button>
             <Button type="button" variant="destructive" disabled={busy} onClick={confirm}>
               {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Undo
             </Button>

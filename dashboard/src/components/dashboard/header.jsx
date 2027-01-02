@@ -44,7 +44,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { LanguageToggle } from '@/components/LanguageToggle';
 import { NotificationBell } from './NotificationBell';
 import { CacheCleanButton } from './CacheCleanButton';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -337,10 +336,6 @@ export const Header = ({ hasSecondarySidebar = false }) => {
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <CacheCleanButton />
           <div className="hidden md:flex items-center gap-2">
-            <LanguageToggle
-              variant="outline"
-              className="h-9 px-2.5"
-            />
             <ThemeToggle />
           </div>
           <NotificationBell />

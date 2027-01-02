@@ -86,7 +86,7 @@ export function CancelPathaoParcelButton({ order, onDone, size = 'sm', className
 
   return (
     <>
-      <Button type="button" variant="outline" size={size} onClick={() => setOpen(true)} className={`cursor-pointer gap-1.5 text-red-600 hover:text-red-700 dark:text-red-400 ${className}`}>
+      <Button type="button" variant="cancel" size={size} onClick={() => setOpen(true)} className={`cursor-pointer gap-1.5 ${className}`}>
         <Ban className="h-3.5 w-3.5" /> {alreadyCancelled ? 'Clear cancelled parcel' : 'Cancel pickup'}
       </Button>
       <Dialog open={open} onOpenChange={(v) => !busy && setOpen(v)}>

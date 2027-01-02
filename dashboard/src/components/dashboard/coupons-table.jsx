@@ -213,7 +213,7 @@ export const CouponsTable = ({
                 <div className="flex items-center gap-1.5">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => onEditClick(coupon)}
                     className="h-8 gap-1 px-2.5 text-xs"
@@ -223,7 +223,7 @@ export const CouponsTable = ({
                   </Button>
                   <Button
                     type="button"
-                    variant="cancel"
+                    variant="destructive"
                     size="sm"
                     onClick={() => setDeleteTarget({ id: coupon.id, code: coupon.code })}
                     className="h-8 gap-1 px-2.5 text-xs"

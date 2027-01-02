@@ -15,6 +15,7 @@
   --primary-foreground: #ffffff;
   --secondary: #c5a059;
   --secondary-foreground: #ffffff;
+  --brand-secondary: #128C8A;
   --muted: #f3f4f6;
   --muted-foreground: #6b7280;
   --raised: color-mix(in oklab, var(--card) 96%, var(--foreground));
@@ -24,7 +25,7 @@
   --accent-foreground: #111827;
   --destructive: #ef4444;
   --destructive-foreground: #fafafa;
-  --success: #16a34a;
+  --success: #15803d;
   --success-foreground: #ffffff;
   --warning: #d97706;
   --warning-foreground: #ffffff;
@@ -70,15 +71,15 @@
   --ui-btn-primary-bg: color-mix(in oklab, var(--primary) 10%, transparent);
   --ui-btn-primary-text: var(--primary);
   --ui-btn-primary-hover: color-mix(in oklab, var(--primary) 20%, transparent);
-  --ui-btn-secondary-border: var(--warning);
-  --ui-btn-secondary-bg: color-mix(in oklab, var(--warning) 10%, transparent);
-  --ui-btn-secondary-text: var(--warning);
-  --ui-btn-secondary-hover: color-mix(in oklab, var(--warning) 20%, transparent);
-  --ui-btn-outline-border: var(--input);
+  --ui-btn-secondary-border: var(--brand-secondary);
+  --ui-btn-secondary-bg: color-mix(in oklab, var(--brand-secondary) 10%, transparent);
+  --ui-btn-secondary-text: var(--brand-secondary);
+  --ui-btn-secondary-hover: color-mix(in oklab, var(--brand-secondary) 20%, transparent);
+  --ui-btn-outline-border: color-mix(in oklab, var(--brand-secondary) 38%, var(--input));
   --ui-btn-outline-bg: var(--raised);
-  --ui-btn-outline-text: inherit;
+  --ui-btn-outline-text: color-mix(in oklab, var(--brand-secondary) 70%, var(--foreground));
   --ui-btn-outline-hover-text: var(--foreground);
-  --ui-btn-outline-hover: color-mix(in oklab, var(--muted) 60%, transparent);
+  --ui-btn-outline-hover: color-mix(in oklab, var(--brand-secondary) 10%, var(--muted));
   --ui-btn-cancel-border: color-mix(in oklab, var(--destructive) 40%, transparent);
   --ui-btn-cancel-bg: transparent;
   --ui-btn-cancel-text: var(--destructive);
@@ -109,6 +110,7 @@
   --primary-foreground: #0C1618;
   --secondary: #182E33;
   --secondary-foreground: #F5F7F7;
+  --brand-secondary: #2dd4bf;
   --muted: #222222;
   --muted-foreground: #b8b8c0;
   --raised: color-mix(in oklab, var(--card) 92%, var(--foreground));

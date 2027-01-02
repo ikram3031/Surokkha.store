@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { UploadCloud, X, FileText, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient, resolveImageUrl } from '@/lib/api-client';
+import { Button } from '@/components/ui/button';
 
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const MAX_ATTACHMENTS = 10;
@@ -138,14 +139,16 @@ export const AttachmentUploader = ({ kind, value = [], onChange }) => {
                 {file.name || file.url.split('/').pop()}
               </a>
               <span className="text-[11px] text-muted-foreground shrink-0">{formatSize(file.size)}</span>
-              <button
+              <Button
                 type="button"
+                variant="destructive"
+                size="icon-xs"
                 onClick={() => removeFile(file)}
-                className="text-muted-foreground hover:text-destructive cursor-pointer"
+                className="cursor-pointer"
                 title="Remove"
               >
                 <X className="w-3.5 h-3.5" />
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

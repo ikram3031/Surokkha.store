@@ -112,7 +112,8 @@ export const FilterBar = ({
               )}
               <Button
                 type="button"
-                className="h-9 flex-1 bg-primary text-primary-foreground text-xs font-semibold"
+                variant="default"
+                className="h-9 flex-1 text-xs font-semibold"
                 onClick={() => setDrawerOpen(false)}
               >
                 Apply Filters

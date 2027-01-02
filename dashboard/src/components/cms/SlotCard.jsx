@@ -92,10 +92,10 @@ const SlotCard = ({ slot, currentAsset, cms }) => {
       <div className="p-3 flex items-center justify-between gap-1.5 bg-card mt-auto">
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           onClick={() => cms.handleSlotClick(slot.key)}
           disabled={isUploadingThisSlot}
-          className="h-8 text-xs font-medium gap-1 flex-1 cursor-pointer hover:bg-primary hover:text-primary-foreground"
+          className="flex-1"
         >
           <UploadCloud className="h-3.5 w-3.5" />
           <span>{currentAsset ? 'Replace' : 'Upload'}</span>
@@ -103,25 +103,24 @@ const SlotCard = ({ slot, currentAsset, cms }) => {
         {currentAsset && (
           <>
             <Button
-              size="icon" variant="ghost"
+              size="icon-sm" variant="ghost"
               onClick={() => cms.handleCopyUrl(currentAsset.relativePath, slot.key)}
-              className="h-8 w-8 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="text-muted-foreground hover:text-foreground"
               title="Copy URL"
             >
               {cms.copiedKey === slot.key ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
             </Button>
             <Button
-              size="icon" variant="ghost"
+              size="icon-sm" variant="ghost"
               onClick={() => cms.handleDownload(currentAsset.filename)}
-              className="h-8 w-8 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="text-muted-foreground hover:text-foreground"
               title="Download"
             >
               <Download className="h-3.5 w-3.5" />
             </Button>
             <Button
-              size="icon" variant="cancel"
+              size="icon-sm" variant="destructive"
               onClick={() => cms.setDeleteTarget(currentAsset.filename)}
-              className="h-8 w-8 cursor-pointer"
               title="Delete"
             >
               <Trash2 className="h-3.5 w-3.5" />

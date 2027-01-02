@@ -343,7 +343,7 @@ const RedxCourierCardInner = ({
                 <RefreshCw className={`h-3.5 w-3.5 ${isTracking ? "animate-spin" : ""}`} />
                 {isTracking ? "Updating..." : "Sync Live Status"}
               </Button>
-              <Button variant="outline" size="sm" onClick={handleCancel} className="text-xs gap-1.5 h-8">
+              <Button variant="cancel" size="sm" onClick={handleCancel} className="text-xs gap-1.5 h-8">
                 <XCircle className="h-3.5 w-3.5" /> Cancel Parcel
               </Button>
             </div>

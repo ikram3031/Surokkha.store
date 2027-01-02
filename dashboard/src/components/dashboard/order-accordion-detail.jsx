@@ -49,25 +49,9 @@ import CourierDispatchButton from '@/components/dashboard/orders/CourierDispatch
 import { formatDateTime } from '@/utils/dateHelper';
 import { getStatusOptionClass } from '@/utils/statusColors';
 
-// Action button: icon-only on mobile, icon + label on desktop; each action gets its own color
-const actionButtonClass = (colorClasses) =>
-  `h-8 w-8 p-0 md:w-auto md:px-2.5 gap-1.5 rounded-lg border cursor-pointer shrink-0 transition-colors ${colorClasses}`;
-
-const PATHAO_BTN_CLASS = actionButtonClass(
-  "border-red-500/30 bg-red-500/10 text-red-600 hover:bg-red-500/20 dark:text-red-400"
-);
-const PRINT_BTN_CLASS = actionButtonClass(
-  "border-blue-500/30 bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 dark:text-blue-400"
-);
-const EMAIL_BTN_CLASS = actionButtonClass(
-  "border-amber-500/30 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
-);
-const EDIT_BTN_CLASS = actionButtonClass(
-  "border-violet-500/30 bg-violet-500/10 text-violet-600 hover:bg-violet-500/20 dark:text-violet-400"
-);
-const VIEW_BTN_CLASS = actionButtonClass(
-  "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400"
-);
+// Responsive icon-only on mobile, icon + label on desktop layout for action bar buttons
+const ACTION_BTN_CLASS =
+  "h-8 w-8 p-0 md:w-auto md:px-2.5 gap-1.5 rounded-lg cursor-pointer shrink-0";
 
 // Renders an expanded accordion panel containing full order details and inline status management
 export const OrderAccordionDetail = ({ order }) => {
@@ -191,20 +175,20 @@ export const OrderAccordionDetail = ({ order }) => {
             order={order}
             iconOnly="responsive"
             buttonVariant="outline"
-            buttonClassName={PATHAO_BTN_CLASS}
+            buttonClassName={ACTION_BTN_CLASS}
           />
-          <Button variant="outline" size="icon" className={PRINT_BTN_CLASS} onClick={handleOpenInvoice} title={t('orders.print_invoice', 'Print Invoice')}>
+          <Button variant="outline" size="icon" className={ACTION_BTN_CLASS} onClick={handleOpenInvoice} title={t('orders.print_invoice', 'Print Invoice')}>
             <FileText className="h-3.5 w-3.5" />
             <span className="hidden md:inline text-xs font-medium">{t('orders.print_invoice', 'Print Invoice')}</span>
           </Button>
-          <WhatsAppInvoiceButton order={order} size="icon" iconClass="h-3.5 w-3.5" className={EMAIL_BTN_CLASS} label={t('orders.send_whatsapp', 'WhatsApp')} showLabelClass="hidden md:inline text-xs font-medium" />
+          <WhatsAppInvoiceButton order={order} size="icon" iconClass="h-3.5 w-3.5" className={ACTION_BTN_CLASS} label={t('orders.send_whatsapp', 'WhatsApp')} showLabelClass="hidden md:inline text-xs font-medium" />
           {!isCourierDeliveredLocked(order) && (
-            <Button variant="outline" size="icon" className={EDIT_BTN_CLASS} onClick={handleEditOrder} title={t('common.edit', 'Edit')}>
+            <Button variant="secondary" size="icon" className={ACTION_BTN_CLASS} onClick={handleEditOrder} title={t('common.edit', 'Edit')}>
               <Edit3 className="h-3.5 w-3.5" />
               <span className="hidden md:inline text-xs font-medium">{t('common.edit', 'Edit')}</span>
             </Button>
           )}
-          <Button variant="outline" size="icon" className={VIEW_BTN_CLASS} onClick={handleViewFullPage} title={t('common.details', 'Details')}>
+          <Button variant="outline" size="icon" className={ACTION_BTN_CLASS} onClick={handleViewFullPage} title={t('common.details', 'Details')}>
             <ExternalLink className="h-3.5 w-3.5" />
             <span className="hidden md:inline text-xs font-medium">{t('common.details', 'Details')}</span>
           </Button>
@@ -507,8 +491,8 @@ export const OrderAccordionDetail = ({ order }) => {
 
           <div className="pt-2 border-t border-border/50">
             <Button
-              className={`w-full h-8 text-xs font-semibold cursor-pointer transition-all shadow-sm bg-secondary text-secondary-foreground hover:bg-secondary/80 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90 ${hasStatusChanged ? 'ring-2 ring-primary/40' : ''
-                }`}
+              variant={hasStatusChanged ? 'default' : 'secondary'}
+              className={`w-full h-8 text-xs font-semibold cursor-pointer shadow-sm ${hasStatusChanged ? 'ring-2 ring-primary/40' : ''}`}
               onClick={handleUpdateStatus}
               disabled={isUpdating}
             >

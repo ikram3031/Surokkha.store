@@ -129,7 +129,7 @@ export const PurchaseDetailDialog = ({ purchaseId, onOpenChange }) => {
                     <Wallet className="mr-1 h-4 w-4" /> Add payment
                   </Button>
                 )}
-                <Button variant="outline" render={<Link to={`/inventory/purchases/${p.id}/edit`} />}>
+                <Button variant="secondary" render={<Link to={`/inventory/purchases/${p.id}/edit`} />}>
                   <Pencil className="mr-1 h-4 w-4" /> Edit
                 </Button>
                 <Button variant="cancel" disabled={busy} onClick={() => { setPayForm(null); setCancelReason(''); }}>
@@ -149,7 +149,7 @@ export const PurchaseDetailDialog = ({ purchaseId, onOpenChange }) => {
               >
                 <PaymentFields value={payForm} onChange={setPayForm} methods={paymentMethods} />
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => setPayForm(null)}>Close</Button>
+                  <Button type="button" variant="cancel" onClick={() => setPayForm(null)}>Close</Button>
                   <Button type="submit" disabled={addPayment.isPending || !payForm.paymentTypeId || !(Number(payForm.amount) > 0)}>
                     {addPayment.isPending ? 'Saving…' : 'Save payment'}
                   </Button>
@@ -170,7 +170,7 @@ export const PurchaseDetailDialog = ({ purchaseId, onOpenChange }) => {
                 </p>
                 <Input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Reason (optional)" />
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => setCancelReason(null)}>Keep</Button>
+                  <Button type="button" variant="cancel" onClick={() => setCancelReason(null)}>Keep</Button>
                   <Button type="submit" variant="destructive" disabled={cancel.isPending}>{cancel.isPending ? 'Cancelling…' : 'Cancel purchase'}</Button>
                 </div>
               </form>
@@ -193,7 +193,7 @@ export const PurchaseDetailDialog = ({ purchaseId, onOpenChange }) => {
                   <span className="flex items-center gap-1">
                     {taka(x.amount)}
                     {open && (
-                      <Button size="icon-sm" variant="cancel" title="Remove payment" className="" disabled={busy} onClick={() => removePayment.mutate({ id: p.id, paymentId: x._id })}>
+                      <Button size="icon-sm" variant="destructive" title="Remove payment" disabled={busy} onClick={() => removePayment.mutate({ id: p.id, paymentId: x._id })}>
                         <Trash2 />
                       </Button>
                     )}

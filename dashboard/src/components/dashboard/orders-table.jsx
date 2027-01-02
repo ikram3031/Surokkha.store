@@ -604,7 +604,8 @@ export const OrdersTable = ({
               {t('common.cancel', 'Cancel')}
             </Button>
             <Button
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium cursor-pointer"
+              variant="default"
+              className="font-medium cursor-pointer"
               onClick={handleUpdateStatus}
               disabled={isUpdatingStatus}
             >

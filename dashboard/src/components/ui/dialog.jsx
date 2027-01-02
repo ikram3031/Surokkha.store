@@ -3,33 +3,45 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { useMotionSettings } from "@/components/motion"
 import { XIcon } from "lucide-react"
 
-function Dialog({ ...props }) {
+// Renders the root dialog primitive
+const Dialog = ({ ...props }) => {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
-function DialogTrigger({ ...props }) {
+// Renders the dialog trigger element
+const DialogTrigger = ({ ...props }) => {
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
 }
 
-function DialogPortal({ ...props }) {
+// Renders the dialog portal container
+const DialogPortal = ({ ...props }) => {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
-function DialogClose({ ...props }) {
+// Renders the dialog close primitive
+const DialogClose = ({ ...props }) => {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
-function DialogOverlay({
+// Renders the dialog backdrop overlay with motion-aware fade transition
+const DialogOverlay = ({
   className,
   ...props
-}) {
+}) => {
+  const { shouldAnimate } = useMotionSettings()
+
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs",
+        shouldAnimate
+          ? "duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+          : "duration-0",
+        "in-data-[motion=off]:animate-none in-data-[motion=off]:duration-0",
         className
       )}
       {...props}
@@ -37,19 +49,26 @@ function DialogOverlay({
   )
 }
 
-function DialogContent({
+// Renders the dialog popup content with motion-aware fade and scale transitions
+const DialogContent = ({
   className,
   children,
   showCloseButton = true,
   ...props
-}) {
+}) => {
+  const { shouldAnimate } = useMotionSettings()
+
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-lg max-h-[90vh] overflow-y-auto data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-lg max-h-[90vh] overflow-y-auto",
+          shouldAnimate
+            ? "duration-200 ease-out data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+            : "duration-0",
+          "in-data-[motion=off]:animate-none in-data-[motion=off]:duration-0",
           className
         )}
         {...props}
@@ -75,7 +94,8 @@ function DialogContent({
   )
 }
 
-function DialogHeader({ className, ...props }) {
+// Renders the dialog header container
+const DialogHeader = ({ className, ...props }) => {
   return (
     <div
       data-slot="dialog-header"
@@ -111,7 +131,8 @@ const DialogFooter = ({
   )
 }
 
-function DialogTitle({ className, ...props }) {
+// Renders the dialog title heading
+const DialogTitle = ({ className, ...props }) => {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
@@ -124,10 +145,11 @@ function DialogTitle({ className, ...props }) {
   )
 }
 
-function DialogDescription({
+// Renders the dialog description text
+const DialogDescription = ({
   className,
   ...props
-}) {
+}) => {
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"

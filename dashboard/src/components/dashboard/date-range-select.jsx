@@ -184,7 +184,7 @@ export const DateRangeDialog = ({ open, onOpenChange, from, to, onApply, maxDays
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="cancel" onClick={() => onOpenChange(false)}>
             {t("common.cancel", "Cancel")}
           </Button>
           <Button type="button" disabled={!start || tooLong} onClick={() => onApply({ from: start, to: finalEnd })}>
@@ -233,7 +233,7 @@ export const DateRangeSelect = ({ value, onChange, presets = DEFAULT_RANGE_PRESE
       </Select>
 
       {isCustom && (
-        <Button type="button" variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => setDialogOpen(true)}>
           {t("date_range.edit", "Edit dates")}
         </Button>
       )}

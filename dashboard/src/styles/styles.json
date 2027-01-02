@@ -5,12 +5,12 @@
     "variants": {
       "default": "border-(--ui-btn-primary-border) bg-(--ui-btn-primary-bg) text-(--ui-btn-primary-text) hover:bg-(--ui-btn-primary-hover)",
       "outline": "border-(--ui-btn-outline-border) bg-(--ui-btn-outline-bg) text-(--ui-btn-outline-text) hover:bg-(--ui-btn-outline-hover) hover:text-(--ui-btn-outline-hover-text) aria-expanded:bg-muted aria-expanded:text-foreground",
-      "secondary": "border-(--ui-btn-secondary-border) bg-(--ui-btn-secondary-bg) text-(--ui-btn-secondary-text) hover:bg-(--ui-btn-secondary-hover) aria-expanded:bg-(--ui-btn-secondary-hover)",
+      "secondary": "border-(--ui-btn-secondary-border) bg-(--ui-btn-secondary-bg) text-(--ui-btn-secondary-text) hover:bg-(--ui-btn-secondary-hover) aria-expanded:bg-(--ui-btn-secondary-hover) focus-visible:border-(--brand-secondary) focus-visible:ring-(--brand-secondary)/25",
       "ghost": "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
       "destructive": "border-(--ui-btn-delete-border) bg-(--ui-btn-delete-bg) text-(--ui-btn-delete-text) hover:bg-(--ui-btn-delete-hover) focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
       "link": "text-primary underline-offset-4 hover:underline",
-      "cancel": "border-(--ui-btn-cancel-border) bg-(--ui-btn-cancel-bg) text-(--ui-btn-cancel-text)! hover:bg-(--ui-btn-cancel-hover) aria-expanded:bg-(--ui-btn-cancel-hover)",
-      "success": "bg-success text-success-foreground hover:bg-success/90 focus-visible:ring-success/30",
+      "cancel": "border-(--ui-btn-cancel-border) bg-(--ui-btn-cancel-bg) text-(--ui-btn-cancel-text)! hover:bg-(--ui-btn-cancel-hover) aria-expanded:bg-(--ui-btn-cancel-hover) focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
+      "success": "border-success bg-success text-success-foreground hover:bg-success/90 focus-visible:border-success focus-visible:ring-success/30",
       "reset": "border-warning/50 bg-transparent text-warning! hover:bg-warning/10",
       "info": "border-info/40 bg-transparent text-info hover:bg-info/10 hover:text-info"
     },

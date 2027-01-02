@@ -362,7 +362,8 @@ export const ProductsTable = ({
               {t('common.cancel')}
             </Button>
             <Button
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium cursor-pointer"
+              variant="secondary"
+              className="font-medium cursor-pointer"
               onClick={handleUpdateStockStatus}
               disabled={isUpdatingStock}
             >

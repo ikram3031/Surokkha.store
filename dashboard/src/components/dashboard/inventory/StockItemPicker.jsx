@@ -1,6 +1,7 @@
 import { useStockItems } from '@/hooks/use-stock-items';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 // API/form extra links -> [{ stockItem: id, stockQty }], rows without an inventory item dropped
@@ -204,16 +205,18 @@ export const ExtraStockRows = ({ value = [], onChange, disabled = false, qtyOnCo
               disabled={disabled}
               onChange={(id) => setRow(i, { stockItem: id })}
             />
-            <button
+            <Button
               type="button"
+              variant="destructive"
+              size="icon-sm"
               aria-label="Remove inventory item"
               title="Remove"
               disabled={disabled}
               onClick={() => removeRow(i)}
-              className="shrink-0 cursor-pointer rounded-md bg-destructive/10 p-1.5 text-destructive hover:bg-destructive/20 disabled:opacity-50"
+              className="shrink-0"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
           <StockQtyInput
             stockItemId={r.stockItem || null}
@@ -223,14 +226,15 @@ export const ExtraStockRows = ({ value = [], onChange, disabled = false, qtyOnCo
           />
         </div>
       ))}
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         disabled={disabled}
         onClick={addRow}
-        className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
       >
         <Plus className="h-3.5 w-3.5" /> Add inventory item
-      </button>
+      </Button>
     </div>
   );
 };

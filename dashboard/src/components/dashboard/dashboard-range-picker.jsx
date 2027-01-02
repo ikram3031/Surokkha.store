@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Calendar, Check, ChevronDown } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { RANGE_OPTIONS } from '@/lib/dashboard-range';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -134,21 +135,22 @@ export const DashboardRangePicker = ({ value, onChange }) => {
                     </label>
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
-                    <button
+                    <Button
                       type="button"
+                      variant="cancel"
                       onClick={handleCancelSheet}
-                      className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/40 bg-destructive/10 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/20"
+                      className="h-10 rounded-xl px-4 text-sm font-semibold"
                     >
                       {t('common.cancel', 'Cancel')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       disabled={!isCustomValid}
                       onClick={handleApplyCustom}
-                      className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
+                      className="h-10 rounded-xl px-4 text-sm font-semibold"
                     >
                       {t('common.apply', 'Apply')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : null}
