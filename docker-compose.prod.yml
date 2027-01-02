@@ -163,7 +163,7 @@ services:
       context: ./SST
       dockerfile: Dockerfile
       args:
-        - VITE_API_BASE_URL=${VITE_SST_API_BASE_URL:-/store/v1}
+        - VITE_API_BASE_URL=${VITE_SST_API_BASE_URL:-https://surokkhastore.shop/store/v1}
     container_name: ${SST_FRONTEND_CONTAINER_NAME:-sst-frontend-live}
     restart: always
     ports:

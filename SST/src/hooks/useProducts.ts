@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { listProducts } from '@/lib/api/products'
 import { listItems } from '@/lib/api/items'
 import { mapApiProduct, unwrapList, type ApiProduct } from '@/lib/api/mappers'
 import type { Product } from '@/data/products'
-import { applySiteWideOffers, usePromoData } from '@/lib/promoOffers'
 import { L } from '@/lib/i18n'
 
 // The catalog is split across two collections (products + items); fetch both once and share
@@ -55,7 +54,6 @@ function loadCatalog(): Promise<Product[]> {
 }
 
 export function useProducts() {
-  const { siteWideOffers } = usePromoData()
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -77,9 +75,5 @@ export function useProducts() {
     }
   }, [])
 
-  // Site-wide offers are applied here rather than on the server, so changing one in the dashboard
-  // takes effect without a backend deploy.
-  const priced = useMemo(() => applySiteWideOffers(products, siteWideOffers), [products, siteWideOffers])
-
-  return { products: priced, loading, error }
+  return { products, loading, error }
 }
