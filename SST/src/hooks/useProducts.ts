@@ -1,25 +1,16 @@
 import { useEffect, useState } from 'react'
 import { listProducts } from '@/lib/api/products'
-import { listItems } from '@/lib/api/items'
 import { mapApiProduct, unwrapList, type ApiProduct } from '@/lib/api/mappers'
 import type { Product } from '@/data/products'
 import { L } from '@/lib/i18n'
 
-// The catalog is split across two collections (products + items); fetch both once and share
-// the result between the shop grid and the featured carousel.
+// Fetch only store_products for surokkhastore.shop (excluding shared items catalog)
 let inflight: Promise<Product[]> | null = null
 
 function loadCatalog(): Promise<Product[]> {
-  inflight ??= Promise.allSettled([listProducts<ApiProduct>({ limit: 100 }), listItems<ApiProduct>({ limit: 100 })]).then(
-    ([productsRes, itemsRes]) => {
-      if (productsRes.status === 'rejected' && itemsRes.status === 'rejected') {
-        inflight = null // allow a retry on the next mount
-        throw productsRes.reason
-      }
-      const raw = [
-        ...(productsRes.status === 'fulfilled' ? unwrapList<ApiProduct>(productsRes.value) : []),
-        ...(itemsRes.status === 'fulfilled' ? unwrapList<ApiProduct>(itemsRes.value) : []),
-      ]
+  inflight ??= listProducts<ApiProduct>({ limit: 100 })
+    .then((productsRes) => {
+      const raw = unwrapList<ApiProduct>(productsRes)
       const seen = new Set<string>()
       const mapped = raw
         .filter((p) => p.isActive !== false)
@@ -55,8 +46,11 @@ function loadCatalog(): Promise<Product[]> {
             }
           : p,
       )
-    },
-  )
+    })
+    .catch((err) => {
+      inflight = null
+      throw err
+    })
   return inflight
 }
 
