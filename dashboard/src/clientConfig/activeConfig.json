@@ -128,16 +128,17 @@
       "apiBaseUrl": "https://api.surokkhastore.shop",
       "invoicePath": "/api/v1/orders"
     },
-    "plx": {
-      "key": "plx",
-      "slug": "plx",
-      "domain": "plexivia.online",
-      "url": "https://plexivia.online",
-      "storefrontUrl": "https://plexivia.online",
-      "name": "Plexivia Online",
-      "orderPrefix": "PX",
-      "supportEmail": "support@plexivia.online",
-      "apiBaseUrl": "https://api.plexivia.online",
+    "kkt": {
+      "key": "kkt",
+      "slug": "kkt",
+      "domain": "kawaiikutir.shop",
+      "url": "https://kawaiikutir.shop",
+      "storefrontUrl": "https://kawaiikutir.shop",
+      "name": "KawaiiKutir",
+      "catalogCollection": "kawaii_products",
+      "orderPrefix": "KKT",
+      "supportEmail": "support@kawaiikutir.shop",
+      "apiBaseUrl": "https://api.kawaiikutir.shop",
       "invoicePath": "/api/v1/orders"
     },
     "str": {

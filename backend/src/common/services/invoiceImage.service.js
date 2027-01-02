@@ -46,8 +46,8 @@ const loadSiteLogoBuffer = async (order) => {
     filename = 'surokkha_logo.png';
   } else if (slugOrPrefix.startsWith('sst') || String(order.siteName || '').toLowerCase().includes('store')) {
     filename = 'surokkha_store_logo.png';
-  } else if (slugOrPrefix.startsWith('px') || slugOrPrefix.startsWith('plx') || String(order.siteName || '').toLowerCase().includes('plexivia')) {
-    filename = 'PlexiviaStore.png';
+  } else if (slugOrPrefix.startsWith('kkt') || String(order.siteName || '').toLowerCase().includes('kawaii')) {
+    filename = 'kawaiikutir_logo.png';
   }
   const logoPath = path.join(ASSETS_DIR, filename);
   if (!fs.existsSync(logoPath)) return null;

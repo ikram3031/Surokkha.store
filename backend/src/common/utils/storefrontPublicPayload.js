@@ -3,7 +3,7 @@ import { SiteConfigModel } from "../models/siteConfig.model.js";
 import { config as clientConfig } from "../config/index.js";
 import { PRODUCT_COLLECTION_MODELS, getProductModelByCollection } from "../models/product.model.js";
 
-const SUPPORTED_PUBLIC_COLLECTIONS = new Set(["items", "products", "plexi_products", "store_products"]);
+const SUPPORTED_PUBLIC_COLLECTIONS = new Set(["items", "products", "kawaii_products", "store_products"]);
 
 // Resolves the target storefront domain from path params, query, or headers
 export const resolveStorefrontDomain = (req) => {

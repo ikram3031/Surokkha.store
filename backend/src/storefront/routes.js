@@ -29,9 +29,16 @@ import siteConfigRouter from "./routes/SiteConfigRoute.js";
 import landingPagesRouter from "./routes/LandingPagesRoute.js";
 import { searchProducts } from "./controllers/SearchController.js";
 
+// Binds a specific MongoDB product collection name onto the request for shared product routes
+const bindProductCollection = (collectionName) => (req, _res, next) => {
+  req.productCollection = collectionName;
+  next();
+};
+
 const storefrontRouter = Router();
 
 storefrontRouter.use("/products", productsRouter);
+storefrontRouter.use("/kawaii-products", bindProductCollection("kawaii_products"), productsRouter);
 storefrontRouter.use("/items", itemsRouter);
 storefrontRouter.use("/reviews", reviewRouter);
 storefrontRouter.use("/images", imagesRouter);

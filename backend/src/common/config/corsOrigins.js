@@ -149,8 +149,8 @@ export const getDynamicCorsConfig = (envAllowedOrigins = "") => {
     "https://surokkha.shop",
     "https://www.surokkha.shop",
     "https://admin.surokkha.shop",
-    "https://plexivia.online",
-    "https://www.plexivia.online",
+    "https://kawaiikutir.shop",
+    "https://www.kawaiikutir.shop",
     "https://admin.plexivia.online",
   ];
   localOrigins.forEach((o) => origins.add(o));

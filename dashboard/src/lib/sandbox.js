@@ -303,7 +303,7 @@ const renderSandboxInvoicePng = (order) =>
     const logoSrc =
       siteSlug === 'sst' || collectionName === 'store_products'
         ? surokkhaStoreLogo
-        : siteSlug === 'plx' || collectionName === 'plexi_products'
+        : siteSlug === 'kkt' || collectionName === 'kawaii_products'
           ? plexiviaLogo
           : surokkhaLogo;
     const logoImg = await loadCanvasImage(logoSrc);

@@ -78,7 +78,7 @@ serviceRouter.use("/styles", stylesRouter);
 serviceRouter.use("/dash/products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), dashProductRouter, clearAccessArea);
 serviceRouter.use("/dash/assets", accessArea({ media: "operator" }), dashAssetsRouter, clearAccessArea);
 serviceRouter.use("/products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), productsRouter, clearAccessArea);
-serviceRouter.use("/plexi-products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), bindProductCollection("plexi_products"), productsRouter, clearAccessArea);
+serviceRouter.use("/kawaii-products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), bindProductCollection("kawaii_products"), productsRouter, clearAccessArea);
 serviceRouter.use("/store-products", accessArea({ catalog: "operator", inventory: "read", sales: "read" }), bindProductCollection("store_products"), productsRouter, clearAccessArea);
 serviceRouter.use("/items", accessArea({ catalog: "operator", inventory: "read" }), itemsRouter, clearAccessArea);
 serviceRouter.use("/reviews", accessArea({ catalog: "operator" }), reviewRouter, clearAccessArea);

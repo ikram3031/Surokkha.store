@@ -3,14 +3,14 @@ import mongoose from "mongoose";
 import { StorefrontModel } from "../models/storefront.model.js";
 
 export const STORE_CATALOG_FEED_URL =
-  "https://api.plexivia.online/api/v1/products/feed/meta-catalog-store.csv?collection=plexi_products&domain=plexivia.online";
-export const STORE_BASE_URL = "https://plexivia.online";
+  "https://api.kawaiikutir.shop/api/v1/products/feed/meta-catalog-store.csv?collection=kawaii_products&domain=kawaiikutir.shop";
+export const STORE_BASE_URL = "https://kawaiikutir.shop";
 
 // Resolves storefront catalog feed URL, base URL, and collection dynamically from StorefrontModel
 const resolveStorefrontCatalogConfig = async (siteKeyOrDomain = "") => {
   const clean = String(siteKeyOrDomain || "").trim().toLowerCase();
   const isShopAlias = ["shop", "ssh", "surokkha.shop"].includes(clean);
-  const isStoreAlias = ["store", "plx", "px", "sst", "plexivia.online"].includes(clean);
+  const isStoreAlias = ["store", "kkt", "sst", "kawaiikutir.shop"].includes(clean);
   let sf = null;
   if (mongoose.connection?.readyState === 1) {
     if (clean) {

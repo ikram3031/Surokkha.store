@@ -187,9 +187,9 @@ productSchema.index({ name: "text", description: "text", tags: "text" });
 
 export const ProductModel = mongoose.models.Product || model("Product", productSchema);
 
-const plexiProductSchema = productSchema.clone();
-export const PlexiProductModel =
-  mongoose.models.PlexiProduct || model("PlexiProduct", plexiProductSchema, "plexi_products");
+const kawaiiProductSchema = productSchema.clone();
+export const KawaiiProductModel =
+  mongoose.models.KawaiiProduct || model("KawaiiProduct", kawaiiProductSchema, "kawaii_products");
 
 const storeProductSchema = productSchema.clone();
 export const StoreProductModel =
@@ -197,7 +197,7 @@ export const StoreProductModel =
 
 export const PRODUCT_COLLECTION_MODELS = {
   products: ProductModel,
-  plexi_products: PlexiProductModel,
+  kawaii_products: KawaiiProductModel,
   store_products: StoreProductModel,
 };
 

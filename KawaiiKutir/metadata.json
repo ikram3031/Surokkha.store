@@ -1,0 +1,6 @@
+{
+  "name": "Kawaii Kutir",
+  "description": "Fast, modern, mobile-first aesthetic e-commerce store for kawaii plushies, stationery, and accessories with optimized image loading.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,11 @@
+{
+  "colors": {
+    "primary": "#4E0001",
+    "secondary": "#71CCFA",
+    "accent": "#FC7E8F",
+    "button": "#FC5870",
+    "text": "#4E0001",
+    "background": "#FFFFFF",
+    "sectionBackground": "#FDF5E4"
+  }
+}

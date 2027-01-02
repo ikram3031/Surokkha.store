@@ -107,7 +107,7 @@ const refreshStorefrontCache = async () => {
 const resolveTarget = (raw) => {
   const clean = String(raw || "").toLowerCase().trim();
   const list = storefrontCache.list;
-  const legacyMode = ["store", "plx"].includes(clean)
+  const legacyMode = ["store", "kkt"].includes(clean)
     ? "store"
     : ["sst", "surokkhastore.shop"].includes(clean)
       ? "sst"

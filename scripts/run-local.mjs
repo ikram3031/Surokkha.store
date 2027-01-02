@@ -6,12 +6,12 @@ const MODE_SERVICES = {
     { name: 'backend', color: '\x1b[36m', args: ['run', 'dev', '--prefix', 'backend'] },
     { name: 'dashboard', color: '\x1b[35m', args: ['run', 'dev:local', '--prefix', 'dashboard'] },
     { name: 'surokkha-shop', color: '\x1b[32m', args: ['run', 'dev', '--prefix', 'SurokkhaShop'] },
-    { name: 'plexivia-store', color: '\x1b[33m', args: ['run', 'dev', '--prefix', 'PlexiviaStore'] },
+    { name: 'kawaii-kutir', color: '\x1b[33m', args: ['run', 'dev', '--prefix', 'KawaiiKutir'] },
   ],
   demo: [
     { name: 'dashboard:demo', color: '\x1b[35m', args: ['run', 'dev:demo', '--prefix', 'dashboard'] },
     { name: 'surokkha-shop', color: '\x1b[32m', args: ['run', 'dev', '--prefix', 'SurokkhaShop'] },
-    { name: 'plexivia-store', color: '\x1b[33m', args: ['run', 'dev', '--prefix', 'PlexiviaStore'] },
+    { name: 'kawaii-kutir', color: '\x1b[33m', args: ['run', 'dev', '--prefix', 'KawaiiKutir'] },
   ],
 };
 

@@ -178,7 +178,7 @@ const buildSiteForm = (site) => {
     slug,
     status: site?.status === 'inactive' ? 'inactive' : 'active',
     orderPrefix: site?.orderPrefix || '',
-    catalogCollection: ['products', 'store_products', 'plexi_products', 'items'].includes(site?.catalogCollection)
+    catalogCollection: ['products', 'store_products', 'kawaii_products', 'items'].includes(site?.catalogCollection)
       ? site.catalogCollection
       : 'items',
     branding: {
@@ -495,7 +495,7 @@ const SiteDetailPage = () => {
             <p className="text-xs text-muted-foreground">
               No site matching slug <code className="font-mono text-primary">{slug}</code> was found.
             </p>
-            <Button type="button" variant="outline" onClick={() => navigate('/sites')} className="cursor-pointer">
+            <Button type="button" variant="cancel" onClick={() => navigate('/sites')} className="cursor-pointer">
               Back to Sites
             </Button>
           </CardContent>
@@ -530,11 +530,11 @@ const SiteDetailPage = () => {
               <>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="cancel"
                   size="sm"
                   onClick={handleDiscard}
                   disabled={!dirty || updateMutation.isPending}
-                  className="h-9 text-xs font-medium border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground hover:border-destructive disabled:border-border disabled:bg-transparent disabled:text-muted-foreground transition-colors cursor-pointer"
+                  className="h-9 text-xs font-medium cursor-pointer"
                 >
                   Discard
                 </Button>
@@ -722,7 +722,7 @@ const SiteDetailPage = () => {
                           <Button
                             type="button"
                             size="icon"
-                            variant="outline"
+                            variant="destructive"
                             aria-label={`Remove ${slot.label}`}
                             onClick={() =>
                               updateForm((prev) => ({
@@ -730,7 +730,7 @@ const SiteDetailPage = () => {
                                 branding: { ...prev.branding, [slot.key]: '' },
                               }))
                             }
-                            className="h-8 w-8 border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-colors cursor-pointer"
+                            className="h-8 w-8 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -1159,7 +1159,7 @@ const SiteDetailPage = () => {
                             <Button
                               type="button"
                               size="sm"
-                              variant="outline"
+                              variant="destructive"
                               onClick={() =>
                                 updateForm((prev) => ({
                                   ...prev,
@@ -1172,7 +1172,7 @@ const SiteDetailPage = () => {
                                   },
                                 }))
                               }
-                              className="h-7 px-2 text-xs border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground gap-1 cursor-pointer"
+                              className="h-7 px-2 text-xs gap-1 cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" />
                               <span>Remove</span>
@@ -1294,14 +1294,14 @@ const SiteDetailPage = () => {
                       <Button
                         type="button"
                         size="sm"
-                        variant="outline"
+                        variant="destructive"
                         onClick={() =>
                           updateForm((prev) => ({
                             ...prev,
                             slides: prev.slides.filter((_, i) => i !== idx),
                           }))
                         }
-                        className="h-7 px-2.5 text-xs border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground hover:border-destructive gap-1 transition-colors cursor-pointer"
+                        className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         <span>Remove</span>

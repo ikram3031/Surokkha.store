@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  --kk-primary: #4E0001;
+  --kk-secondary: #71CCFA;
+  --kk-accent: #FC7E8F;
+  --kk-button: #FC5870;
+  --kk-text: #4E0001;
+  --kk-bg: #FFFFFF;
+  --kk-section-bg: #FDF5E4;
+}
+
+@theme inline {
+  --color-pink-50: var(--kk-section-bg);
+  --color-pink-100: color-mix(in srgb, var(--kk-section-bg) 82%, var(--kk-accent) 18%);
+  --color-pink-200: color-mix(in srgb, var(--kk-section-bg) 68%, var(--kk-accent) 32%);
+  --color-pink-300: var(--kk-accent);
+  --color-pink-400: var(--kk-accent);
+  --color-pink-500: var(--kk-button);
+  --color-pink-600: var(--kk-primary);
+  --color-pink-700: var(--kk-primary);
+  --color-pink-900: var(--kk-primary);
+  --color-rose-100: color-mix(in srgb, var(--kk-section-bg) 82%, var(--kk-button) 18%);
+  --color-rose-300: var(--kk-accent);
+  --color-rose-400: var(--kk-accent);
+  --color-rose-500: var(--kk-button);
+  --color-purple-50: color-mix(in srgb, var(--kk-section-bg) 85%, var(--kk-secondary) 15%);
+  --color-purple-100: color-mix(in srgb, var(--kk-secondary) 22%, #ffffff 78%);
+  --color-purple-200: color-mix(in srgb, var(--kk-secondary) 38%, #ffffff 62%);
+  --color-purple-400: var(--kk-secondary);
+  --color-purple-500: var(--kk-secondary);
+  --color-purple-600: var(--kk-secondary);
+  --color-gray-900: var(--kk-text);
+  --color-gray-800: color-mix(in srgb, var(--kk-text) 85%, #ffffff 15%);
+}
+
+@layer utilities {
+  /* Hide scrollbar for Chrome, Safari and Opera */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* Hide scrollbar for IE, Edge and Firefox */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  overflow-x: hidden;
+  background-color: var(--kk-bg);
+  color: var(--kk-text);
+}
+
+/* Safe area bottom padding for iPhone notch / home indicator */
+.safe-area-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import { OrderModel } from '../models/order.model.js';
-import { ProductModel, PlexiProductModel, StoreProductModel } from '../models/product.model.js';
+import { ProductModel, KawaiiProductModel, StoreProductModel } from '../models/product.model.js';
 import { ItemModel } from '../models/item.model.js';
 import { PaymentModel } from '../models/payment.model.js';
 import { UserModel } from '../models/user.model.js';
@@ -145,15 +145,15 @@ export const normalizeOrderItems = async (items = [], options = {}) => {
     const productQueries =
       cleanSite === 'store' || cleanSite === 'sst'
         ? [StoreProductModel.find(lookupQuery, projection).lean()]
-        : cleanSite === 'plexivia' || cleanSite === 'plx'
-        ? [PlexiProductModel.find(lookupQuery, projection).lean()]
+        : cleanSite === 'kawaiikutir' || cleanSite === 'kkt'
+        ? [KawaiiProductModel.find(lookupQuery, projection).lean()]
         : cleanSite === 'shop' || cleanSite === 'ssh'
         ? [ProductModel.find(lookupQuery, projection).lean()]
         : cleanSite === 'str'
         ? []
         : [
             ProductModel.find(lookupQuery, projection).lean(),
-            PlexiProductModel.find(lookupQuery, projection).lean(),
+            KawaiiProductModel.find(lookupQuery, projection).lean(),
             StoreProductModel.find(lookupQuery, projection).lean(),
           ];
 

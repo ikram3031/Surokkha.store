@@ -52,7 +52,7 @@ const siteConfigSchema = new Schema(
     },
     catalogCollection: {
       type: String,
-      enum: ["items", "products", "plexi_products", "store_products"],
+      enum: ["items", "products", "kawaii_products", "store_products"],
       default: "items",
     },
     status: {
